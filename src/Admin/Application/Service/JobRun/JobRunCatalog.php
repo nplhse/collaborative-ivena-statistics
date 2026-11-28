@@ -224,6 +224,8 @@ final class JobRunCatalog
         'skip_reason', 'days_processed', 'days_with_data', 'rows', 'hospitals', 'queued', 'skipped', 'raw_requests',
         'raw_events', 'aggregate_rows', 'raw_rows_deleted', 'deleted_notifications', 'deleted_deduplication_keys',
         'corrected_recipients', 'published', 'deliveries_resumed', 'level', 'failures',
+        'files', 'hashed', 'missing', 'damaged', 'orphans_deleted', 'orphans_kept', 'leftovers_deleted', 'unexpected',
+        'reactions_deleted',
         'pending', 'waiting', 'failed', 'oldest_pending_age_seconds', 'folded_daily_rows', 'deleted_hourly_rows',
         'deleted_failures', 'deleted_queue_samples', 'deleted_job_runs',
     ];

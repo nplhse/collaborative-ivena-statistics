@@ -20,6 +20,15 @@ final class JobRunCatalogTest extends TestCase
         self::assertSame([], array_values($unknownJobs));
     }
 
+    public function testEveryMetricOfAJobHasALabel(): void
+    {
+        $keys = array_merge(...array_map(array_keys(...), array_values(JobRunCatalog::METRICS)));
+
+        $unlabelled = array_diff($keys, JobRunCatalog::METRIC_LABELS);
+
+        self::assertSame([], array_values(array_unique($unlabelled)));
+    }
+
     public function testAKnownMetricIsTranslatedAndAnUnknownOneShownAsItIs(): void
     {
         $known = JobRunCatalog::metricLabel('rows_total');
