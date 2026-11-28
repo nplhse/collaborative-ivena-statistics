@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Page;
 
+use App\Admin\UI\Form\PageContentBlockErrors;
 use App\Admin\UI\Form\PageContentBlockOrder;
 use App\Admin\UI\Form\PageContentBlockType;
 use App\Content\Application\Contract\MediaLibraryAdminUrlProviderInterface;
@@ -47,8 +48,6 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Symfony\UX\Icons\Exception\IconNotFoundException;
-use Symfony\UX\Icons\IconRendererInterface;
 
 /**
  * @extends AbstractCrudController<PageTranslation>
@@ -73,7 +72,7 @@ final class PageTranslationCrudController extends AbstractCrudController
         private readonly PageRepository $pageRepository,
         private readonly AdminUrlGenerator $adminUrlGenerator,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
-        private readonly IconRendererInterface $iconRenderer,
+        private readonly PageContentBlockErrors $pageContentBlockErrors,
     ) {
     }
 
@@ -504,89 +503,13 @@ final class PageTranslationCrudController extends AbstractCrudController
             $position = 1;
             foreach (PageContentBlockOrder::sortKeys($this->submittedBlockPositions($contentForm)) as $key) {
                 $blockForm = $contentForm->get((string) $key);
-                foreach ($this->validateBlock($position, $blockForm->getData()) as $message) {
+                foreach ($this->pageContentBlockErrors->at($position, $blockForm->getData()) as $message) {
                     $blockForm->addError(new FormError($message));
                 }
 
                 ++$position;
             }
         });
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function validateBlock(int $position, mixed $block): array
-    {
-        if (!is_array($block)) {
-            return $this->pageContentValidator->validateBlockAt($position, $block);
-        }
-
-        try {
-            $prepared = $this->pageContentMediaResolver->resolve(
-                $this->pageContentBlockDataNormalizer->normalize([$block]),
-            );
-        } catch (\InvalidArgumentException $exception) {
-            return [sprintf('Block %d: %s', $position, $exception->getMessage())];
-        }
-
-        return [
-            ...$this->pageContentValidator->validateBlockAt($position, $prepared[0] ?? $block),
-            ...$this->unknownIcons($position, $prepared[0] ?? $block),
-        ];
-    }
-
-    /**
-     * Card icons (#1578) and the custom highlight icon (#1589) that the icon set does not know; they
-     * would fail when the page is shown.
-     *
-     * @param array<array-key, mixed> $block
-     *
-     * @return list<string>
-     */
-    private function unknownIcons(int $position, array $block): array
-    {
-        $type = $block['type'] ?? null;
-        $data = is_array($block['data'] ?? null) ? $block['data'] : [];
-
-        if (\App\Content\Domain\Enum\PageContentBlockType::Highlight->value === $type) {
-            $icon = 'custom' === ($data['iconMode'] ?? null) ? trim((string) ($data['icon'] ?? '')) : '';
-
-            return '' !== $icon && !$this->iconExists($icon)
-                ? [sprintf('Block %d: %s', $position, $this->unknownIconMessage($icon))]
-                : [];
-        }
-
-        $items = $data['items'] ?? null;
-        if (\App\Content\Domain\Enum\PageContentBlockType::Cards->value !== $type || !is_array($items)) {
-            return [];
-        }
-
-        $errors = [];
-        foreach (array_values($items) as $index => $item) {
-            $icon = is_array($item) ? trim((string) ($item['icon'] ?? '')) : '';
-            if ('' !== $icon && !$this->iconExists($icon)) {
-                $errors[] = sprintf('Block %d card %d: %s', $position, $index + 1, $this->unknownIconMessage($icon));
-            }
-        }
-
-        return $errors;
-    }
-
-    private function iconExists(string $icon): bool
-    {
-        try {
-            $this->iconRenderer->renderIcon($icon);
-        } catch (IconNotFoundException) {
-            return false;
-        }
-
-        return true;
-    }
-
-    private function unknownIconMessage(string $icon): string
-    {
-        return $this->translator->trans('page.validation.cards_unknown_icon', ['{icon}' => $icon], 'validators');
     }
 
     private function shouldSynchronizePath(PageTranslation $translation): bool
