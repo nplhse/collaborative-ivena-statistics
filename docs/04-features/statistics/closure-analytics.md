@@ -478,7 +478,10 @@ actual epoch seconds, so a twelve-hour closure is not half of an average day.
 Durations use Europe/Berlin, including 23- and 25-hour daylight-saving days.
 
 Coverage comes from the derived export periods of the hospital's imports. A
-covered day without assignments is a real zero. Only while no period is derived
+covered day without assignments is a real zero. A gap of at most three days that
+contains a month start and lies between two imports of the same type counts as
+covered: these are quiet days at the edge of monthly exports (#1019). The open end
+after the last import stays uncovered until the next month is imported. Only while no period is derived
 does a Berlin calendar day count as covered when the hospital has at least one
 row in `allocation_stats_projection` on that day; then a genuine hospital-wide
 zero day cannot be distinguished from a missing import. Uncovered days are left

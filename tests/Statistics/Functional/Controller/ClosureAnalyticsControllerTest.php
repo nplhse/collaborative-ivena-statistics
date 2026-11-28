@@ -1413,7 +1413,8 @@ SQL,
         $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
         $hospital = HospitalFactory::createOne(['state' => $state, 'dispatchArea' => $dispatch, 'owner' => $user, 'createdBy' => $user]);
         HospitalFactory::createOne(['state' => $state, 'dispatchArea' => $dispatch, 'owner' => $user, 'createdBy' => $user]);
-        foreach ([['2026-01-01', '2026-02-01'], ['2026-03-01', '2026-04-01'], ['2026-04-02', '2026-05-01']] as [$startsAt, $endsAt]) {
+        // A one-day gap at a month start would be bridged (#1019), so the one-day gap lies inside April.
+        foreach ([['2026-01-01', '2026-02-01'], ['2026-03-01', '2026-04-10'], ['2026-04-11', '2026-05-01']] as [$startsAt, $endsAt]) {
             ImportFactory::createOne([
                 'hospital' => $hospital,
                 'createdBy' => $user,
@@ -1432,7 +1433,7 @@ SQL,
         $this->assertSelectorExists('[data-testid="stats-closure-data-coverage"]');
         $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations"]', '01.01.2026 – 30.04.2026');
         $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '01.02.2026 – 28.02.2026 (28 days)');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '01.04.2026 (1 day)');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '10.04.2026 (1 day)');
         $this->assertSelectorExists('[data-testid="stats-closure-data-coverage-closures-without-period"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-data-coverage-closures-gaps"]');
 
