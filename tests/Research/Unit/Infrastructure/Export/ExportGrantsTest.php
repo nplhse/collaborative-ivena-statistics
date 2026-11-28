@@ -40,6 +40,15 @@ final class ExportGrantsTest extends TestCase
         self::assertContains('GRANT USAGE ON SCHEMA public TO "odd""role"', $statements);
     }
 
+    public function testATableWithOnlyBlockedColumnsGetsNoGrant(): void
+    {
+        $columns = ['indication_raw' => ['review_comment', 'reviewed_by_id']] + self::columns();
+
+        $statements = ExportGrants::statements('reader', ExportAllowlist::TABLES, [], $columns);
+
+        self::assertSame([], array_filter($statements, static fn (string $statement): bool => str_contains($statement, 'ON TABLE "indication_raw" TO')));
+    }
+
     /**
      * @return iterable<string, array{list<string>, array<string, list<string>>}>
      */

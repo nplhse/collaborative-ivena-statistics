@@ -66,12 +66,13 @@ final readonly class QueryGuard implements QueryCheckerInterface
                 return PlanInspector::inspectPlan($plan, $columns, $kind);
             });
         } catch (DbalException $exception) {
+            $parameters = ['message' => $this->message($exception)];
             // insufficient_privilege: the column privileges of the export role refuse a table or column (#1636).
-            $code = $exception instanceof DriverException && self::INSUFFICIENT_PRIVILEGE === $exception->getSQLState()
-                ? QueryViolation::COLUMN_NOT_GRANTED
-                : QueryViolation::SQL_ERROR;
+            if ($exception instanceof DriverException && self::INSUFFICIENT_PRIVILEGE === $exception->getSQLState()) {
+                return [new QueryViolation(QueryViolation::COLUMN_NOT_GRANTED, $parameters)];
+            }
 
-            return [new QueryViolation($code, ['message' => $this->message($exception)])];
+            return [new QueryViolation(QueryViolation::SQL_ERROR, $parameters)];
         }
     }
 
