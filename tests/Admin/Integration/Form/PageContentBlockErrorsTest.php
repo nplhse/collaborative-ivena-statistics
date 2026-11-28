@@ -7,12 +7,14 @@ namespace App\Tests\Admin\Integration\Form;
 use App\Admin\UI\Form\PageContentBlockErrors;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Messages of one block in the page editor (#967): content rules of PageContentValidator (tested in tests/Content),
  * errors of preparing the block and icons the icon set does not know (#1578, #1589). Real services, no rows: the
- * media cases only look up ids that do not exist.
+ * media cases only look up ids that do not exist, but they need the test database.
  */
+#[ResetDatabase]
 final class PageContentBlockErrorsTest extends KernelTestCase
 {
     private const string UNKNOWN_ICON = 'tabler:does-not-exist-anywhere';
