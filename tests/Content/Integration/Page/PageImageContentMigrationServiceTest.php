@@ -83,7 +83,7 @@ final class PageImageContentMigrationServiceTest extends KernelTestCase
 
         $result = $this->migrationService()->migrateSizes(false);
 
-        self::assertGreaterThanOrEqual(1, $result->updatedBlocks);
+        self::assertSame(1, $result->updatedBlocks);
         self::assertSame('auto', $this->reloadContent($pageId)[0]['data']['size']);
     }
 
@@ -185,7 +185,7 @@ final class PageImageContentMigrationServiceTest extends KernelTestCase
         $pageId = (int) $page->getId();
         $result = $this->migrationService()->fixRichtextSnippets(false);
 
-        self::assertGreaterThanOrEqual(1, $result->updatedBlocks);
+        self::assertSame(1, $result->updatedBlocks);
         self::assertStringContainsString(
             'page-content-image--size-auto',
             $this->reloadContent($pageId)[0]['data']['html'],

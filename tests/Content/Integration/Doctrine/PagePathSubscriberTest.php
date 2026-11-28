@@ -42,14 +42,9 @@ final class PagePathSubscriberTest extends KernelTestCase
 
         $em = self::getContainer()->get(EntityManagerInterface::class);
 
-        $token = bin2hex(random_bytes(4));
-        $rootSlug = 'r-'.$token;
-        $midSlug = 'm-'.$token;
-        $leafSlug = 'l-'.$token;
-
-        $root = PageFactory::createOne(['slug' => $rootSlug, 'parent' => null]);
-        $mid = PageFactory::createOne(['slug' => $midSlug, 'parent' => $root]);
-        $leaf = PageFactory::createOne(['slug' => $leafSlug, 'parent' => $mid]);
+        $root = PageFactory::createOne(['slug' => 'path-root', 'parent' => null]);
+        $mid = PageFactory::createOne(['slug' => 'path-mid', 'parent' => $root]);
+        $leaf = PageFactory::createOne(['slug' => 'path-leaf', 'parent' => $mid]);
 
         $rootId = $root->getId();
         $midId = $mid->getId();
@@ -59,10 +54,7 @@ final class PagePathSubscriberTest extends KernelTestCase
         self::assertNotNull($midId);
         self::assertNotNull($leafId);
 
-        self::assertSame(
-            sprintf('/%s/%s/%s', $rootSlug, $midSlug, $leafSlug),
-            $leaf->translation(SupportedLocales::DEFAULT)?->getPath(),
-        );
+        self::assertSame('/path-root/path-mid/path-leaf', $leaf->translation(SupportedLocales::DEFAULT)?->getPath());
 
         $em->clear();
 
@@ -70,7 +62,7 @@ final class PagePathSubscriberTest extends KernelTestCase
         self::assertInstanceOf(Page::class, $rootReloaded);
         $rootTranslation = $rootReloaded->translation(SupportedLocales::DEFAULT);
         self::assertInstanceOf(PageTranslation::class, $rootTranslation);
-        $rootTranslation->setSlug('x-'.$rootSlug);
+        $rootTranslation->setSlug('path-renamed');
         $em->flush();
 
         $midReloaded = $em->find(Page::class, $midId);
@@ -79,14 +71,8 @@ final class PagePathSubscriberTest extends KernelTestCase
         self::assertInstanceOf(Page::class, $midReloaded);
         self::assertInstanceOf(Page::class, $leafReloaded);
 
-        self::assertSame(
-            sprintf('/x-%s/%s', $rootSlug, $midSlug),
-            $midReloaded->translation(SupportedLocales::DEFAULT)?->getPath(),
-        );
-        self::assertSame(
-            sprintf('/x-%s/%s/%s', $rootSlug, $midSlug, $leafSlug),
-            $leafReloaded->translation(SupportedLocales::DEFAULT)?->getPath(),
-        );
+        self::assertSame('/path-renamed/path-mid', $midReloaded->translation(SupportedLocales::DEFAULT)?->getPath());
+        self::assertSame('/path-renamed/path-mid/path-leaf', $leafReloaded->translation(SupportedLocales::DEFAULT)?->getPath());
     }
 
     public function testParentChangeRecomputesChildPaths(): void

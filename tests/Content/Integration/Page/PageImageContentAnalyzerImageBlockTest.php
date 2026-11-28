@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Integration\Page;
 
 use App\Content\Application\Media\MediaPublicUrlResolver;
+use App\Content\Application\Page\DTO\PageImageContentFinding;
 use App\Content\Domain\Entity\Media;
 use App\Content\Infrastructure\Factory\MediaFactory;
 use App\Content\Infrastructure\Factory\PageFactory;
@@ -115,12 +116,14 @@ final class PageImageContentAnalyzerImageBlockTest extends PageImageContentAnaly
 
         $findings = $this->analyzer()->analyze();
 
-        self::assertGreaterThanOrEqual(2, count($findings));
+        self::assertSame(['analyzer-all-1', 'analyzer-all-2'], array_map(static fn (PageImageContentFinding $finding): string => $finding->pageSlug, $findings));
     }
 
     public function testReturnsEmptyFindingsForUnknownPageId(): void
     {
-        self::assertSame([], $this->analyzer()->analyze(999_999));
+        $findings = $this->analyzer()->analyze(999_999);
+
+        self::assertSame([], $findings);
     }
 
     public function testReportsDimensionsUnknownWhenDatabaseMetadataMissing(): void

@@ -127,11 +127,8 @@ final class PageTranslationRepositoryTest extends KernelTestCase
         self::assertNotContains('/repo-public-draft', $paths);
     }
 
-    public function testCountByLocale(): void
+    public function testCountByLocaleCountsOnlyThatLocale(): void
     {
-        $beforeEn = $this->repo->countByLocale(SupportedLocales::DEFAULT);
-        $beforeDe = $this->repo->countByLocale(SupportedLocales::GERMAN);
-
         $page = PageFactory::new()->withoutDefaultTranslation()->create([
             'slug' => 'repo-count-root',
             'path' => '/repo-count-root-legacy',
@@ -155,8 +152,38 @@ final class PageTranslationRepositoryTest extends KernelTestCase
             'status' => PageTranslation::STATUS_DRAFT,
         ]);
 
-        self::assertSame($beforeEn + 1, $this->repo->countByLocale(SupportedLocales::DEFAULT));
-        self::assertSame($beforeDe + 1, $this->repo->countByLocale(SupportedLocales::GERMAN));
+        PageTranslationFactory::createOne([
+            'page' => PageFactory::new()->withoutDefaultTranslation()->create(['slug' => 'repo-count-other', 'path' => '/repo-count-other-legacy']),
+            'locale' => SupportedLocales::DEFAULT,
+            'title' => 'EN 2',
+            'slug' => 'repo-count-en-2',
+            'path' => '/repo-count-en-2',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+        ]);
+
+        $count = $this->repo->countByLocale(SupportedLocales::DEFAULT);
+
+        self::assertSame(2, $count);
+    }
+
+    public function testCountByLocaleIncludesDrafts(): void
+    {
+        $page = PageFactory::new()->withoutDefaultTranslation()->create([
+            'slug' => 'repo-count-root',
+            'path' => '/repo-count-root-legacy',
+        ]);
+        PageTranslationFactory::createOne([
+            'page' => $page,
+            'locale' => SupportedLocales::GERMAN,
+            'title' => 'DE',
+            'slug' => 'repo-count-de',
+            'path' => '/repo-count-de',
+            'status' => PageTranslation::STATUS_DRAFT,
+        ]);
+
+        $count = $this->repo->countByLocale(SupportedLocales::GERMAN);
+
+        self::assertSame(1, $count);
     }
 
     public function testExistsSiblingSlugForRootAndChildPages(): void

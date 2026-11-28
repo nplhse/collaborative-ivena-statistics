@@ -55,10 +55,17 @@ final class DoctrineTermsDocumentProviderTest extends DatabaseKernelTestCase
         self::assertSame($fallback, $document->locale, 'the language actually shown is stored');
     }
 
-    public function testReturnsNullWithoutAPublishedTermsPage(): void
+    public function testReturnsNullWithoutATermsPage(): void
     {
-        self::assertNull($this->provider()->current($this->fallbackLocale()), 'no terms page');
+        $provider = $this->provider();
 
+        $document = $provider->current($this->fallbackLocale());
+
+        self::assertNull($document);
+    }
+
+    public function testReturnsNullWhenTheTermsPageIsOnlyADraft(): void
+    {
         $page = PageFactory::new()->withoutDefaultTranslation()->create(['key' => PageKey::Terms]);
         PageTranslationFactory::createOne([
             'page' => $page,
@@ -66,7 +73,9 @@ final class DoctrineTermsDocumentProviderTest extends DatabaseKernelTestCase
             'status' => PageTranslation::STATUS_DRAFT,
         ]);
 
-        self::assertNull($this->provider()->current($this->fallbackLocale()), 'draft only');
+        $document = $this->provider()->current($this->fallbackLocale());
+
+        self::assertNull($document);
     }
 
     public function testOtherPagesAreNotTheTerms(): void

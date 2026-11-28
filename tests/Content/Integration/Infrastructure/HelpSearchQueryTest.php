@@ -10,6 +10,7 @@ use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Tests\Support\Content\HelpPages;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Fixture: "export" is the title of one article and only text of another; one article has a German translation, one
@@ -17,6 +18,7 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
  */
 final class HelpSearchQueryTest extends DatabaseKernelTestCase
 {
+    private Page $root;
     private Page $export;
     private Page $rejects;
     private Page $limits;
@@ -25,8 +27,7 @@ final class HelpSearchQueryTest extends DatabaseKernelTestCase
     #[\Override]
     protected function setUp(): void
     {
-        self::bootKernel();
-        $root = HelpPages::root();
+        $root = $this->root = HelpPages::root();
         $this->export = HelpPages::article($root, 'Preparing the IVENA export', '/help/export', '<p>Choose one quarter at a time.</p>', 0, ['summary' => 'Create the CSV file in IVENA, not in a spreadsheet.']);
         $this->rejects = HelpPages::article($root, 'Understanding rejected rows', '/help/rejected-rows', '<p>Rows that fail the plausibility checks are rejected.</p>');
         HelpPages::german($this->rejects, 'Abgelehnte Zeilen verstehen', '/hilfe/abgelehnte-zeilen', '<p>Zeilen, die die Plausibilitätsprüfung nicht bestehen, werden abgelehnt.</p>');
@@ -35,46 +36,58 @@ final class HelpSearchQueryTest extends DatabaseKernelTestCase
         HelpPages::german($this->explorer, 'Analyse-Explorer', '/hilfe/explorer', '<p>Geheimer Entwurf.</p>', PageTranslation::STATUS_DRAFT);
     }
 
-    public function testTitleMatchesRankAboveTextMatches(): void
+    /**
+     * @return iterable<string, array{string, string, list<string>}>
+     */
+    public static function searches(): iterable
     {
-        self::assertSame(['Preparing the IVENA export', 'File size limits'], $this->titles($this->search('export', 'en')));
+        yield 'title matches rank above text matches' => ['export', 'en', ['Preparing the IVENA export', 'File size limits']];
+        yield 'a word matches as prefix' => ['rej', 'en', ['Understanding rejected rows']];
+        yield 'every word matches as prefix' => ['rejected plausib', 'en', ['Understanding rejected rows']];
+        yield 'all words are required' => ['rejected quarter', 'en', []];
+        yield 'English words are stemmed' => ['rejecting', 'en', ['Understanding rejected rows']];
+        yield 'abgelehnten and abgelehnt share the German stem' => ['abgelehnten', 'de', ['Abgelehnte Zeilen verstehen']];
+        yield 'the German version is shown, so its English text is not searched' => ['rejected', 'de', []];
+        yield 'articles without German version fall back to English' => ['export', 'de', ['Preparing the IVENA export', 'File size limits']];
+        yield 'a German draft is not shown' => ['filter', 'de', ['Analysis explorer']];
+        yield 'the text of a German draft is not searched' => ['geheimer', 'de', []];
+        yield 'query syntax alone finds nothing' => ['& | ! :* ()', 'en', []];
+        yield 'query syntax around a word is ignored' => ["rows' & !", 'en', ['Understanding rejected rows']];
     }
 
-    public function testWordsMatchAsPrefixAndAllWordsAreRequired(): void
+    /**
+     * @param list<string> $expectedTitles
+     */
+    #[DataProvider('searches')]
+    public function testSearchFindsTheMatchingArticles(string $terms, string $locale, array $expectedTitles): void
     {
-        self::assertSame(['Understanding rejected rows'], $this->titles($this->search('rej', 'en')));
-        self::assertSame(['Understanding rejected rows'], $this->titles($this->search('rejected plausib', 'en')));
-        self::assertSame([], $this->search('rejected quarter', 'en'));
-    }
+        $hits = $this->search($terms, $locale);
 
-    public function testEnglishWordsAreStemmed(): void
-    {
-        self::assertSame(['Understanding rejected rows'], $this->titles($this->search('rejecting', 'en')));
-    }
-
-    public function testGermanVersionIsSearchedWithGermanStemsAndOthersFallBackToEnglish(): void
-    {
-        self::assertSame(['Abgelehnte Zeilen verstehen'], $this->titles($this->search('abgelehnten', 'de')), 'abgelehnten and abgelehnt share the stem');
-        self::assertSame([], $this->search('rejected', 'de'), 'the German version is shown, so its English text is not searched');
-        self::assertSame(['Preparing the IVENA export', 'File size limits'], $this->titles($this->search('export', 'de')), 'English fallback');
-        self::assertSame(['Analysis explorer'], $this->titles($this->search('filter', 'de')), 'a German draft is not shown');
-        self::assertSame([], $this->search('geheimer', 'de'));
+        self::assertSame($expectedTitles, $this->titles($hits));
     }
 
     public function testOnlyTheGivenArticlesAreSearched(): void
     {
-        $hits = self::getContainer()->get(HelpSearchQueryInterface::class)->search('export', [(int) $this->limits->getId()], 'en', 'en');
+        $query = self::getContainer()->get(HelpSearchQueryInterface::class);
+
+        $hits = $query->search('export', [(int) $this->limits->getId()], 'en', 'en');
 
         self::assertSame(['File size limits'], $this->titles($hits));
-        self::assertSame([], self::getContainer()->get(HelpSearchQueryInterface::class)->search('export', [], 'en', 'en'));
     }
 
-    public function testQuerySyntaxIsIgnoredAndTheExcerptMarksMatches(): void
+    public function testNoArticlesGiveNoHits(): void
     {
-        self::assertSame([], $this->search('& | ! :* ()', 'en'));
+        $query = self::getContainer()->get(HelpSearchQueryInterface::class);
 
+        $hits = $query->search('export', [], 'en', 'en');
+
+        self::assertSame([], $hits);
+    }
+
+    public function testAHitHasThePathAndTheExcerptMarksMatches(): void
+    {
         $hits = $this->search("rows' & !", 'en');
-        self::assertSame(['Understanding rejected rows'], $this->titles($hits));
+
         self::assertSame('/help/rejected-rows', $hits[0]->path);
         self::assertStringContainsString('<mark>Rows</mark>', $hits[0]->passages()[0]['html']);
     }
@@ -82,17 +95,25 @@ final class HelpSearchQueryTest extends DatabaseKernelTestCase
     public function testDistantMatchesBecomeSeparatePassages(): void
     {
         $filler = implode(' ', array_fill(0, 60, 'unrelated words in between'));
-        $long = HelpPages::article($this->export->getParent() ?? self::fail('no root'), 'Long article', '/help/long', '<p>Checklist first. '.$filler.' At the end the checklist again.</p>');
+        $long = HelpPages::article($this->root, 'Long article', '/help/long', '<p>Checklist first. '.$filler.' At the end the checklist again.</p>');
+        $query = self::getContainer()->get(HelpSearchQueryInterface::class);
 
-        $hits = self::getContainer()->get(HelpSearchQueryInterface::class)->search('checklist', [(int) $long->getId()], 'en', 'en');
+        $hits = $query->search('checklist', [(int) $long->getId()], 'en', 'en');
+
         $passages = $hits[0]->passages();
-
         self::assertCount(2, $passages, 'one passage per place in the text');
         self::assertStringStartsWith('<mark>Checklist</mark>', $passages[0]['html']);
         self::assertStringContainsString('<mark>checklist</mark>', $passages[1]['html']);
         self::assertSame([false, true], [$passages[0]['cutBefore'], $passages[0]['cutAfter']], 'the first passage starts at the beginning');
         self::assertSame([true, false], [$passages[1]['cutBefore'], $passages[1]['cutAfter']], 'the second ends with the text, without its full stop');
-        self::assertSame([false, false], [$this->search('plausibility', 'en')[0]->passages()[0]['cutBefore'], $this->search('plausibility', 'en')[0]->passages()[0]['cutAfter']], 'a short text is shown whole');
+    }
+
+    public function testAShortTextIsShownWhole(): void
+    {
+        $hits = $this->search('plausibility', 'en');
+
+        $passage = $hits[0]->passages()[0];
+        self::assertSame([false, false], [$passage['cutBefore'], $passage['cutAfter']]);
     }
 
     public function testTheSummaryIsSearchedAndReturned(): void
@@ -101,7 +122,13 @@ final class HelpSearchQueryTest extends DatabaseKernelTestCase
 
         self::assertSame(['Preparing the IVENA export'], $this->titles($hits), 'the word only occurs in the summary');
         self::assertSame('Create the CSV file in IVENA, not in a spreadsheet.', $hits[0]->summary);
-        self::assertNull($this->search('plausibility', 'en')[0]->summary);
+    }
+
+    public function testAnArticleWithoutSummaryReturnsNone(): void
+    {
+        $hits = $this->search('plausibility', 'en');
+
+        self::assertNull($hits[0]->summary);
     }
 
     /**

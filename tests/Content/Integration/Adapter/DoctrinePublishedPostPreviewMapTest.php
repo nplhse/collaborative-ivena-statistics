@@ -9,24 +9,28 @@ use App\Content\Infrastructure\Adapter\DoctrinePublishedPostPreviewMap;
 use App\Content\Infrastructure\Factory\PostFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Application\Contract\PublishedPostPreviewMapInterface;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class DoctrinePublishedPostPreviewMapTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     public function testForSlugsReturnsPublishedPreviewsAndOmitsDraftFutureAndEmpty(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         PostFactory::createOne([
             'title' => 'Live Post',
             'slug' => 'live-post',
             'content' => '<p>Live intro</p><script>alert(1)</script><p>More</p>',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 day'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-14 10:00:00'),
         ]);
         PostFactory::createOne([
             'title' => 'Second Live',
             'slug' => 'second-live',
             'content' => '<p>Second intro</p>',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-2 hours'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-15 08:00:00'),
         ]);
         PostFactory::createOne([
             'title' => 'Draft Post',
@@ -40,14 +44,14 @@ final class DoctrinePublishedPostPreviewMapTest extends DatabaseKernelTestCase
             'slug' => 'scheduled-post',
             'content' => '<p>Future body</p>',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('+2 days'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-17 10:00:00'),
         ]);
         PostFactory::createOne([
             'title' => 'Empty Post',
             'slug' => 'empty-post',
             'content' => '',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-3 hours'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-15 07:00:00'),
         ]);
 
         $map = self::getContainer()->get(PublishedPostPreviewMapInterface::class);
