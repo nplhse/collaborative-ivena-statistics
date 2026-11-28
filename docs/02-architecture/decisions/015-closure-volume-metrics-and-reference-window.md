@@ -35,6 +35,7 @@ The October 2026 benchmark (hospital 40, 822 events) showed that materializing h
 - Allocation imports cover whole days from the first to the last allocation.
 - Closure imports cover whole days from the first start to the last end. They are extended to calendar-month boundaries only when a plausibility rule holds; monthly exports are not assumed.
 - Administrators can override the period.
+- When periods are united into coverage, a gap between two imports of the same type that contains a month start and lasts at most three calendar days counts as covered (#1019). Without it, quiet days at the edge of monthly exports kept events provisional for good. The limit bounds the possible over-estimate; it can be tuned once real exports show how long such edges are.
 
 Under-estimated coverage only keeps events provisional longer. Over-estimated coverage could finalize events with missing blocking data.
 
