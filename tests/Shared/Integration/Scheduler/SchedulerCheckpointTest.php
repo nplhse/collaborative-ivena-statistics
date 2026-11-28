@@ -28,10 +28,21 @@ final class SchedulerCheckpointTest extends DatabaseKernelTestCase
         $clock = new MockClock('2026-11-28 10:00:00 UTC');
         self::assertSame([], $this->queueSampleRuns($clock), 'the first run stores the checkpoint and fires nothing');
 
-        self::getContainer()->get('cache.global_clearer')->clear('');
+        // What cache:clear and a new release do to var/cache. Only the app pools: the global clearer would also empty
+        // the system pools on disk, which EasyAdmin and others fill only at warmup, and break later tests.
+        self::getContainer()->get('cache.app_clearer')->clear('');
         $clock->modify('11:20:00');
 
         self::assertSame(['2026-11-28 11:05'], $this->queueSampleRuns($clock));
+    }
+
+    /** `cache:pool:clear --all` and the global clearer know only the framework pools; the checkpoint is none of them. */
+    public function testNoCacheClearerEmptiesTheCheckpoint(): void
+    {
+        self::bootKernel();
+
+        self::assertFalse(self::getContainer()->get('cache.global_clearer')->hasPool('app.scheduler.state_cache'));
+        self::assertTrue(self::getContainer()->get('cache.global_clearer')->hasPool('cache.app'), 'the clearer lists pools by service id');
     }
 
     /**
