@@ -57,7 +57,8 @@ to create roles with narrower rights.
 - **Residual risk, accepted for the first release:** the `EXPLAIN` check is a plausibility check, not an enforced
   limit. Until the rights of `_ro` are known, the design assumes it can read the whole database, including user data
   and the audit log. Two-factor authentication for administrators lowers the risk of an account takeover but not of a
-  mistake in a query. #1636 makes the limit technically enforced.
+  mistake in a query. Closed by #1636: column privileges limit the export role to the allowlist
+  ([ADR 049](049-column-privileges-for-the-export-role.md)).
 - A later export on current data is a new extract; the archive is not kept beyond its download period, so a bit-exact
   restoration is not promised.
 - Operators must configure `RESEARCH_DATABASE_URL` before exports work. The upgrade notes say so.
@@ -69,7 +70,8 @@ to create roles with narrower rights.
   data and needs a maintained list of columns to copy. Rejected for the first release; candidate in #1636.
 - **A schema `research` with views in the main database.** Backups cover only `public` (ADR 038), and without a
   narrower role the schema protects nothing.
-- **A role limited to export views with `GRANT`.** Not documented on Uberspace 8; checked in #1636.
+- **A role limited to export views with `GRANT`.** Not documented on Uberspace 8; checked in #1636, which chose column
+  privileges on the tables instead ([ADR 049](049-column-privileges-for-the-export-role.md)).
 - **Queries as files in the repository, executed after deployment.** Safe, but every extract would need a pull
   request and a release.
 - **A second Board vote on the SQL text.** Rejected: the Board decides on the scope, and the SQL is public.
