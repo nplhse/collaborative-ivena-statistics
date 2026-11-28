@@ -130,6 +130,18 @@ services:
 
     Symfony\Component\Lock\LockFactory: '@app.lock.factory'
 
+    # Checkpoint of the stateful schedule (#1833), kept in the database so that it survives `cache:clear` and deploys
+    # (each release has its own var/cache). A plain service on purpose, not a framework cache pool: pools are emptied
+    # by `cache.global_clearer` and `cache:pool:clear --all`, and their namespace contains the release path. DoctrineBundle
+    # adds the table of every DoctrineDbalAdapter service to the schema, so the migration and the mapping stay in sync.
+    app.scheduler.state_cache:
+        class: Symfony\Component\Cache\Adapter\DoctrineDbalAdapter
+        arguments:
+            - '@doctrine.dbal.default_connection'
+            - 'scheduler'
+            - 0
+            - { db_table: 'scheduler_state' }
+
     App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig:
         arguments:
             $referenceWeeksBefore: '%app.closure_volume.reference_weeks_before%'

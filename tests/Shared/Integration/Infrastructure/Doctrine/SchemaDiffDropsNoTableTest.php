@@ -22,9 +22,10 @@ final class SchemaDiffDropsNoTableTest extends KernelTestCase
 {
     /**
      * Tables that other libraries manage: Doctrine Migrations hides its own table in its console commands only,
-     * and Symfony adds the Messenger transport table to the target schema through a schema listener.
+     * and schema listeners add the Messenger transport table and the table of every DoctrineDbalAdapter service (the
+     * scheduler checkpoint `app.scheduler.state_cache`, #1833) to the target schema.
      */
-    private const array LIBRARY_TABLES = ['doctrine_migration_versions', 'messenger_messages'];
+    private const array LIBRARY_TABLES = ['doctrine_migration_versions', 'messenger_messages', 'scheduler_state'];
 
     public function testEveryTableTheSchemaFilterShowsIsMapped(): void
     {

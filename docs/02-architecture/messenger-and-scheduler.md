@@ -60,6 +60,14 @@ In `dev`, mail is synchronous. In `test`, most messages use `sync`.
 
 The scheduler requires a running worker consuming `scheduler_default`. Locally: `make consume`.
 
+### Scheduler state
+
+The schedule is stateful: a checkpoint records the last time the scheduler ran. It is stored in the table `scheduler_state` through the cache adapter `app.scheduler.state_cache` (`config/services.yaml`, #1833), not in `var/cache`. So `cache:clear` and deploys, where each release has its own `var/cache`, keep it.
+
+The adapter is a plain service on purpose, not a framework cache pool. That way `cache.global_clearer` and `cache:pool:clear --all` do not empty it. Its namespace is fixed (`scheduler`), while a pool namespace would contain the release path. DoctrineBundle adds the table to the schema, so `doctrine:schema:validate` knows it.
+
+After a gap, for example a stopped worker or a deploy, `processOnlyLastMissedRun(true)` runs each job **once**, for its last missed occurrence; earlier occurrences are skipped. Without a checkpoint, for example on an empty table after the first deploy with #1833, the scheduler starts from "now" and catches up on nothing. Test: `tests/Shared/Integration/Scheduler/SchedulerCheckpointTest.php`.
+
 Details: [../04-features/kpi/kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md), [../04-features/analytics/aggregation-and-retention.md](../04-features/analytics/aggregation-and-retention.md), [../04-features/feedback/README.md](../04-features/feedback/README.md), [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md)
 
 ## Local development
