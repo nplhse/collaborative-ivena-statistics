@@ -148,5 +148,5 @@ Open **Recent failures** on the Messenger page: the exception class shows the ca
 
 ### `scheduled_jobs`
 
-- **Overdue:** check that the worker consumes `scheduler_default` (it is part of the systemd unit). Then look at the job's last runs in the job run list (filter by job).
+- **Overdue:** check that the worker consumes `scheduler_default` (it is part of the systemd unit). Then look at the job's last runs in the job run list (filter by job). Once the worker runs again, each job catches up once on its last missed run. Cache clears and deploys keep this, because the scheduler checkpoint is in the database ([scheduler state](../02-architecture/messenger-and-scheduler.md#scheduler-state)).
 - **Last run failed:** open the run's detail page. The error class and message are stored locally; the Sentry issue has the trace. The job runs again at its next schedule; a successful run clears the state.
