@@ -9,84 +9,43 @@ use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Slug and path of the page translation form. How a slug is generated from a title is tested in tests/Content.
+ */
 #[ResetDatabase]
 final class PageSlugCrudControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testCreateTranslationWithEmptySlugGeneratesSlugFromTitle(): void
+    #[DataProvider('createdSlugs')]
+    public function testANewTranslationGetsItsSlugAndPath(string $title, string $slug, string $expectedSlug, string $expectedPath): void
     {
         $client = $this->createAdminClient();
-        $page = PageFactory::new()->withoutDefaultTranslation()->create([
-            'slug' => 'structural-page-a',
-            'path' => '/structural-page-a',
-        ]);
+        $page = $this->createPageWithoutTranslation();
 
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            sprintf('/admin/page-translation/new?pageId=%d&locale=en', $page->getId()),
-        );
-        self::assertResponseIsSuccessful();
+        $client->submit($this->newTranslationForm($client, $page, $title, $slug));
 
-        $form = $this->selectSaveForm($crawler)->form();
-        $form['PageTranslation[page]'] = (string) $page->getId();
-        $form['PageTranslation[locale]'] = 'en';
-        $form['PageTranslation[title]'] = 'Generated Page Title';
-        $form['PageTranslation[slug]'] = '';
-        $form['PageTranslation[status]'] = PageTranslation::STATUS_DRAFT;
-
-        $client->submit($form);
         self::assertResponseRedirects();
-
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
-        $reloaded = $em->find(Page::class, $page->getId());
-        self::assertInstanceOf(Page::class, $reloaded);
-        $translation = $reloaded->translation('en');
+        $translation = $this->reload($page)->translation('en');
         self::assertInstanceOf(PageTranslation::class, $translation);
-        self::assertSame('generated-page-title', $translation->getSlug());
-        self::assertSame('/generated-page-title', $translation->getPath());
+        self::assertSame([$expectedSlug, $expectedPath], [$translation->getSlug(), $translation->getPath()]);
     }
 
-    public function testCreateTranslationWithManualSlugPersistsSlugAsEntered(): void
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function createdSlugs(): iterable
     {
-        $client = $this->createAdminClient();
-        $page = PageFactory::new()->withoutDefaultTranslation()->create([
-            'slug' => 'structural-page-b',
-            'path' => '/structural-page-b',
-        ]);
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            sprintf('/admin/page-translation/new?pageId=%d&locale=en', $page->getId()),
-        );
-        self::assertResponseIsSuccessful();
-
-        $form = $this->selectSaveForm($crawler)->form();
-        $form['PageTranslation[page]'] = (string) $page->getId();
-        $form['PageTranslation[locale]'] = 'en';
-        $form['PageTranslation[title]'] = 'Different Page Title';
-        $form['PageTranslation[slug]'] = 'custom-page-slug';
-        $form['PageTranslation[status]'] = PageTranslation::STATUS_DRAFT;
-
-        $client->submit($form);
-        self::assertResponseRedirects();
-
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
-        $reloaded = $em->find(Page::class, $page->getId());
-        self::assertInstanceOf(Page::class, $reloaded);
-        $translation = $reloaded->translation('en');
-        self::assertInstanceOf(PageTranslation::class, $translation);
-        self::assertSame('custom-page-slug', $translation->getSlug());
-        self::assertSame('/custom-page-slug', $translation->getPath());
+        yield 'empty slug: generated from the title' => ['Generated Page Title', '', 'generated-page-title', '/generated-page-title'];
+        yield 'manual slug: kept as entered' => ['Different Page Title', 'custom-page-slug', 'custom-page-slug', '/custom-page-slug'];
     }
 
     public function testUpdateTranslationPreservesManualSlugWhenTitleChanges(): void
@@ -99,91 +58,72 @@ final class PageSlugCrudControllerTest extends WebTestCase
         ]);
         $translation = $page->translation('en');
         self::assertInstanceOf(PageTranslation::class, $translation);
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            sprintf('/admin/page-translation/%d/edit', $translation->getId()),
-        );
-        self::assertResponseIsSuccessful();
-
-        $form = $this->selectSaveForm($crawler, 'Save changes')->form();
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/admin/page-translation/%d/edit', $translation->getId()));
+        $form = $crawler->selectButton('Save changes')->form();
         $form['PageTranslation[title]'] = 'Renamed Page';
         $form['PageTranslation[slug]'] = 'keep-page-slug';
 
         $client->submit($form);
+
         self::assertResponseRedirects();
-
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->clear();
-
-        $updatedPage = PageFactory::repository()->find($page->getId());
-        self::assertInstanceOf(Page::class, $updatedPage);
-        $updated = $updatedPage->translation('en');
+        $updated = $this->reload($page)->translation('en');
         self::assertInstanceOf(PageTranslation::class, $updated);
-        self::assertSame('keep-page-slug', $updated->getSlug());
-        self::assertSame('/keep-page-slug', $updated->getPath());
-        self::assertSame('Renamed Page', $updated->getTitle());
+        self::assertSame(
+            ['keep-page-slug', '/keep-page-slug', 'Renamed Page'],
+            [$updated->getSlug(), $updated->getPath(), $updated->getTitle()],
+        );
     }
 
     public function testCreateTranslationWithInvalidSlugShowsValidationError(): void
     {
         $client = $this->createAdminClient();
-        $page = PageFactory::new()->withoutDefaultTranslation()->create([
-            'slug' => 'structural-page-c',
-            'path' => '/structural-page-c',
-        ]);
+        $page = $this->createPageWithoutTranslation();
 
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            sprintf('/admin/page-translation/new?pageId=%d&locale=en', $page->getId()),
-        );
-        self::assertResponseIsSuccessful();
-
-        $form = $this->selectSaveForm($crawler)->form();
-        $form['PageTranslation[page]'] = (string) $page->getId();
-        $form['PageTranslation[locale]'] = 'en';
-        $form['PageTranslation[title]'] = 'Invalid Slug Page';
-        $form['PageTranslation[slug]'] = 'Invalid Slug!';
-        $form['PageTranslation[status]'] = PageTranslation::STATUS_DRAFT;
-
-        $client->submit($form);
+        $client->submit($this->newTranslationForm($client, $page, 'Invalid Slug Page', 'Invalid Slug!'));
 
         self::assertResponseIsUnprocessable();
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
-        $reloaded = $em->find(Page::class, $page->getId());
-        self::assertInstanceOf(Page::class, $reloaded);
-        self::assertNull($reloaded->translation('en'));
+        self::assertNull($this->reload($page)->translation('en'));
     }
 
-    private function createAdminClient(): \Symfony\Bundle\FrameworkBundle\KernelBrowser
+    private function createPageWithoutTranslation(): Page
+    {
+        return PageFactory::new()->withoutDefaultTranslation()->create([
+            'slug' => 'structural-page',
+            'path' => '/structural-page',
+        ]);
+    }
+
+    private function newTranslationForm(KernelBrowser $client, Page $page, string $title, string $slug): Form
+    {
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/admin/page-translation/new?pageId=%d&locale=en', $page->getId()));
+        self::assertResponseIsSuccessful();
+
+        $form = $crawler->selectButton('Create')->form();
+        $form['PageTranslation[page]'] = (string) $page->getId();
+        $form['PageTranslation[locale]'] = 'en';
+        $form['PageTranslation[title]'] = $title;
+        $form['PageTranslation[slug]'] = $slug;
+        $form['PageTranslation[status]'] = PageTranslation::STATUS_DRAFT;
+
+        return $form;
+    }
+
+    private function reload(Page $page): Page
+    {
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $reloaded = $entityManager->find(Page::class, $page->getId());
+        self::assertInstanceOf(Page::class, $reloaded);
+
+        return $reloaded;
+    }
+
+    private function createAdminClient(): KernelBrowser
     {
         $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-slug-admin-'.bin2hex(random_bytes(4)),
-            ])
-        ;
-        $client->loginUser($admin);
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'page-slug-admin']));
 
         return $client;
-    }
-
-    private function selectSaveForm(\Symfony\Component\DomCrawler\Crawler $crawler, string $preferredLabel = 'Save'): \Symfony\Component\DomCrawler\Crawler
-    {
-        $button = $crawler->selectButton($preferredLabel);
-        if (0 === $button->count() && 'Save' === $preferredLabel) {
-            $button = $crawler->selectButton('Create');
-        }
-        if (0 === $button->count() && 'Save changes' !== $preferredLabel) {
-            $button = $crawler->selectButton('Save changes');
-        }
-
-        self::assertGreaterThan(0, $button->count(), 'Save button not found on form.');
-
-        return $button;
     }
 }
