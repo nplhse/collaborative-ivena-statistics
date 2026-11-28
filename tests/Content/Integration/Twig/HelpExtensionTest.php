@@ -7,53 +7,99 @@ namespace App\Tests\Content\Integration\Twig;
 use App\Content\Domain\Entity\Page;
 use App\Tests\Support\Content\HelpPages;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Environment;
 
 final class HelpExtensionTest extends DatabaseKernelTestCase
 {
-    public function testHelpLinkResolvesTheKeyToTheVisibleArticle(): void
+    #[\Override]
+    protected function setUp(): void
     {
-        self::bootKernel();
         $root = HelpPages::root();
         HelpPages::article($root, 'Rejected rows', '/help/rejected-rows', '<p>Text</p>', 0, ['helpKey' => 'import.rejects']);
-        HelpPages::article($root, 'Members', '/help/members', '<p>Text</p>', 1, ['helpKey' => 'members', 'visibility' => Page::VISIBILITY_AUTHENTICATED]);
+        HelpPages::article($root, 'Import status', '/help/import-status', '<p>Text</p>', 1, ['helpKey' => 'import.status']);
+        HelpPages::article($root, 'Members', '/help/members', '<p>Text</p>', 2, ['helpKey' => 'members', 'visibility' => Page::VISIBILITY_AUTHENTICATED]);
         self::getContainer()->get(RequestStack::class)->push(Request::create('/'));
-
-        self::assertSame('/help/rejected-rows', $this->render("{{ help_link('import.rejects') }}"));
-        self::assertSame('none', $this->render("{{ help_link('import.missing') ?? 'none' }}"), 'unknown key');
-        self::assertSame('none', $this->render("{{ help_link('members') ?? 'none' }}"), 'hidden from visitors');
-        self::assertSame('Rejected rows', $this->render("{{ help_topics()|map(t => t.title)|join(',') }}"), 'visitors see the public topics');
     }
 
-    public function testHelpLinkComponentRendersAButtonOnlyForAVisibleArticle(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function helpLinks(): iterable
     {
-        self::bootKernel();
-        $root = HelpPages::root();
-        HelpPages::article($root, 'Import status', '/help/import-status', '<p>Text</p>', 0, ['helpKey' => 'import.status']);
-        HelpPages::article($root, 'Members', '/help/members', '<p>Text</p>', 1, ['helpKey' => 'members', 'visibility' => Page::VISIBILITY_AUTHENTICATED]);
-        self::getContainer()->get(RequestStack::class)->push(Request::create('/'));
+        yield 'a visible article' => ['import.rejects', '/help/rejected-rows'];
+        yield 'an unknown key' => ['import.missing', 'none'];
+        yield 'an article hidden from visitors' => ['members', 'none'];
+    }
 
-        $html = $this->render("{{ component('Content:HelpLink', {key: 'import.status'}) }}");
+    #[DataProvider('helpLinks')]
+    public function testHelpLinkResolvesTheKeyToTheVisibleArticle(string $key, string $expected): void
+    {
+        $template = "{{ help_link(key) ?? 'none' }}";
+
+        $output = $this->render($template, ['key' => $key]);
+
+        self::assertSame($expected, $output);
+    }
+
+    public function testVisitorsSeeThePublicTopics(): void
+    {
+        $template = "{{ help_topics()|map(t => t.title)|join(',') }}";
+
+        $output = $this->render($template);
+
+        self::assertSame('Rejected rows,Import status', $output);
+    }
+
+    public function testHelpLinkComponentRendersAButtonForAVisibleArticle(): void
+    {
+        $template = "{{ component('Content:HelpLink', {key: 'import.status'}) }}";
+
+        $html = $this->render($template);
+
         self::assertStringContainsString('href="/help/import-status"', $html);
         self::assertStringContainsString('data-help-key="import.status"', $html);
         self::assertStringContainsString('class="btn btn-icon btn-ghost-primary d-print-none"', $html);
         self::assertStringContainsString('aria-label="Help for this area"', $html);
-
-        self::assertSame('', trim($this->render("{{ component('Content:HelpLink', {key: 'import.missing'}) }}")), 'unknown key');
-        self::assertSame('', trim($this->render("{{ component('Content:HelpLink', {key: 'members'}) }}")), 'hidden from visitors');
-        self::assertStringContainsString(
-            'class="btn btn-icon btn-ghost-primary d-print-none btn-sm"',
-            $this->render("{{ component('Content:HelpLink', {key: 'import.status', class: 'btn-sm'}) }}"),
-            'extra classes are added',
-        );
     }
 
-    private function render(string $template): string
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function keysWithoutButton(): iterable
+    {
+        yield 'an unknown key' => ['import.missing'];
+        yield 'an article hidden from visitors' => ['members'];
+    }
+
+    #[DataProvider('keysWithoutButton')]
+    public function testHelpLinkComponentRendersNothingWithoutAVisibleArticle(string $key): void
+    {
+        $template = "{{ component('Content:HelpLink', {key: key}) }}";
+
+        $html = $this->render($template, ['key' => $key]);
+
+        self::assertSame('', trim($html));
+    }
+
+    public function testHelpLinkComponentAddsExtraClasses(): void
+    {
+        $template = "{{ component('Content:HelpLink', {key: 'import.status', class: 'btn-sm'}) }}";
+
+        $html = $this->render($template);
+
+        self::assertStringContainsString('class="btn btn-icon btn-ghost-primary d-print-none btn-sm"', $html);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function render(string $template, array $context = []): string
     {
         $twig = self::getContainer()->get(Environment::class);
 
-        return $twig->createTemplate($template)->render();
+        return $twig->createTemplate($template)->render($context);
     }
 }

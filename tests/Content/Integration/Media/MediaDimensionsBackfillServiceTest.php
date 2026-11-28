@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Integration\Media;
 
 use App\Content\Application\Media\MediaDimensionsBackfillService;
+use App\Content\Domain\Entity\Media;
 use App\Content\Infrastructure\Factory\MediaFactory;
 use App\Content\Infrastructure\Media\MediaStorage;
 use App\Content\Infrastructure\Repository\MediaRepository;
@@ -28,7 +29,7 @@ final class MediaDimensionsBackfillServiceTest extends KernelTestCase
 
         $result = $this->backfillService()->backfill(true);
 
-        self::assertGreaterThanOrEqual(1, $result->updated);
+        self::assertSame(1, $result->updated);
         self::assertNull($this->reloadMedia((int) $media->getId())->getWidth());
         self::assertNull($this->reloadMedia((int) $media->getId())->getHeight());
     }
@@ -44,7 +45,7 @@ final class MediaDimensionsBackfillServiceTest extends KernelTestCase
 
         $result = $this->backfillService()->backfill(false);
 
-        self::assertGreaterThanOrEqual(1, $result->updated);
+        self::assertSame(1, $result->updated);
 
         $reloaded = $this->reloadMedia((int) $media->getId());
         self::assertSame(1, $reloaded->getWidth());
@@ -79,7 +80,7 @@ final class MediaDimensionsBackfillServiceTest extends KernelTestCase
 
         $result = $this->backfillService()->backfill(true);
 
-        self::assertGreaterThanOrEqual(1, $result->missingFile);
+        self::assertSame(1, $result->missingFile);
         self::assertNull($this->reloadMedia((int) $media->getId())->getWidth());
     }
 
@@ -96,11 +97,11 @@ final class MediaDimensionsBackfillServiceTest extends KernelTestCase
 
         $result = $this->backfillService()->backfill(true);
 
-        self::assertGreaterThanOrEqual(1, $result->unknownDimensions);
+        self::assertSame(1, $result->unknownDimensions);
         self::assertSame(0, $result->updated);
     }
 
-    private function reloadMedia(int $mediaId): \App\Content\Domain\Entity\Media
+    private function reloadMedia(int $mediaId): Media
     {
         $media = self::getContainer()->get(MediaRepository::class)->find($mediaId);
         self::assertNotNull($media);
@@ -113,7 +114,7 @@ final class MediaDimensionsBackfillServiceTest extends KernelTestCase
         return self::getContainer()->get(MediaDimensionsBackfillService::class);
     }
 
-    private function storedPath(\App\Content\Domain\Entity\Media $media): string
+    private function storedPath(Media $media): string
     {
         return self::getContainer()->get(MediaStorage::class)->absolutePath((string) $media->getStorageKey());
     }

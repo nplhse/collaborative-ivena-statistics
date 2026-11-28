@@ -9,6 +9,7 @@ use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Domain\Enum\PageKey;
 use App\Content\Infrastructure\Factory\PageFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -103,30 +104,49 @@ final class PageNavigationComponentTest extends KernelTestCase
         self::assertCount(0, $crawler->filter('li.is-ancestor'));
     }
 
-    public function testInaccessibleOrMissingRootRendersNothing(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function rootsWithoutVisibleChildren(): iterable
     {
-        self::assertSame('', trim((string) $this->renderTwigComponent('Content:PageNavigation', ['root' => $this->pages['Members']])));
-        self::assertSame('', trim((string) $this->renderTwigComponent('Content:PageNavigation', ['root' => PageKey::Imprint])));
-        self::assertSame('', trim((string) $this->renderTwigComponent('Content:PageNavigation', ['root' => $this->pages['Docker']])));
+        yield 'a root hidden from visitors' => ['Members'];
+        yield 'a root without children' => ['Docker'];
+    }
+
+    #[DataProvider('rootsWithoutVisibleChildren')]
+    public function testARootWithoutVisibleChildrenRendersNothing(string $title): void
+    {
+        $root = $this->pages[$title];
+
+        $html = (string) $this->renderTwigComponent('Content:PageNavigation', ['root' => $root]);
+
+        self::assertSame('', trim($html));
+    }
+
+    public function testAMissingRootKeyRendersNothing(): void
+    {
+        $root = PageKey::Imprint;
+
+        $html = (string) $this->renderTwigComponent('Content:PageNavigation', ['root' => $root]);
+
+        self::assertSame('', trim($html));
     }
 
     public function testTwoInstancesUseDistinctIdsThatTheirControlsPointTo(): void
     {
-        $html = self::getContainer()->get(Environment::class)
-            ->createTemplate('<twig:Content:PageNavigation /><twig:Content:PageNavigation :root="root" />')
-            ->render(['root' => $this->pages['Guide']]);
+        $twig = self::getContainer()->get(Environment::class);
+
+        $html = $twig->createTemplate('<twig:Content:PageNavigation /><twig:Content:PageNavigation :root="root" />')->render(['root' => $this->pages['Guide']]);
+
         $crawler = new Crawler($html);
-
         $ids = $crawler->filter('[id]')->each(static fn (Crawler $node): ?string => $node->attr('id'));
+        $controlled = $crawler->filter('[aria-controls]')->each(static fn (Crawler $node): ?string => $node->attr('aria-controls'));
+        $labels = $crawler->filter('nav[aria-labelledby]')->each(static fn (Crawler $node): ?string => $node->attr('aria-labelledby'));
         self::assertSame($ids, array_values(array_unique($ids)));
-        self::assertCount(2, $crawler->filter('nav[aria-labelledby]'));
-
-        foreach ($crawler->filter('[aria-controls]')->each(static fn (Crawler $b): ?string => $b->attr('aria-controls')) as $controlled) {
-            self::assertCount(1, $crawler->filter('#'.$controlled));
-        }
-        foreach ($crawler->filter('nav[aria-labelledby]')->each(static fn (Crawler $n): ?string => $n->attr('aria-labelledby')) as $label) {
-            self::assertCount(1, $crawler->filter('#'.$label));
-        }
+        self::assertCount(3, $controlled, 'Guide and Install in the full tree, Install below Guide');
+        self::assertSame([], array_values(array_diff($controlled, $ids)), 'every toggle controls an element of the page');
+        self::assertCount(2, $labels);
+        self::assertSame([], array_values(array_diff($labels, $ids)), 'every navigation is labelled by an element of the page');
     }
 
     public function testSeveralInstancesLoadThePageTreeOnce(): void
@@ -134,21 +154,13 @@ final class PageNavigationComponentTest extends KernelTestCase
         $debugData = self::getContainer()->get('doctrine.debug_data_holder');
         self::assertInstanceOf(DebugDataHolder::class, $debugData);
         $debugData->reset();
+        $twig = self::getContainer()->get(Environment::class);
 
-        self::getContainer()->get(Environment::class)
-            ->createTemplate('<twig:Content:PageNavigation /><twig:Content:PageNavigation :root="root" /><twig:Content:PageNavigation :root="key" />')
+        $twig->createTemplate('<twig:Content:PageNavigation /><twig:Content:PageNavigation :root="root" /><twig:Content:PageNavigation :root="key" />')
             ->render(['root' => $this->pages['Guide'], 'key' => PageKey::Faq]);
 
-        $pageQueries = [];
-        foreach ($debugData->getData() as $connectionQueries) {
-            foreach ($connectionQueries as $query) {
-                $sql = (string) ($query['sql'] ?? '');
-                if (1 === preg_match('/\bFROM page\b/i', $sql)) {
-                    $pageQueries[] = $sql;
-                }
-            }
-        }
-
+        $queries = array_column(array_merge(...array_values($debugData->getData())), 'sql');
+        $pageQueries = preg_grep('/\bFROM page\b/i', array_map(strval(...), $queries));
         self::assertCount(1, $pageQueries, implode("\n", $pageQueries));
     }
 

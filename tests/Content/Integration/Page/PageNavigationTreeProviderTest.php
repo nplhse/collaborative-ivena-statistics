@@ -28,30 +28,25 @@ final class PageNavigationTreeProviderTest extends KernelTestCase
 
     public function testGuestSeesOnlyPublicPublishedPagesInOrder(): void
     {
-        self::bootKernel();
         $this->createTree();
 
-        self::assertSame(
-            ['A' => ['A2' => ['A2a' => []], 'A1' => []]],
-            $this->shape($this->provider()->visibleTree()),
-        );
+        $tree = $this->provider()->visibleTree();
+
+        self::assertSame(['A' => ['A2' => ['A2a' => []], 'A1' => []]], $this->shape($tree));
     }
 
     public function testSignedInUserAlsoSeesAuthenticatedPagesAndTheirChildren(): void
     {
-        self::bootKernel();
         $this->createTree();
         $this->signIn();
 
-        self::assertSame(
-            ['A' => ['A2' => ['A2a' => []], 'A1' => []], 'B' => ['B1' => []]],
-            $this->shape($this->provider()->visibleTree()),
-        );
+        $tree = $this->provider()->visibleTree();
+
+        self::assertSame(['A' => ['A2' => ['A2a' => []], 'A1' => []], 'B' => ['B1' => []]], $this->shape($tree));
     }
 
     public function testNodesCarryKeyAndPageUrl(): void
     {
-        self::bootKernel();
         PageFactory::createOne([
             'title' => 'FAQ',
             'slug' => 'tree-faq',
@@ -67,8 +62,6 @@ final class PageNavigationTreeProviderTest extends KernelTestCase
 
     public function testUsesRequestLocale(): void
     {
-        self::bootKernel();
-
         $page = PageFactory::new()->withoutDefaultTranslation()->create([
             'slug' => 'tree-locale-root',
             'path' => '/tree-locale-root-legacy',
@@ -103,57 +96,93 @@ final class PageNavigationTreeProviderTest extends KernelTestCase
         self::assertSame('/tree-de', $node->url);
     }
 
-    public function testTreeIsLoadedOnceUntilReset(): void
+    public function testTreeIsLoadedOncePerRequest(): void
     {
-        self::bootKernel();
         PageFactory::createOne(['title' => 'First', 'slug' => 'tree-first', 'status' => PageTranslation::STATUS_PUBLISHED]);
         $provider = $this->provider();
-
-        self::assertSame(['First' => []], $this->shape($provider->visibleTree()));
-
-        // A page created after the first call is not visible: the second call reuses the loaded tree.
+        $provider->visibleTree();
         PageFactory::createOne(['title' => 'Second', 'slug' => 'tree-second', 'sortOrder' => 1, 'status' => PageTranslation::STATUS_PUBLISHED]);
-        self::assertSame(['First' => []], $this->shape($provider->visibleTree()));
 
+        $tree = $provider->visibleTree();
+
+        self::assertSame(['First' => []], $this->shape($tree), 'a page created after the first call is not visible');
+    }
+
+    public function testResetLoadsTheTreeAgain(): void
+    {
+        PageFactory::createOne(['title' => 'First', 'slug' => 'tree-first', 'status' => PageTranslation::STATUS_PUBLISHED]);
+        $provider = $this->provider();
+        $provider->visibleTree();
+        PageFactory::createOne(['title' => 'Second', 'slug' => 'tree-second', 'sortOrder' => 1, 'status' => PageTranslation::STATUS_PUBLISHED]);
         $provider->reset();
-        self::assertSame(['First' => [], 'Second' => []], $this->shape($provider->visibleTree()));
+
+        $tree = $provider->visibleTree();
+
+        self::assertSame(['First' => [], 'Second' => []], $this->shape($tree));
     }
 
     public function testTreeIsKeptPerViewer(): void
     {
-        self::bootKernel();
         $this->createTree();
         $provider = $this->provider();
-
-        self::assertArrayNotHasKey('B', $this->shape($provider->visibleTree()));
-
+        $provider->visibleTree();
         $this->signIn();
-        self::assertArrayHasKey('B', $this->shape($provider->visibleTree()));
+
+        $tree = $provider->visibleTree();
+
+        self::assertArrayHasKey('B', $this->shape($tree), 'the tree loaded for the guest is not reused');
+    }
+
+    public function testCurrentPageIdIsNullWithoutRequest(): void
+    {
+        $provider = $this->provider();
+
+        $pageId = $provider->currentPageId();
+
+        self::assertNull($pageId);
     }
 
     public function testCurrentPageIdComesFromTheMainRequest(): void
     {
-        self::bootKernel();
         $provider = $this->provider();
-        self::assertNull($provider->currentPageId());
-
         $request = Request::create('/somewhere');
         $request->attributes->set(PageNavigationTreeProvider::CURRENT_PAGE_ATTRIBUTE, 42);
         self::getContainer()->get(RequestStack::class)->push($request);
 
-        self::assertSame(42, $provider->currentPageId());
+        $pageId = $provider->currentPageId();
+
+        self::assertSame(42, $pageId);
     }
 
-    public function testInstanceIdsAreUniquePerRequest(): void
+    public function testTheFirstInstanceIdIsOne(): void
     {
-        self::bootKernel();
         $provider = $this->provider();
 
-        self::assertSame('page-nav-1', $provider->nextInstanceId());
-        self::assertSame('page-nav-2', $provider->nextInstanceId());
+        $id = $provider->nextInstanceId();
 
+        self::assertSame('page-nav-1', $id);
+    }
+
+    public function testInstanceIdsCountUpWithinTheRequest(): void
+    {
+        $provider = $this->provider();
+        $provider->nextInstanceId();
+
+        $id = $provider->nextInstanceId();
+
+        self::assertSame('page-nav-2', $id);
+    }
+
+    public function testResetStartsTheInstanceIdsAgain(): void
+    {
+        $provider = $this->provider();
+        $provider->nextInstanceId();
+        $provider->nextInstanceId();
         $provider->reset();
-        self::assertSame('page-nav-1', $provider->nextInstanceId());
+
+        $id = $provider->nextInstanceId();
+
+        self::assertSame('page-nav-1', $id);
     }
 
     /**
@@ -178,7 +207,7 @@ final class PageNavigationTreeProviderTest extends KernelTestCase
 
     private function signIn(): void
     {
-        $user = UserFactory::createOne(['username' => 'tree-user-'.bin2hex(random_bytes(3))]);
+        $user = UserFactory::createOne(['username' => 'tree-user']);
         self::getContainer()->get(TokenStorageInterface::class)
             ->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
     }

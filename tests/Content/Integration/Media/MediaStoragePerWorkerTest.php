@@ -16,10 +16,11 @@ final class MediaStoragePerWorkerTest extends KernelTestCase
     public function testTheStorageRootCarriesTheTokenOfTheWorker(): void
     {
         self::bootKernel();
-        $token = getenv('TEST_TOKEN');
+        // ParaTest sets TEST_TOKEN per worker; a plain PHPUnit run has none, which (string) turns into ''.
+        $token = (string) getenv('TEST_TOKEN');
 
         $root = self::getContainer()->get(MediaStorage::class)->root();
 
-        self::assertStringEndsWith('/media'.(false === $token ? '' : $token), $root);
+        self::assertStringEndsWith('/media'.$token, $root);
     }
 }

@@ -9,11 +9,15 @@ use App\Content\Infrastructure\Adapter\DoctrineUserPublishedPostsProvider;
 use App\Content\Infrastructure\Factory\PostFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class DoctrineUserPublishedPostsProviderTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     public function testCountPublishedExcludesDraftsAndFuturePosts(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $user = UserFactory::createOne();
         $userId = $user->getId();
         self::assertNotNull($userId);
@@ -21,7 +25,7 @@ final class DoctrineUserPublishedPostsProviderTest extends DatabaseKernelTestCas
         PostFactory::createOne([
             'createdBy' => $user,
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('2026-07-12 10:00:00'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-14 10:00:00'),
         ]);
         PostFactory::createOne([
             'createdBy' => $user,
@@ -31,7 +35,7 @@ final class DoctrineUserPublishedPostsProviderTest extends DatabaseKernelTestCas
         PostFactory::createOne([
             'createdBy' => $user,
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('+2 days'),
+            'publishedAt' => new \DateTimeImmutable('2026-05-17 10:00:00'),
         ]);
 
         $provider = self::getContainer()->get(DoctrineUserPublishedPostsProvider::class);

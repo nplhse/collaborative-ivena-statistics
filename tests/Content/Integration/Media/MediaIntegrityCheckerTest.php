@@ -16,6 +16,7 @@ use App\Content\Infrastructure\Repository\MediaIntegrityCheckRepository;
 use App\Shared\Application\Health\HealthCheckStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -62,8 +63,8 @@ final class MediaIntegrityCheckerTest extends KernelTestCase
         $oldOrphan = $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000001.png', 3 * 86400);
         $freshOrphan = $this->file('originals/2026/11/0193a8f2-7c1e-7000-8000-000000000002.png', 3600);
         $this->file('.tmp/0193a8f2-7c1e-7000-8000-000000000003.part', 3 * 86400);
-        $ownVariant = $this->file($this->variantOf($intact).'/thumb-320.webp', 3 * 86400);
-        $this->file('variants/2026/10/'.self::UNKNOWN_UUID.'/thumb-320.webp', 3 * 86400);
+        $ownVariant = $this->variantFile($this->variantOf($intact).'/thumb-320.webp', 3 * 86400);
+        $this->variantFile('variants/2026/10/'.self::UNKNOWN_UUID.'/thumb-320.webp', 3 * 86400);
         $this->file('notes.txt', 3 * 86400);
 
         $report = $this->checker()->check(false, false);
@@ -112,7 +113,9 @@ final class MediaIntegrityCheckerTest extends KernelTestCase
     {
         MediaFactory::createMany(3);
 
-        self::assertSame(3, $this->checker(hashBudgetBytes: 1)->check(true, false)->hashed);
+        $report = $this->checker(hashBudgetBytes: 1)->check(true, false);
+
+        self::assertSame(3, $report->hashed);
     }
 
     public function testNoOrphanIsDeletedWhenTheLibraryIsEmpty(): void
@@ -128,9 +131,17 @@ final class MediaIntegrityCheckerTest extends KernelTestCase
     public function testNoOrphanIsDeletedWhenThereAreTooManyToBeLeftovers(): void
     {
         MediaFactory::createOne();
-        for ($i = 10; $i < 21; ++$i) {
-            $this->file(sprintf('originals/2026/10/0193a8f2-7c1e-7000-8000-0000000000%02d.png', $i), 3 * 86400);
-        }
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000010.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000011.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000012.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000013.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000014.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000015.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000016.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000017.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000018.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000019.png', 3 * 86400);
+        $this->file('originals/2026/10/0193a8f2-7c1e-7000-8000-000000000020.png', 3 * 86400);
 
         $report = $this->checker()->check(false, false);
 
@@ -151,16 +162,24 @@ final class MediaIntegrityCheckerTest extends KernelTestCase
         self::assertNull(self::getContainer()->get(MediaIntegrityCheckRepository::class)->latest());
     }
 
-    public function testTheStoredResultDrivesTheHealthCheck(): void
+    public function testTheHealthCheckIsUncheckedWithoutAStoredResult(): void
     {
         $health = self::getContainer()->get(MediaHealthCheck::class);
-        self::assertSame('unchecked', $health->check()->value);
 
+        $result = $health->check();
+
+        self::assertSame('unchecked', $result->value);
+    }
+
+    public function testTheStoredResultDrivesTheHealthCheck(): void
+    {
         $media = MediaFactory::createOne();
         unlink($this->path($media));
         $this->checker()->check(false, false);
+        $health = self::getContainer()->get(MediaHealthCheck::class);
 
         $result = $health->check();
+
         self::assertSame(HealthCheckStatus::Degraded, $result->status);
         self::assertSame('missing=1 damaged=0', $result->value);
         self::assertFalse($result->public);
@@ -188,7 +207,7 @@ final class MediaIntegrityCheckerTest extends KernelTestCase
             $container->get(Connection::class),
             $container->get(MediaIntegrityCheckRepository::class),
             $container->get(LockFactory::class),
-            $container->get(\Psr\Clock\ClockInterface::class),
+            $container->get(ClockInterface::class),
             $container->get(EventDispatcherInterface::class),
             new NullLogger(),
             $hashBudgetBytes,
@@ -202,9 +221,15 @@ final class MediaIntegrityCheckerTest extends KernelTestCase
         $absolute = $this->storage()->root().'/'.$path;
         new Filesystem()->dumpFile($absolute, 'x');
         touch($absolute, $this->now - $age);
-        if (str_starts_with($path, 'variants/')) {
-            touch(\dirname($absolute), $this->now - $age);
-        }
+
+        return $absolute;
+    }
+
+    /** Writes a variant file below variants/, its directory last changed $age seconds before "now" as well. */
+    private function variantFile(string $path, int $age): string
+    {
+        $absolute = $this->file($path, $age);
+        touch(\dirname($absolute), $this->now - $age);
 
         return $absolute;
     }

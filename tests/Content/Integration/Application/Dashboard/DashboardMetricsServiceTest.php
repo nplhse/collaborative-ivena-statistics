@@ -16,20 +16,41 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Content\Application\Dashboard\DashboardMetricsService;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Statistics\Infrastructure\Query\PlatformAllocationCounts;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
+
 final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
     use RefreshesStatisticsFunctionalDataTrait;
+
+    private const string CACHE_KEY = 'dashboard.allocation_counts';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        self::getContainer()->get(CacheInterface::class)->delete(self::CACHE_KEY);
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        self::getContainer()->get(CacheInterface::class)->delete(self::CACHE_KEY);
+        parent::tearDown();
+    }
 
     public function testComputesTotalsAndLast30DaysDeltas(): void
     {
-        $old = new \DateTimeImmutable('-40 days');
-        $recent = new \DateTimeImmutable('-2 days');
+        $old = new \DateTimeImmutable('2026-04-05 10:00:00');
+        $recent = new \DateTimeImmutable('2026-05-13 10:00:00');
         $userOld = UserFactory::createOne([
             'username' => 'metrics-old',
             'createdAt' => $old,
@@ -93,37 +114,34 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
             'createdAt' => $recent,
         ]);
 
-        AllocationFactory::createMany(3, [
-            'createdAt' => $old,
-            'import' => $importOld,
-            'hospital' => $hospitalOld,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-        AllocationFactory::createMany(2, [
-            'createdAt' => $recent,
-            'import' => $importNew,
-            'hospital' => $hospitalNew,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-        AllocationFactory::createMany(4, [
-            'createdAt' => $old,
-            'import' => $importNew,
-            'hospital' => $hospitalNew,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-
+        flush_after(static function () use ($old, $recent, $importOld, $importNew, $hospitalOld, $hospitalNew, $state, $dispatchArea): void {
+            AllocationFactory::createMany(3, [
+                'createdAt' => $old,
+                'import' => $importOld,
+                'hospital' => $hospitalOld,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+            ]);
+            AllocationFactory::createMany(2, [
+                'createdAt' => $recent,
+                'import' => $importNew,
+                'hospital' => $hospitalNew,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+            ]);
+            AllocationFactory::createMany(4, [
+                'createdAt' => $old,
+                'import' => $importNew,
+                'hospital' => $hospitalNew,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+            ]);
+        });
         $this->rebuildProjectionForImports([(int) $importOld->getId(), (int) $importNew->getId()]);
-        self::getContainer()->get(CacheInterface::class)->delete('dashboard.allocation_counts');
 
         $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
-        $byKey = [];
-        foreach ($metrics->items as $item) {
-            $byKey[$item->key] = $item;
-        }
 
+        $byKey = array_column($metrics->items, null, 'key');
         self::assertSame(9, $byKey['allocations']->value);
         self::assertSame(6, $byKey['allocations']->deltaLast30Days);
         self::assertSame('app_explore_allocation_list', $byKey['allocations']->routeName);
@@ -137,16 +155,35 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
         self::assertSame(2, $byKey['imports']->value);
         self::assertSame(1, $byKey['imports']->deltaLast30Days);
         self::assertSame('app_import_index', $byKey['imports']->routeName);
+    }
 
-        $cached = self::getContainer()->get(DashboardMetricsService::class)->get();
-        self::assertSame(9, $cached->value('allocations'));
-        self::assertSame(2, $cached->value('imports'));
+    public function testAllocationCountsAreTakenFromTheCache(): void
+    {
+        self::getContainer()->get(CacheInterface::class)->get(self::CACHE_KEY, static fn (): PlatformAllocationCounts => new PlatformAllocationCounts(9, 6));
+
+        $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
+
+        $allocations = array_column($metrics->items, null, 'key')['allocations'];
+        self::assertSame(9, $allocations->value, 'no allocation exists, the count comes from the cache');
+        self::assertSame(6, $allocations->deltaLast30Days);
+    }
+
+    public function testComputedAllocationCountsAreCached(): void
+    {
+        $service = self::getContainer()->get(DashboardMetricsService::class);
+
+        $service->get();
+
+        self::assertEquals(
+            new PlatformAllocationCounts(0, 0),
+            self::getContainer()->get(CacheInterface::class)->get(self::CACHE_KEY, static fn (): string => 'not cached'),
+        );
     }
 
     public function testHospitalDeltaUsesParticipatingSinceNotCreatedAt(): void
     {
-        $old = new \DateTimeImmutable('-40 days');
-        $recent = new \DateTimeImmutable('-2 days');
+        $old = new \DateTimeImmutable('2026-04-05 10:00:00');
+        $recent = new \DateTimeImmutable('2026-05-13 10:00:00');
         $user = UserFactory::createOne(['username' => 'metrics-since']);
         $state = StateFactory::createOne(['name' => 'Since State', 'createdBy' => $user]);
         $dispatchArea = DispatchAreaFactory::createOne([
@@ -187,35 +224,23 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
         ]);
 
         $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
-        $hospitals = null;
-        foreach ($metrics->items as $item) {
-            if ('hospitals' === $item->key) {
-                $hospitals = $item;
-            }
-        }
 
-        self::assertNotNull($hospitals);
+        $hospitals = array_column($metrics->items, null, 'key')['hospitals'];
         self::assertSame(2, $hospitals->value);
         self::assertSame(1, $hospitals->deltaLast30Days);
     }
 
     public function testRejectsUnexpectedCachedAllocationPayload(): void
     {
-        $cache = self::getContainer()->get(CacheInterface::class);
-        $cache->delete('dashboard.allocation_counts');
-        $cache->get('dashboard.allocation_counts', static function (ItemInterface $item): string {
+        self::getContainer()->get(CacheInterface::class)->get(self::CACHE_KEY, static function (ItemInterface $item): string {
             $item->expiresAfter(3600);
 
             return 'invalid';
         });
 
-        try {
-            self::getContainer()->get(DashboardMetricsService::class)->get();
-            self::fail('Expected a LogicException for an unexpected cache payload.');
-        } catch (\LogicException $exception) {
-            self::assertStringContainsString('unexpected type', $exception->getMessage());
-        } finally {
-            $cache->delete('dashboard.allocation_counts');
-        }
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('unexpected type');
+
+        self::getContainer()->get(DashboardMetricsService::class)->get();
     }
 }
