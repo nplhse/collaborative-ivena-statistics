@@ -18,7 +18,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The signed link that grants the participant role. How the link is built is tested in GrantParticipantUrlGeneratorTest.
+ * The signed link that grants the participant role. How the link is built is tested in GrantParticipantUrlGeneratorTest;
+ * the way from the admin mail to the welcome mail is the story MakeParticipantStoryTest.
  */
 #[ResetDatabase]
 final class GrantParticipantControllerTest extends WebTestCase
@@ -34,18 +35,6 @@ final class GrantParticipantControllerTest extends WebTestCase
         self::mockTime('2026-11-29 10:00:00 UTC');
         $this->client = self::createClient();
         $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'grant-admin']));
-    }
-
-    public function testAdminCanGrantParticipantRoleViaSignedUrl(): void
-    {
-        $target = UserFactory::createOne(['username' => 'grant-target', 'roles' => [UserRole::USER]]);
-
-        $this->client->request(Request::METHOD_GET, $this->signedUrl($target));
-
-        self::assertResponseRedirects();
-        \Zenstruck\Foundry\Persistence\refresh($target);
-        self::assertContains(UserRole::PARTICIPANT, $target->getRoles());
-        self::assertCount(1, $this->welcomeEmails());
     }
 
     public function testGrantParticipantIsIdempotent(): void
