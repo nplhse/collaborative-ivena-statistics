@@ -16,7 +16,7 @@ final class CleanUpNotificationsMessageHandlerTest extends DatabaseKernelTestCas
     public function testScheduledMessageRunsTheRetention(): void
     {
         $removed = NotificationFactory::createOne();
-        new NotificationTestState(self::getContainer()->get(Connection::class))->markRemoved($removed, new \DateTimeImmutable('-1 hour'));
+        new NotificationTestState(self::getContainer()->get(Connection::class))->markRemoved($removed, new \DateTimeImmutable('2026-10-21 11:00:00'));
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new CleanUpNotificationsMessage());
 

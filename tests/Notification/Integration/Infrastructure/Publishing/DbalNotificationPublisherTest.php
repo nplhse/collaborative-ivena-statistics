@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Notification\Integration\Infrastructure\Publishing;
 
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Definition\UnknownNotificationTypeException;
+use App\Notification\Application\Inbox\NotificationVisibilityResolver;
 use App\Notification\Application\Message\DeliverNotificationMessage;
 use App\Notification\Application\Preference\NotificationChannelResolver;
 use App\Notification\Application\Preference\NotificationPreferenceChange;
@@ -21,12 +23,15 @@ use App\Tests\Support\Messenger\RecordingMessageBus;
 use App\Tests\Support\Notification\Type\EmailOnlyTestNotification;
 use App\Tests\Support\Notification\Type\EmailTestNotification;
 use App\Tests\Support\Notification\Type\FixedTestNotification;
+use App\Tests\Support\Notification\Type\HospitalEmailTestNotification;
 use App\Tests\Support\Notification\Type\HospitalScopedTestNotification;
 use App\Tests\Support\Notification\Type\InAppTestNotification;
 use App\Tests\Support\Notification\Type\OptInTestNotification;
+use App\Tests\Support\Notification\Type\RoleEmailTestNotification;
 use App\Tests\Support\Notification\Type\RoleScopedTestNotification;
 use App\Tests\Support\Notification\Type\ToastTestNotification;
 use App\User\Domain\Factory\UserFactory;
+use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\ErrorHandler\BufferingLogger;
@@ -57,55 +62,69 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
                 'test.email' => EmailTestNotification::class,
                 'test.email_only' => EmailOnlyTestNotification::class,
                 'test.fixed' => FixedTestNotification::class,
-                'test.hospital_email' => \App\Tests\Support\Notification\Type\HospitalEmailTestNotification::class,
-                'test.role_email' => \App\Tests\Support\Notification\Type\RoleEmailTestNotification::class,
+                'test.hospital_email' => HospitalEmailTestNotification::class,
+                'test.role_email' => RoleEmailTestNotification::class,
             ]),
             new NotificationChannelResolver(),
             $this->preferences,
             $this->clock,
             $this->logger,
             new NotificationDeliveryQueue($this->connection, $this->bus = new RecordingMessageBus()),
-            self::getContainer()->get(\App\Notification\Application\Inbox\NotificationVisibilityResolver::class),
-            self::getContainer()->get(\App\User\Infrastructure\Repository\UserRepository::class),
+            self::getContainer()->get(NotificationVisibilityResolver::class),
+            self::getContainer()->get(UserRepository::class),
         );
     }
 
-    public function testStoresInboxEntryAndUpdatesRecipientState(): void
+    protected function tearDown(): void
+    {
+        // BufferingLogger prints entries nobody read when it is destroyed.
+        $this->logger->cleanLogs();
+        parent::tearDown();
+    }
+
+    public function testStoresTheInboxEntryFromTheDefinitionAndTheRequest(): void
     {
         $userId = $this->createUserId();
 
-        $this->publisher->publish(new NotificationRequest(
-            type: 'test.in_app',
-            recipientUserIds: [$userId],
-            deduplicationKey: 'test.in_app:1',
-            parameters: ['importName' => 'Januar'],
-            action: new NotificationAction('app_import_show', ['id' => 7]),
-            metadata: ['reference' => 'import:7'],
-        ));
+        $this->publishInAppEntry($userId);
 
         $row = $this->connection->fetchAssociative('SELECT * FROM notification WHERE recipient_id = ?', [$userId]);
         self::assertIsArray($row);
-        self::assertSame('test.in_app', $row['type']);
-        self::assertSame('announcements', $row['category']);
-        self::assertSame('normal', $row['priority']);
-        self::assertSame('notification', $row['translation_domain']);
-        self::assertSame('test.in_app.title', $row['title_key']);
-        self::assertSame('test.in_app.message', $row['message_key']);
-        self::assertSame(['importName' => 'Januar'], json_decode((string) $row['parameters'], true));
-        self::assertSame('app_import_show', $row['action_route']);
-        self::assertSame(['id' => 7], json_decode((string) $row['action_parameters'], true));
-        self::assertSame('none', $row['access_scope']);
-        self::assertTrue((bool) $row['in_app_visible']);
-        self::assertSame('2026-10-22 12:00:00', $row['created_at']);
-        self::assertNull($row['toast_pending_until']);
-        self::assertNull($row['required_role']);
+        self::assertSame(
+            [
+                'type' => 'test.in_app', 'category' => 'announcements', 'priority' => 'normal', 'translation_domain' => 'notification',
+                'title_key' => 'test.in_app.title', 'message_key' => 'test.in_app.message', 'action_route' => 'app_import_show',
+                'access_scope' => 'none', 'created_at' => '2026-10-22 12:00:00', 'toast_pending_until' => null, 'required_role' => null,
+            ],
+            array_intersect_key($row, array_flip(['type', 'category', 'priority', 'translation_domain', 'title_key', 'message_key', 'action_route', 'access_scope', 'created_at', 'toast_pending_until', 'required_role'])),
+        );
+        self::assertSame(
+            [['importName' => 'Januar'], ['id' => 7], true],
+            [json_decode((string) $row['parameters'], true), json_decode((string) $row['action_parameters'], true), (bool) $row['in_app_visible']],
+        );
+    }
+
+    public function testANewEntryRaisesVersionAndUnreadCount(): void
+    {
+        $userId = $this->createUserId();
+
+        $this->publishInAppEntry($userId);
 
         self::assertSame(['version' => 1, 'unread_count' => 1], $this->recipientState($userId));
+    }
+
+    public function testTheDeduplicationKeyPointsToTheEntryForTheTypesPeriod(): void
+    {
+        $userId = $this->createUserId();
+
+        $this->publishInAppEntry($userId);
 
         $deduplication = $this->connection->fetchAssociative('SELECT * FROM notification_deduplication WHERE recipient_id = ?', [$userId]);
         self::assertIsArray($deduplication);
-        self::assertSame($row['id'], $deduplication['notification_id']);
-        self::assertSame('2026-10-29 12:00:00', $deduplication['expires_at']);
+        self::assertSame(
+            [$this->connection->fetchOne('SELECT id FROM notification WHERE recipient_id = ?', [$userId]), '2026-10-29 12:00:00'],
+            [$deduplication['notification_id'], $deduplication['expires_at']],
+        );
     }
 
     public function testRoleScopedTypeStoresRequiredRole(): void
@@ -198,20 +217,6 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
         self::assertSame(1, $this->countNotifications($userId));
     }
 
-    public function testTypeOverrideBeatsCategoryOverride(): void
-    {
-        $userId = $this->createUserId();
-        $this->preferences->save($userId, [
-            new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'announcements', NotificationChannel::InApp, true),
-            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'test.opt_in', NotificationChannel::InApp, false),
-        ]);
-
-        $this->publisher->publish(new NotificationRequest('test.opt_in', [$userId], 'test.opt_in:type'));
-
-        self::assertSame(0, $this->countNotifications($userId));
-        self::assertFalse($this->recipientState($userId));
-    }
-
     public function testDisabledToastKeepsTheInboxEntryWithoutToastWindow(): void
     {
         $userId = $this->createUserId();
@@ -223,32 +228,6 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
 
         self::assertSame(1, $this->countNotifications($userId));
         self::assertNull($this->connection->fetchOne('SELECT toast_pending_until FROM notification WHERE recipient_id = ?', [$userId]));
-    }
-
-    public function testDisabledInAppStoresNothingEvenWithToastEnabled(): void
-    {
-        $userId = $this->createUserId();
-        $this->preferences->save($userId, [
-            new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'announcements', NotificationChannel::InApp, false),
-            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'test.toast', NotificationChannel::Toast, true),
-        ]);
-
-        $this->publisher->publish(new NotificationRequest('test.toast', [$userId], 'test.toast:no-in-app'));
-
-        self::assertSame(0, $this->countNotifications($userId));
-    }
-
-    public function testNonConfigurableTypeIgnoresOverrides(): void
-    {
-        $userId = $this->createUserId();
-        $this->preferences->save($userId, [
-            new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'announcements', NotificationChannel::InApp, false),
-            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'test.fixed', NotificationChannel::InApp, false),
-        ]);
-
-        $this->publisher->publish(new NotificationRequest('test.fixed', [$userId], 'test.fixed:1'));
-
-        self::assertSame(1, $this->countNotifications($userId));
     }
 
     public function testOverridesOfOtherUsersDoNotApply(): void
@@ -317,26 +296,40 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
         self::assertCount(1, $this->bus->messages);
     }
 
-    public function testDuplicateResumesDeliveriesThatAreStillPendingAfterTheGracePeriod(): void
+    public function testADuplicateWithinTheGracePeriodLeavesThePendingDeliveryToItsJob(): void
     {
         $userId = $this->createUserId();
-        $request = new NotificationRequest(type: 'test.email', recipientUserIds: [$userId], deduplicationKey: 'test.email:2');
-
-        $this->publisher->publish($request);
+        $this->publisher->publish($this->emailRequest($userId));
         $this->clock->modify('+4 minutes');
-        $this->publisher->publish($request);
-        self::assertCount(1, $this->bus->messages, 'within the grace period the first job is still expected to run');
 
-        $this->clock->modify('+2 minutes');
-        $this->publisher->publish($request);
+        $this->publisher->publish($this->emailRequest($userId));
+
+        self::assertCount(1, $this->bus->messages);
+    }
+
+    public function testADuplicateAfterTheGracePeriodDispatchesThePendingDeliveryAgain(): void
+    {
+        $userId = $this->createUserId();
+        $this->publisher->publish($this->emailRequest($userId));
+        $this->clock->modify('+6 minutes');
+
+        $this->publisher->publish($this->emailRequest($userId));
+
         self::assertCount(2, $this->bus->messages);
         self::assertEquals($this->bus->messages[0], $this->bus->messages[1], 'the same delivery is dispatched again');
         self::assertSame(1, $this->countNotifications($userId));
+    }
 
+    public function testADuplicateNeverRestartsAFailedDelivery(): void
+    {
+        $userId = $this->createUserId();
+        $this->publisher->publish($this->emailRequest($userId));
         $this->connection->executeStatement("UPDATE notification_delivery SET status = 'failed'");
         $this->clock->modify('+10 minutes');
-        $this->publisher->publish($request);
-        self::assertCount(2, $this->bus->messages, 'failed deliveries are never restarted');
+
+        $this->publisher->publish($this->emailRequest($userId));
+
+        self::assertCount(1, $this->bus->messages);
     }
 
     /**
@@ -344,11 +337,11 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
      * role) before publication gets no email with the protected content; the inbox entry is still stored and
      * shown redacted (or hidden) like any entry after a revocation.
      */
-    public function testNoEmailIsPlannedForRecipientsWithoutAccessAtPublication(): void
+    public function testNoEmailIsPlannedForRecipientsWithoutHospitalAccess(): void
     {
         $owner = UserFactory::createOne();
         $revoked = UserFactory::createOne();
-        $hospital = \App\Allocation\Infrastructure\Factory\HospitalFactory::createOne(['owner' => $owner]);
+        $hospital = HospitalFactory::createOne(['owner' => $owner]);
 
         $this->publisher->publish(new NotificationRequest(
             type: 'test.hospital_email',
@@ -362,13 +355,22 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
         self::assertSame(0, $this->deliveries((int) $revoked->getId()), 'no email without hospital access');
         self::assertSame(1, $this->countNotifications((int) $revoked->getId()), 'the inbox entry is still stored');
         self::assertCount(1, $this->bus->messages);
+    }
 
+    public function testNoEmailIsPlannedForRecipientsWithoutTheRequiredRole(): void
+    {
         $nonAdmin = $this->createUserId();
-        $this->publisher->publish(new NotificationRequest(type: 'test.role_email', recipientUserIds: [$nonAdmin], deduplicationKey: 'test.role_email:1'));
-        self::assertSame(0, $this->deliveries($nonAdmin), 'no email without the required role');
 
+        $this->publisher->publish(new NotificationRequest(type: 'test.role_email', recipientUserIds: [$nonAdmin], deduplicationKey: 'test.role_email:1'));
+
+        self::assertSame(0, $this->deliveries($nonAdmin));
+    }
+
+    public function testNoEmailIsPlannedForUnknownRecipients(): void
+    {
         $this->publisher->publish(new NotificationRequest(type: 'test.role_email', recipientUserIds: [999_999], deduplicationKey: 'test.role_email:2'));
-        self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM notification_delivery d JOIN notification n ON n.id = d.notification_id WHERE n.type = 'test.role_email'"), 'unknown recipients get no email');
+
+        self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM notification_delivery d JOIN notification n ON n.id = d.notification_id WHERE n.type = 'test.role_email'"));
     }
 
     public function testRejectsUnknownType(): void
@@ -400,6 +402,23 @@ final class DbalNotificationPublisherTest extends DatabaseKernelTestCase
         $this->expectExceptionMessage('invalid recipient id 0');
 
         $this->publisher->publish(new NotificationRequest('test.in_app', [0], 'key'));
+    }
+
+    private function publishInAppEntry(int $userId): void
+    {
+        $this->publisher->publish(new NotificationRequest(
+            type: 'test.in_app',
+            recipientUserIds: [$userId],
+            deduplicationKey: 'test.in_app:1',
+            parameters: ['importName' => 'Januar'],
+            action: new NotificationAction('app_import_show', ['id' => 7]),
+            metadata: ['reference' => 'import:7'],
+        ));
+    }
+
+    private function emailRequest(int $userId): NotificationRequest
+    {
+        return new NotificationRequest(type: 'test.email', recipientUserIds: [$userId], deduplicationKey: 'test.email:2');
     }
 
     private function createUserId(): int

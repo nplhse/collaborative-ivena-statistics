@@ -8,6 +8,7 @@ use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Message\DeliverNotificationMessage;
 use App\Notification\Domain\Entity\Notification;
 use App\Notification\Infrastructure\Delivery\DeliverNotificationMessageHandler;
+use App\Notification\Infrastructure\Delivery\NotificationDeliveryAnnouncer;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFactory;
 use App\Notification\Infrastructure\Factory\NotificationFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -20,6 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Notifier\NotifierInterface;
 
 final class DeliverNotificationMessageHandlerTest extends DatabaseKernelTestCase
@@ -31,42 +33,72 @@ final class DeliverNotificationMessageHandlerTest extends DatabaseKernelTestCase
         $this->connection = self::getContainer()->get(Connection::class);
     }
 
-    public function testSendsTheEmailOnceAndRecordsItsDelivery(): void
+    public function testSendsTheGenericEmailToTheRecipient(): void
     {
-        $user = UserFactory::createOne(['email' => 'reader@example.test']);
-        $deliveryId = $this->delivery($this->notification($user, ['actionRoute' => 'app_import_index']));
+        $deliveryId = $this->delivery($this->notification(UserFactory::createOne(['email' => 'reader@example.test']), ['actionRoute' => 'app_import_index']));
 
-        $this->handler()(new DeliverNotificationMessage($deliveryId));
         $this->handler()(new DeliverNotificationMessage($deliveryId));
 
         self::assertEmailCount(1);
         $email = self::getMailerMessage();
         self::assertInstanceOf(TemplatedEmail::class, $email);
-        self::assertSame(['reader@example.test'], array_map(static fn (\Symfony\Component\Mime\Address $address): string => $address->getAddress(), $email->getTo()));
+        self::assertSame(['reader@example.test'], array_map(static fn (Address $address): string => $address->getAddress(), $email->getTo()));
         self::assertSame('Import "Januar" finished', $email->getSubject());
-        self::assertStringContainsString('All notifications', (string) $email->getHtmlBody(), 'the generic notification email');
         self::assertSame((string) $deliveryId, $email->getHeaders()->get(NotificationEmailFactory::DELIVERY_ID_HEADER)?->getBodyAsString());
-        self::assertMatchesRegularExpression('#href="https?://[^"]+/import"#', (string) $email->getHtmlBody(), 'absolute link to the entry');
-        self::assertStringContainsString('Klinikum Test: 5 of 5 rows imported.', (string) $email->getHtmlBody());
-
-        self::assertSame(['sent', 1], $this->deliveryState($deliveryId), 'the mail transport accepted it; the second job found nothing pending');
+        $body = (string) $email->getHtmlBody();
+        self::assertStringContainsString('All notifications', $body, 'the generic notification email');
+        self::assertMatchesRegularExpression('#href="https?://[^"]+/import"#', $body, 'absolute link to the entry');
+        self::assertStringContainsString('Klinikum Test: 5 of 5 rows imported.', $body);
     }
 
-    public function testDisabledRecipientsAndUnusableAddressesFailWithAReasonCode(): void
+    public function testRecordsTheAttemptWhenTheTransportAcceptedTheEmail(): void
     {
-        $disabled = $this->delivery($this->notification(UserFactory::createOne(['isEnabled' => false])));
+        $deliveryId = $this->delivery($this->notification(UserFactory::createOne()));
+
+        $this->handler()(new DeliverNotificationMessage($deliveryId));
+
+        self::assertSame(['sent', 1], $this->deliveryState($deliveryId));
+    }
+
+    public function testASecondJobForTheSameDeliverySendsNothing(): void
+    {
+        $deliveryId = $this->delivery($this->notification(UserFactory::createOne()));
+        $this->handler()(new DeliverNotificationMessage($deliveryId));
+
+        $this->handler()(new DeliverNotificationMessage($deliveryId));
+
+        self::assertEmailCount(1);
+        self::assertSame(['sent', 1], $this->deliveryState($deliveryId));
+    }
+
+    public function testADisabledRecipientFailsAsUnavailable(): void
+    {
+        $deliveryId = $this->delivery($this->notification(UserFactory::createOne(['isEnabled' => false])));
+
+        $this->handler()(new DeliverNotificationMessage($deliveryId));
+
+        self::assertEmailCount(0);
+        self::assertSame(['failed', 'recipient_unavailable'], $this->failure($deliveryId));
+    }
+
+    public function testARecipientWithoutAddressFails(): void
+    {
         $user = UserFactory::createOne();
         $user->setEmail('');
         self::getContainer()->get(EntityManagerInterface::class)->flush();
-        $withoutAddress = $this->delivery($this->notification($user));
+        $deliveryId = $this->delivery($this->notification($user));
 
-        $this->handler()(new DeliverNotificationMessage($disabled));
-        $this->handler()(new DeliverNotificationMessage($withoutAddress));
+        $this->handler()(new DeliverNotificationMessage($deliveryId));
+
+        self::assertEmailCount(0);
+        self::assertSame(['failed', 1], $this->deliveryState($deliveryId));
+    }
+
+    public function testAnUnknownDeliverySendsNothing(): void
+    {
         $this->handler()(new DeliverNotificationMessage(999_999));
 
         self::assertEmailCount(0);
-        self::assertSame('recipient_unavailable', $this->connection->fetchOne('SELECT reason_code FROM notification_delivery WHERE id = ?', [$disabled]));
-        self::assertSame(['failed', 1], $this->deliveryState($withoutAddress));
     }
 
     public function testFailedDeliveriesAreNeverSentAgain(): void
@@ -92,7 +124,7 @@ final class DeliverNotificationMessageHandlerTest extends DatabaseKernelTestCase
             $container->get(UserRepository::class),
             new MockClock('2026-10-23 08:00:00'),
             new NullLogger(),
-            $container->get(\App\Notification\Infrastructure\Delivery\NotificationDeliveryAnnouncer::class),
+            $container->get(NotificationDeliveryAnnouncer::class),
         );
     }
 
@@ -117,6 +149,17 @@ final class DeliverNotificationMessageHandlerTest extends DatabaseKernelTestCase
             "INSERT INTO notification_delivery (notification_id, channel, status, attempt_count, created_at, status_changed_at) VALUES (?, 'email', 'pending', 0, NOW(), NOW()) RETURNING id",
             [$notification->getId()],
         );
+    }
+
+    /**
+     * @return array{string, string|null}
+     */
+    private function failure(int $deliveryId): array
+    {
+        $row = $this->connection->fetchAssociative('SELECT status, reason_code FROM notification_delivery WHERE id = ?', [$deliveryId]);
+        self::assertIsArray($row);
+
+        return [(string) $row['status'], null === $row['reason_code'] ? null : (string) $row['reason_code']];
     }
 
     /**

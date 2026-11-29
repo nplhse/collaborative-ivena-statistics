@@ -28,19 +28,50 @@ final class DbalNotificationToastClaimerTest extends DatabaseKernelTestCase
         $this->now = new \DateTimeImmutable('2026-10-22 15:00:00');
     }
 
-    public function testClaimsPendingToastsOnceOldestFirst(): void
+    public function testClaimsPendingToastsOldestFirst(): void
     {
         $user = UserFactory::createOne();
-        $newer = $this->toast($user, '2026-10-22 14:59:00', ['priority' => NotificationPriority::High, 'parameters' => ['importName' => 'Januar']]);
+        $newer = $this->toast($user, '2026-10-22 14:59:00');
         $older = $this->toast($user, '2026-10-22 14:58:00');
 
         $claimed = $this->claimer->claim((int) $user->getId(), $this->now, 10);
 
         self::assertSame([$older->getId(), $newer->getId()], array_map(static fn (ClaimedToast $toast): int => $toast->entry->id, $claimed));
-        self::assertSame(NotificationPriority::High, $claimed[1]->priority);
-        self::assertSame(['importName' => 'Januar'], $claimed[1]->entry->parameters);
-        self::assertSame('2026-10-22 15:00:00', $this->connection->fetchOne('SELECT toast_claimed_at FROM notification WHERE id = ?', [$older->getId()]));
-        self::assertSame([], $this->claimer->claim((int) $user->getId(), $this->now, 10), 'a toast is handed out only once');
+    }
+
+    public function testAClaimedToastCarriesPriorityTypeAndParameters(): void
+    {
+        $user = UserFactory::createOne();
+        $this->toast($user, '2026-10-22 14:59:00', ['type' => 'test.toast', 'priority' => NotificationPriority::High, 'parameters' => ['importName' => 'Januar']]);
+
+        $claimed = $this->claimer->claim((int) $user->getId(), $this->now, 10);
+
+        self::assertCount(1, $claimed);
+        self::assertSame(
+            [NotificationPriority::High, 'test.toast', ['importName' => 'Januar']],
+            [$claimed[0]->priority, $claimed[0]->type, $claimed[0]->entry->parameters],
+        );
+    }
+
+    public function testClaimingStoresTheClaimTime(): void
+    {
+        $user = UserFactory::createOne();
+        $toast = $this->toast($user, '2026-10-22 14:59:00');
+
+        $this->claimer->claim((int) $user->getId(), $this->now, 10);
+
+        self::assertSame('2026-10-22 15:00:00', $this->connection->fetchOne('SELECT toast_claimed_at FROM notification WHERE id = ?', [$toast->getId()]));
+    }
+
+    public function testAToastIsHandedOutOnlyOnce(): void
+    {
+        $user = UserFactory::createOne();
+        $this->toast($user, '2026-10-22 14:59:00');
+        $this->claimer->claim((int) $user->getId(), $this->now, 10);
+
+        $claimed = $this->claimer->claim((int) $user->getId(), $this->now, 10);
+
+        self::assertSame([], $claimed);
     }
 
     public function testSkipsExpiredReadRemovedHiddenAndForeignToasts(): void
@@ -58,7 +89,7 @@ final class DbalNotificationToastClaimerTest extends DatabaseKernelTestCase
         self::assertSame([], $this->claimer->claim((int) $user->getId(), $this->now, 10));
     }
 
-    public function testRespectsTheLimit(): void
+    public function testClaimsNoMoreThanTheLimitOldestFirst(): void
     {
         $user = UserFactory::createOne();
         $first = $this->toast($user, '2026-10-22 14:57:00');
@@ -66,9 +97,19 @@ final class DbalNotificationToastClaimerTest extends DatabaseKernelTestCase
 
         $claimed = $this->claimer->claim((int) $user->getId(), $this->now, 1);
 
-        self::assertCount(1, $claimed);
-        self::assertSame($first->getId(), $claimed[0]->entry->id);
-        self::assertCount(1, $this->claimer->claim((int) $user->getId(), $this->now, 1), 'the rest stays pending for the next poll');
+        self::assertSame([$first->getId()], array_map(static fn (ClaimedToast $toast): int => $toast->entry->id, $claimed));
+    }
+
+    public function testToastsBeyondTheLimitStayPendingForTheNextPoll(): void
+    {
+        $user = UserFactory::createOne();
+        $this->toast($user, '2026-10-22 14:57:00');
+        $second = $this->toast($user, '2026-10-22 14:58:00');
+        $this->claimer->claim((int) $user->getId(), $this->now, 1);
+
+        $claimed = $this->claimer->claim((int) $user->getId(), $this->now, 1);
+
+        self::assertSame([$second->getId()], array_map(static fn (ClaimedToast $toast): int => $toast->entry->id, $claimed));
     }
 
     /**

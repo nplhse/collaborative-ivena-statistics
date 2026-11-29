@@ -7,144 +7,217 @@ namespace App\Tests\Notification\Integration\Infrastructure\Query;
 use App\Notification\Application\Contract\NotificationInboxQueryInterface;
 use App\Notification\Application\Inbox\InboxCursor;
 use App\Notification\Application\Inbox\InboxEntry;
+use App\Notification\Application\Inbox\InboxPage;
 use App\Notification\Domain\Enum\NotificationAccessScope;
 use App\Notification\Infrastructure\Factory\NotificationFactory;
 use App\Notification\Infrastructure\Factory\NotificationRecipientStateFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Notification\NotificationTestState;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 
 final class NotificationInboxQueryTest extends DatabaseKernelTestCase
 {
-    public function testStateDefaultsToEmptyAndReadsStoredValues(): void
+    private NotificationInboxQueryInterface $query;
+
+    private NotificationTestState $testState;
+
+    protected function setUp(): void
     {
-        $query = $this->query();
+        $this->query = self::getContainer()->get(NotificationInboxQueryInterface::class);
+        $this->testState = new NotificationTestState(self::getContainer()->get(Connection::class));
+    }
+
+    public function testStateIsEmptyWithoutStoredState(): void
+    {
+        $state = $this->query->state((int) UserFactory::createOne()->getId());
+
+        self::assertSame([0, 0], [$state->version, $state->unreadCount]);
+    }
+
+    public function testStateReadsTheStoredValues(): void
+    {
         $user = UserFactory::createOne();
-        $userId = (int) $user->getId();
-
-        self::assertSame(0, $query->state($userId)->version);
-        self::assertSame(0, $query->state($userId)->unreadCount);
-
         NotificationRecipientStateFactory::createOne(['user' => $user, 'version' => 7, 'unreadCount' => 3]);
 
-        self::assertSame(7, $query->state($userId)->version);
-        self::assertSame(3, $query->state($userId)->unreadCount);
+        $state = $this->query->state((int) $user->getId());
+
+        self::assertSame([7, 3], [$state->version, $state->unreadCount]);
     }
 
-    public function testLatestUnreadReturnsNewestVisibleOwnEntries(): void
+    public function testLatestUnreadReturnsTheNewestOwnEntriesUpToTheLimit(): void
     {
         $user = UserFactory::createOne();
-        $other = UserFactory::createOne();
-        $ids = [];
-        for ($i = 1; $i <= 6; ++$i) {
-            $ids[$i] = (int) NotificationFactory::createOne(['recipient' => $user, 'type' => 'test.n'.$i, 'createdAt' => new \DateTimeImmutable('2026-10-0'.$i.' 10:00:00')])->getId();
-        }
-        $this->state()->markRemoved(
-            NotificationFactory::createOne(['recipient' => $user, 'type' => 'test.removed', 'createdAt' => new \DateTimeImmutable('2026-10-09 10:00:00')]),
-            new \DateTimeImmutable('2026-10-09 11:00:00'),
-        );
-        NotificationFactory::createOne(['recipient' => $user, 'type' => 'test.email_only', 'inAppVisible' => false, 'createdAt' => new \DateTimeImmutable('2026-10-09 10:00:00')]);
-        NotificationFactory::createOne(['recipient' => $other, 'type' => 'test.other', 'createdAt' => new \DateTimeImmutable('2026-10-09 10:00:00')]);
+        $this->entry($user, '2026-10-01 10:00:00');
+        $second = $this->entry($user, '2026-10-02 10:00:00');
+        $third = $this->entry($user, '2026-10-03 10:00:00');
 
-        $latest = array_map(static fn (InboxEntry $entry): int => $entry->id, $this->query()->latestUnread((int) $user->getId(), 5));
+        $latest = $this->query->latestUnread((int) $user->getId(), 2);
 
-        self::assertSame([$ids[6], $ids[5], $ids[4], $ids[3], $ids[2]], $latest);
+        self::assertSame([$third, $second], $this->ids($latest));
     }
 
-    public function testLatestUnreadSkipsReadEntriesAndCountIncludesThem(): void
+    public function testLatestUnreadLeavesOutReadRemovedEmailOnlyAndForeignEntries(): void
     {
         $user = UserFactory::createOne();
-        $unread = NotificationFactory::createOne(['recipient' => $user, 'createdAt' => new \DateTimeImmutable('2026-10-01 10:00:00')]);
-        $read = NotificationFactory::createOne(['recipient' => $user, 'createdAt' => new \DateTimeImmutable('2026-10-02 10:00:00')]);
-        $this->state()->markRead($read, new \DateTimeImmutable('2026-10-03 10:00:00'));
-        $removed = NotificationFactory::createOne(['recipient' => $user]);
-        $this->state()->markRemoved($removed, new \DateTimeImmutable('2026-10-03 10:00:00'));
+        $unread = $this->entry($user, '2026-10-01 10:00:00');
+        $this->testState->markRead(NotificationFactory::createOne(['recipient' => $user, 'createdAt' => new \DateTimeImmutable('2026-10-09 10:00:00')]), new \DateTimeImmutable('2026-10-09 11:00:00'));
+        $this->testState->markRemoved(NotificationFactory::createOne(['recipient' => $user, 'createdAt' => new \DateTimeImmutable('2026-10-09 10:00:00')]), new \DateTimeImmutable('2026-10-09 11:00:00'));
+        NotificationFactory::createOne(['recipient' => $user, 'inAppVisible' => false, 'createdAt' => new \DateTimeImmutable('2026-10-09 10:00:00')]);
+        NotificationFactory::createOne(['createdAt' => new \DateTimeImmutable('2026-10-09 10:00:00')]);
+
+        $latest = $this->query->latestUnread((int) $user->getId());
+
+        self::assertSame([$unread], $this->ids($latest));
+    }
+
+    public function testCountIncludesReadEntriesAndLeavesOutRemovedEmailOnlyAndForeignOnes(): void
+    {
+        $user = UserFactory::createOne();
+        $this->entry($user, '2026-10-01 10:00:00');
+        $this->testState->markRead(NotificationFactory::createOne(['recipient' => $user]), new \DateTimeImmutable('2026-10-03 10:00:00'));
+        $this->testState->markRemoved(NotificationFactory::createOne(['recipient' => $user]), new \DateTimeImmutable('2026-10-03 10:00:00'));
         NotificationFactory::createOne(['recipient' => $user, 'inAppVisible' => false]);
         NotificationFactory::createOne();
-        $userId = (int) $user->getId();
 
-        self::assertSame([(int) $unread->getId()], array_map(static fn (InboxEntry $entry): int => $entry->id, $this->query()->latestUnread($userId)));
-        self::assertSame(2, $this->query()->count($userId), 'read and unread entries count; removed, email-only and foreign ones do not');
-        self::assertSame(0, $this->query()->count((int) UserFactory::createOne()->getId()));
+        $count = $this->query->count((int) $user->getId());
+
+        self::assertSame(2, $count);
     }
 
-    public function testPagesWithKeysetAndOrdersEqualTimestampsById(): void
+    public function testCountWithoutEntriesIsZero(): void
     {
-        $user = UserFactory::createOne();
-        $sameTime = new \DateTimeImmutable('2026-10-10 10:00:00');
-        $ids = [];
-        for ($i = 1; $i <= 5; ++$i) {
-            $ids[] = (int) NotificationFactory::createOne(['recipient' => $user, 'createdAt' => $sameTime])->getId();
-        }
-        $userId = (int) $user->getId();
+        $count = $this->query->count((int) UserFactory::createOne()->getId());
 
-        $first = $this->query()->page($userId, size: 2);
-        $second = $this->query()->page($userId, before: $first->olderCursor, size: 2);
-        $third = $this->query()->page($userId, before: $second->olderCursor, size: 2);
+        self::assertSame(0, $count);
+    }
 
-        $descending = array_reverse($ids);
-        self::assertSame(\array_slice($descending, 0, 2), $this->ids($first->entries));
-        self::assertSame(\array_slice($descending, 2, 2), $this->ids($second->entries));
-        self::assertSame(\array_slice($descending, 4, 1), $this->ids($third->entries));
+    /**
+     * Five entries at the same time are ordered by id, newest first: pages of two hold [5, 4], [3, 2], [1].
+     */
+    public function testTheFirstPageHasNothingNewer(): void
+    {
+        [$user, $ids] = $this->fiveEntriesAtTheSameTime();
+
+        $first = $this->query->page($this->id($user), size: 2);
+
+        self::assertSame([$ids[4], $ids[3]], $this->ids($first->entries));
         self::assertInstanceOf(InboxCursor::class, $first->olderCursor);
-        self::assertNull($first->newerCursor, 'the first page has nothing newer');
-        self::assertInstanceOf(InboxCursor::class, $second->newerCursor);
-        self::assertNull($third->olderCursor);
-
-        $backToSecond = $this->query()->page($userId, after: $third->newerCursor, size: 2);
-        $backToFirst = $this->query()->page($userId, after: $backToSecond->newerCursor, size: 2);
-        self::assertSame($this->ids($second->entries), $this->ids($backToSecond->entries), 'newer pages are returned newest first');
-        self::assertSame($this->ids($first->entries), $this->ids($backToFirst->entries));
-        self::assertNull($backToFirst->newerCursor);
-        self::assertInstanceOf(InboxCursor::class, $backToFirst->olderCursor);
-        self::assertSame(
-            $this->ids($third->entries),
-            $this->ids($this->query()->page($userId, before: $second->olderCursor, after: $first->olderCursor, size: 2)->entries),
-            'before wins over after',
-        );
+        self::assertNull($first->newerCursor);
     }
 
-    public function testPageBeyondTheLastEntryIsEmpty(): void
+    public function testTheOlderCursorLeadsToTheNextPage(): void
+    {
+        [$user, $ids] = $this->fiveEntriesAtTheSameTime();
+        $first = $this->query->page($this->id($user), size: 2);
+
+        $second = $this->query->page($this->id($user), before: $first->olderCursor, size: 2);
+
+        self::assertSame([$ids[2], $ids[1]], $this->ids($second->entries));
+        self::assertInstanceOf(InboxCursor::class, $second->newerCursor);
+    }
+
+    public function testTheLastPageHasNothingOlder(): void
+    {
+        [$user, $ids] = $this->fiveEntriesAtTheSameTime();
+
+        $last = $this->query->page($this->id($user), before: $this->cursorAt($ids[1]), size: 2);
+
+        self::assertSame([$ids[0]], $this->ids($last->entries));
+        self::assertNull($last->olderCursor);
+    }
+
+    public function testTheNewerCursorLeadsBackNewestFirst(): void
+    {
+        [$user, $ids] = $this->fiveEntriesAtTheSameTime();
+
+        $back = $this->query->page($this->id($user), after: $this->cursorAt($ids[0]), size: 2);
+
+        self::assertSame([$ids[2], $ids[1]], $this->ids($back->entries));
+        self::assertInstanceOf(InboxCursor::class, $back->olderCursor);
+    }
+
+    public function testGoingBackToTheNewestEntriesHasNothingNewer(): void
+    {
+        [$user, $ids] = $this->fiveEntriesAtTheSameTime();
+
+        $back = $this->query->page($this->id($user), after: $this->cursorAt($ids[2]), size: 2);
+
+        self::assertSame([$ids[4], $ids[3]], $this->ids($back->entries));
+        self::assertNull($back->newerCursor);
+    }
+
+    public function testBeforeWinsOverAfter(): void
+    {
+        [$user, $ids] = $this->fiveEntriesAtTheSameTime();
+
+        $page = $this->query->page($this->id($user), before: $this->cursorAt($ids[1]), after: $this->cursorAt($ids[3]), size: 2);
+
+        self::assertSame([$ids[0]], $this->ids($page->entries));
+    }
+
+    public function testAPageBeyondTheOldestEntryIsEmpty(): void
     {
         $user = UserFactory::createOne();
-        $notification = NotificationFactory::createOne(['recipient' => $user, 'createdAt' => new \DateTimeImmutable('2026-10-10 10:00:00')]);
-        $cursor = new InboxCursor(new \DateTimeImmutable('2026-10-10 10:00:00'), (int) $notification->getId());
+        $oldest = $this->entry($user, '2026-10-10 10:00:00');
 
-        $page = $this->query()->page((int) $user->getId(), before: $cursor);
+        $page = $this->query->page($this->id($user), before: $this->cursorAt($oldest));
+
+        self::assertSame([[], null, null], [$page->entries, $page->olderCursor, $page->newerCursor]);
+    }
+
+    public function testAPageBeyondTheNewestEntryIsEmpty(): void
+    {
+        $user = UserFactory::createOne();
+        $newest = $this->entry($user, '2026-10-10 10:00:00');
+
+        $page = $this->query->page($this->id($user), after: $this->cursorAt($newest));
 
         self::assertSame([], $page->entries);
-        self::assertNull($page->olderCursor);
-        self::assertNull($page->newerCursor);
-        self::assertSame([], $this->query()->page((int) $user->getId(), after: $cursor)->entries);
     }
 
-    public function testPageCanBeLimitedToUnreadEntries(): void
+    /**
+     * Entries at 10, 11, 12, 13 and 14 o'clock; the ones at 11 and 13 are read.
+     */
+    public function testAnUnreadPageLeavesOutReadEntries(): void
     {
-        $user = UserFactory::createOne();
-        $start = new \DateTimeImmutable('2026-10-10 10:00:00');
-        $unread = [];
-        for ($i = 0; $i < 5; ++$i) {
-            $notification = NotificationFactory::createOne(['recipient' => $user, 'createdAt' => $start->modify('+'.$i.' hours')]);
-            if (0 === $i % 2) {
-                $unread[] = (int) $notification->getId();
-            } else {
-                $this->state()->markRead($notification, $start->modify('+1 day'));
-            }
-        }
-        $userId = (int) $user->getId();
+        [$user, $unread] = $this->entriesEveryOtherOneRead();
 
-        $first = $this->query()->page($userId, size: 2, unreadOnly: true);
-        $second = $this->query()->page($userId, before: $first->olderCursor, size: 2, unreadOnly: true);
+        $first = $this->query->page($this->id($user), size: 2, unreadOnly: true);
 
-        self::assertSame(\array_slice(array_reverse($unread), 0, 2), array_map(static fn (InboxEntry $e): int => $e->id, $first->entries));
-        self::assertSame(\array_slice(array_reverse($unread), 2, 1), array_map(static fn (InboxEntry $e): int => $e->id, $second->entries));
-        self::assertNull($second->olderCursor);
-        self::assertSame($this->ids($first->entries), $this->ids($this->query()->page($userId, after: $second->newerCursor, size: 2, unreadOnly: true)->entries));
-        self::assertCount(5, $this->query()->page($userId, size: 10)->entries);
+        self::assertSame([$unread[2], $unread[1]], $this->ids($first->entries));
     }
 
-    public function testFindHydratesEntryAndIgnoresForeignEntries(): void
+    public function testTheNextUnreadPageEndsWithTheOldestUnreadEntry(): void
+    {
+        [$user, $unread] = $this->entriesEveryOtherOneRead();
+
+        $second = $this->query->page($this->id($user), before: $this->cursorAt($unread[1]), size: 2, unreadOnly: true);
+
+        self::assertSame([$unread[0]], $this->ids($second->entries));
+        self::assertNull($second->olderCursor);
+    }
+
+    public function testAnUnreadPageGoesBackToTheNewestUnreadEntries(): void
+    {
+        [$user, $unread] = $this->entriesEveryOtherOneRead();
+
+        $back = $this->query->page($this->id($user), after: $this->cursorAt($unread[0]), size: 2, unreadOnly: true);
+
+        self::assertSame([$unread[2], $unread[1]], $this->ids($back->entries));
+    }
+
+    public function testAPageOfAllEntriesKeepsTheReadOnes(): void
+    {
+        [$user] = $this->entriesEveryOtherOneRead();
+
+        $page = $this->query->page($this->id($user), size: InboxPage::OVERVIEW_PAGE_SIZE);
+
+        self::assertCount(5, $page->entries);
+    }
+
+    public function testFindHydratesTheEntry(): void
     {
         $user = UserFactory::createOne();
         $notification = NotificationFactory::createOne([
@@ -156,23 +229,27 @@ final class NotificationInboxQueryTest extends DatabaseKernelTestCase
             'requiredRole' => 'ROLE_ADMIN',
             'scopeReferenceId' => 3,
         ]);
-        $notificationId = (int) $notification->getId();
-        $this->state()->markRead($notification, new \DateTimeImmutable('2026-10-22 09:00:00'));
+        $this->testState->markRead($notification, new \DateTimeImmutable('2026-10-22 09:00:00'));
 
-        $entry = $this->query()->find((int) $user->getId(), $notificationId);
+        $entry = $this->query->find($this->id($user), (int) $notification->getId());
 
         self::assertNotNull($entry);
-        self::assertSame(['importName' => 'Januar', 'rows' => 12], $entry->parameters);
-        self::assertSame('app_import_show', $entry->actionRoute);
-        self::assertSame(['id' => 7], $entry->actionParameters);
-        self::assertSame(NotificationAccessScope::Role, $entry->accessScope);
-        self::assertSame('ROLE_ADMIN', $entry->requiredRole);
-        self::assertSame(3, $entry->scopeReferenceId);
-        self::assertTrue($entry->isRead());
-        self::assertNull($this->query()->find((int) UserFactory::createOne()->getId(), $notificationId));
+        self::assertSame(
+            [['importName' => 'Januar', 'rows' => 12], 'app_import_show', ['id' => 7], NotificationAccessScope::Role, 'ROLE_ADMIN', 3, '2026-10-22 09:00:00'],
+            [$entry->parameters, $entry->actionRoute, $entry->actionParameters, $entry->accessScope, $entry->requiredRole, $entry->scopeReferenceId, $entry->readAt?->format('Y-m-d H:i:s')],
+        );
     }
 
-    public function testIgnoresStoredParametersThatAreNotAnObject(): void
+    public function testFindIgnoresEntriesOfOtherUsers(): void
+    {
+        $notification = NotificationFactory::createOne();
+
+        $entry = $this->query->find((int) UserFactory::createOne()->getId(), (int) $notification->getId());
+
+        self::assertNull($entry);
+    }
+
+    public function testFindIgnoresStoredParametersThatAreNotAnObject(): void
     {
         $user = UserFactory::createOne();
         $notification = NotificationFactory::createOne(['recipient' => $user]);
@@ -181,11 +258,61 @@ final class NotificationInboxQueryTest extends DatabaseKernelTestCase
             ['scalar' => '"text"', 'list' => '{"id": 3, "nested": {"a": 1}, "0": "x"}', 'id' => $notification->getId()],
         );
 
-        $entry = $this->query()->find((int) $user->getId(), (int) $notification->getId());
+        $entry = $this->query->find($this->id($user), (int) $notification->getId());
 
         self::assertNotNull($entry);
-        self::assertSame([], $entry->parameters);
-        self::assertSame(['id' => 3], $entry->actionParameters);
+        self::assertSame([[], ['id' => 3]], [$entry->parameters, $entry->actionParameters]);
+    }
+
+    /**
+     * @return array{User, list<int>} the user and the ids, oldest first
+     */
+    private function fiveEntriesAtTheSameTime(): array
+    {
+        $user = UserFactory::createOne();
+        $ids = [];
+        foreach (range(1, 5) as $ignored) {
+            $ids[] = $this->entry($user, '2026-10-10 10:00:00');
+        }
+
+        return [$user, $ids];
+    }
+
+    /**
+     * @return array{User, list<int>} the user and the ids of the unread entries, oldest first
+     */
+    private function entriesEveryOtherOneRead(): array
+    {
+        $user = UserFactory::createOne();
+        $unread = [$this->entry($user, '2026-10-10 10:00:00')];
+        $this->markRead($this->entry($user, '2026-10-10 11:00:00'));
+        $unread[] = $this->entry($user, '2026-10-10 12:00:00');
+        $this->markRead($this->entry($user, '2026-10-10 13:00:00'));
+        $unread[] = $this->entry($user, '2026-10-10 14:00:00');
+
+        return [$user, $unread];
+    }
+
+    private function entry(User $user, string $createdAt): int
+    {
+        return (int) NotificationFactory::createOne(['recipient' => $user, 'createdAt' => new \DateTimeImmutable($createdAt)])->getId();
+    }
+
+    private function markRead(int $id): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE notification SET read_at = '2026-10-11 10:00:00' WHERE id = ?", [$id]);
+    }
+
+    private function cursorAt(int $id): InboxCursor
+    {
+        $createdAt = (string) self::getContainer()->get(Connection::class)->fetchOne('SELECT created_at FROM notification WHERE id = ?', [$id]);
+
+        return new InboxCursor(new \DateTimeImmutable($createdAt), $id);
+    }
+
+    private function id(User $user): int
+    {
+        return (int) $user->getId();
     }
 
     /**
@@ -196,15 +323,5 @@ final class NotificationInboxQueryTest extends DatabaseKernelTestCase
     private function ids(array $entries): array
     {
         return array_map(static fn (InboxEntry $entry): int => $entry->id, $entries);
-    }
-
-    private function state(): NotificationTestState
-    {
-        return new NotificationTestState(self::getContainer()->get(Connection::class));
-    }
-
-    private function query(): NotificationInboxQueryInterface
-    {
-        return self::getContainer()->get(NotificationInboxQueryInterface::class);
     }
 }
