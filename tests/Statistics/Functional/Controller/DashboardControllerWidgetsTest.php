@@ -100,7 +100,8 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         // June (130 cases) is compared with May (100 cases, #1071): both reach the minimum of 100,
         // and the volume change of +30% is an insight. A fixed "now" keeps June a complete month.
         self::mockTime(new \DateTimeImmutable('2026-07-15 12:00:00'));
-        $client = $this->createClientAsRoleUser();
+        // The seed has fewer than three hospitals; administrators are exempt from the comparison rule (#1857).
+        $client = $this->createClientAsAdministrator();
         $this->seedOverviewHospitalInsightsScenario();
 
         $client->request(

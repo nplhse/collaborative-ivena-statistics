@@ -38,7 +38,8 @@ final class DashboardControllerClockTest extends DashboardControllerTestCase
     public function testOverviewTimeSeriesFollowsTheMockedClock(string $now, string $query, array $expectedMonths): void
     {
         self::mockTime(new \DateTimeImmutable($now));
-        $client = $this->createClientAsRoleUser();
+        // The seed has fewer than three hospitals; administrators are exempt from the comparison rule (#1857).
+        $client = $this->createClientAsAdministrator();
         $this->seedAllocationsIn2027();
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?'.$query);

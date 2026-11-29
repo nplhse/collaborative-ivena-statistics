@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\SummarizedReport\TransportTimeProfile;
 
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\SummarizedReport\ReportBuildResult;
@@ -13,6 +14,7 @@ final readonly class TransportTimeProfileReportType implements ReportTypeInterfa
 {
     public function __construct(
         private TransportTimeProfileBuilder $builder,
+        private ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -45,9 +47,12 @@ final readonly class TransportTimeProfileReportType implements ReportTypeInterfa
     {
         unset($options);
 
+        $population = $this->builder->population($context);
+
         return new ReportBuildResult(
             '@Statistics/reports/types/transport_time_profile.html.twig',
             $this->builder->build($context, $locale),
+            $this->comparisonPrivacyGate->isWithheld($context->user, $population->scope, $population->period),
         );
     }
 }

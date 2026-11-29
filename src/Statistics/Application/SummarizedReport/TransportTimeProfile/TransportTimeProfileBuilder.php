@@ -14,6 +14,7 @@ use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Application\StatisticsSourceDataProbe;
+use App\Statistics\Application\SummarizedReport\ReportPopulation;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixSection;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileView;
 use App\Statistics\GenericAnalysis\Application\Contract\GenericAnalysisEntityLabelResolverInterface;
@@ -34,6 +35,17 @@ final readonly class TransportTimeProfileBuilder
         private IsochroneOriginHeatmapAssembler $isochroneAssembler,
         private StatisticsSourceDataProbe $sourceDataProbe,
     ) {
+    }
+
+    /**
+     * Scope and period the profile counts over; the drawer is not offered on this report.
+     */
+    public function population(StatisticsContext $context): ReportPopulation
+    {
+        return new ReportPopulation(
+            $this->scopeResolver->resolveCriteria($context),
+            StatisticsPeriodResolver::resolve($context->filter),
+        );
     }
 
     public function build(StatisticsContext $context, string $locale): TransportTimeProfileView
