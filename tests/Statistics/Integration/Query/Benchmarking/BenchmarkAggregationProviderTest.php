@@ -223,6 +223,75 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
         self::assertSame(3, $primaryIndicationCount($filtered->distributionRows));
     }
 
+    /**
+     * #1041: on the Benchmarking page the drawer filter applies to both sides of the full report.
+     *
+     * Hospital A (side A): 3 emergency with physician, 2 inpatient. Hospital B: 1 emergency, 4 inpatient.
+     * Side B is all hospitals. With "emergency": side A 3, side B 3 + 1 = 4; no inpatient case is left on either side.
+     */
+    public function testTheFullReportAppliesTheDrawerFilterToBothSides(): void
+    {
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'benchmark-full-drawer-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'BenchmarkFullDrawerState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'BenchmarkFullDrawerDispatch', 'state' => $state]);
+        $hospitalA = HospitalFactory::createOne(['name' => 'BenchmarkFullDrawerA', 'state' => $state, 'dispatchArea' => $dispatchArea]);
+        $hospitalB = HospitalFactory::createOne(['name' => 'BenchmarkFullDrawerB', 'state' => $state, 'dispatchArea' => $dispatchArea]);
+        SpecialityFactory::createOne(['name' => 'BenchmarkFullDrawerSpec']);
+        DepartmentFactory::createOne(['name' => 'BenchmarkFullDrawerDept']);
+        AssignmentFactory::createOne(['name' => 'BenchmarkFullDrawerAssign']);
+        IndicationRawFactory::createOne(['name' => 'BenchmarkFullDrawerRaw', 'code' => 912_421]);
+        $indication = IndicationNormalizedFactory::createOne(['name' => 'Benchmark Full Drawer Indication']);
+        foreach ([[$hospitalA, 3, 2], [$hospitalB, 1, 4]] as [$hospital, $emergency, $inpatient]) {
+            $import = ImportFactory::createOne(['name' => 'BenchmarkFullDrawerImport', 'hospital' => $hospital, 'createdBy' => $user]);
+            $defaults = [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'indicationNormalized' => $indication,
+                'createdAt' => new \DateTimeImmutable('2026-03-15 10:00:00'),
+            ];
+            AllocationFactory::createMany($emergency, [...$defaults, 'urgency' => AllocationUrgency::EMERGENCY, 'isWithPhysician' => true]);
+            AllocationFactory::createMany($inpatient, [...$defaults, 'urgency' => AllocationUrgency::INPATIENT, 'isWithPhysician' => false]);
+            self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+        }
+
+        /** @var BenchmarkAggregationProvider $provider */
+        $provider = self::getContainer()->get(BenchmarkAggregationProvider::class);
+        $aggregate = static fn (?StatisticsDrawerFilter $drawerFilter) => $provider->aggregate(
+            new StatisticsScopeCriteria([$hospitalA->getId()]),
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00')),
+            new StatisticsScopeCriteria([$hospitalA->getId(), $hospitalB->getId()]),
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00')),
+            $drawerFilter,
+        );
+        $urgencyCounts = static function (array $rows): array {
+            $counts = [];
+            foreach ($rows as $row) {
+                \assert($row instanceof BenchmarkDistributionRow);
+                if ('urgency' === $row->dimension) {
+                    $counts[$row->bucketKey] = [$row->primaryCount, $row->comparisonCount];
+                }
+            }
+            ksort($counts);
+
+            return $counts;
+        };
+        $emergency = (string) AllocationStatsUrgencyProjectionCode::Emergency->value;
+        $inpatient = (string) AllocationStatsUrgencyProjectionCode::Inpatient->value;
+
+        $unfiltered = $aggregate(null);
+        self::assertSame([5, 10], [$unfiltered->primary->total, $unfiltered->comparison->total]);
+        self::assertSame([$emergency => [3, 4], $inpatient => [2, 6]], $urgencyCounts($unfiltered->distributionRows));
+
+        $filtered = $aggregate(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value));
+        self::assertSame([3, 4], [$filtered->primary->total, $filtered->comparison->total]);
+        self::assertSame([3, 4], [$filtered->primary->withPhysician, $filtered->comparison->withPhysician]);
+        self::assertSame([$emergency => [3, 4]], $urgencyCounts($filtered->distributionRows));
+    }
+
     public function testReturnsEmptyResultForEmptyScopes(): void
     {
         self::bootKernel();

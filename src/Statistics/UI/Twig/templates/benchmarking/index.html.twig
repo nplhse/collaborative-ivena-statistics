@@ -27,6 +27,13 @@
         </twig:block>
         <twig:block name="actions">
             <twig:Content:HelpLink key="statistics.benchmarks" />
+            <twig:FilterDrawerTrigger
+                drawerId="statistics-filters-drawer"
+                :activeCount="statsFilterDrawer.activeCount|default(0)"
+                resetUrl="{{ statsFilterDrawer.activeCount|default(0) > 0 ? statsFilterDrawerResetUrl : null }}"
+                openTestId="statistics-filters-drawer-trigger"
+                clearTestId="statistics-filters-clear"
+            />
             <button type="button"
                     class="btn btn-outline-primary"
                     data-bs-toggle="modal"
@@ -41,6 +48,7 @@
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
 
     {{ include('@Statistics/benchmarking/_content.html.twig') }}
 

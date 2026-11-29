@@ -11,6 +11,11 @@
 
     {{ include('@Statistics/benchmarking/_selection_card.html.twig') }}
 
+    {# #1041: the drawer filters both sides alike. #}
+    {% if statsFilterDrawer.activeCount|default(0) > 0 %}
+        <div class="mt-3">{{ include('@Statistics/_filter_active_badges.html.twig') }}</div>
+    {% endif %}
+
     {% if comparisonWithheld %}
         {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
     {% endif %}
