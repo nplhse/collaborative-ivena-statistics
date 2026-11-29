@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Research\Unit\Domain\Entity;
 
 use App\Research\Domain\Entity\DataRequest;
-use App\Research\Domain\Entity\DataRequestRound;
 use App\Research\Domain\Enum\RoundKind;
 use App\Research\Domain\Enum\RoundOutcome;
 use App\Research\Domain\Enum\VoteChoice;
@@ -19,119 +18,167 @@ use PHPUnit\Framework\TestCase;
  */
 final class DataRequestRoundTest extends TestCase
 {
-    public function testARoundRecordsWhoOpenedItAndItsVotes(): void
+    public function testARoundRecordsWhoOpenedIt(): void
     {
-        [$request, $board] = $this->submitted(2);
-        $opener = $board[0];
-        $round = $request->openRound(RoundKind::Initial, [1, 2], $opener, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+        [$request, [$opener]] = $this->submitted();
 
-        $round->castVote($board[0], VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 10:00'));
-        $vote = $round->voteOf($board[0]);
+        $round = $request->openRound(RoundKind::Initial, [1, 2], $opener, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
 
         self::assertSame($request, $round->getRequest());
         self::assertSame($opener, $round->getOpenedBy());
         self::assertEquals(new \DateTimeImmutable('2026-12-01 09:00'), $round->getOpenedAt());
+    }
+
+    public function testARoundRecordsAVoteWithItsTime(): void
+    {
+        [$request, [$member]] = $this->submitted();
+        $round = $request->openRound(RoundKind::Initial, [1, 2], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+
+        $round->castVote($member, VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 10:00'));
+
+        $vote = $round->voteOf($member);
         self::assertNotNull($vote);
         self::assertSame($round, $vote->getRound());
         self::assertEquals(new \DateTimeImmutable('2026-12-01 10:00'), $vote->getCastAt());
         self::assertEquals(new \DateTimeImmutable('2026-12-01 10:00'), $vote->getUpdatedAt());
     }
 
+    public function testAVoteFromThePreviousRoundIsMarkedAsCarriedOver(): void
+    {
+        [$request, [$member]] = $this->submitted();
+        $round = $request->openRound(RoundKind::AfterRevision, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+
+        $round->castVote($member, VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 09:00'), carriedOver: true);
+
+        self::assertTrue($round->voteOf($member)?->isCarriedOver());
+    }
+
     public function testAChangedCarriedOverVoteIsNoLongerCarriedOver(): void
     {
-        [$request, $board] = $this->submitted(1);
+        [$request, [$member]] = $this->submitted();
         $round = $request->openRound(RoundKind::AfterRevision, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
-        $round->castVote($board[0], VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 09:00'), carriedOver: true);
-        self::assertTrue($round->voteOf($board[0])?->isCarriedOver());
+        $round->castVote($member, VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 09:00'), carriedOver: true);
 
-        $round->castVote($board[0], VoteChoice::Reject, new \DateTimeImmutable('2026-12-02 09:00'));
+        $round->castVote($member, VoteChoice::Reject, new \DateTimeImmutable('2026-12-02 09:00'));
 
-        $vote = $round->voteOf($board[0]);
+        $vote = $round->voteOf($member);
         self::assertNotNull($vote);
         self::assertFalse($vote->isCarriedOver());
         self::assertSame(VoteChoice::Reject, $vote->getChoice());
     }
 
-    public function testOnlyEligibleMembersVoteInAnOpenRound(): void
+    public function testAMemberWhoIsNotEligibleDoesNotVote(): void
     {
-        [$request, $board] = $this->submitted(2);
+        [$request, [, $notEligible]] = $this->submitted();
         $round = $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
-        $at = new \DateTimeImmutable('2026-12-01 10:00');
 
-        $this->assertRefused(static fn () => $round->castVote($board[1], VoteChoice::Approve, $at), 'Only eligible members vote in this round.');
+        $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('Only eligible members vote in this round.');
 
-        $round->close(RoundOutcome::Rejected, $at);
-        $this->assertRefused(static fn () => $round->castVote($board[0], VoteChoice::Approve, $at), 'The voting round is closed.');
-        $round->removeMember($board[0]);
-        self::assertSame(1, $round->getEligibleCount(), 'a closed round keeps its members');
+        $round->castVote($notEligible, VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 10:00'));
     }
 
-    public function testARoundNeedsEligibleMembersASubmittedVersionAndNoOtherOpenRound(): void
+    public function testNobodyVotesInAClosedRound(): void
     {
-        $at = new \DateTimeImmutable('2026-12-01 09:00');
-        $draft = new DataRequest($this->user(1), $this->content(), $at);
-        $this->assertRefused(static fn (): DataRequestRound => $draft->openRound(RoundKind::Initial, [2], null, $at, $at), 'The Board votes only on a submitted version.');
+        [$request, [$member]] = $this->submitted();
+        $round = $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+        $round->close(RoundOutcome::Rejected, new \DateTimeImmutable('2026-12-01 10:00'));
 
-        [$request] = $this->submitted(1);
-        $this->assertRefused(static fn () => $request->openRound(RoundKind::Initial, [], null, $at, $at), 'A voting round needs at least one eligible member.');
-        $request->openRound(RoundKind::Initial, [1], null, $at, $at);
-        $this->assertRefused(static fn () => $request->openRound(RoundKind::Initial, [1], null, $at, $at), 'A voting round is still open.');
+        $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('The voting round is closed.');
+
+        $round->castVote($member, VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 10:00'));
     }
 
-    public function testAnExclusionIsRecordedOncePerMember(): void
+    public function testAClosedRoundKeepsItsMembers(): void
     {
-        [$request, $board] = $this->submitted(1);
+        [$request, [$member]] = $this->submitted();
+        $round = $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+        $round->close(RoundOutcome::Rejected, new \DateTimeImmutable('2026-12-01 10:00'));
+
+        $round->removeMember($member);
+
+        self::assertSame(1, $round->getEligibleCount());
+    }
+
+    public function testTheBoardVotesOnlyOnASubmittedVersion(): void
+    {
+        $draft = new DataRequest($this->user(100), $this->content(), new \DateTimeImmutable('2026-12-01 09:00'));
+
+        $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('The Board votes only on a submitted version.');
+
+        $draft->openRound(RoundKind::Initial, [2], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+    }
+
+    public function testARoundNeedsAnEligibleMember(): void
+    {
+        [$request] = $this->submitted();
+
+        $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('A voting round needs at least one eligible member.');
+
+        $request->openRound(RoundKind::Initial, [], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+    }
+
+    public function testOnlyOneRoundIsOpenAtATime(): void
+    {
+        [$request] = $this->submitted();
+        $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+
+        $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('A voting round is still open.');
+
+        $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
+    }
+
+    public function testAnExclusionRecordsTheTrimmedReasonAndWhoRecordedIt(): void
+    {
+        [$request, [$member]] = $this->submitted();
         $admin = $this->user(9);
-        $at = new \DateTimeImmutable('2026-12-01 09:00');
 
-        $request->exclude($board[0], ' Advises the applicant. ', $admin, $at);
+        $request->exclude($member, ' Advises the applicant. ', $admin, new \DateTimeImmutable('2026-12-01 09:00'));
+
         $exclusion = $request->getExclusions()[0];
-
         self::assertSame($request, $exclusion->getRequest());
-        self::assertSame($board[0], $exclusion->getMember());
+        self::assertSame($member, $exclusion->getMember());
         self::assertSame('Advises the applicant.', $exclusion->getReason());
         self::assertSame($admin, $exclusion->getRecordedBy());
-        self::assertEquals($at, $exclusion->getRecordedAt());
-        $this->assertRefused(static fn () => $request->exclude($board[0], 'Again', $admin, $at), 'The member is already excluded.');
+        self::assertEquals(new \DateTimeImmutable('2026-12-01 09:00'), $exclusion->getRecordedAt());
+    }
+
+    public function testAMemberIsExcludedOnlyOnce(): void
+    {
+        [$request, [$member]] = $this->submitted();
+        $request->exclude($member, 'Advises the applicant.', null, new \DateTimeImmutable('2026-12-01 09:00'));
+
+        $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('The member is already excluded.');
+
+        $request->exclude($member, 'Again', null, new \DateTimeImmutable('2026-12-01 09:00'));
     }
 
     public function testANewVersionStartsOnlyAfterTheCurrentOneWasSubmitted(): void
     {
-        $at = new \DateTimeImmutable('2026-12-01 09:00');
-        $request = new DataRequest($this->user(1), $this->content(), $at);
+        $request = new DataRequest($this->user(100), $this->content(), new \DateTimeImmutable('2026-12-01 09:00'));
 
-        $this->assertRefused(fn () => $request->addVersion($this->content(), null, $at), 'The current version is still open; change it instead.');
+        $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('The current version is still open; change it instead.');
+
+        $request->addVersion($this->content(), null, new \DateTimeImmutable('2026-12-01 09:00'));
     }
 
     /**
-     * @param callable(): mixed $step
+     * A submitted request of applicant 100 and the Board members 1 and 2.
+     *
+     * @return array{DataRequest, array{User, User}}
      */
-    private function assertRefused(callable $step, string $message): void
-    {
-        try {
-            $step();
-        } catch (DataRequestException $exception) {
-            self::assertSame($message, $exception->getMessage());
-
-            return;
-        }
-
-        self::fail('Expected: '.$message);
-    }
-
-    /**
-     * @return array{DataRequest, list<User>}
-     */
-    private function submitted(int $members): array
+    private function submitted(): array
     {
         $request = new DataRequest($this->user(100), $this->content(), new \DateTimeImmutable('2026-11-30 09:00'));
         $request->recordSubmission(new \DateTimeImmutable('2026-11-30 10:00'));
-        $board = [];
-        for ($id = 1; $id <= $members; ++$id) {
-            $board[] = $this->user($id);
-        }
 
-        return [$request, $board];
+        return [$request, [$this->user(1), $this->user(2)]];
     }
 
     private function user(int $id): User

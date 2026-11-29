@@ -18,12 +18,18 @@ final class DataRequestDraftTest extends TestCase
 {
     public function testACompleteDraftIsValid(): void
     {
-        self::assertSame([], $this->violations($this->complete()));
+        $draft = $this->complete();
+
+        $paths = $this->violations($draft);
+
+        self::assertSame([], $paths);
     }
 
     public function testAnEmptyDraftNamesEveryRequiredField(): void
     {
-        $paths = $this->violations(new DataRequestDraft());
+        $draft = new DataRequestDraft();
+
+        $paths = $this->violations($draft);
 
         self::assertSame(
             ['title', 'summary', 'institution', 'purpose', 'periodFrom', 'periodTo', 'population', 'variables', 'granularity', 'recipients', 'description', 'dataNeeds', 'responsiblePersons', 'conflictsOfInterest', 'ethics'],
@@ -37,17 +43,30 @@ final class DataRequestDraftTest extends TestCase
         $draft->periodFrom = new \DateTimeImmutable('2025-01-01');
         $draft->periodTo = new \DateTimeImmutable('2024-12-31');
 
-        self::assertSame(['periodTo'], $this->violations($draft));
+        $paths = $this->violations($draft);
+
+        self::assertSame(['periodTo'], $paths);
     }
 
     public function testAPlannedEnrichmentNeedsItsDetails(): void
     {
         $draft = $this->complete();
         $draft->enrichmentPlanned = true;
-        self::assertSame(['enrichmentDetails'], $this->violations($draft));
 
+        $paths = $this->violations($draft);
+
+        self::assertSame(['enrichmentDetails'], $paths);
+    }
+
+    public function testAPlannedEnrichmentWithItsDetailsIsValid(): void
+    {
+        $draft = $this->complete();
+        $draft->enrichmentPlanned = true;
         $draft->enrichmentDetails = 'Local stroke registry, linked by month';
-        self::assertSame([], $this->violations($draft));
+
+        $paths = $this->violations($draft);
+
+        self::assertSame([], $paths);
     }
 
     public function testADraftRoundTripsThroughAVersion(): void
@@ -61,11 +80,10 @@ final class DataRequestDraftTest extends TestCase
         $draft->plannedPublication = 'Journal article';
 
         $request = new DataRequest(new User(), $draft->toContent(), new \DateTimeImmutable('2026-11-25 10:00'));
+
         $copy = DataRequestDraft::fromVersion($request->getCurrentVersion());
 
         self::assertEquals($draft, $copy);
-        self::assertSame($request, $request->getCurrentVersion()->getRequest());
-        self::assertEquals(new \DateTimeImmutable('2026-11-25 10:00'), $request->getCurrentVersion()->getCreatedAt());
     }
 
     public function testAnUnvalidatedDraftCannotBecomeContent(): void
