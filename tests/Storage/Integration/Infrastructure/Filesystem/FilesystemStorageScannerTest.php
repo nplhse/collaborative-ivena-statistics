@@ -15,6 +15,7 @@ use App\Storage\Domain\ValueObject\StorageMeasurementItem;
 use App\Storage\Infrastructure\Filesystem\FilesystemStorageLayoutDetector;
 use App\Storage\Infrastructure\Filesystem\FilesystemStorageScanner;
 use App\Tests\Support\Storage\StorageFixtureDirectory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class FilesystemStorageScannerTest extends TestCase
@@ -58,45 +59,96 @@ final class FilesystemStorageScannerTest extends TestCase
         );
         self::assertSame(StorageCategory::Temporary, $this->item($scan, StorageLocation::Project, null, 'var_cache')->category);
         self::assertSame(array_sum(array_map(static fn (StorageMeasurementItem $item): int => (int) $item->bytes, $scan->items)), $scan->totalBytes());
-        self::assertSame(\count($scan->items) > 0, $scan->entries > 0);
+        self::assertSame(14, $scan->entries, 'the project directory, 9 directories and 4 files; the symlink is no entry');
     }
 
-    public function testAttributesEveryInodeOnceInADeployerLayout(): void
+    public function testADeployerLayoutIsScannedCompletely(): void
     {
         $this->deployment();
 
-        $scan = $this->scanner->scan(new FilesystemStorageLayoutDetector($this->fixture->path.'/releases/11')->detect());
+        $scan = $this->scanDeployment();
 
         self::assertTrue($scan->complete);
+        self::assertSame([], $scan->failures);
+    }
 
-        $sharedImports = $this->item($scan, StorageLocation::Shared, null, 'var_imports');
-        self::assertSame($this->fixture->allocatedSum('shared/var/imports', 'shared/var/imports/a.csv'), $sharedImports->bytes);
-        self::assertSame([], $sharedImports->flags);
-        self::assertSame([MeasurementItemFlag::UnusedSharedPath], $this->item($scan, StorageLocation::Shared, null, 'shared_other')->flags);
-        self::assertSame(StorageCategory::Other, $this->item($scan, StorageLocation::Shared, null, 'env_local')->category);
+    /**
+     * Every inode counts once, in the location listed first: shared, current release, previous releases, deploy root.
+     *
+     * @return iterable<string, array{StorageLocation, ?string, string, list<string>}>
+     */
+    public static function deployerSizes(): iterable
+    {
+        yield 'shared imports' => [StorageLocation::Shared, null, 'var_imports', ['shared/var/imports', 'shared/var/imports/a.csv']];
+        yield 'current release vendor' => [StorageLocation::CurrentRelease, '11', 'vendor', ['releases/11/vendor', 'releases/11/vendor/pkg', 'releases/11/vendor/pkg/lib.php']];
+        yield 'a file hardlinked between releases belongs to the current release only' => [StorageLocation::PreviousRelease, '10', 'vendor', ['releases/10/vendor', 'releases/10/vendor/pkg']];
+        yield 'media left over in a previous release' => [StorageLocation::PreviousRelease, '10', 'media_uploads', ['releases/10/var/media', 'releases/10/var/media/old.jpg']];
+        yield 'deploy metadata' => [StorageLocation::DeployRoot, null, 'deploy_metadata', ['.dep', '.dep/releases_log']];
+        yield 'releases/ and shared/ are own locations, current and html are links' => [StorageLocation::DeployRoot, null, 'unclassified', ['', 'notes.txt']];
+    }
 
-        self::assertNull($this->find($scan, StorageLocation::CurrentRelease, '11', 'var_imports'), 'links into shared/ are not followed');
-        self::assertSame(
-            $this->fixture->allocatedSum('releases/11/vendor', 'releases/11/vendor/pkg', 'releases/11/vendor/pkg/lib.php'),
-            $this->item($scan, StorageLocation::CurrentRelease, '11', 'vendor')->bytes,
-        );
-        self::assertSame(
-            $this->fixture->allocatedSum('releases/10/vendor', 'releases/10/vendor/pkg'),
-            $this->item($scan, StorageLocation::PreviousRelease, '10', 'vendor')->bytes,
-            'a file hardlinked between releases belongs to the current release only',
-        );
+    /**
+     * @param list<string> $entries
+     */
+    #[DataProvider('deployerSizes')]
+    public function testAttributesEveryInodeOnceInADeployerLayout(StorageLocation $location, ?string $detail, string $contributor, array $entries): void
+    {
+        $this->deployment();
 
-        $leftover = $this->item($scan, StorageLocation::PreviousRelease, '10', 'media_uploads');
-        self::assertSame($this->fixture->allocatedSum('releases/10/var/media', 'releases/10/var/media/old.jpg'), $leftover->bytes);
-        self::assertSame([MeasurementItemFlag::LeftoverInRelease], $leftover->flags);
-        self::assertSame(StorageCategory::Media, $leftover->category);
+        $scan = $this->scanDeployment();
 
-        self::assertSame($this->fixture->allocatedSum('.dep', '.dep/releases_log'), $this->item($scan, StorageLocation::DeployRoot, null, 'deploy_metadata')->bytes);
-        self::assertSame(
-            $this->fixture->allocatedSum('', 'notes.txt'),
-            $this->item($scan, StorageLocation::DeployRoot, null, 'unclassified')->bytes,
-            'releases/ and shared/ are measured as their own locations; current and html are links',
-        );
+        self::assertSame($this->fixture->allocatedSum(...$entries), $this->item($scan, $location, $detail, $contributor)->bytes);
+    }
+
+    /**
+     * @return iterable<string, array{StorageLocation, ?string, string, list<MeasurementItemFlag>}>
+     */
+    public static function deployerFlags(): iterable
+    {
+        yield 'a shared path the release links to' => [StorageLocation::Shared, null, 'var_imports', []];
+        yield 'a shared path no release links to' => [StorageLocation::Shared, null, 'shared_other', [MeasurementItemFlag::UnusedSharedPath]];
+        yield 'media left over in a previous release' => [StorageLocation::PreviousRelease, '10', 'media_uploads', [MeasurementItemFlag::LeftoverInRelease]];
+    }
+
+    /**
+     * @param list<MeasurementItemFlag> $expected
+     */
+    #[DataProvider('deployerFlags')]
+    public function testFlagsSharedPathsAndLeftovers(StorageLocation $location, ?string $detail, string $contributor, array $expected): void
+    {
+        $this->deployment();
+
+        $scan = $this->scanDeployment();
+
+        self::assertSame($expected, $this->item($scan, $location, $detail, $contributor)->flags);
+    }
+
+    /**
+     * @return iterable<string, array{StorageLocation, ?string, string, StorageCategory}>
+     */
+    public static function deployerCategories(): iterable
+    {
+        yield 'shared .env.local' => [StorageLocation::Shared, null, 'env_local', StorageCategory::Other];
+        yield 'media left over in a previous release' => [StorageLocation::PreviousRelease, '10', 'media_uploads', StorageCategory::Media];
+    }
+
+    #[DataProvider('deployerCategories')]
+    public function testClassifiesTheDeployerPaths(StorageLocation $location, ?string $detail, string $contributor, StorageCategory $expected): void
+    {
+        $this->deployment();
+
+        $scan = $this->scanDeployment();
+
+        self::assertSame($expected, $this->item($scan, $location, $detail, $contributor)->category);
+    }
+
+    public function testDoesNotFollowLinksFromTheReleaseIntoShared(): void
+    {
+        $this->deployment();
+
+        $scan = $this->scanDeployment();
+
+        self::assertNull($this->find($scan, StorageLocation::CurrentRelease, '11', 'var_imports'));
     }
 
     public function testMarksUnreadableDirectoriesAsIncomplete(): void
@@ -105,7 +157,7 @@ final class FilesystemStorageScannerTest extends TestCase
         $this->deployment();
         chmod($this->fixture->path.'/releases/10/var/cache', 0o000);
 
-        $scan = $this->scanner->scan(new FilesystemStorageLayoutDetector($this->fixture->path.'/releases/11')->detect());
+        $scan = $this->scanner->scan($this->layout());
 
         self::assertTrue($scan->complete);
         self::assertCount(1, $scan->failures);
@@ -120,7 +172,7 @@ final class FilesystemStorageScannerTest extends TestCase
         // Listable but not searchable: the names are visible, lstat() on them fails.
         chmod($this->fixture->path.'/releases/10/var/cache', 0o444);
 
-        $scan = $this->scanner->scan(new FilesystemStorageLayoutDetector($this->fixture->path.'/releases/11')->detect());
+        $scan = $this->scanner->scan($this->layout());
 
         self::assertTrue($scan->complete);
         self::assertCount(1, $scan->failures);
@@ -134,7 +186,7 @@ final class FilesystemStorageScannerTest extends TestCase
         $this->deployment();
         chmod($this->fixture->path.'/releases/10', 0o000);
 
-        $scan = $this->scanner->scan(new FilesystemStorageLayoutDetector($this->fixture->path.'/releases/11')->detect());
+        $scan = $this->scanner->scan($this->layout());
 
         self::assertFalse($scan->complete);
         self::assertNull($scan->totalBytes());
@@ -150,6 +202,16 @@ final class FilesystemStorageScannerTest extends TestCase
         self::assertFalse($scan->complete);
         self::assertSame(MeasurementItemStatus::Failed, $this->item($scan, StorageLocation::Project, null, 'project')->status);
         self::assertStringContainsString('not a readable directory', $scan->failures[0]);
+    }
+
+    private function scanDeployment(): FileScan
+    {
+        return $this->scanner->scan($this->layout());
+    }
+
+    private function layout(): StorageLayout
+    {
+        return new FilesystemStorageLayoutDetector($this->fixture->path.'/releases/11')->detect();
     }
 
     private function deployment(): void
