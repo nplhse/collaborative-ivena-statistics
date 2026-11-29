@@ -364,7 +364,7 @@ GROUP ?=
 EXCLUDE_GROUP ?=
 ARGS ?=
 
-test: ## Run tests (SUITE=all|unit|integration|functional|functional-http|browser|fixtures|system|materialized-view, PATH_ARG=tests/…, GROUP=, EXCLUDE_GROUP=, ARGS=)
+test: ## Run tests (SUITE=all|unit|integration|functional|functional-http|browser|fixtures|system|acceptance|materialized-view, PATH_ARG=tests/…, GROUP=, EXCLUDE_GROUP=, ARGS=)
 	@SUITE=$(SUITE) PATH_ARG=$(PATH_ARG) GROUP=$(GROUP) EXCLUDE_GROUP=$(EXCLUDE_GROUP) ./bin/run-tests --stop-on-failure --no-coverage $(ARGS)
 
 check-without-ed-visit: ## Install a temporary copy without the ED visit plugin package and smoke-test it (own test database, about 2 min)
@@ -382,7 +382,7 @@ coverage: ## Run tests with coverage: clover, HTML report in var/coverage/report
 PROCESSES        ?= 4
 COVERAGE         ?=
 JUNIT            ?=
-DATABASE_SUITES   = integration,functional,fixtures,system
+DATABASE_SUITES   = integration,functional,fixtures,system,acceptance
 PARATEST_REPORTS  = $(if $(COVERAGE),--coverage-clover=var/coverage/logs/clover-$(1).xml,--no-coverage) $(if $(JUNIT),--log-junit=junit-$(1).xml)
 
 test-unit: ## Run the unit suite via ParaTest, no database (PROCESSES=4, COVERAGE=1, JUNIT=1, ARGS=)

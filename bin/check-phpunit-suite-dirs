@@ -87,6 +87,12 @@ foreach ($layers as $layerDir => $suiteName) {
     }
 }
 
+// User-story acceptance tests (#1783) live in one directory outside the contexts, with their own suite.
+$acceptance = $xpath->query('/phpunit/testsuites/testsuite[@name="acceptance"]/directory[normalize-space(.)="tests/Acceptance"]');
+if (is_dir($root.'/tests/Acceptance') && directoryContainsTestPhp($root.'/tests/Acceptance') && (false === $acceptance || 0 === $acceptance->length)) {
+    $errors[] = 'tests/Acceptance contains *Test.php files but is not listed in the "acceptance" suite in phpunit.dist.xml';
+}
+
 if ([] !== $errors) {
     fwrite(STDERR, "PHPUnit suite directory check failed:\n");
     foreach ($errors as $error) {

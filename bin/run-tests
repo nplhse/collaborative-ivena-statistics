@@ -19,7 +19,7 @@ else
         all)
             PHPUNIT_ARGS+=(--testsuite all)
             ;;
-        unit|integration|functional|fixtures|system)
+        unit|integration|functional|fixtures|system|acceptance)
             PHPUNIT_ARGS+=(--testsuite "${SUITE}")
             ;;
         functional-http)
@@ -33,7 +33,7 @@ else
             ;;
         *)
             echo "Unknown SUITE: ${SUITE}" >&2
-            echo "Valid: all, unit, integration, functional, functional-http, browser, fixtures, system, materialized-view" >&2
+            echo "Valid: all, unit, integration, functional, functional-http, browser, fixtures, system, acceptance, materialized-view" >&2
             exit 1
             ;;
     esac

@@ -12,7 +12,6 @@ use App\User\Infrastructure\Repository\ResetPasswordRequestRepository;
 use App\User\Infrastructure\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
-use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -118,29 +117,6 @@ final class ResetPasswordControllerTest extends WebTestCase
         $user = $this->getUserRepository()->findOneBy(['email' => 'disabled@example.test']);
         self::assertInstanceOf(User::class, $user);
         self::assertSame(0, $this->getResetPasswordRequestRepository()->count(['user' => $user]));
-    }
-
-    /**
-     * The main flow after the mail: the link opens the form, the new password is saved and works for the sign-in.
-     * Which fields show the strength meter: PasswordFormTypeTest and PasswordWidgetRenderingTest.
-     */
-    public function testTheResetLinkSetsANewPasswordThatWorksForTheSignIn(): void
-    {
-        $user = UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test', 'isVerified' => true]);
-        $resetToken = self::getContainer()->get(ResetPasswordHelperInterface::class)->generateResetToken($user);
-
-        $this->browser()
-            ->visit('/reset-password/reset/'.$resetToken->getToken())
-            ->assertSee('Set a new password')
-            ->fillField('New password', 'Gr33n-Valley-Lantern-42!')
-            ->fillField('Repeat new password', 'Gr33n-Valley-Lantern-42!')
-            ->click('Save new password')
-
-            ->assertOn('/login')
-        ;
-        $this->loginWithConsent($this->browser(), 'alice', 'Gr33n-Valley-Lantern-42!')
-            ->assertSeeIn('#user_name', 'alice')
-        ;
     }
 
     private function getUserRepository(): UserRepository

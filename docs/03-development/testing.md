@@ -85,7 +85,7 @@ php bin/report-slowest-tests 10
 
 ## Test suites
 
-PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `fixtures`, `system`.
+PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `fixtures`, `system`, `acceptance`.
 
 Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (statistics MV tests).
 
@@ -94,6 +94,35 @@ Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (
 When adding a new bounded context under `tests/`, register its `Unit` / `Integration` / `Functional` directories in the matching named suites in `phpunit.dist.xml`. The CI unit job only runs the `unit` suite.
 
 `make check-phpunit-suite-dirs` (part of `make lint` and the Linting workflow) fails if a layer directory that contains `*Test.php` files is missing from its named suite, or if a suite lists a directory that does not exist.
+
+## Acceptance tests (user stories)
+
+The top of the pyramid (#1783). Each main workflow of the app is told as a user story and proven by **one** test
+that goes through the app from end to end, as the user would. Everything the story passes on the way is tested in
+detail on lower levels. These tests do not replace the functional tests for access rules, error cases and page
+wiring.
+
+- **Place and suite:** `tests/Acceptance/<Area>/<Story>StoryTest.php`, suite `acceptance` (run in the database job
+  of CI; locally `make test SUITE=acceptance`), group `acceptance`. Base class `AcceptanceTestCase`.
+- **Form:** the story is the docblock of the class, in the first person of the user. One test method, with
+  `zenstruck/browser`: forms are filled and buttons clicked by their labels, and the user follows links from mails
+  (`linkInMail()`). Mail is sent in the request of the form, so the test intercepts the redirect before it reads the
+  mail. Imports run synchronously in the test environment; other queued messages are handled by the test itself.
+- **Data:** one small, explicit fixture per story (factories, a few CSV rows), never the full fixture set.
+  Encounter data comes from the test plugin `InpatientStayTestBundle`, never from the ED visit plugin or real data.
+- **No JavaScript.** The browser is Symfony's kernel browser. Parts that run in the browser, such as the data
+  preparation tool, have their own JavaScript tests; a story starts from what such a part produces.
+- **Time budget:** up to 5 s per story, because it goes through a whole workflow.
+- **Functional tests a story covers** end to end are removed, unless they check more than the story does.
+
+| Area | Story | Test |
+|---|---|---|
+| Account | A visitor registers, confirms the address from the mail and signs in | `Account/RegisterAndSignInStoryTest` |
+| Account | A user resets a forgotten password from the mail and signs in with the new one | `Account/ResetForgottenPasswordStoryTest` |
+| Account | A user switches on the sign-in link and signs in with a link from the mail | `Account/SignInWithLoginLinkStoryTest` |
+| Account | A user sets up two-factor authentication and signs in with a code | `Account/SignInWithTwoFactorStoryTest` |
+
+More stories follow for hospitals, data and their use (#1783).
 
 ## Test doubles
 
@@ -204,7 +233,7 @@ Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with 
 ## CI reference
 
 - **Unit job** (parallel, no database, PCOV): `make test-unit COVERAGE=1 JUNIT=1`, clover artifact `coverage-unit`
-- **Database job** (parallel, PostgreSQL, PCOV): `make test-database COVERAGE=1 JUNIT=1`, suites `integration,functional,fixtures,system`, clover artifact `coverage-integration`. The list lives in `DATABASE_SUITES` in the `Makefile`; use it, not `all` with `--exclude-testsuite unit`: `all` contains the unit folders too, so they would run twice.
+- **Database job** (parallel, PostgreSQL, PCOV): `make test-database COVERAGE=1 JUNIT=1`, suites `integration,functional,fixtures,system,acceptance`, clover artifact `coverage-integration`. The list lives in `DATABASE_SUITES` in the `Makefile`; use it, not `all` with `--exclude-testsuite unit`: `all` contains the unit folders too, so they would run twice.
 - **Extra test containers are compiled before the tests** (#1343). Some tests boot another kernel than the regular test kernel: `KernelWithoutEdVisit`, `KernelWithoutEncounterSchemas` (#1300) and the demo kernel (`DemoEnvironmentConfigTest`). Compiling such a container inside a test took one to two and a half minutes under PCOV and blocked a ParaTest worker. `make test-database` therefore runs `make test-warmup` first (`bin/warmup-test-kernels`, without PCOV). The test cache itself is warmed without PCOV too. A new test kernel class belongs in `bin/warmup-test-kernels`.
 - **The prod kernel without a database** (#1684, #1685): `bin/check-prod-without-database` points `DATABASE_URL` at a closed port and handles `GET /health` (expects its 503 JSON with `database: unreachable`) and `GET /` with and without the consent cookie (expects the HTML error page with 503), each with its own kernel. It runs in the same job; locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-without-database`.
 - **The prod CSP header is checked outside the test suite** (#1343): `bin/check-prod-csp` runs in the **Prod kernel smoke** job, which builds the prod container anyway, and handles `GET /data-prep/latest.json` with `SENTRY_CSP_REPORT_URI` empty and set. That job has no database, so the script uses this stateless route, which needs none and answers 200; only the header is checked. Locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.

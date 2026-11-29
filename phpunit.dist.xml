@@ -95,6 +95,11 @@
         <testsuite name="system">
             <directory>tests/System</directory>
         </testsuite>
+
+        <!-- User-story acceptance tests (#1783): one test per main workflow, end to end through the app. -->
+        <testsuite name="acceptance">
+            <directory>tests/Acceptance</directory>
+        </testsuite>
     </testsuites>
 
     <source ignoreSuppressionOfDeprecations="true"
