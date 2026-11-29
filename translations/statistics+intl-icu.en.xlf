@@ -7913,9 +7913,13 @@
         <source>stats.comparison_withheld.text</source>
         <target>Too few hospitals contribute to this selection to show figures. Widen the period or the filters.</target>
       </trans-unit>
-      <trans-unit id="statsCmpWhReset01" resname="stats.comparison_withheld.reset">
-        <source>stats.comparison_withheld.reset</source>
-        <target>Reset filters</target>
+      <trans-unit id="statsCmpWhWiden01" resname="stats.comparison_withheld.widen">
+        <source>stats.comparison_withheld.widen</source>
+        <target>Widen selection</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhFilter01" resname="stats.comparison_withheld.filters">
+        <source>stats.comparison_withheld.filters</source>
+        <target>Adjust filters</target>
       </trans-unit>
     </body>
   </file>

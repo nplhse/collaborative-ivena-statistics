@@ -6,6 +6,7 @@ namespace App\Statistics\UI\Http\Controller\Insights;
 
 use App\Allocation\Application\Explore\ExploreShowUrlResolver;
 use App\Statistics\Application\ComparisonPrivacyGate;
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\IndicationDashboard\IndicationDashboardService;
 use App\Statistics\Application\IndicationDashboard\IndicationSubjectResolver;
@@ -22,6 +23,7 @@ use App\Statistics\UI\Http\Controller\IndicationGroupComparePickerViewModelFacto
 use App\Statistics\UI\Http\Controller\InsightComparePickerViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -51,6 +53,7 @@ final class InsightsDashboardController extends AbstractController
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly TranslatorInterface $translator,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
     ) {
     }
 
@@ -166,6 +169,18 @@ final class InsightsDashboardController extends AbstractController
             [
                 'dashboard' => $result,
                 'comparisonWithheld' => $comparisonWithheld,
+                'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
+                    $request,
+                    'app_stats_insights_show',
+                    $context,
+                    fn (StatisticsContext $candidate): bool => $this->comparisonPrivacyGate->isWithheld(
+                        $user,
+                        $this->statisticsScopeResolver->resolveCriteria($candidate),
+                        StatisticsPeriodResolver::resolve($candidate->filter),
+                        null,
+                        $subject->population,
+                    ),
+                ) : null,
                 'chartPayload' => $this->chartPayloadFactory->create($result),
                 'dimensionKey' => $dimensionKey,
                 'provider' => $provider,

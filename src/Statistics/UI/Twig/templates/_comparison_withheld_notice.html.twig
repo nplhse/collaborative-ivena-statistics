@@ -1,25 +1,35 @@
 {#
  # Shown instead of a comparison that fails the hospital rule (#1856, #1857). One text for every reason, so the notice
- # does not reveal whether there were too few hospitals or one hospital dominates. Uses the page's filter drawer state.
+ # does not reveal whether there were too few hospitals or one hospital dominates. Offers a wider selection that passes
+ # the rule and, where the page has one, the filter drawer.
  #}
 <div class="alert alert-info mb-3" role="status" data-testid="stats-comparison-withheld">
     <div class="d-flex flex-column flex-md-row gap-3 align-items-md-center">
         <div class="flex-fill min-w-0">
             <h4 class="alert-heading mb-1">{{ 'stats.comparison_withheld.title'|trans({}, 'statistics') }}</h4>
             <div class="text-secondary">{{ 'stats.comparison_withheld.text'|trans({}, 'statistics') }}</div>
-            {% if statsFilterDrawer.activeCount|default(0) > 0 and statsFilterDrawer.badges|default([]) is not empty %}
-                <div class="d-flex flex-wrap gap-1 mt-2" data-testid="stats-comparison-withheld-filters">
-                    {% for badge in statsFilterDrawer.badges %}
-                        <span class="badge bg-blue-lt"><strong>{{ badge.label }}:</strong> {{ badge.value }}</span>
-                    {% endfor %}
-                </div>
-            {% endif %}
         </div>
-        {% if statsFilterDrawerResetUrl|default('') is not empty %}
-            <div class="flex-shrink-0">
-                <a href="{{ statsFilterDrawerResetUrl }}" class="btn btn-outline-primary" data-testid="stats-comparison-withheld-reset">
-                    {{ 'stats.comparison_withheld.reset'|trans({}, 'statistics') }}
-                </a>
+        {% set widenUrl = comparisonWidenUrl|default(null) %}
+        {% set showDrawerAction = statsShowFilterDrawer|default(false) %}
+        {% if widenUrl or showDrawerAction %}
+            <div class="flex-shrink-0 d-flex flex-wrap gap-2 justify-content-md-end d-print-none">
+                {% if widenUrl %}
+                    <a href="{{ widenUrl }}" class="btn btn-primary" data-testid="stats-comparison-withheld-widen">
+                        <twig:ux:icon name="tabler:arrows-maximize" class="icon icon-sm" />
+                        {{ 'stats.comparison_withheld.widen'|trans({}, 'statistics') }}
+                    </a>
+                {% endif %}
+                {% if showDrawerAction %}
+                    <button type="button"
+                            class="btn btn-outline-primary"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#statistics-filters-drawer"
+                            aria-controls="statistics-filters-drawer"
+                            data-testid="stats-comparison-withheld-filters-open">
+                        <twig:ux:icon name="tabler:filter" class="icon icon-sm" />
+                        {{ 'stats.comparison_withheld.filters'|trans({}, 'statistics') }}
+                    </button>
+                {% endif %}
             </div>
         {% endif %}
     </div>
