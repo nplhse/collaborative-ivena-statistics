@@ -1,0 +1,26 @@
+{# Placeholder state of the closed-department assignments page (#1857): same cards and titles, no figures. #}
+<div class="row row-deck row-cards g-3 mb-0" data-testid="stats-closed-department-kpis">
+    {% for kpiKey in ['closed_count', 'share', 'departments', 'mean_transport'] %}
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="subheader">{{ ('stats.closed_department.kpi.' ~ kpiKey)|trans({}, 'statistics') }}</div>
+                    <twig:Placeholder shape="kpi" />
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+<div class="row g-3 align-items-start mt-1" data-testid="stats-closed-department-withheld">
+    <div class="col-lg-8 d-flex flex-column gap-3">
+        <twig:ChartCard title="{{ 'stats.closed_department.section.when'|trans({}, 'statistics') }}" :withheld="true" chart="line" />
+        <twig:ChartCard title="{{ 'stats.closed_department.section.heatmap'|trans({}, 'statistics') }}" :withheld="true" chart="heatmap" />
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 6}) }}
+            </div>
+        </div>
+    </div>
+</div>

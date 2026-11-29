@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\TopList\TopListDefinitionInterface;
 use App\Statistics\Application\TopList\TopListDefinitionRegistry;
 use App\Statistics\Application\TopList\TopListResultLoader;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -36,6 +38,7 @@ final class TopListsController extends AbstractController
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
     ) {
     }
 
@@ -189,6 +192,16 @@ final class TopListsController extends AbstractController
             'app_stats_top_lists_show',
             [
                 'topListsPage' => $topListsPage,
+                'comparisonWithheld' => $resolved->comparisonWithheld,
+                // Two selections in comparison mode cannot be widened as one; the filter drawer stays available.
+                'comparisonWidenUrl' => $resolved->comparisonWithheld && !$topListsRequest->compare
+                    ? $this->comparisonWidenUrlBuilder->build(
+                        $request,
+                        'app_stats_top_lists_show',
+                        $resolved->context,
+                        fn (StatisticsContext $candidate): bool => $this->topListResultLoader->isWithheld($candidate, $definition),
+                    )
+                    : null,
                 'statisticsHeadingPeriod' => $overviewPeriodViewModel->headingLabel,
                 'statsShowFilterDrawer' => true,
                 'statsUseOverviewPeriodControls' => true,
@@ -200,7 +213,7 @@ final class TopListsController extends AbstractController
                 'statsHideScopeControls' => $topListsPage->compareEnabled,
                 'statsHidePeriodControls' => $topListsPage->compareEnabled,
                 'statsTopListCatalogUrl' => $topListsPage->catalogListUrl,
-                'statsTopListExportCsvUrl' => $topListsPage->exportCsvUrl,
+                'statsTopListExportCsvUrl' => $resolved->comparisonWithheld ? null : $topListsPage->exportCsvUrl,
             ],
         ));
     }

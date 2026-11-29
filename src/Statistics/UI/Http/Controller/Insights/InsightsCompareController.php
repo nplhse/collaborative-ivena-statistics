@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller\Insights;
 
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareCriteria;
 use App\Statistics\Application\InsightCompare\InsightCompareFilterResolver;
@@ -45,6 +46,7 @@ final class InsightsCompareController extends AbstractController
         private readonly InsightCompareUrlHelper $compareUrlHelper,
         private readonly InsightCompareFilterResolver $comparisonFilterResolver,
         private readonly TranslatorInterface $translator,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -108,6 +110,9 @@ final class InsightsCompareController extends AbstractController
         $scopeB = $this->statisticsScopeResolver->resolveCriteria($contextB);
         $periodA = StatisticsPeriodResolver::resolve($filter);
         $periodB = StatisticsPeriodResolver::resolve($comparisonFilter);
+        // #1857: each side must pass the comparison rule, otherwise the whole comparison is withheld.
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeA, $periodA, null, $subjectA->population)
+            || $this->comparisonPrivacyGate->isWithheld($user, $scopeB, $periodB, null, $subjectB->population);
 
         $chrome = $this->chromeFactory->templateVars($request, 'app_stats_insights_compare', $user, $filter);
         $comparisonChrome = $this->chromeFactory->templateVars($request, 'app_stats_insights_compare', $user, $comparisonFilter);
@@ -152,6 +157,7 @@ final class InsightsCompareController extends AbstractController
             $chrome,
             [
                 'report' => $report,
+                'comparisonWithheld' => $comparisonWithheld,
                 'chartPayload' => $this->chartPayloadFactory->create($report),
                 'comparePicker' => $comparePicker,
                 'insightDashboardUrlA' => $this->compareUrlHelper->buildDashboardUrl($request, $subjectA),

@@ -7921,6 +7921,10 @@
         <source>stats.comparison_withheld.filters</source>
         <target>Filter anpassen</target>
       </trans-unit>
+      <trans-unit id="DstatsCmpWhExport01" resname="stats.comparison_withheld.export_notice">
+        <source>stats.comparison_withheld.export_notice</source>
+        <target>Ergebnis zurückgehalten: Für diese Auswahl tragen zu wenige Kliniken bei.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

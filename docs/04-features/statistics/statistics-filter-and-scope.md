@@ -94,16 +94,29 @@ Otherwise the page renders the placeholder state (`comparisonWithheld`, [twig-co
 layout and titles stay, figures, chart payloads and lazy frames are not rendered. The rule does not change
 populations, numerators or denominators, only whether a result is shown. Administrators are exempt.
 
-Pages that apply it: Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report
-and the transport time profile. Comparison pages, top lists and closed-department assignments follow (#1857, step 2);
-scope choices over the last 12 months follow in step 3.
+Pages that apply it:
+
+- Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report and the transport
+  time profile.
+- Insights compare and Benchmarking: each side is checked with its own scope, period and population; if one side
+  fails, the whole comparison is withheld.
+- Top lists, also in comparison mode (each side): the check uses the list's scope, period and drawer. Lists over a
+  joined entity (infections, secondary diagnoses, secondary transports) only count cases where that entity is set, so
+  the check counts the same cases (`TopListDefinitionInterface::requiredProjectionColumn()`). The CSV export of a
+  withheld list keeps its header and carries one notice row instead of figures; the page hides the export action.
+- Closed-department assignments and their frames: both the assignments to closed departments and all assignments in
+  scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`). Frames called directly return
+  an empty frame.
+
+Scope choices over the last 12 months follow in step 3 of #1857.
 
 The notice of a withheld result offers two actions. **Widen selection** links to the smallest wider choice that
 passes the rule (`ComparisonWideningLadder`, link from `ComparisonWidenUrlBuilder`): the period widens month →
 quarter → year → all time (the last 12 months → all time), the scope hospital or dispatch area → its state → all
 hospitals (state, cohort and own hospitals → all hospitals). Candidates are tried by the number of steps, the period
 first on a tie; drawer filters and the population stay. The monthly report widens only the scope, because it is bound
-to its month. When no candidate passes (for example because of drawer filters), the action is not shown. **Adjust
+to its month. Comparison pages and top lists in comparison mode do not offer it, because two selections cannot be
+widened as one. When no candidate passes (for example because of drawer filters), the action is not shown. **Adjust
 filters** opens the filter drawer on pages that have one.
 
 The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).

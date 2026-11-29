@@ -60,6 +60,31 @@ final class CasesPerHospitalQueryTest extends KernelTestCase
         self::assertSame($expected, $actual);
     }
 
+    public function testRequiredColumnOnlyCountsCasesWhereItIsSet(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+        $this->insertFixture($connection);
+        $query = new CasesPerHospitalQuery($connection, new ProjectionDrawerFilterSql());
+
+        // Hospital 10's case of March 2025 has no indication.
+        $actual = $query->fetch(StatisticsScopeCriteria::public(), new StatisticsPeriodBounds(null), requiredColumn: 'indication_normalized_id');
+        ksort($actual);
+
+        self::assertSame([10 => 3, 20 => 2, 30 => 1], $actual);
+    }
+
+    public function testRejectsAColumnThatIsNotAPlainIdentifier(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+        $query = new CasesPerHospitalQuery($connection, new ProjectionDrawerFilterSql());
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $query->fetch(StatisticsScopeCriteria::public(), new StatisticsPeriodBounds(null), requiredColumn: 'id IS NOT NULL OR 1 = 1 --');
+    }
+
     private function insertFixture(Connection $connection): void
     {
         $rows = [

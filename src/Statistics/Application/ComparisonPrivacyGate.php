@@ -34,16 +34,17 @@ final class ComparisonPrivacyGate
         StatisticsPeriodBounds $period,
         ?StatisticsDrawerFilter $drawer = null,
         ?InsightPopulationFilter $population = null,
+        ?string $requiredColumn = null,
     ): bool {
         if ($viewer instanceof User && $this->hospitalAccess->isAdminHospitalScopeUser($viewer)) {
             return false;
         }
 
         $ownHospitalIds = $viewer instanceof User ? $this->hospitalAccess->accessibleHospitalIds($viewer) : [];
-        $key = serialize([$ownHospitalIds, $scope, $period, $drawer, $population]);
+        $key = serialize([$ownHospitalIds, $scope, $period, $drawer, $population, $requiredColumn]);
 
         return $this->memo[$key] ??= !ComparisonPrivacyRule::isShown(
-            $this->casesPerHospitalQuery->fetch($scope, $period, $drawer, $population),
+            $this->casesPerHospitalQuery->fetch($scope, $period, $drawer, $population, $requiredColumn),
             $ownHospitalIds,
         );
     }

@@ -42,56 +42,63 @@
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
 
-    <div data-controller="closed-department-assignments-charts"
-         data-closed-department-assignments-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}">
+    {% set comparisonWithheld = comparisonWithheld|default(false) %}
+    {% if comparisonWithheld %}
+        {# #1857: no figures, no chart payload and no lazy frames for a withheld result. #}
+        {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+        {{ include('@Statistics/closed_department_assignments/_withheld.html.twig') }}
+    {% else %}
+        <div data-controller="closed-department-assignments-charts"
+             data-closed-department-assignments-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}">
 
-        {{ include('@Statistics/closed_department_assignments/_summary_deck.html.twig') }}
+            {{ include('@Statistics/closed_department_assignments/_summary_deck.html.twig') }}
 
-        {% if not dashboard.hasClosedCases %}
-            <div class="mt-3" data-testid="stats-closed-department-empty">
-                <twig:EmptyState
-                    title="{{ 'stats.closed_department.empty'|trans({}, 'statistics') }}"
-                    icon="tabler:database"
-                >
-                    <twig:block name="actions">
-                        {% if statsFilterDrawer.activeCount|default(0) > 0 and statsFilterDrawerResetUrl|default('') is not empty %}
-                            <a href="{{ statsFilterDrawerResetUrl }}" class="btn btn-primary" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
-                        {% endif %}
-                        <button type="button" class="btn btn-outline-secondary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
-                    </twig:block>
-                </twig:EmptyState>
-            </div>
-        {% else %}
-            <div class="row g-3 align-items-start mt-1">
-                <div class="col-lg-8 d-flex flex-column gap-3">
-                    {{ include('@Statistics/closed_department_assignments/_time_series.html.twig') }}
-                    <turbo-frame id="stats-closed-department-rankings"
-                                 src="{{ rankingsFrameUrl }}"
-                                 loading="lazy"
-                                 target="_top"
-                                 data-testid="stats-closed-department-rankings-frame">
-                        {{ include('@Statistics/closed_department_assignments/_rankings_placeholder.html.twig') }}
-                    </turbo-frame>
+            {% if not dashboard.hasClosedCases %}
+                <div class="mt-3" data-testid="stats-closed-department-empty">
+                    <twig:EmptyState
+                        title="{{ 'stats.closed_department.empty'|trans({}, 'statistics') }}"
+                        icon="tabler:database"
+                    >
+                        <twig:block name="actions">
+                            {% if statsFilterDrawer.activeCount|default(0) > 0 and statsFilterDrawerResetUrl|default('') is not empty %}
+                                <a href="{{ statsFilterDrawerResetUrl }}" class="btn btn-primary" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                            {% endif %}
+                            <button type="button" class="btn btn-outline-secondary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
+                        </twig:block>
+                    </twig:EmptyState>
                 </div>
-                <div class="col-lg-4 d-flex flex-column gap-3">
-                    <turbo-frame id="stats-closed-department-details"
-                                 src="{{ detailsFrameUrl }}"
-                                 loading="lazy"
-                                 target="_top"
-                                 data-testid="stats-closed-department-details-frame">
-                        {{ include('@Statistics/closed_department_assignments/_details_placeholder.html.twig') }}
-                    </turbo-frame>
-                    <turbo-frame id="{{ dispatchCardFrame.frameId }}"
-                                 src="{{ dispatchCardFrame.url }}"
-                                 loading="lazy"
-                                 target="_top"
-                                 data-testid="{{ dispatchCardFrame.testId }}-frame">
-                        {{ include('@Statistics/closed_department_assignments/_named_card_placeholder.html.twig', {
-                            testId: dispatchCardFrame.testId,
-                        }) }}
-                    </turbo-frame>
+            {% else %}
+                <div class="row g-3 align-items-start mt-1">
+                    <div class="col-lg-8 d-flex flex-column gap-3">
+                        {{ include('@Statistics/closed_department_assignments/_time_series.html.twig') }}
+                        <turbo-frame id="stats-closed-department-rankings"
+                                     src="{{ rankingsFrameUrl }}"
+                                     loading="lazy"
+                                     target="_top"
+                                     data-testid="stats-closed-department-rankings-frame">
+                            {{ include('@Statistics/closed_department_assignments/_rankings_placeholder.html.twig') }}
+                        </turbo-frame>
+                    </div>
+                    <div class="col-lg-4 d-flex flex-column gap-3">
+                        <turbo-frame id="stats-closed-department-details"
+                                     src="{{ detailsFrameUrl }}"
+                                     loading="lazy"
+                                     target="_top"
+                                     data-testid="stats-closed-department-details-frame">
+                            {{ include('@Statistics/closed_department_assignments/_details_placeholder.html.twig') }}
+                        </turbo-frame>
+                        <turbo-frame id="{{ dispatchCardFrame.frameId }}"
+                                     src="{{ dispatchCardFrame.url }}"
+                                     loading="lazy"
+                                     target="_top"
+                                     data-testid="{{ dispatchCardFrame.testId }}-frame">
+                            {{ include('@Statistics/closed_department_assignments/_named_card_placeholder.html.twig', {
+                                testId: dispatchCardFrame.testId,
+                            }) }}
+                        </turbo-frame>
+                    </div>
                 </div>
-            </div>
-        {% endif %}
-    </div>
+            {% endif %}
+        </div>
+    {% endif %}
 {% endblock %}

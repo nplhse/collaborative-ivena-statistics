@@ -37,6 +37,12 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         yield 'top reports frame' => ['/statistics/overview/top-reports?scope=public&period=all', '[data-testid="stats-overview-top-reports-withheld"]'];
         yield 'monthly report' => ['/statistics/reports/monthly?scope=public&year=2026&month=3', '[data-testid="stats-comparison-withheld"]'];
         yield 'transport time profile' => ['/statistics/reports/transport_time_profile?scope=public&period=all', '[data-testid="stats-comparison-withheld"]'];
+        yield 'top list' => ['/statistics/top-lists/top_departments?scope=public&period=all', '[data-testid="stats-top-lists-withheld"]'];
+        yield 'top list comparison' => ['/statistics/top-lists/top_departments?scope=public&period=all&compare=1&comparison_scope=public&comparison_period=all', '[data-testid="stats-top-lists-withheld"]'];
+        yield 'benchmarking' => ['/statistics/benchmarking?scope=public&period=all&comparison_scope=public&comparison_period=all', '[data-testid="stats-comparison-withheld"]'];
+        yield 'closed department assignments' => ['/statistics/closed-department-assignments?scope=public&period=all', '[data-testid="stats-closed-department-withheld"]'];
+        yield 'closed department rankings frame' => ['/statistics/closed-department-assignments/rankings?scope=public&period=all', '[data-testid="stats-closed-department-rankings-withheld"]'];
+        yield 'closed department details frame' => ['/statistics/closed-department-assignments/details?scope=public&period=all', '[data-testid="stats-closed-department-details-withheld"]'];
     }
 
     #[DataProvider('pages')]
@@ -51,7 +57,7 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame(
             [1, 0],
-            [$crawler->filter($withheldSelector)->count(), $crawler->filter('[data-indication-dashboard-charts-payload-value], [data-analysis-chart-spec-value], [data-generic-analysis-chart-specs-value]')->count()],
+            [$crawler->filter($withheldSelector)->count(), $crawler->filter('[data-indication-dashboard-charts-payload-value], [data-analysis-chart-spec-value], [data-generic-analysis-chart-specs-value], [data-benchmarking-charts-payload-value], [data-closed-department-assignments-charts-payload-value], [data-testid="stats-top-lists-export-csv"], [data-testid="stats-top-lists-widget"] table.table-striped')->count()],
         );
     }
 
@@ -68,6 +74,41 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
             [1, 0],
             [$crawler->filter('[data-testid="stats-comparison-withheld"]')->count(), $crawler->filter('[data-indication-dashboard-charts-payload-value]')->count()],
         );
+    }
+
+    public function testParticipantSeesThePlaceholderOnTheInsightsComparison(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $indicationId = $this->seedSingleHospital();
+        $otherIndicationId = (int) IndicationNormalizedFactory::createOne(['name' => 'ComparisonRuleOtherNorm'])->getId();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf(
+            '/statistics/insights/compare?scope=public&period=all&subject_a_dimension=indications&subject_a_id=%d&subject_b_dimension=indications&subject_b_id=%d',
+            $indicationId,
+            $otherIndicationId,
+        ));
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame(
+            [1, 0],
+            [$crawler->filter('[data-testid="stats-comparison-withheld"]')->count(), $crawler->filter('[data-benchmarking-charts-payload-value]')->count()],
+        );
+    }
+
+    public function testTopListCsvOfAWithheldListCarriesOnlyTheHeaderAndANotice(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seedSingleHospital();
+
+        $client->request(Request::METHOD_GET, '/statistics/top-lists/top_departments/export.csv?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        $lines = array_values(array_filter(explode("\n", (string) $client->getInternalResponse()->getContent()), static fn (string $line): bool => '' !== trim($line)));
+        self::assertCount(2, $lines);
+        self::assertStringContainsString('too few hospitals', $lines[1]);
+        self::assertStringNotContainsString('ComparisonRuleDept', implode("\n", $lines));
     }
 
     public function testAdministratorSeesTheFiguresForASingleHospital(): void

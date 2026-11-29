@@ -16,7 +16,7 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Cases per contributing hospital of one statistics result, with the same scope, period, drawer and population
- * conditions as the page (#1857).
+ * conditions as the page (#1857). Top lists that only count cases with a joined entity pass that column as required.
  */
 final readonly class CasesPerHospitalQuery implements CasesPerHospitalReaderInterface
 {
@@ -32,6 +32,7 @@ final readonly class CasesPerHospitalQuery implements CasesPerHospitalReaderInte
         StatisticsPeriodBounds $period,
         ?StatisticsDrawerFilter $drawer = null,
         ?InsightPopulationFilter $population = null,
+        ?string $requiredColumn = null,
     ): array {
         [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($period->from, $period->toExclusive, $scope);
         $conditions = [$where];
@@ -46,6 +47,13 @@ final readonly class CasesPerHospitalQuery implements CasesPerHospitalReaderInte
             $conditions[] = $population->isEmpty() ? '1 = 0' : $population->sqlInPredicate('privacy_population_ids');
             $params['privacy_population_ids'] = $population->ids;
             $types['privacy_population_ids'] = ArrayParameterType::INTEGER;
+        }
+
+        if (null !== $requiredColumn) {
+            if (1 !== preg_match('/^[a-z][a-z0-9_]*$/', $requiredColumn)) {
+                throw new \InvalidArgumentException(sprintf('Invalid projection column "%s".', $requiredColumn));
+            }
+            $conditions[] = $requiredColumn.' IS NOT NULL';
         }
 
         $rows = $this->connection->fetchAllKeyValue(

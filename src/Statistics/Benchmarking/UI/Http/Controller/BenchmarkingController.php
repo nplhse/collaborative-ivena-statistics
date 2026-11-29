@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Benchmarking\UI\Http\Controller;
 
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\ComparisonScopeResolver;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsContextFactory;
@@ -44,6 +45,7 @@ final class BenchmarkingController extends AbstractController
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly BenchmarkSelectionFormDataFactory $benchmarkSelectionFormDataFactory,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -75,6 +77,9 @@ final class BenchmarkingController extends AbstractController
         );
         $criteria = $this->benchmarkCriteriaFactory->create($context, $comparisonFilter);
         $report = $this->benchmarkReportService->build($criteria);
+        // #1857: each side must pass the comparison rule, otherwise the whole comparison is withheld.
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $criteria->primaryScope, $criteria->primaryPeriod)
+            || $this->comparisonPrivacyGate->isWithheld($user, $criteria->comparisonScope, $criteria->comparisonPeriod);
 
         $selection = $this->benchmarkSelectionViewModelFactory->create(
             $request,
@@ -103,6 +108,7 @@ final class BenchmarkingController extends AbstractController
         return $this->render('@Statistics/benchmarking/index.html.twig', [
             'dataQualityReport' => $dataQualityReport,
             'report' => $report,
+            'comparisonWithheld' => $comparisonWithheld,
             'chartPayload' => $this->benchmarkChartPayloadFactory->create($report),
             'selection' => $selection,
             'benchmarkSelectionFormData' => $this->benchmarkSelectionFormDataFactory->fromFilters($filter, $comparisonFilter),
