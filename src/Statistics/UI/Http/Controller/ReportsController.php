@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsContextFactory;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
@@ -12,6 +13,7 @@ use App\Statistics\Application\SummarizedReport\Exception\UnknownReportTypeExcep
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportView;
 use App\Statistics\Application\SummarizedReport\ReportTypeInterface;
 use App\Statistics\Application\SummarizedReport\ReportTypeRegistry;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,6 +40,7 @@ final class ReportsController extends AbstractController
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
     ) {
     }
 
@@ -140,10 +143,11 @@ final class ReportsController extends AbstractController
         }
 
         try {
-            $buildResult = $reportType->build($context, $request->getLocale(), [
+            $buildOptions = [
                 'year' => $request->query->get('year'),
                 'month' => $request->query->get('month'),
-            ]);
+            ];
+            $buildResult = $reportType->build($context, $request->getLocale(), $buildOptions);
         } catch (UnknownReportTypeException $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
@@ -183,6 +187,14 @@ final class ReportsController extends AbstractController
             [
                 'reportsPage' => $reportsPage,
                 'comparisonWithheld' => $buildResult->comparisonWithheld,
+                'comparisonWidenUrl' => $buildResult->comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
+                    $request,
+                    'app_stats_reports_show',
+                    $context,
+                    static fn (StatisticsContext $candidate): bool => $reportType->isComparisonWithheld($candidate, $buildOptions),
+                    // The monthly report is bound to its month: only the scope widens.
+                    widenPeriod: !$isMonthly,
+                ) : null,
                 'statisticsHeadingPeriod' => $headingPeriod,
                 'statsShowFilterDrawer' => $showFilterDrawer,
                 'statsFilterDrawer' => $statsFilterDrawer,

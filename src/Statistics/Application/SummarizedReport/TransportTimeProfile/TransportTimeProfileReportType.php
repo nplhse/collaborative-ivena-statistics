@@ -45,14 +45,20 @@ final readonly class TransportTimeProfileReportType implements ReportTypeInterfa
     #[\Override]
     public function build(StatisticsContext $context, string $locale, array $options = []): ReportBuildResult
     {
+        return new ReportBuildResult(
+            '@Statistics/reports/types/transport_time_profile.html.twig',
+            $this->builder->build($context, $locale),
+            $this->isComparisonWithheld($context, $options),
+        );
+    }
+
+    #[\Override]
+    public function isComparisonWithheld(StatisticsContext $context, array $options = []): bool
+    {
         unset($options);
 
         $population = $this->builder->population($context);
 
-        return new ReportBuildResult(
-            '@Statistics/reports/types/transport_time_profile.html.twig',
-            $this->builder->build($context, $locale),
-            $this->comparisonPrivacyGate->isWithheld($context->user, $population->scope, $population->period),
-        );
+        return $this->comparisonPrivacyGate->isWithheld($context->user, $population->scope, $population->period);
     }
 }

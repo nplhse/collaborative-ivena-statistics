@@ -7913,9 +7913,13 @@
         <source>stats.comparison_withheld.text</source>
         <target>Für diese Auswahl tragen zu wenige Kliniken bei, um Zahlen zu zeigen. Erweitern Sie Zeitraum oder Filter.</target>
       </trans-unit>
-      <trans-unit id="DstatsCmpWhReset01" resname="stats.comparison_withheld.reset">
-        <source>stats.comparison_withheld.reset</source>
-        <target>Filter zurücksetzen</target>
+      <trans-unit id="DstatsCmpWhWiden01" resname="stats.comparison_withheld.widen">
+        <source>stats.comparison_withheld.widen</source>
+        <target>Auswahl erweitern</target>
+      </trans-unit>
+      <trans-unit id="DstatsCmpWhFilter01" resname="stats.comparison_withheld.filters">
+        <source>stats.comparison_withheld.filters</source>
+        <target>Filter anpassen</target>
       </trans-unit>
     </body>
   </file>
