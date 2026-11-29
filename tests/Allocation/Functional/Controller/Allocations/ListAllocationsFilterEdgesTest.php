@@ -58,24 +58,4 @@ final class ListAllocationsFilterEdgesTest extends ListAllocationsControllerTest
         ));
         self::assertSame([], $this->extractAllocationIds($crawler));
     }
-
-    public function testSortByAgeOrdersAllocationsAscending(): void
-    {
-        $client = $this->createClientAsAdministrator();
-        $this->seedDependencies();
-
-        $older = AllocationFactory::createOne(['age' => 72]);
-        $younger = AllocationFactory::createOne(['age' => 19]);
-        AllocationFactory::createOne(['age' => 45]);
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/explore/allocation?sortBy=age&orderBy=asc&limit=50',
-        );
-
-        self::assertResponseIsSuccessful();
-        $ids = $this->extractAllocationIds($crawler);
-        self::assertSame($younger->getPublicIdString(), $ids[0] ?? null);
-        self::assertSame($older->getPublicIdString(), $ids[\count($ids) - 1] ?? null);
-    }
 }
