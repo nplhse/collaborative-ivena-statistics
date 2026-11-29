@@ -20,6 +20,9 @@ use Symfony\Component\Process\Process;
  */
 final class TarArchiveReaderTest extends TestCase
 {
+    /** Longer than the 100 characters of a ustar name field. */
+    private const string LONG_NAME = 'deep-directory/deep-directory/deep-directory/deep-directory/deep-directory/deep-directory/deep-directory/deep-directory/with-a-file-name-longer-than-one-hundred-characters.csv';
+
     private StorageFixtureDirectory $fixture;
 
     protected function setUp(): void
@@ -32,29 +35,35 @@ final class TarArchiveReaderTest extends TestCase
         $this->fixture->remove();
     }
 
-    public function testReadsWhatTheArchiverWroteAndMatchesItsChecksumList(): void
+    public function testReadsWhatTheArchiverWrote(): void
     {
-        $long = str_repeat('deep-directory/', 8).'with-a-file-name-longer-than-one-hundred-characters.csv';
-        $this->fixture->file('src/a.csv', 3);
-        $this->fixture->file('src/.hidden', 1);
-        $this->fixture->file('src/2026/empty.csv', 0);
-        $this->fixture->file('src/2026/big.bin', 1_500_000);
-        $this->fixture->file('src/'.$long, 7);
-        $out = $this->fixture->directory('out');
+        $archive = $this->archiveSample();
 
-        $archived = new TarFileArchiver($this->fixture->path)->archive(new FileComponentSource(BackupComponent::Imports, $this->fixture->path.'/src'), $out.'/x.tar.gz', $out.'/x.sha256');
-        $entries = new TarArchiveReader()->entries($out.'/x.tar.gz');
+        $entries = new TarArchiveReader()->entries($archive);
 
-        self::assertSame(5, $archived->files);
-        self::assertSame(['.hidden', '2026/big.bin', '2026/empty.csv', 'a.csv', $long], array_keys($entries));
-        self::assertSame(1_500_000, $entries['2026/big.bin']['size']);
-        self::assertSame($archived->bytes, array_sum(array_column($entries, 'size')));
+        self::assertSame([
+            '.hidden' => ['size' => 1, 'sha256' => hash('sha256', 'x')],
+            '2026/big.bin' => ['size' => 1_500_000, 'sha256' => hash('sha256', str_repeat('x', 1_500_000))],
+            '2026/empty.csv' => ['size' => 0, 'sha256' => hash('sha256', '')],
+            'a.csv' => ['size' => 3, 'sha256' => hash('sha256', 'xxx')],
+            self::LONG_NAME => ['size' => 7, 'sha256' => hash('sha256', 'xxxxxxx')],
+        ], $entries);
+    }
 
-        $list = '';
-        foreach ($entries as $path => $entry) {
-            $list .= $entry['sha256'].'  '.$path."\n";
-        }
-        self::assertSame(file_get_contents($out.'/x.sha256'), $list);
+    public function testTheChecksumsMatchTheListOfTheArchiver(): void
+    {
+        $archive = $this->archiveSample();
+
+        $entries = new TarArchiveReader()->entries($archive);
+
+        self::assertSame(
+            $entries['.hidden']['sha256'].'  .hidden'."\n"
+            .$entries['2026/big.bin']['sha256'].'  2026/big.bin'."\n"
+            .$entries['2026/empty.csv']['sha256'].'  2026/empty.csv'."\n"
+            .$entries['a.csv']['sha256'].'  a.csv'."\n"
+            .$entries[self::LONG_NAME]['sha256'].'  '.self::LONG_NAME."\n",
+            file_get_contents($this->fixture->path.'/out/x.sha256'),
+        );
     }
 
     public function testRejectsALinkPackedBySystemTar(): void
@@ -109,20 +118,24 @@ final class TarArchiveReaderTest extends TestCase
         ], $this->read($tar.$this->end()));
     }
 
-    public function testRejectsATruncatedOrDamagedArchive(): void
+    public function testRejectsATruncatedArchive(): void
     {
         $tar = self::entry('./a.csv', '0', str_repeat('x', 2000)).$this->end();
 
-        try {
-            $this->read(substr($tar, 0, 1000));
-            self::fail('A truncated archive should fail.');
-        } catch (BackupFailed $failure) {
-            self::assertSame('The archive ends unexpectedly.', $failure->getMessage());
-        }
+        $this->expectException(BackupFailed::class);
+        $this->expectExceptionMessage('The archive ends unexpectedly.');
 
+        $this->read(substr($tar, 0, 1000));
+    }
+
+    public function testRejectsADamagedHeader(): void
+    {
+        $tar = self::entry('./a.csv', '0', str_repeat('x', 2000)).$this->end();
         $tar[3] = 'X';
+
         $this->expectException(BackupFailed::class);
         $this->expectExceptionMessage('The archive has a damaged header.');
+
         $this->read($tar);
     }
 
@@ -132,6 +145,23 @@ final class TarArchiveReaderTest extends TestCase
         $this->expectExceptionMessage('missing.tar.gz cannot be opened.');
 
         new TarArchiveReader()->entries($this->fixture->path.'/missing.tar.gz');
+    }
+
+    /**
+     * Five files of known size written by the archiver to out/x.tar.gz, with its checksum list out/x.sha256.
+     */
+    private function archiveSample(): string
+    {
+        $this->fixture->file('src/a.csv', 3);
+        $this->fixture->file('src/.hidden', 1);
+        $this->fixture->file('src/2026/empty.csv', 0);
+        $this->fixture->file('src/2026/big.bin', 1_500_000);
+        $this->fixture->file('src/'.self::LONG_NAME, 7);
+        $out = $this->fixture->directory('out');
+
+        new TarFileArchiver($this->fixture->path)->archive(new FileComponentSource(BackupComponent::Imports, $this->fixture->path.'/src'), $out.'/x.tar.gz', $out.'/x.sha256');
+
+        return $out.'/x.tar.gz';
     }
 
     /**

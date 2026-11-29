@@ -8,26 +8,86 @@ use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Infrastructure\Backup\PostgresTools;
 use App\Tests\Support\Storage\StorageFixtureDirectory;
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\TestCase;
+use Doctrine\DBAL\DriverManager;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Failure paths only: they behave the same whether or not the client tools are installed.
+ * Failure paths only: they behave the same whether or not the client tools or Docker are installed. The connection
+ * arguments themselves are covered by PostgresConnectionArgumentsTest.
+ *
+ * The processes run against 127.0.0.1:1, where nothing listens, so pg_dump and pg_restore fail at once if they are
+ * installed. Docker mode is pointed at a compose file that does not exist, so `docker compose` can never reach a
+ * real project, whatever COMPOSE_FILE or COMPOSE_PROJECT_NAME the shell sets.
  */
-final class PostgresToolsTest extends TestCase
+final class PostgresToolsTest extends KernelTestCase
 {
-    private const string URL = 'postgresql://app:secret@db.example:5433/app?serverVersion=18&charset=utf8';
+    private const string URL = 'postgresql://app:secret@127.0.0.1:1/app?serverVersion=18&charset=utf8';
 
-    public function testDescribesTheTargetWithoutCredentials(): void
+    private const array COMPOSE_VARIABLES = ['COMPOSE_FILE', 'COMPOSE_PROJECT_NAME'];
+
+    private StorageFixtureDirectory $fixture;
+
+    /** @var array<string, mixed> */
+    private array $environment = [];
+
+    protected function setUp(): void
     {
-        $tools = new PostgresTools($this->connection(), self::URL, PostgresTools::LOCAL, sys_get_temp_dir());
+        $this->fixture = new StorageFixtureDirectory();
 
-        self::assertSame('app_test on db.example:5433', $tools->target());
-        self::assertStringNotContainsString('secret', $tools->target());
+        foreach (self::COMPOSE_VARIABLES as $name) {
+            if (\array_key_exists($name, $_ENV)) {
+                $this->environment[$name] = $_ENV[$name];
+            }
+        }
+        // Symfony Process passes $_ENV to the child, before the variables of the shell.
+        $_ENV['COMPOSE_FILE'] = $this->fixture->path.'/compose.yaml';
+        $_ENV['COMPOSE_PROJECT_NAME'] = 'ivena-postgres-tools-test';
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (self::COMPOSE_VARIABLES as $name) {
+            unset($_ENV[$name]);
+        }
+        $_ENV += $this->environment;
+
+        $this->fixture->remove();
+        parent::tearDown();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function modes(): iterable
+    {
+        yield 'local' => [PostgresTools::LOCAL];
+        yield 'docker' => [PostgresTools::DOCKER];
+    }
+
+    public function testDescribesTheTargetWithTheConnectedDatabase(): void
+    {
+        $connection = $this->connection();
+        $tools = new PostgresTools($connection, 'postgresql://app:secret@db.example:5433/app', PostgresTools::LOCAL, $this->fixture->path);
+
+        $target = $tools->target();
+
+        self::assertSame($connection->getDatabase().' on db.example:5433', $target);
+    }
+
+    public function testExplainsAnUnreachableDatabase(): void
+    {
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, PostgresTools::LOCAL, $this->fixture->path);
+
+        $this->expectException(BackupFailed::class);
+        $this->expectExceptionMessage('The database is not reachable.');
+
+        $tools->target();
     }
 
     public function testRejectsAnUnknownMode(): void
     {
-        $tools = new PostgresTools($this->connection(), self::URL, 'ssh', sys_get_temp_dir());
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, 'ssh', $this->fixture->path);
 
         try {
             $tools->mode();
@@ -38,9 +98,20 @@ final class PostgresToolsTest extends TestCase
         }
     }
 
+    public function testReturnsTheVersionOutputOfATool(): void
+    {
+        // `true` ignores (BSD) or answers (GNU) --version and always exits 0, so the success path runs without
+        // PostgreSQL client tools.
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, PostgresTools::LOCAL, $this->fixture->path);
+
+        $version = $tools->version('true');
+
+        self::assertIsString($version);
+    }
+
     public function testExplainsAToolThatCannotBeRun(): void
     {
-        $tools = new PostgresTools($this->connection(), self::URL, PostgresTools::LOCAL, sys_get_temp_dir());
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, PostgresTools::LOCAL, $this->fixture->path);
 
         try {
             $tools->version('ivena-no-such-pg-tool');
@@ -51,36 +122,9 @@ final class PostgresToolsTest extends TestCase
         }
     }
 
-    public function testAFailedDumpNamesTheToolButNotThePassword(): void
-    {
-        $fixture = new StorageFixtureDirectory();
-        $tools = new PostgresTools($this->connection(), self::URL, PostgresTools::LOCAL, $fixture->path);
-
-        try {
-            $tools->dump('not-a-snapshot', $fixture->path.'/database.dump');
-            self::fail('The dump should fail.');
-        } catch (BackupFailed $failure) {
-            self::assertStringStartsWith('pg_dump failed with exit code', $failure->getMessage());
-            self::assertStringNotContainsString('secret', $failure->getMessage());
-        } finally {
-            $fixture->remove();
-        }
-    }
-
-    public function testReturnsTheVersionOutputOfATool(): void
-    {
-        // `true` ignores (BSD) or answers (GNU) --version and always exits 0, so the success path runs without
-        // PostgreSQL client tools.
-        $tools = new PostgresTools($this->connection(), self::URL, PostgresTools::LOCAL, sys_get_temp_dir());
-
-        self::assertIsString($tools->version('true'));
-    }
-
     public function testExplainsTheDockerModeWhenTheServiceCannotBeReached(): void
     {
-        $fixture = new StorageFixtureDirectory();
-        // An empty directory has no compose file, so `docker compose` fails whether or not Docker is installed.
-        $tools = new PostgresTools($this->connection(), self::URL, PostgresTools::DOCKER, $fixture->path);
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, PostgresTools::DOCKER, $this->fixture->path);
 
         try {
             $tools->version('pg_dump');
@@ -88,90 +132,77 @@ final class PostgresToolsTest extends TestCase
         } catch (BackupFailed $failure) {
             self::assertSame('pg_dump could not be run (docker mode).', $failure->getMessage());
             self::assertStringContainsString('docker compose up -d database', (string) $failure->hint);
-        } finally {
-            $fixture->remove();
         }
     }
 
-    public function testAFailedDockerDumpNamesTheToolButNotThePassword(): void
+    #[DataProvider('modes')]
+    public function testAFailedDumpNamesTheToolButNotThePassword(string $mode): void
     {
-        $fixture = new StorageFixtureDirectory();
-        $tools = new PostgresTools($this->connection(), self::URL, PostgresTools::DOCKER, $fixture->path);
+        $tools = new PostgresTools($this->connection(), self::URL, $mode, $this->fixture->path);
 
         try {
-            $tools->dump('not-a-snapshot', $fixture->path.'/database.dump');
+            $tools->dump('not-a-snapshot', $this->fixture->path.'/database.dump');
             self::fail('The dump should fail.');
         } catch (BackupFailed $failure) {
             self::assertStringStartsWith('pg_dump failed with exit code', $failure->getMessage());
             self::assertStringNotContainsString('secret', $failure->getMessage());
-            self::assertFileDoesNotExist($fixture->path.'/database.dump');
-        } finally {
-            $fixture->remove();
         }
+
+        self::assertFileDoesNotExist($this->fixture->path.'/database.dump');
     }
 
-    public function testExplainsAnUnreachableDatabase(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function failedCopies(): iterable
     {
-        $connection = $this->createStub(Connection::class);
-        $connection->method('fetchOne')->willThrowException(new \RuntimeException('connection refused'));
-        $tools = new PostgresTools($connection, self::URL, PostgresTools::LOCAL, sys_get_temp_dir());
+        yield 'local' => [PostgresTools::LOCAL, 'pg_restore failed with exit code'];
+        // Docker mode fails at copying into the container: the compose file does not exist.
+        yield 'docker' => [PostgresTools::DOCKER, 'docker compose cp failed with exit code'];
+    }
+
+    #[DataProvider('failedCopies')]
+    public function testAFailedListingNamesTheFailedStep(string $mode, string $expected): void
+    {
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, $mode, $this->fixture->path);
+        $dump = $this->fixture->file('database.dump', 10);
+
+        $this->expectException(BackupFailed::class);
+        $this->expectExceptionMessage($expected);
+
+        $tools->listDump($dump);
+    }
+
+    #[DataProvider('failedCopies')]
+    public function testAFailedRestoreNamesTheFailedStepAndRemovesItsListFile(string $mode, string $expected): void
+    {
+        $temporary = $this->fixture->directory('tmp');
+        $tools = new PostgresTools($this->connection(), self::URL, $mode, $this->fixture->path, $temporary);
+        $dump = $this->fixture->file('database.dump', 10);
 
         try {
-            $tools->target();
-            self::fail('An unreachable database should fail.');
+            $tools->restore($dump, "1; 0 0 TABLE public x app\n");
+            self::fail('Restoring a damaged dump should fail.');
         } catch (BackupFailed $failure) {
-            self::assertSame('The database is not reachable.', $failure->getMessage());
+            self::assertStringStartsWith($expected, $failure->getMessage());
+            self::assertStringNotContainsString('secret', $failure->getMessage());
         }
-    }
 
-    public function testAFailedListingNamesPgRestore(): void
-    {
-        $fixture = new StorageFixtureDirectory();
-        $dump = $fixture->file('database.dump', 10);
-
-        try {
-            foreach ([PostgresTools::LOCAL, PostgresTools::DOCKER] as $mode) {
-                try {
-                    new PostgresTools($this->connection(), self::URL, $mode, $fixture->path)->listDump($dump);
-                    self::fail('Listing a damaged dump should fail.');
-                } catch (BackupFailed $failure) {
-                    // Docker mode fails at copying into the container: the empty directory has no compose file.
-                    self::assertMatchesRegularExpression('/^(pg_restore|docker compose cp) failed with exit code \d+/', $failure->getMessage(), $mode);
-                }
-            }
-        } finally {
-            $fixture->remove();
-        }
-    }
-
-    public function testAFailedRestoreNamesTheToolButNotThePassword(): void
-    {
-        $fixture = new StorageFixtureDirectory();
-        $dump = $fixture->file('database.dump', 10);
-
-        try {
-            foreach ([PostgresTools::LOCAL, PostgresTools::DOCKER] as $mode) {
-                try {
-                    new PostgresTools($this->connection(), self::URL, $mode, $fixture->path)->restore($dump, "1; 0 0 TABLE public x app\n");
-                    self::fail('Restoring a damaged dump should fail.');
-                } catch (BackupFailed $failure) {
-                    self::assertMatchesRegularExpression('/^(pg_restore|docker compose cp) failed with exit code \\d+/', $failure->getMessage(), $mode);
-                    self::assertStringNotContainsString('secret', $failure->getMessage());
-                }
-            }
-
-            self::assertSame([], glob(sys_get_temp_dir().'/ivena-restore-*') ?: [], 'The list file is removed.');
-        } finally {
-            $fixture->remove();
-        }
+        self::assertSame([], glob($temporary.'/*'), 'The list file is removed.');
     }
 
     private function connection(): Connection
     {
-        $connection = $this->createStub(Connection::class);
-        // The name comes from the open connection, so a test suffix of the database name is respected.
-        $connection->method('fetchOne')->willReturn('app_test');
+        self::bootKernel();
 
-        return $connection;
+        return self::getContainer()->get(Connection::class);
+    }
+
+    /**
+     * A real connection to a port where nothing listens; it fails at the first query.
+     */
+    private function unreachableConnection(): Connection
+    {
+        return DriverManager::getConnection(['driver' => 'pdo_pgsql', 'host' => '127.0.0.1', 'port' => 1, 'user' => 'app', 'password' => 'secret', 'dbname' => 'app']);
     }
 }
