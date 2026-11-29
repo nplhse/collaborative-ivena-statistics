@@ -61,13 +61,11 @@ final readonly class MonthlyReminderSender
         ?\DateTimeImmutable $referenceDate = null,
         ?string $requestId = null,
     ): array {
-        $ineligible = MonthlyReminderEligibility::errorFor($hospital);
-        if (null !== $ineligible) {
-            return [$ineligible];
-        }
-
         $owner = $hospital->getOwner();
-        \assert($owner instanceof User, 'MonthlyReminderEligibility requires an owner.');
+        $ineligible = MonthlyReminderEligibility::errorFor($hospital);
+        if (null !== $ineligible || !$owner instanceof User) {
+            return [$ineligible ?? 'monthly_reminder.error.no_owner'];
+        }
 
         if ([] === $this->reminderChannels($owner)) {
             return ['monthly_reminder.error.opted_out'];
