@@ -16,6 +16,7 @@ use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\ScopeChoiceEligibility;
 use App\Statistics\Application\StatisticsHospitalScopeLabelResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\UI\Application\StatisticsFilterFormChoiceProvider;
@@ -41,6 +42,7 @@ final readonly class BenchmarkComparisonPageViewModelFactory
         private StateRepository $stateRepository,
         private DispatchAreaRepository $dispatchAreaRepository,
         private ClockInterface $clock,
+        private ScopeChoiceEligibility $scopeChoiceEligibility,
     ) {
     }
 
@@ -128,7 +130,8 @@ final readonly class BenchmarkComparisonPageViewModelFactory
         $cohortScopeChoices = [];
         foreach (HospitalCohortKey::all() as $cohortKey) {
             $cohort = $this->hospitalCohortResolver->resolve($cohortKey);
-            if (!$this->hospitalCohortEligibilityChecker->hasMinimumParticipants($cohort)) {
+            if (!$this->hospitalCohortEligibilityChecker->hasMinimumParticipants($cohort)
+                || !$this->scopeChoiceEligibility->allowsCohort($user, $cohortKey)) {
                 continue;
             }
             $cohortScopeChoices[] = [
@@ -155,8 +158,8 @@ final readonly class BenchmarkComparisonPageViewModelFactory
             }
         }
 
-        $eligibleStateRows = $this->filterFormChoiceProvider->eligibleStateRows();
-        $eligibleDispatchRows = $this->filterFormChoiceProvider->eligibleDispatchAreaRows();
+        $eligibleStateRows = $this->filterFormChoiceProvider->eligibleStateRows($user);
+        $eligibleDispatchRows = $this->filterFormChoiceProvider->eligibleDispatchAreaRows($user);
 
         $scopePrimaryMenu = $this->buildScopePrimaryMenu(
             $request,

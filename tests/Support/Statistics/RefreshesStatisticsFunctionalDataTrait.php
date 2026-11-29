@@ -54,21 +54,29 @@ trait RefreshesStatisticsFunctionalDataTrait
         $user = UserFactory::createOne(['username' => 'dashboard-cohort-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne(['name' => 'Dashboard Cohort State']);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'Dashboard Cohort Dispatch']);
+        // Owned by the seed user, not by the signed-in viewer: otherwise the factory may pick the viewer, whose own
+        // hospitals are left out by the comparison rule of the scope choices (#1857).
         $hospitalA = HospitalFactory::createOne([
             'name' => 'Dashboard Cohort Hospital A',
             'tier' => HospitalTier::BASIC,
             'location' => HospitalLocation::URBAN,
+            'owner' => $user,
+            'createdBy' => $user,
         ]);
         $hospitalB = HospitalFactory::createOne([
             'name' => 'Dashboard Cohort Hospital B',
             'tier' => HospitalTier::BASIC,
             'location' => HospitalLocation::URBAN,
+            'owner' => $user,
+            'createdBy' => $user,
         ]);
         // Third hospital: state, dispatch area and cohort scopes need ScopePrivacyPolicy::MIN_HOSPITALS (3).
         $hospitalC = HospitalFactory::createOne([
             'name' => 'Dashboard Cohort Hospital C',
             'tier' => HospitalTier::BASIC,
             'location' => HospitalLocation::URBAN,
+            'owner' => $user,
+            'createdBy' => $user,
         ]);
         SpecialityFactory::createOne(['name' => 'Dashboard Cohort Spec']);
         DepartmentFactory::createOne(['name' => 'Dashboard Cohort Dept']);

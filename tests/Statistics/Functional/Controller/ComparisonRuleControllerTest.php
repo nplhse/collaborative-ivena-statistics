@@ -148,6 +148,24 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
     }
 
+    public function testDispatchAreaDominatedByOneHospitalIsNotOfferedToParticipants(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $dispatchAreaId = $this->seedDominatedDispatchArea();
+        $url = sprintf('/statistics/?scope=dispatch_area:%d&period=all', $dispatchAreaId);
+
+        $client->request(Request::METHOD_GET, $url);
+
+        // 12 of 14 cases of the last 12 months (85.7 %) come from one hospital: above 85 %, so the scope falls back to all hospitals.
+        self::assertResponseRedirects();
+        self::assertStringContainsString('scope=public', (string) $client->getResponse()->headers->get('Location'));
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+    }
+
     public function testMonthlyReportWidensOnlyTheScopeAndOffersTheFilterDrawer(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
@@ -167,8 +185,9 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
     }
 
     /**
-     * One state with two dispatch areas. The first has three hospitals (a dispatch area scope needs three), but only one
-     * of them has cases in March 2026; the other two only in January 2025. The second dispatch area has two hospitals
+     * One state with two dispatch areas. The first has three hospitals (a dispatch area scope needs three, and over the
+     * last 12 months they pass the comparison rule), but only one of them has cases in March 2026; the other two only in
+     * June 2025. The second dispatch area has two hospitals
      * with cases in March 2026. Each hospital has two cases. In March 2026 the first dispatch area fails the rule (one
      * hospital, also for the first quarter), the state passes (three hospitals, largest share 2 / 6).
      *
@@ -187,7 +206,7 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         $indication = IndicationNormalizedFactory::createOne(['name' => 'ComparisonWidenNorm']);
 
         $importIds = [];
-        $hospitals = [[$single, '2026-03'], [$single, '2025-01'], [$single, '2025-01'], [$pair, '2026-03'], [$pair, '2026-03']];
+        $hospitals = [[$single, '2026-03'], [$single, '2025-06'], [$single, '2025-06'], [$pair, '2026-03'], [$pair, '2026-03']];
         foreach ($hospitals as $index => [$dispatchArea, $month]) {
             $hospital = HospitalFactory::createOne([
                 'name' => 'ComparisonWidenHospital'.$index,
@@ -220,6 +239,53 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         $this->refreshOverviewMaterializedViews();
 
         return [(int) $state->getId(), (int) $single->getId()];
+    }
+
+    /** @return int dispatch area with three hospitals: 12, 1 and 1 cases in March 2026 */
+    private function seedDominatedDispatchArea(): int
+    {
+        $user = UserFactory::createOne(['username' => 'comparison-dominated-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'ComparisonDominatedState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'ComparisonDominatedDispatch', 'state' => $state]);
+        SpecialityFactory::createOne(['name' => 'ComparisonDominatedSpec']);
+        DepartmentFactory::createOne(['name' => 'ComparisonDominatedDept']);
+        AssignmentFactory::createOne(['name' => 'ComparisonDominatedAssign']);
+        IndicationRawFactory::createOne(['name' => 'ComparisonDominatedRaw']);
+        $indication = IndicationNormalizedFactory::createOne(['name' => 'ComparisonDominatedNorm']);
+
+        $importIds = [];
+        foreach ([12, 1, 1] as $index => $cases) {
+            $hospital = HospitalFactory::createOne([
+                'name' => 'ComparisonDominatedHospital'.$index,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'tier' => HospitalTier::FULL,
+                'location' => HospitalLocation::URBAN,
+                // Not the signed-in viewer's hospitals: its own hospitals have no minimum.
+                'owner' => $user,
+                'createdBy' => $user,
+            ]);
+            $import = ImportFactory::createOne(['name' => 'ComparisonDominatedImport'.$index, 'hospital' => $hospital, 'createdBy' => $user]);
+            $importIds[] = (int) $import->getId();
+
+            for ($day = 1; $day <= $cases; ++$day) {
+                $createdAt = new \DateTimeImmutable(sprintf('2026-03-%02d 10:00:00', $day));
+                AllocationFactory::createOne([
+                    'import' => $import,
+                    'hospital' => $hospital,
+                    'state' => $state,
+                    'dispatchArea' => $dispatchArea,
+                    'indicationNormalized' => $indication,
+                    'createdAt' => $createdAt,
+                    'arrivalAt' => $createdAt->modify('+20 minutes'),
+                ]);
+            }
+        }
+
+        $this->rebuildProjectionForImports($importIds);
+        $this->refreshOverviewMaterializedViews();
+
+        return (int) $dispatchArea->getId();
     }
 
     /** @return int the normalized indication id */
