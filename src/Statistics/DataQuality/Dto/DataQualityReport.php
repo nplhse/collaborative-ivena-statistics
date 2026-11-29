@@ -23,6 +23,7 @@ final readonly class DataQualityReport
         public SubgroupSupportResult $subgroupSupport,
         public AllocationVolumeResult $allocationVolume,
         public array $dimensions,
+        public DataFreshnessResult $freshness,
     ) {
     }
 }

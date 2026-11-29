@@ -124,6 +124,22 @@ Among participating hospitals, how many have enough allocation rows to stabilise
 
 The drawer shows mean/median/percentile statistics, a histogram (buckets 0–24, 25–99, 100–249, 250+), and hospitals below the threshold.
 
+## Data up to date (hint, not scored)
+
+Besides the four dimensions, the drawer says whether the hospitals with data in the period have data up to its end
+(#578). A hospital whose last export ends mid-month still counts as covered, yet the figures for the end of the period
+miss its cases. This hint does **not** enter the overall level or the badge, and it changes no figure.
+
+| Input | Definition |
+|---|---|
+| Hospitals | Hospitals with at least one allocation in scope + period. The indication filter is ignored, so a rare indication does not make every hospital look out of date |
+| Last day with data | The later of the end of the hospital's export periods (completed or partial allocation imports; an export ending exactly at midnight does not cover that day) and its last allocation in the projection, also after the period (`DataQualityHospitalLastDataDayQuery`) |
+| Reference day | Finished period (its end lies before or on today): the period's last day. Period that reaches today (running month, last 12 months, all time): the last day of the month before last (on 29 November or 3 December: 30 September or 31 October). Hospitals often upload the previous month in the first days of the next one, so the previous month may still be missing, the one before it may not. Calendar months also cover their different lengths |
+
+A hospital is listed when its last day with data lies before the reference day. The drawer shows one summary line under
+the overall explanation and, when hospitals are listed, a "Data up to date" panel with each hospital's last day,
+oldest first.
+
 ## Overall level
 
 1. Map each dimension to a score: `LOW = 1`, `MEDIUM = 2`, `HIGH = 3`.
@@ -148,6 +164,7 @@ Namespace: `App\Statistics\DataQuality\`
 |---|---|
 | Thresholds | `DataQualityThresholds.php` |
 | Dimension calculators | `CoverageDataQualityCalculator`, `RepresentativenessDataQualityCalculator`, `SubgroupSupportDataQualityCalculator`, `AllocationVolumeDataQualityCalculator` |
+| Data up to date (hint) | `DataFreshnessCalculator`, `Infrastructure/Query/DataQualityHospitalLastDataDayQuery.php` |
 | Overall score + cap | `DataQualityScoreCalculator` |
 | Orchestration | `Application/DataQualityReportService.php` |
 | Population by scope | `Application/DataQualityPopulationResolver.php` |
@@ -176,8 +193,9 @@ There is no runtime configuration or admin UI for thresholds yet.
 
 | Type | Location |
 |---|---|
-| Unit | `tests/Statistics/Unit/DataQuality/` — calculators, cap rules, population resolver, SQL filter |
-| Functional | `IndicationDashboardControllerTest`, `DashboardControllerWidgetsTest`, `IndicationInsightsIndexControllerTest` — assert `data-testid="stats-data-quality-indicator"`; overview also asserts `data-controller="data-quality-indicator"` |
+| Unit | `tests/Statistics/Unit/DataQuality/` — calculators (including the data-up-to-date reference day), cap rules, population resolver, SQL filter |
+| Integration | `tests/Statistics/Integration/DataQuality/DataQualityHospitalLastDataDayQueryTest.php` — last day with data from export periods and allocations |
+| Functional | `IndicationDashboardControllerTest`, `DashboardControllerWidgetsTest`, `IndicationInsightsIndexControllerTest` — assert `data-testid="stats-data-quality-indicator"`; overview also asserts `data-controller="data-quality-indicator"`. `DataQualityDrawerFreshnessTest` renders the data-up-to-date summary and list |
 
 ## Related documentation
 
