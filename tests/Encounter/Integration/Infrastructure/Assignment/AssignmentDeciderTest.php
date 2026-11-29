@@ -149,6 +149,27 @@ final class AssignmentDeciderTest extends KernelTestCase
     }
 
     /**
+     * The conflict already stores the new candidate (an import's retry or another reviewer's refused decision), so
+     * only the state of the form is old.
+     *
+     * @param 'assign'|'defer' $decision
+     */
+    #[DataProvider('decisionActions')]
+    public function testAFormOlderThanTheStoredConflictDecidesNothing(string $decision): void
+    {
+        $seen = $this->seen(AssignmentKind::Ambiguous, 'B', 'C');
+        $this->encounters['F'] = $this->encounter('F', 'BC');
+        self::assertSame(AssignmentDecisionOutcome::Changed, $this->decide('defer', $seen, 'B'));
+
+        $outcome = $this->decide($decision, $seen, 'B');
+
+        self::assertSame(AssignmentDecisionOutcome::Changed, $outcome);
+        self::assertNull($this->stayEncounter());
+        self::assertSame('open', $this->pendingRow()['status']);
+        self::assertSame([], $this->decisions());
+    }
+
+    /**
      * @param 'assign'|'defer' $decision
      */
     #[DataProvider('decisionActions')]
