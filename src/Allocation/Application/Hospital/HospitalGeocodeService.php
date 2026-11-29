@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Allocation\Application\Hospital;
 
 use App\Allocation\Application\Contracts\HospitalGeocodeClientInterface;
+use App\Allocation\Application\Contracts\HospitalLocationWriterInterface;
 use App\Allocation\Application\Hospital\DTO\HospitalGeocodeMatch;
 use App\Allocation\Application\Hospital\DTO\HospitalGeocodeOutcome;
 use App\Allocation\Application\Hospital\DTO\HospitalGeocodeReport;
 use App\Allocation\Domain\Entity\Hospital;
-use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class HospitalGeocodeService
 {
     public function __construct(
         private HospitalGeoScopeResolver $scopeResolver,
         private HospitalGeocodeClientInterface $geocodeClient,
-        private EntityManagerInterface $entityManager,
+        private HospitalLocationWriterInterface $locationWriter,
         private OpenRouteServiceCallPacer $pacer = new OpenRouteServiceCallPacer(),
     ) {
     }
@@ -87,7 +87,8 @@ final readonly class HospitalGeocodeService
             );
         }
 
-        $written = 0;
+        /** @var list<Hospital> $writtenHospitals */
+        $writtenHospitals = [];
         $unusableMatch = 0;
         $failed = 0;
         $delayBeforeNextFetch = false;
@@ -103,7 +104,7 @@ final readonly class HospitalGeocodeService
 
             if ($outcome->rateLimited) {
                 $rows[$rowIndex][4] = 'rate-limited';
-                $this->flushIfNeeded($written);
+                $this->saveWritten($writtenHospitals);
 
                 return new HospitalGeocodeReport(
                     success: true,
@@ -114,7 +115,7 @@ final readonly class HospitalGeocodeService
                     skipped: $skipped,
                     missingAddress: $missingAddress,
                     toGeocode: $toGeocode,
-                    written: $written,
+                    written: \count($writtenHospitals),
                     unusableMatch: $unusableMatch,
                     failed: $failed,
                     rateLimited: true,
@@ -136,10 +137,10 @@ final readonly class HospitalGeocodeService
 
             $this->applyMatch($hospital, $match->latitude, $match->longitude);
             $rows[$rowIndex][3] = $this->formatMatch($match);
-            ++$written;
+            $writtenHospitals[] = $hospital;
         }
 
-        $this->flushIfNeeded($written);
+        $this->saveWritten($writtenHospitals);
 
         return new HospitalGeocodeReport(
             success: true,
@@ -150,7 +151,7 @@ final readonly class HospitalGeocodeService
             skipped: $skipped,
             missingAddress: $missingAddress,
             toGeocode: $toGeocode,
-            written: $written,
+            written: \count($writtenHospitals),
             unusableMatch: $unusableMatch,
             failed: $failed,
         );
@@ -178,10 +179,13 @@ final readonly class HospitalGeocodeService
         );
     }
 
-    private function flushIfNeeded(int $written): void
+    /**
+     * @param list<Hospital> $writtenHospitals
+     */
+    private function saveWritten(array $writtenHospitals): void
     {
-        if ($written > 0) {
-            $this->entityManager->flush();
+        if ([] !== $writtenHospitals) {
+            $this->locationWriter->saveLocations($writtenHospitals);
         }
     }
 

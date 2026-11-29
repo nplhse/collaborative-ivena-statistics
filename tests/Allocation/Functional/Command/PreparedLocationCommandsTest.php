@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Functional\Command;
 
+use App\Allocation\Application\Contracts\HospitalLocationWriterInterface;
 use App\Allocation\Application\Contracts\HospitalLookupInterface;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationApplier;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationPreparer;
@@ -22,6 +23,7 @@ use App\Allocation\UI\Console\Command\PrepareLocationCommand;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -213,15 +215,21 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         $hospital = $this->hospital(latitude: 51.0, longitude: 9.0, street: 'Eigene Straße 9');
         $tester = $this->applyTester();
 
-        $refused = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true]);
+        $status = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true]);
 
-        self::assertSame(Command::FAILURE, $refused);
+        self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('--force', $tester->getDisplay());
         self::assertSame(51.0, $this->reloadHospital($hospital)->getLatitude());
+    }
 
-        $forced = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true, '--force' => true]);
+    public function testApplyWithForceReplacesDifferentCoordinates(): void
+    {
+        $this->prepareFromPin();
+        $hospital = $this->hospital(latitude: 51.0, longitude: 9.0, street: 'Eigene Straße 9');
 
-        self::assertSame(Command::SUCCESS, $forced);
+        $status = $this->applyTester()->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true, '--force' => true]);
+
+        self::assertSame(Command::SUCCESS, $status);
         self::assertSame(50.5, $this->reloadHospital($hospital)->getLatitude());
     }
 
@@ -238,17 +246,31 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         self::assertStringContainsString('Nothing to do', $tester->getDisplay());
     }
 
-    public function testApplyUnknownLocationOrHospitalFails(): void
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('unknownTargetProvider')]
+    public function testApplyFailsForAnUnknownLocationOrHospital(array $options, string $expected): void
     {
         $hospital = $this->hospital(latitude: null, longitude: null, street: '');
         $tester = $this->applyTester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['slug' => 'unbekannt', '--hospital-id' => $hospital->getId()]));
-        self::assertStringContainsString('Unknown or unreadable prepared location', $tester->getDisplay());
-        self::assertSame(Command::FAILURE, $tester->execute(['slug' => 'unbekannt', '--hospital-id' => 999999]));
-        self::assertStringContainsString('Unknown hospital', $tester->getDisplay());
-        self::assertSame(Command::FAILURE, $tester->execute(['slug' => 'unbekannt']));
-        self::assertStringContainsString('--hospital-id', $tester->getDisplay());
+        $status = $tester->execute(['slug' => 'unbekannt', ...array_map(static fn (mixed $value): mixed => 'known' === $value ? $hospital->getId() : $value, $options)]);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString($expected, $tester->getDisplay());
+    }
+
+    /**
+     * @return array<string, array{options: array<string, mixed>, expected: string}>
+     */
+    public static function unknownTargetProvider(): array
+    {
+        return [
+            'unknown location' => ['options' => ['--hospital-id' => 'known'], 'expected' => 'Unknown or unreadable prepared location'],
+            'unknown hospital' => ['options' => ['--hospital-id' => 999999], 'expected' => 'Unknown hospital'],
+            'no hospital' => ['options' => [], 'expected' => '--hospital-id'],
+        ];
     }
 
     private function prepareFromPin(): void
@@ -317,7 +339,7 @@ final class PreparedLocationCommandsTest extends KernelTestCase
             new PreparedLocationApplier(
                 $this->locationStore(),
                 $this->isochroneStore(),
-                self::getContainer()->get(EntityManagerInterface::class),
+                self::getContainer()->get(HospitalLocationWriterInterface::class),
             ),
             self::getContainer()->get(HospitalLookupInterface::class),
         ));
