@@ -108,7 +108,16 @@ Pages that apply it:
   scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`). Frames called directly return
   an empty frame.
 
-Scope choices over the last 12 months follow in step 3 of #1857.
+**Scope choices (#1857, step 3).** For a viewer who is not an administrator, a state, dispatch area or cohort is only
+blocked, in the choice lists and from the URL, when its cases of the last 12 months
+(`StatisticsPeriod::overviewPeriodStart()`) fail the same rule for this viewer; a scope without cases in that window is
+not blocked, its older periods are checked per result (`ScopeChoiceEligibility`, input from `ScopeCasesPerHospitalQuery`: one grouped
+query per level, run only for the level a request needs and kept for the request). The all-time minimum of three
+hospitals above still applies on top. A scope from the URL that is not offered falls back to all hospitals with the
+existing notice (`StateInvalid`, `DispatchAreaInvalid`, `CohortTooSmall`). The choice lists of all forms (page menus,
+comparison dialogs, benchmarking, Analysis Explorer) come from `StatisticsFilterFormChoiceProvider` and follow
+automatically. Scopes dominated by one hospital drop out on purpose: their results would mostly reflect that hospital
+and allow conclusions about its figures.
 
 The notice of a withheld result offers two actions. **Widen selection** links to the smallest wider choice that
 passes the rule (`ComparisonWideningLadder`, link from `ComparisonWidenUrlBuilder`): the period widens month →

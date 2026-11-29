@@ -27,6 +27,7 @@ final readonly class StatisticsFilterFactory
         private CountDistinctHospitalsForStateQuery $countDistinctHospitalsForStateQuery,
         private CountDistinctHospitalsForDispatchAreaQuery $countDistinctHospitalsForDispatchAreaQuery,
         private ClockInterface $clock,
+        private ScopeChoiceEligibility $scopeChoiceEligibility,
     ) {
     }
 
@@ -87,7 +88,8 @@ final readonly class StatisticsFilterFactory
                 : StatisticsFilterScope::Public;
         } else {
             $cohort = $this->hospitalCohortResolver->resolve($cohortType);
-            if (!$this->hospitalCohortEligibilityChecker->hasMinimumParticipants($cohort)) {
+            if (!$this->hospitalCohortEligibilityChecker->hasMinimumParticipants($cohort)
+                || !$this->scopeChoiceEligibility->allowsCohort($user, $cohortType)) {
                 $scope = StatisticsFilterScope::Public;
                 $cohortType = null;
                 $notice = StatisticsFilterNotice::CohortTooSmall;
@@ -95,14 +97,22 @@ final readonly class StatisticsFilterFactory
             }
         }
 
-        if (StatisticsFilterScope::State === $scope && (null === $stateId || ($this->countDistinctHospitalsForStateQuery)($stateId) < ScopePrivacyPolicy::MIN_HOSPITALS)) {
+        if (StatisticsFilterScope::State === $scope && (
+            null === $stateId
+            || ($this->countDistinctHospitalsForStateQuery)($stateId) < ScopePrivacyPolicy::MIN_HOSPITALS
+            || !$this->scopeChoiceEligibility->allowsState($user, $stateId)
+        )) {
             $scope = StatisticsFilterScope::Public;
             $stateId = null;
             $notice = StatisticsFilterNotice::StateInvalid;
             $requiresPublicRedirect = true;
         }
 
-        if (StatisticsFilterScope::DispatchArea === $scope && (null === $dispatchAreaId || ($this->countDistinctHospitalsForDispatchAreaQuery)($dispatchAreaId) < ScopePrivacyPolicy::MIN_HOSPITALS)) {
+        if (StatisticsFilterScope::DispatchArea === $scope && (
+            null === $dispatchAreaId
+            || ($this->countDistinctHospitalsForDispatchAreaQuery)($dispatchAreaId) < ScopePrivacyPolicy::MIN_HOSPITALS
+            || !$this->scopeChoiceEligibility->allowsDispatchArea($user, $dispatchAreaId)
+        )) {
             $scope = StatisticsFilterScope::Public;
             $dispatchAreaId = null;
             $notice = StatisticsFilterNotice::DispatchAreaInvalid;
