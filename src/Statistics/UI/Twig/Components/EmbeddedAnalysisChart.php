@@ -16,6 +16,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerQueryKeys;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\IndicationDashboard\DTO\IndicationDistributionRow;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -40,6 +41,14 @@ final class EmbeddedAnalysisChart
 
     /** Withheld comparison (#1876): the analysis is not executed and the card shows a chart placeholder. */
     public bool $withheld = false;
+
+    /**
+     * Counts of the embedding page (#1041). With an active filter drawer the explorer cannot express every drawer
+     * filter, so the card draws these rows instead of running the analysis; the link still opens the explorer.
+     *
+     * @var list<IndicationDistributionRow>|null
+     */
+    public ?array $rows = null;
 
     /** @var array{hasChart: bool, chartSpecs: array<string, mixed>, defaultChartType: string, explorerUrl: string}|null */
     private ?array $view = null;

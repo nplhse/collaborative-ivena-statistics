@@ -170,7 +170,8 @@ definition and covered by tests.
 **Where it applies.** Every query on Top Lists (including CSV export; the comparison side gets the
 same filter), Case Flow (the public baseline used for insights stays unfiltered) and the Analysis
 Explorer (including export; dropped when `age_group` is a row or column axis) and the monthly report
-(see below). Overview, Benchmarking and Insights (including Compare) do not read `age_group`.
+(see below) and the Overview (see below). Benchmarking and Insights (including Compare) do not read `age_group` yet
+(#1041).
 
 **Monthly report.** Every drawer filter, not only `age_group`, applies to every number of the report
 (#1039): the allocation count, the shares, the urgency and gender distributions, the mean transport time,
@@ -181,8 +182,18 @@ month and the same month a year ago. Numerator and denominator are both filtered
 list refer to the filtered count. Only the rejection rate insight (hospital scope, `kpi_daily`) stays
 unfiltered: it counts rejected import rows, which never become allocations and have no urgency, age or other
 drawer field. While a drawer filter is active, the insight carries a short note that it applies to all
-imported rows (`HospitalInsight::$note`). The links to Dashboard and Benchmarking keep scope and period only,
-because those pages have no drawer.
+imported rows (`HospitalInsight::$note`). The links to Dashboard and Benchmarking keep scope and period only.
+
+**Overview.** Since #1041 the Overview has the filter drawer, and every drawer filter applies to every number on
+it: the summary tiles, the distributions, the charts (time series, heatmaps, transport), the resources and clinical
+features, the top indications and their trend against the previous period, the top-reports frame, both sides of the
+self-benchmark frame and the isochrone origin map. Numerator and denominator are both filtered, so shares refer to
+the filtered count. The comparison rule (#1857) is checked on the filtered cases: a filter that leaves too few
+hospitals withholds the figures. The age-group card normally runs the Explorer analysis; the Explorer cannot express
+every drawer filter, so while a filter is active the card draws the Overview's own age-group counts instead (same
+buckets, same population as the tiles), and its link still opens the Explorer with scope and period. The map
+endpoint applies the drawer keys of its URL; Insights and Closed department assignments remove them from the map URL
+until those pages read the drawer.
 
 ## Sidebar links
 

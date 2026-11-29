@@ -14,7 +14,9 @@ use App\Statistics\Application\Overview\OverviewExecutiveDashboardAssembler;
 use App\Statistics\Application\Overview\OverviewKpiPresentationFactory;
 use App\Statistics\Application\Overview\OverviewPortalNavigationFactory;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
@@ -47,6 +49,8 @@ final class DashboardController extends AbstractController
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
     ) {
     }
 
@@ -95,14 +99,16 @@ final class DashboardController extends AbstractController
             }
         }
 
-        $context = $this->statisticsContextFactory->create($user, $filter);
+        // #1041: every number of the overview reads the filter drawer, like Top Lists.
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
         $periodBounds = StatisticsPeriodResolver::resolve($filter);
-        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $periodBounds);
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $periodBounds, $context->drawerFilter);
         $overviewMetrics = ($this->overviewDashboardMetricsQuery)(OverviewQueryCriteria::fromPeriodBounds(
             $periodBounds,
             $scopeCriteria->hospitalIds,
             $scopeCriteria->dispatchAreaId,
+            drawerFilter: $context->drawerFilter,
         ));
         $pageViewModel = $this->statisticsPageViewModelFactory->create(
             $request,
@@ -151,6 +157,13 @@ final class DashboardController extends AbstractController
             'statisticsHeadingPeriod' => $overviewPeriodViewModel->headingLabel,
             'overviewPeriodViewModel' => $overviewPeriodViewModel,
             'statsUseOverviewPeriodControls' => true,
+            'statsShowFilterDrawer' => true,
+            'statsFilterDrawer' => $this->filterDrawerViewModelFactory->create($request),
+            'statsFilterDrawerResetUrl' => $this->navigationUrlBuilder->build(
+                $request,
+                'app_stats_dashboard',
+                removeKeys: StatisticsQueryKeys::DRAWER_FILTERS,
+            ),
             'statsAnalysisContext' => $this->analysisContextViewModelFactory->create(
                 $request,
                 'app_stats_dashboard',

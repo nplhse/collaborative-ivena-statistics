@@ -110,7 +110,7 @@ final readonly class OverviewIndicationSectionFactory
             return [];
         }
 
-        $previousContext = $this->statisticsContextFactory->create($context->user, $previousFilter);
+        $previousContext = $this->statisticsContextFactory->create($context->user, $previousFilter, drawerFilter: $context->drawerFilter);
         $data = $this->topDiagnosesQuery->fetch($previousContext, self::SIDEBAR_TOP_LIMIT);
         $counts = [];
         foreach ($data['rows'] as $row) {

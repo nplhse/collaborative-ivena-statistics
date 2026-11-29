@@ -9,6 +9,7 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Overview\OverviewKpiPresentationFactory;
 use App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\User\Domain\Entity\User;
@@ -28,6 +29,7 @@ final class OverviewSelfBenchmarkController extends AbstractController
         private readonly OverviewKpiPresentationFactory $overviewKpiPresentationFactory,
         private readonly StatisticsScopeResolver $statisticsScopeResolver,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -37,8 +39,8 @@ final class OverviewSelfBenchmarkController extends AbstractController
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
-        $context = $this->statisticsContextFactory->create($user, $filter);
-        if ($this->comparisonPrivacyGate->isWithheld($user, $this->statisticsScopeResolver->resolveCriteria($context), StatisticsPeriodResolver::resolve($filter))) {
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
+        if ($this->comparisonPrivacyGate->isWithheld($user, $this->statisticsScopeResolver->resolveCriteria($context), StatisticsPeriodResolver::resolve($filter), $context->drawerFilter)) {
             return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-overview-self-benchmark']);
         }
 

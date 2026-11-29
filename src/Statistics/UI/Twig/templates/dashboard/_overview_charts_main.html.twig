@@ -54,7 +54,12 @@
         {% endif %}
     </twig:ChartCard>
 
-    <twig:Statistics:EmbeddedAnalysisChart :statisticsFilter="statisticsFilter" :withheld="comparisonWithheld|default(false)" />
+    {# #1041: with an active filter drawer the card shows the overview's own (filtered) age-group counts. #}
+    <twig:Statistics:EmbeddedAnalysisChart
+        :statisticsFilter="statisticsFilter"
+        :withheld="comparisonWithheld|default(false)"
+        :rows="statsFilterDrawer.activeCount|default(0) > 0 ? executiveDashboard.charts.ageGroupDistribution : null"
+    />
 
     {% if comparisonWithheld|default(false) %}
         <twig:Card bodyClass="p-0" data-testid="stats-overview-top-reports-withheld">

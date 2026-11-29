@@ -40,6 +40,7 @@ final readonly class OverviewTopReportsFactory
                 $bounds,
                 $scopeCriteria->hospitalIds,
                 $scopeCriteria->dispatchAreaId,
+                drawerFilter: $context->drawerFilter,
             ),
             self::TOP_LIMIT,
         );

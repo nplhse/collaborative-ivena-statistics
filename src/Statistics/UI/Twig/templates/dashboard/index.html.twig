@@ -33,7 +33,7 @@
                         {{ 'link.stats.dashboard'|trans({}, 'shared') }}
                     </h2>
                 </div>
-                {{ include('@Statistics/_header_controls.html.twig', {statsHelpKey: 'statistics.overview'}) }}
+                {{ include('@Statistics/_header_controls.html.twig', {statsHelpKey: 'statistics.overview', statsShowFilterDrawer: true}) }}
             </div>
         </div>
     </div>
@@ -41,9 +41,12 @@
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
 
     <div class="row g-4 align-items-start">
         <div class="col-12 min-w-0" data-testid="stats-executive-dashboard">
+            {{ include('@Statistics/_filter_active_badges.html.twig') }}
+
             {{ include('@Statistics/dashboard/_overview_content.html.twig') }}
 
             {% if overviewPeriodViewModel is defined %}
