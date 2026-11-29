@@ -328,6 +328,69 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNotEqualsWithDelta(0.5, $combined->share ?? -1, 0.001);
     }
 
+    /**
+     * #1013: the denominator only counts the time a hospital has closure data. By hand: the own hospital has one
+     * closure on Tuesday 2 June 2026 10–11, so its closure data spans that day (no closure import with a derived
+     * period yet, so the span of its closure events stands in). Its reference for June is May 4 – June 1 (no data in
+     * July): one allocation at 10:xx on each of the four Tuesdays, so 1.0 expected at 10:00 and 0 in every other hour
+     * of that day. Numerator 1.0, denominator 1.0, share 100 %. The other hospital has the same reference volume but no
+     * closure data, so it stays out instead of doubling the denominator (old share 50 %).
+     */
+    public function testShareCountsOnlyHospitalsAndTimeWithClosureDataAlsoForAllTime(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'share-only-own');
+        foreach (['2026-05-05', '2026-05-12', '2026-05-19', '2026-05-26'] as $day) {
+            AllocationFactory::createOne($this->allocation($seed, $seed['foreignDepartment'], $day.' 10:40:00', true));
+        }
+
+        $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
+        $this->rebuildClosureAnalysis();
+        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
+
+        $readModel = self::getContainer()->get(ClosureVolumeReadModel::class);
+        $allTime = $readModel->burden($this->criteria([$seed['hospitalId'], $seed['foreignHospitalId']]), ClosureVolumeStratum::Sk1);
+
+        self::assertTrue($allTime->built);
+        self::assertEqualsWithDelta(1.0, $allTime->expectedArea ?? -1, 0.001);
+        self::assertEqualsWithDelta(1.0, $allTime->expectedHospital ?? -1, 0.001);
+        self::assertEqualsWithDelta(1.0, $allTime->share ?? -1, 0.001);
+
+        $foreignOnly = $readModel->burden($this->criteria([$seed['foreignHospitalId']]), ClosureVolumeStratum::Sk1);
+        self::assertNull($foreignOnly->expectedHospital);
+        self::assertNull($foreignOnly->share);
+    }
+
+    /**
+     * #1013: with a derived export period, a covered day without allocations is a real zero in the reference. By hand:
+     * the allocation import covers May to July, so the June reference has the four May Tuesdays with one allocation at
+     * 10:xx and the four July Tuesdays with none: 4 / 8 = 0.5 expected at 10:00, 0 in every other hour of 2 June.
+     */
+    public function testDenominatorReferenceCountsCoveredDaysWithoutAllocationsAsZero(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'share-covered-zero');
+
+        $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
+        $this->rebuildClosureAnalysis();
+        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
+        $connection->update('import', [
+            'type' => 'Allocation',
+            'export_starts_at' => '2026-05-01 00:00:00',
+            'export_ends_at' => '2026-08-01 00:00:00',
+            'export_period_source' => 'derived',
+        ], ['id' => $seed['importId']]);
+
+        $burden = self::getContainer()->get(ClosureVolumeReadModel::class)
+            ->burden($this->criteria([$seed['hospitalId']]), ClosureVolumeStratum::Sk1);
+
+        self::assertEqualsWithDelta(0.5, $burden->expectedHospital ?? -1, 0.001);
+    }
+
     public function testDetailUsesDepartmentScopeWhileSpecialityReferenceIncludesSisterDepartment(): void
     {
         self::bootKernel();

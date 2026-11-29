@@ -7409,7 +7409,7 @@
       <trans-unit id="statsClosureVolume09" resname="stats.closure.volume.deviation"><source>stats.closure.volume.deviation</source><target>Deviation</target></trans-unit>
       <trans-unit id="statsClosureVolume10" resname="stats.closure.volume.relative_unavailable"><source>stats.closure.volume.relative_unavailable</source><target>Relative deviation not computable</target></trans-unit>
       <trans-unit id="statsClosureVolume11" resname="stats.closure.volume.share"><source>stats.closure.volume.share</source><target>Share of expected hospital volume</target></trans-unit>
-      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Expected hospital volume in the period: {hospital}</target></trans-unit>
+      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Expected hospital volume while closure data exists: {hospital}</target></trans-unit>
       <trans-unit id="statsClosureVolume13" resname="stats.closure.volume.share_unavailable"><source>stats.closure.volume.share_unavailable</source><target>Share not computable</target></trans-unit>
       <trans-unit id="statsClosureVolumeLoading" resname="stats.closure.volume.loading"><source>stats.closure.volume.loading</source><target>Loading volume figures…</target></trans-unit>
       <trans-unit id="statsClosureVolume14" resname="stats.closure.volume.partial"><source>stats.closure.volume.partial</source><target>Part of the time has an insufficient reference or no observation and is left out of the total.</target></trans-unit>

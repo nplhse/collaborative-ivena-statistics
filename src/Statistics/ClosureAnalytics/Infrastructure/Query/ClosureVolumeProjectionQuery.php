@@ -224,29 +224,27 @@ SQL,
     }
 
     /**
-     * @param list<int> $hospitalIds
+     * Whole Berlin days from the first closure start to the last closure end of a hospital: the stand-in for closure
+     * data coverage while its closure imports have no derived export period yet (#1013).
+     *
+     * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable}|null
      */
-    public function earliestAllocation(\DateTimeImmutable $before, array $hospitalIds): ?\DateTimeImmutable
+    public function closureEventSpan(int $hospitalId): ?array
     {
-        if ([] === $hospitalIds) {
-            return null;
-        }
-        $value = $this->connection->fetchOne(
-            'SELECT MIN(created_at) FROM allocation_stats_projection WHERE hospital_id IN (:hospital_ids) AND created_at < :before',
-            [
-                'hospital_ids' => $hospitalIds,
-                'before' => ClosureVolumeClock::wall($before)->format('Y-m-d H:i:s'),
-            ],
-            [
-                'hospital_ids' => ArrayParameterType::INTEGER,
-                'before' => ParameterType::STRING,
-            ],
+        $row = $this->connection->fetchAssociative(
+            'SELECT MIN(starts_at) AS first_start, MAX(ends_at) AS last_end FROM closure_event WHERE hospital_id = :hospital_id',
+            ['hospital_id' => $hospitalId],
+            ['hospital_id' => ParameterType::INTEGER],
         );
-        if (!\is_string($value) || '' === $value) {
+        if (false === $row || !\is_string($row['first_start'] ?? null) || !\is_string($row['last_end'] ?? null)) {
             return null;
         }
+        $zone = ClosureVolumeClock::zone();
 
-        return new \DateTimeImmutable($value);
+        return [
+            new \DateTimeImmutable($row['first_start'], $zone)->setTime(0, 0),
+            new \DateTimeImmutable($row['last_end'], $zone)->setTime(0, 0)->modify('+1 day'),
+        ];
     }
 
     /**

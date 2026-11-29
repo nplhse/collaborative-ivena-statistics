@@ -454,6 +454,24 @@ period that runs until today the cards can therefore lag up to 24 hours behind
 the current time. After a manual change to the projection tables, clear it with
 `php bin/console cache:pool:clear cache.statistics.closure_volume`.
 
+The share divides the summed expectation during closures by the summed expected
+volume of the hospitals in scope (#1013). That denominator only counts time
+with closure data: per hospital, the selected period (or, for "all time", no
+lower bound) intersected with the coverage of its closure imports, cut to now.
+Coverage is the same `ClosureCoverage` as for provisional events, including the
+month-edge rule. While a closure import has no derived export period yet, the
+span from the hospital's first closure start to its last closure end, in whole
+Berlin days, stands in for it. Hospitals without closure data are left out of
+the denominator rather than counted with their full volume; if no hospital in
+scope has closure data, the share is not computable. The expected volume uses
+the closure reference rules per calendar month: 4 weeks before the first day of
+the month and 4 weeks after its last day, never later than now, with the month
+itself left out. Reference days follow the allocation import coverage as above.
+A month at the start of the data therefore takes its reference from the weeks
+after it, and rates follow the volume over the years instead of one reference
+before the period. The card's hint names the denominator as the expected volume
+while closure data exists.
+
 The primary series is the closed department (`scope = department` in
 `closure_volume_hour`). The closed departments and care levels are listed in
 the UI. On the event course tab, an optional speciality reference overlay uses
@@ -551,8 +569,10 @@ Overview burden must not hold the filtered closure hours in memory: a single
 hospital already reaches more than 100,000 rows. `affectedRows` streams them
 ordered by population hour and reference cutoff, and the aggregator keeps only
 the current hour, so the earliest cutoff still wins per population hour. The
-hospital baseline loads hourly counts one hospital at a time and walks the
-period hours with `ClosureVolumeClock::buckets()` instead of a list.
+hospital baseline loads hourly counts one hospital at a time, only for its
+closure data ranges plus the reference weeks around their months, and walks
+those hours with `ClosureVolumeClock::buckets()` instead of a list. Rates are
+resolved once per calendar month and urgency.
 
 ## Allocation matching
 

@@ -7409,7 +7409,7 @@
       <trans-unit id="statsClosureVolume09" resname="stats.closure.volume.deviation"><source>stats.closure.volume.deviation</source><target>Abweichung</target></trans-unit>
       <trans-unit id="statsClosureVolume10" resname="stats.closure.volume.relative_unavailable"><source>stats.closure.volume.relative_unavailable</source><target>Relative Abweichung nicht berechenbar</target></trans-unit>
       <trans-unit id="statsClosureVolume11" resname="stats.closure.volume.share"><source>stats.closure.volume.share</source><target>Anteil am erwarteten Klinikvolumen</target></trans-unit>
-      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Erwartetes Klinikvolumen im Zeitraum: {hospital}</target></trans-unit>
+      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Erwartetes Klinikvolumen in Zeiten mit Schließungsdaten: {hospital}</target></trans-unit>
       <trans-unit id="statsClosureVolume13" resname="stats.closure.volume.share_unavailable"><source>stats.closure.volume.share_unavailable</source><target>Anteil nicht berechenbar</target></trans-unit>
       <trans-unit id="statsClosureVolumeLoading" resname="stats.closure.volume.loading"><source>stats.closure.volume.loading</source><target>Volumenkennzahlen werden geladen…</target></trans-unit>
       <trans-unit id="statsClosureVolume14" resname="stats.closure.volume.partial"><source>stats.closure.volume.partial</source><target>Ein Teil der Zeit hat keine ausreichende Referenz oder keine Beobachtung und fehlt in der Summe.</target></trans-unit>
