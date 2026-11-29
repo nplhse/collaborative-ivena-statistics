@@ -125,10 +125,14 @@ wiring.
 | Account | A user sets up two-factor authentication and signs in with a code | `Account/SignInWithTwoFactorStoryTest` |
 | Hospital | A participant asks for a hospital, an administrator approves, the hospital shows under My Hospitals | `Hospital/ClaimHospitalStoryTest` |
 | Hospital | An owner gives a colleague access, the colleague sees the hospital, the owner removes the access again | `Hospital/ShareHospitalAccessStoryTest` |
+| Data | An owner uploads allocations, sees the rejected row and finds the rest in Explore and the statistics | `Data/UploadAllocationsStoryTest` |
+| Data | An owner uploads a closure list and sees it in the closure analytics | `Data/UploadClosuresStoryTest` |
+| Data | An owner deletes an import and its allocations disappear from Explore and the statistics | `Data/DeleteImportStoryTest` |
+| Data | An owner uploads inpatient stays of the test plugin and finds them in Explore | `Data/UploadEncounterDataStoryTest` |
 | Other | A user sends feedback, an administrator reads it in the feedback inbox | `Other/SendFeedbackStoryTest` |
 | Other | An administrator makes a newly registered user a participant with the link from the mail | `Other/MakeParticipantStoryTest` |
 
-More stories follow for data and their use (#1783).
+More stories follow for the use of the data (#1783).
 
 ## Test doubles
 
