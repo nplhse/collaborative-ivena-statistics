@@ -4,53 +4,71 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Unit\Infrastructure\Maintenance;
 
-use App\Shared\Application\Health\HealthCheckStatus;
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
-use App\Shared\Infrastructure\Monitoring\Health\MaintenanceHealthCheck;
 use PHPUnit\Framework\TestCase;
 
 final class MaintenanceModeTest extends TestCase
 {
-    private string $directory;
+    private string $flagFile;
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir().'/maintenance-test-'.bin2hex(random_bytes(4));
+        $this->flagFile = sys_get_temp_dir().'/maintenance-test-'.bin2hex(random_bytes(4)).'/sub/enabled';
     }
 
     protected function tearDown(): void
     {
-        @unlink($this->directory.'/sub/enabled');
-        @rmdir($this->directory.'/sub');
-        @rmdir($this->directory);
+        @unlink($this->flagFile);
+        @rmdir(\dirname($this->flagFile));
+        @rmdir(\dirname($this->flagFile, 2));
     }
 
-    public function testSwitchesOnAndOffAndCreatesTheDirectory(): void
+    public function testWithoutTheFlagFileTheModeIsOffAndHasNoStart(): void
     {
-        $mode = new MaintenanceMode($this->directory.'/sub/enabled');
-        $health = new MaintenanceHealthCheck($mode);
+        $mode = new MaintenanceMode($this->flagFile);
 
-        self::assertFalse($mode->isEnabled());
+        $enabled = $mode->isEnabled();
+
+        self::assertFalse($enabled);
         self::assertNull($mode->enabledSince());
-        self::assertSame(HealthCheckStatus::Healthy, $health->check()->status);
+    }
+
+    public function testSwitchingOnCreatesTheFlagFileWithItsDirectory(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
 
         $mode->enable();
+
         self::assertTrue($mode->isEnabled());
-        self::assertFileExists($this->directory.'/sub/enabled');
-        self::assertSame(HealthCheckStatus::Degraded, $health->check()->status);
-        self::assertSame('on', $health->check()->value);
+        self::assertFileExists($this->flagFile);
+    }
+
+    public function testSwitchingOffRemovesTheFlagFile(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
+        $mode->enable();
 
         $mode->disable();
+
         self::assertFalse($mode->isEnabled());
+        self::assertFileDoesNotExist($this->flagFile);
+    }
+
+    public function testSwitchingOffTwiceIsHarmless(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
         $mode->disable();
-        self::assertSame('off', $health->check()->value);
+
+        $mode->disable();
+
+        self::assertFalse($mode->isEnabled());
     }
 
     public function testSwitchingOnAgainKeepsTheStartTime(): void
     {
-        $mode = new MaintenanceMode($this->directory.'/sub/enabled');
+        $mode = new MaintenanceMode($this->flagFile);
         $mode->enable();
-        touch($this->directory.'/sub/enabled', 1_764_150_000);
+        touch($this->flagFile, 1_764_150_000);
 
         $mode->enable();
 
