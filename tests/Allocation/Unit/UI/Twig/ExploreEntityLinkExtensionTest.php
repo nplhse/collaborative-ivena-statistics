@@ -90,6 +90,16 @@ final class ExploreEntityLinkExtensionTest extends TestCase
         self::assertSame('n/a', $html);
     }
 
+    public function testExploreEntityLinkUsesTheFallbackAsLabelForAnEntityWithoutName(): void
+    {
+        $entity = new \stdClass();
+        $extension = $this->extension();
+
+        $html = $extension->exploreEntityLink($entity, ['empty' => 'n/a']);
+
+        self::assertSame('n/a', $html);
+    }
+
     private function extension(): ExploreEntityLinkExtension
     {
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
