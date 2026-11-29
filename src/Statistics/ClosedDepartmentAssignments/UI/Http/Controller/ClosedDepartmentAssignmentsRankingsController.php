@@ -7,6 +7,7 @@ namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
+use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedCardView;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\ClosedDepartmentMetricsQuery;
@@ -27,6 +28,7 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
         private readonly ClosedDepartmentAssignmentsCriteriaFactory $criteriaFactory,
         private readonly ClosedDepartmentMetricsQuery $metricsQuery,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private readonly ClosedDepartmentComparisonCheck $comparisonCheck,
     ) {
     }
 
@@ -41,6 +43,10 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         $criteria = $this->criteriaFactory->create($user, $filter, $this->isGranted('ROLE_PARTICIPANT'));
+        if ($this->comparisonCheck->isWithheld($user, $criteria)) {
+            // #1857: a withheld result renders an empty frame, also when the frame URL is called directly.
+            return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-closed-department-rankings']);
+        }
         $closedCount = $this->closedCount($request, $criteria);
         $rankingCards = array_map(
             fn (ClosedDepartmentNamedCardView $card): ClosedDepartmentNamedCardView => $card->withTopListUrl(

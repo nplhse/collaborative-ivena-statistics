@@ -7921,6 +7921,10 @@
         <source>stats.comparison_withheld.filters</source>
         <target>Adjust filters</target>
       </trans-unit>
+      <trans-unit id="statsCmpWhExport01" resname="stats.comparison_withheld.export_notice">
+        <source>stats.comparison_withheld.export_notice</source>
+        <target>Result withheld: too few hospitals contribute to this selection.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

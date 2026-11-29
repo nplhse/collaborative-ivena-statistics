@@ -15,6 +15,9 @@ use App\Statistics\Application\Insights\InsightPopulationFilter;
 interface CasesPerHospitalReaderInterface
 {
     /**
+     * @param ?string $requiredColumn projection column that must be set (lists that only count cases with a joined
+     *                                entity, e.g. `infection_id`); lowercase snake case
+     *
      * @return array<int, int> hospital id => number of cases, only hospitals with cases
      */
     public function fetch(
@@ -22,5 +25,6 @@ interface CasesPerHospitalReaderInterface
         StatisticsPeriodBounds $period,
         ?StatisticsDrawerFilter $drawer = null,
         ?InsightPopulationFilter $population = null,
+        ?string $requiredColumn = null,
     ): array;
 }

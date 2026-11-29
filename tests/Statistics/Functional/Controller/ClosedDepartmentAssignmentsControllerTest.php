@@ -40,7 +40,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedClosedAllocations();
 
-        $this->loginAsRoleUser($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $client->enableProfiler();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments?scope=public&period=last_12_months');
 
@@ -51,7 +52,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $this->assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '%');
         $this->assertSelectorExists('[data-testid="stats-closed-department-kpi-mean-transport"]');
         $this->assertSelectorExists('[data-testid="stats-closed-department-kpi-departments"]');
-        $this->assertSelectorNotExists('[data-testid="stats-closed-department-explore-all"]');
+        // Administrators include the participant role, so the explore link is shown.
+        $this->assertSelectorExists('[data-testid="stats-closed-department-explore-all"]');
         $this->assertSelectorExists('[data-testid="stats-closed-department-time-series"]');
         $this->assertSelectorExists('[data-testid="stats-closed-department-heatmap"]');
 
@@ -141,7 +143,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedClosedAllocations();
 
-        $this->loginAsRoleUser($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments?scope=public');
 
         $this->assertResponseIsSuccessful();
@@ -154,7 +157,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedClosedAllocations();
 
-        $this->loginAsRoleUser($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/closed-department-assignments/rankings?scope=public&period=last_12_months&closedCount=4',
@@ -187,7 +191,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedClosedAllocations();
 
-        $this->loginAsRoleUser($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/closed-department-assignments/cards/indication?scope=public&period=last_12_months&closedCount=4',
@@ -210,7 +215,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedClosedAllocations();
 
-        $this->loginAsRoleUser($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $client->request(
             Request::METHOD_GET,
             '/statistics/closed-department-assignments/cards/dispatch-area?scope=public&period=last_12_months&closedCount=4',
@@ -227,7 +233,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedClosedAllocations();
 
-        $this->loginAsRoleUser($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $crawler = $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments/details?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
@@ -261,7 +268,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedRegularOnlyAllocations();
 
-        $this->loginAsRoleUser($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
@@ -279,7 +287,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $client = self::createClient();
         $this->seedClosedAllocations();
 
-        $this->loginAsParticipant($client);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();

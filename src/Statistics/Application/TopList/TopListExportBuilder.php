@@ -23,6 +23,28 @@ final readonly class TopListExportBuilder
         string $periodA,
         ?string $scopeB = null,
         ?string $periodB = null,
+        bool $withheld = false,
+    ): TabularExportDocument {
+        $document = $this->buildDocument($definition, $ranking, $comparison, $scopeA, $periodA, $scopeB, $periodB);
+        if (!$withheld) {
+            return $document;
+        }
+
+        // #1857: a withheld list keeps its header and carries one notice row instead of figures.
+        $notice = array_fill(0, \count($document->headers), null);
+        $notice[0] = $this->trans('stats.comparison_withheld.export_notice');
+
+        return new TabularExportDocument($document->headers, [$notice]);
+    }
+
+    private function buildDocument(
+        TopListDefinitionInterface $definition,
+        TopListRanking $ranking,
+        ?TopListComparison $comparison,
+        string $scopeA,
+        string $periodA,
+        ?string $scopeB,
+        ?string $periodB,
     ): TabularExportDocument {
         if ($comparison instanceof TopListComparison) {
             return $this->buildComparisonDocument(

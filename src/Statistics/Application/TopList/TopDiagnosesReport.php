@@ -68,6 +68,12 @@ final readonly class TopDiagnosesReport implements TopListDefinitionInterface
     }
 
     #[\Override]
+    public function requiredProjectionColumn(): ?string
+    {
+        return null;
+    }
+
+    #[\Override]
     public function fetchRanking(StatisticsContext $context, int $limit): TopListRanking
     {
         $data = $this->topDiagnosesQuery->fetch($context, $limit);

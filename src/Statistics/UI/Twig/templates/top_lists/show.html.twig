@@ -73,6 +73,10 @@
         {% endif %}
         <div class="{{ compareLayout ? 'col-12' : 'col-12 col-lg-8 col-xl-9' }} min-w-0">
             {{ include('@Statistics/_filter_active_badges.html.twig') }}
+            {% set comparisonWithheld = comparisonWithheld|default(false) %}
+            {% if comparisonWithheld %}
+                {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+            {% endif %}
 
             {% if topListsPage.comparison %}
                 <div class="card" data-testid="stats-top-lists-comparison-workspace">
@@ -101,6 +105,11 @@
                             swapUrl: topListsPage.compareSwapUrl,
                         }) }}
                     </div>
+                    {% if comparisonWithheld %}
+                        <div class="card-body" data-testid="stats-top-lists-widget">
+                            <twig:Placeholder shape="table" :rows="10" :columns="6" data-testid="stats-top-lists-withheld" />
+                        </div>
+                    {% else %}
                     <div class="card-body p-0" data-testid="stats-top-lists-widget">
                         {{ include('@Statistics/top_lists/_comparison_tables.html.twig', {
                             comparison: topListsPage.comparison,
@@ -116,6 +125,13 @@
                         truncated: topListsPage.truncated,
                         exportCsvUrl: topListsPage.exportCsvUrl,
                     }) }}
+                    {% endif %}
+                </div>
+            {% elseif comparisonWithheld %}
+                <div class="card" data-testid="stats-top-lists-widget">
+                    <div class="card-body">
+                        <twig:Placeholder shape="table" :rows="10" :columns="4" data-testid="stats-top-lists-withheld" />
+                    </div>
                 </div>
             {% else %}
                 <div data-testid="stats-top-lists-widget">

@@ -109,6 +109,7 @@ final class TopListsExportController extends AbstractController
             $overviewPeriodViewModel->headingLabel,
             $scopeB,
             $periodB,
+            $resolved->comparisonWithheld,
         );
 
         return $this->exportService->exportTable(

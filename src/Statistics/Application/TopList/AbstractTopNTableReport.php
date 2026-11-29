@@ -41,6 +41,16 @@ abstract readonly class AbstractTopNTableReport implements TopListDefinitionInte
     }
 
     #[\Override]
+    public function requiredProjectionColumn(): ?string
+    {
+        if (!$this->requireJoinedEntity()) {
+            return null;
+        }
+
+        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $this->projectionJoinProperty()));
+    }
+
+    #[\Override]
     public function supports(StatisticsFilter $filter): bool
     {
         return true;
