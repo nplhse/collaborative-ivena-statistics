@@ -28,6 +28,8 @@ The October 2026 benchmark (hospital 40, 822 events) showed that materializing h
 
 **Reference window.** Symmetric: `[event_start − 4 weeks, event_start)` and `[event_end, event_end + 4 weeks)`. The event extent, including gaps between its segments, is excluded. Context hours (±6 h) remain part of the reference. Weekday/hour matching, the day-time bucket fallback and the minimum of four reference slots are unchanged. Reference windows are never snapped to calendar days or weeks; shared time blocks are a data-loading detail only.
 
+**Hospital denominator (#1013).** The share of expected hospital volume counts a hospital only for the time it has closure data: the selected period intersected with its closure import coverage, cut to now. Hospitals without closure data stay out of the denominator. Its expected volume uses the same window per calendar month, `[month_start − 4 weeks, month_start)` and `[month_end, month_end + 4 weeks)`, with the month itself excluded and hours after now left out. One reference before the period start would be empty at the start of the data (no value for "all time") and would ignore volume changes over the years.
+
 **Provisional results.** An event is `provisional` while allocation coverage (`awaiting_allocations`) or closure coverage (`awaiting_closures`) does not reach `event_end + 4 weeks`. It becomes final automatically once both do. Provisional events are included in statistics with a marker and a filter.
 
 **Coverage.** Export periods are derived conservatively and stored in `import.export_starts_at` / `export_ends_at` with `export_period_source` (`derived` | `manual`):
