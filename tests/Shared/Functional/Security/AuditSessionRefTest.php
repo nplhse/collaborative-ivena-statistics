@@ -15,6 +15,10 @@ use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Wiring of the session reference over real requests and the login. Which requests get a reference (anonymous,
+ * without session, stored or new one): `Unit\Audit\Http\AuditSessionRefSubscriberTest`.
+ */
 #[ResetDatabase]
 final class AuditSessionRefTest extends WebTestCase
 {
@@ -33,16 +37,6 @@ final class AuditSessionRefTest extends WebTestCase
 
         $client->request('GET', '/dashboard');
         self::assertSame($first, $client->getRequest()->getSession()->get(AuditSessionRefSubscriber::SESSION_ATTRIBUTE));
-    }
-
-    public function testAnonymousSessionGetsNoReference(): void
-    {
-        $client = self::createClient();
-        $client->request('GET', '/');
-        $client->request('GET', '/');
-
-        self::assertTrue($client->getRequest()->hasPreviousSession(), 'precondition: the second request has a session');
-        self::assertFalse($client->getRequest()->getSession()->has(AuditSessionRefSubscriber::SESSION_ATTRIBUTE));
     }
 
     /**

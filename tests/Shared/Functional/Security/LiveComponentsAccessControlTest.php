@@ -5,75 +5,54 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Functional\Security;
 
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The `/_components` route of Live Components is behind `access_control` (signed-in users only).
+ */
 #[ResetDatabase]
 final class LiveComponentsAccessControlTest extends WebTestCase
 {
     use Factories;
     use InteractsWithAuthenticatedUser;
 
-    public function testAnalysisExplorerShellRedirectsGuestsToLogin(): void
+    #[DataProvider('componentRequests')]
+    public function testGuestsAreSentToTheLogin(string $method, string $component): void
     {
         $client = self::createClient();
-        $client->request(Request::METHOD_GET, '/_components/AnalysisExplorerShell');
+
+        $client->request($method, '/_components/'.$component);
 
         self::assertResponseRedirects('/login');
     }
 
-    public function testBenchmarkSelectionFormRedirectsGuestsToLogin(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function componentRequests(): iterable
     {
-        $client = self::createClient();
-        $client->request(Request::METHOD_GET, '/_components/BenchmarkSelectionForm');
-
-        self::assertResponseRedirects('/login');
+        foreach (['AnalysisExplorerShell', 'BenchmarkSelectionForm', 'TopListComparisonSelectionForm'] as $component) {
+            yield $component.' render' => [Request::METHOD_GET, $component];
+            yield $component.' action' => [Request::METHOD_POST, $component];
+        }
     }
 
-    public function testTopListComparisonSelectionFormRedirectsGuestsToLogin(): void
-    {
-        $client = self::createClient();
-        $client->request(Request::METHOD_GET, '/_components/TopListComparisonSelectionForm');
-
-        self::assertResponseRedirects('/login');
-    }
-
-    public function testAnalysisExplorerShellDoesNotRedirectAuthenticatedUserToLogin(): void
+    /**
+     * The component route itself answers: a render request without props is refused with 405 by Live Components,
+     * which a guest never reaches.
+     */
+    public function testSignedInUsersPassTheAccessControl(): void
     {
         $client = self::createClient();
         $this->loginAsRoleUser($client);
+
         $client->request(Request::METHOD_GET, '/_components/AnalysisExplorerShell');
 
-        $response = $client->getResponse();
-        self::assertFalse(
-            $response->isRedirect('/login'),
-            'Authenticated ROLE_USER must pass /_components access_control (not redirected to login).',
-        );
-    }
-
-    public function testAnalysisExplorerShellActionRedirectsGuestsToLogin(): void
-    {
-        $client = self::createClient();
-        $client->request(Request::METHOD_POST, '/_components/AnalysisExplorerShell');
-
-        self::assertResponseRedirects('/login');
-    }
-
-    public function testBenchmarkSelectionFormActionRedirectsGuestsToLogin(): void
-    {
-        $client = self::createClient();
-        $client->request(Request::METHOD_POST, '/_components/BenchmarkSelectionForm');
-
-        self::assertResponseRedirects('/login');
-    }
-
-    public function testTopListComparisonSelectionFormActionRedirectsGuestsToLogin(): void
-    {
-        $client = self::createClient();
-        $client->request(Request::METHOD_POST, '/_components/TopListComparisonSelectionForm');
-
-        self::assertResponseRedirects('/login');
+        self::assertResponseStatusCodeSame(Response::HTTP_METHOD_NOT_ALLOWED);
     }
 }

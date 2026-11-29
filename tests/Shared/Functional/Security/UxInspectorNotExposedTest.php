@@ -7,7 +7,6 @@ namespace App\Tests\Shared\Functional\Security;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\UX\Inspector\UXInspectorBundle;
 
 /**
  * The Symfony UX Inspector is a development-only tool (issue #701). This guards
@@ -19,9 +18,9 @@ final class UxInspectorNotExposedTest extends WebTestCase
     {
         $kernel = self::bootKernel();
 
-        foreach ($kernel->getBundles() as $bundle) {
-            self::assertNotInstanceOf(UXInspectorBundle::class, $bundle);
-        }
+        $bundles = $kernel->getBundles();
+
+        self::assertArrayNotHasKey('UXInspectorBundle', $bundles);
     }
 
     public function testInspectorScriptIsNotServed(): void
