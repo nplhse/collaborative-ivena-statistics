@@ -14,6 +14,10 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * What `app:content:analyze-page-images` reports per option. What the migrations and the backfill change is covered by
+ * PageImageContentMigrationServiceTest and MediaDimensionsBackfillServiceTest.
+ */
 #[ResetDatabase]
 final class AnalyzePageImagesCommandTest extends KernelTestCase
 {
@@ -40,7 +44,7 @@ final class AnalyzePageImagesCommandTest extends KernelTestCase
         self::assertStringContainsString('Analysis finished.', $display);
     }
 
-    public function testApplyWithBackfillDimensionsPersistsMediaMetadata(): void
+    public function testBackfillDimensionsReportsUpdatedMedia(): void
     {
         $media = MediaFactory::createOne([
             'width' => null,
@@ -76,11 +80,6 @@ final class AnalyzePageImagesCommandTest extends KernelTestCase
         self::assertStringContainsString('Updated media records', $display);
         self::assertStringContainsString('Analysis finished.', $display);
         self::assertStringNotContainsString('Dry run finished.', $display);
-
-        $reloaded = MediaFactory::repository()->find($media->getId());
-        self::assertNotNull($reloaded);
-        self::assertSame(1, $reloaded->getWidth());
-        self::assertSame(1, $reloaded->getHeight());
     }
 
     public function testReportsNoImageReferencesWhenPagesHaveNoImages(): void
@@ -134,41 +133,6 @@ final class AnalyzePageImagesCommandTest extends KernelTestCase
         self::assertStringContainsString(
             'page-content-image--size-lg',
             $page->translation('en')?->getContent()[0]['data']['html'] ?? '',
-        );
-    }
-
-    public function testApplyFixRichtextSnippetsPersistsChanges(): void
-    {
-        $page = PageFactory::createOne([
-            'slug' => 'command-fix-snippets-apply',
-            'content' => [
-                [
-                    'type' => 'richtext',
-                    'enabled' => true,
-                    'data' => [
-                        'html' => '<figure class="page-content-image page-content-image--size-lg"></figure>',
-                    ],
-                ],
-            ],
-        ]);
-
-        $pageId = (int) $page->getId();
-        $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([
-            '--fix-richtext-snippets' => true,
-            '--page-id' => (string) $pageId,
-        ]);
-
-        self::assertSame(Command::SUCCESS, $exitCode);
-        self::assertStringContainsString('Analysis finished.', $tester->getDisplay());
-
-        $reloaded = PageFactory::repository()->find($pageId);
-        self::assertNotNull($reloaded);
-        $translation = $reloaded->translation('en');
-        self::assertNotNull($translation);
-        self::assertStringContainsString(
-            'page-content-image--size-auto',
-            $translation->getContent()[0]['data']['html'],
         );
     }
 

@@ -6,7 +6,8 @@ namespace App\Tests\Content\Functional\Controller;
 
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Infrastructure\Factory\PageFactory;
-use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
+use App\Tests\Support\Content\RecordedQueries;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,35 +15,33 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The page tree is loaded only where a page navigation is rendered, and then once.
+ * The page tree is loaded only where a page navigation is rendered, and then once. That one request loads it once
+ * for several navigations is covered by PageNavigationTreeProviderTest and PageNavigationComponentTest.
  */
 #[ResetDatabase]
 final class PageNavigationQueryTest extends WebTestCase
 {
     use Factories;
 
-    public function testPageViewLoadsTheTreeOnce(): void
+    #[DataProvider('pages')]
+    public function testTheTreeIsLoadedOnlyWhereANavigationIsShown(string $uri, int $expected): void
     {
         $client = self::createClient();
         $this->createPages();
 
-        self::assertSame(1, $this->treeQueryCount($client, '/nav-query-parent/nav-query-child'));
+        $count = $this->treeQueryCount($client, $uri);
+
+        self::assertSame($expected, $count);
     }
 
-    public function testPageWithoutNavigationDoesNotLoadTheTree(): void
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function pages(): iterable
     {
-        $client = self::createClient();
-        $this->createPages();
-
-        self::assertSame(0, $this->treeQueryCount($client, '/'));
-    }
-
-    public function testBlogSidebarLoadsTheTreeOnce(): void
-    {
-        $client = self::createClient();
-        $this->createPages();
-
-        self::assertSame(1, $this->treeQueryCount($client, '/blog'));
+        yield 'page view' => ['/nav-query-parent/nav-query-child', 1];
+        yield 'start page without navigation' => ['/', 0];
+        yield 'blog sidebar' => ['/blog', 1];
     }
 
     private function createPages(): void
@@ -66,20 +65,6 @@ final class PageNavigationQueryTest extends WebTestCase
         $client->request(Request::METHOD_GET, $uri);
         self::assertResponseIsSuccessful();
 
-        $profile = $client->getProfile();
-        self::assertNotFalse($profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
-
-        $count = 0;
-        foreach ($collector->getQueries() as $connectionQueries) {
-            foreach ($connectionQueries as $query) {
-                if (1 === preg_match('/\bFROM page \w+ LEFT JOIN page\b/i', (string) ($query['sql'] ?? ''))) {
-                    ++$count;
-                }
-            }
-        }
-
-        return $count;
+        return RecordedQueries::count($client, '/\bFROM page \w+ LEFT JOIN page\b/i');
     }
 }

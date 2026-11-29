@@ -23,6 +23,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Loading and toggling reactions, and the links of reaction notifications. Who may react to what is covered by
+ * ReactionServiceTest, the counts, names and people by ReactionSummaryQueryTest, the targets of activities by
+ * ActivityReactionTargetTest.
+ */
 #[ResetDatabase]
 final class ReactionControllerTest extends WebTestCase
 {
@@ -161,25 +166,29 @@ final class ReactionControllerTest extends WebTestCase
         self::assertSame(0, $this->storedReactions());
     }
 
-    public function testRefusesInvalidTokenUnknownReactionAndHiddenTargets(): void
+    #[DataProvider('refusedReactions')]
+    public function testRefusesReactionsThatAreNotAllowed(bool $validToken, string $type, bool $draft, int $status): void
     {
         $client = self::createClient();
-        $user = UserFactory::createOne();
         $post = PostFactory::createOne();
-        $draft = PostFactory::createOne(['status' => PostStatus::DRAFT]);
-        $client->loginUser($user);
-        $token = $this->token($client, 'post:'.$post->getId(), 'post', (int) $post->getId());
+        $target = $draft ? PostFactory::createOne(['status' => PostStatus::DRAFT]) : $post;
+        $client->loginUser(UserFactory::createOne());
+        $token = $validToken ? $this->token($client, 'post:'.$post->getId(), 'post', (int) $post->getId()) : 'wrong';
 
-        $client->request(Request::METHOD_POST, '/reactions/post/'.$post->getId(), ['type' => 'like', '_token' => 'wrong']);
-        self::assertResponseStatusCodeSame(403);
+        $client->request(Request::METHOD_POST, '/reactions/post/'.$target->getId(), ['type' => $type, '_token' => $token]);
 
-        $client->request(Request::METHOD_POST, '/reactions/post/'.$post->getId(), ['type' => 'dislike', '_token' => $token]);
-        self::assertResponseStatusCodeSame(404);
-
-        $client->request(Request::METHOD_POST, '/reactions/post/'.$draft->getId(), ['type' => 'like', '_token' => $token]);
-        self::assertResponseStatusCodeSame(404);
-
+        self::assertResponseStatusCodeSame($status);
         self::assertSame(0, $this->storedReactions());
+    }
+
+    /**
+     * @return iterable<string, array{bool, string, bool, int}>
+     */
+    public static function refusedReactions(): iterable
+    {
+        yield 'invalid token' => [false, 'like', false, 403];
+        yield 'unknown reaction' => [true, 'dislike', false, 404];
+        yield 'hidden target' => [true, 'like', true, 404];
     }
 
     public function testNotificationLinkOpensThePost(): void
@@ -205,57 +214,53 @@ final class ReactionControllerTest extends WebTestCase
         self::assertResponseRedirects('/blog/open-comment#reactions-comment-'.$comment->getId());
     }
 
-    public function testNotificationLinkOfAMissingTargetSaysItIsGone(): void
+    #[DataProvider('targetTypes')]
+    public function testNotificationLinkOfAMissingCommentOrActivityLeadsToTheNotifications(string $type): void
     {
         $client = self::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request(Request::METHOD_GET, '/reactions/open/post/999999');
+        $client->request(Request::METHOD_GET, '/reactions/open/'.$type.'/999999');
 
         self::assertResponseRedirects('/notifications');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function targetTypes(): iterable
+    {
+        yield 'comment' => ['comment'];
+        yield 'activity' => ['activity'];
+    }
+
+    public function testNotificationLinkOfAMissingTargetSaysItIsGone(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne());
+        $client->request(Request::METHOD_GET, '/reactions/open/post/999999');
+
         $client->followRedirect();
+
         self::assertSelectorTextContains('.messages', 'no longer available');
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * Where each kind of activity leads is covered by ActivityReactionTargetTest.
      */
-    #[DataProvider('activityLinks')]
-    public function testNotificationLinkOfAnActivityOpensItsContent(UserActivityType $type, array $metadata, string $location): void
+    public function testNotificationLinkOfAnActivityOpensItsContent(): void
     {
         $client = self::createClient();
         $owner = UserFactory::createOne();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $activity = new UserActivity($owner, $type, new \DateTimeImmutable('2026-11-01 10:00:00'), 'link-'.$owner->getId(), $metadata);
+        $activity = new UserActivity($owner, UserActivityType::COMMENT_CREATED, new \DateTimeImmutable('2026-11-01 10:00:00'), 'link-'.$owner->getId(), ['postSlug' => 'a-post', 'commentId' => 7]);
         $entityManager->persist($activity);
         $entityManager->flush();
         $client->loginUser($owner);
 
         $client->request(Request::METHOD_GET, '/reactions/open/activity/'.$activity->getId());
 
-        self::assertResponseRedirects($location);
-    }
-
-    /**
-     * @return iterable<string, array{UserActivityType, array<string, mixed>, string}>
-     */
-    public static function activityLinks(): iterable
-    {
-        yield 'post' => [UserActivityType::POST_PUBLISHED, ['slug' => 'a-post'], '/blog/a-post'];
-        yield 'comment' => [UserActivityType::COMMENT_CREATED, ['postSlug' => 'a-post', 'commentId' => 7], '/blog/a-post#reactions-comment-7'];
-        yield 'hospital' => [UserActivityType::HOSPITAL_ASSOCIATED, ['hospitalPublicId' => '2ff031a9-3e94-5ece-8ecd-43ca1881d81f'], '/explore/hospital/2ff031a9-3e94-5ece-8ecd-43ca1881d81f'];
-        yield 'neither' => [UserActivityType::JOINED, [], '/activity'];
-    }
-
-    public function testNotificationLinkOfAMissingCommentOrActivitySaysItIsGone(): void
-    {
-        $client = self::createClient();
-        $client->loginUser(UserFactory::createOne());
-
-        foreach (['comment', 'activity'] as $type) {
-            $client->request(Request::METHOD_GET, '/reactions/open/'.$type.'/999999');
-            self::assertResponseRedirects('/notifications');
-        }
+        self::assertResponseRedirects('/blog/a-post#reactions-comment-7');
     }
 
     public function testNotificationLinkNeedsASignedInUser(): void
@@ -286,31 +291,14 @@ final class ReactionControllerTest extends WebTestCase
         self::assertSame('+4', trim($bar->filter('[data-testid="reaction-more-compact"]')->text()), 'phones show two avatars');
     }
 
-    public function testVisitorsSeeNoAvatars(): void
+    public function testSignedInUsersCanReactToAnActivity(): void
     {
         $client = self::createClient();
-        $post = PostFactory::createOne();
-        $this->react(UserFactory::createOne(['displayName' => 'Anna']), ReactionTargetType::Post, (int) $post->getId(), ReactionType::Like);
-
-        $bar = $this->bar($this->load($client, 'post:'.$post->getId()), 'post', (int) $post->getId());
-
-        self::assertCount(1, $bar->filter('[data-testid="reaction-chip"]'));
-        self::assertCount(0, $bar->filter('[data-testid="reaction-people"]'));
-    }
-
-    public function testTimelineRendersActivityPlaceholders(): void
-    {
-        $client = self::createClient();
-        $viewer = UserFactory::createOne();
         $activity = $this->activity(UserFactory::createOne());
-        $client->loginUser($viewer);
-
-        $crawler = $client->request(Request::METHOD_GET, '/activity');
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#reactions-activity-'.$activity.'[data-controller="reactions-loader"]'));
+        $client->loginUser(UserFactory::createOne());
 
         $bar = $this->bar($this->load($client, 'activity:'.$activity), 'activity', $activity);
+
         self::assertCount(1, $bar->filter('form'));
     }
 
