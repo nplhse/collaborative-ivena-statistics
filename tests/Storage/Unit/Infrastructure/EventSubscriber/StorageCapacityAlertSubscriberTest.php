@@ -34,7 +34,6 @@ final class StorageCapacityAlertSubscriberTest extends TestCase
     private InMemoryStorageCapacityAlertStore $store;
     private InMemoryStorageMeasurementRepository $repository;
     private RecordingNotificationPublisher $publisher;
-    private int $nextId = 1;
 
     #[\Override]
     protected function setUp(): void
@@ -181,7 +180,7 @@ final class StorageCapacityAlertSubscriberTest extends TestCase
         self::assertSame(CapacityLevel::Normal, $this->store->level);
     }
 
-    public function testAMeasurementReplacedByAnotherIdSendsNothing(): void
+    public function testAnEventForAnotherMeasurementOfTheDaySendsNothing(): void
     {
         $this->repository->save(StorageMeasurementBuilder::create(usedBytes: 995, level: CapacityLevel::Critical, id: 42));
         $subscriber = $this->subscriber();
@@ -192,18 +191,20 @@ final class StorageCapacityAlertSubscriberTest extends TestCase
         self::assertSame(CapacityLevel::Normal, $this->store->level);
     }
 
+    /**
+     * Stores the measurement and announces the stored one, as StorageMeasurementRecorder does: a rerun on the same
+     * day announces the measurement stored first, with its id and the new level.
+     */
     private function measure(string $day, CapacityLevel $level, ?StorageCapacityAlertSubscriber $subscriber = null): void
     {
-        $measurement = StorageMeasurementBuilder::create(
+        $stored = $this->repository->save(StorageMeasurementBuilder::create(
             day: $day,
             usedBytes: self::USED[$level->value] ?? null,
             level: $level,
             source: CapacitySource::Budget,
-            id: $this->nextId++,
-        );
-        $this->repository->save($measurement);
+        ));
 
-        ($subscriber ?? $this->subscriber())->onStorageMeasured(new StorageMeasured((int) $measurement->getId(), $measurement->getMeasuredOn(), $level));
+        ($subscriber ?? $this->subscriber())->onStorageMeasured(new StorageMeasured((int) $stored->getId(), $stored->getMeasuredOn(), $stored->getLevel()));
     }
 
     private function subscriber(?FixedAdminRecipients $recipients = null): StorageCapacityAlertSubscriber

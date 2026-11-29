@@ -7,10 +7,12 @@ namespace App\Tests\Storage\Unit\Application\View;
 use App\Storage\Application\Contract\DatabaseTableSizeReaderInterface;
 use App\Storage\Application\Contract\StorageMeasurementRepositoryInterface;
 use App\Storage\Application\DTO\DatabaseTableSize;
+use App\Storage\Application\StorageSettings;
 use App\Storage\Application\View\StorageDiskUsageBuilder;
 use App\Storage\Application\View\StorageReportService;
 use App\Storage\Application\View\StorageSummaryBuilder;
 use App\Storage\Domain\Entity\StorageMeasurement;
+use App\Tests\Support\Storage\StorageMeasurementBuilder;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -41,7 +43,7 @@ final class StorageReportServiceTest extends TestCase
 
     public function testTheSummaryShowsTheLatestMeasurement(): void
     {
-        $service = $this->service($this->repository(StorageViewFixtures::measurement('2026-10-25')), $this->tables([]));
+        $service = $this->service($this->repository(StorageMeasurementBuilder::forView('2026-10-25')), $this->tables([]));
 
         $summary = $service->summary();
 
@@ -50,8 +52,8 @@ final class StorageReportServiceTest extends TestCase
 
     public function testTheDiskUsageReadsOneYearOfHistory(): void
     {
-        $latest = StorageViewFixtures::measurement('2026-10-25');
-        $older = StorageViewFixtures::measurement('2026-10-24');
+        $latest = StorageMeasurementBuilder::forView('2026-10-25');
+        $older = StorageMeasurementBuilder::forView('2026-10-24');
         $since = [];
         $repository = self::createStub(StorageMeasurementRepositoryInterface::class);
         $repository->method('latest')->willReturn($latest);
@@ -78,7 +80,7 @@ final class StorageReportServiceTest extends TestCase
 
             return [$table];
         });
-        $service = $this->service($this->repository(StorageViewFixtures::measurement()), $tables);
+        $service = $this->service($this->repository(StorageMeasurementBuilder::forView()), $tables);
 
         $usage = $service->diskUsage();
 
@@ -88,7 +90,7 @@ final class StorageReportServiceTest extends TestCase
 
     public function testShowsThePageWithoutTablesWhenTheTableSizesCannotBeRead(): void
     {
-        $service = $this->service($this->repository(StorageViewFixtures::measurement()), $this->failingTables());
+        $service = $this->service($this->repository(StorageMeasurementBuilder::forView()), $this->failingTables());
 
         $usage = $service->diskUsage();
 
@@ -99,7 +101,7 @@ final class StorageReportServiceTest extends TestCase
     public function testLogsAWarningWhenTheTableSizesCannotBeRead(): void
     {
         $logger = new BufferingLogger();
-        $service = $this->service($this->repository(StorageViewFixtures::measurement()), $this->failingTables(), $logger);
+        $service = $this->service($this->repository(StorageMeasurementBuilder::forView()), $this->failingTables(), $logger);
 
         $service->diskUsage();
 
@@ -141,7 +143,7 @@ final class StorageReportServiceTest extends TestCase
         DatabaseTableSizeReaderInterface $tables,
         ?LoggerInterface $logger = null,
     ): StorageReportService {
-        $settings = StorageViewFixtures::settings();
+        $settings = new StorageSettings(80, 90, 99, 1000, 'budget', 36);
         $summaryBuilder = new StorageSummaryBuilder($settings, new MockClock(new \DateTimeImmutable('2026-10-25 12:00')));
 
         return new StorageReportService(

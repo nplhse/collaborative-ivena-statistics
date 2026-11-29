@@ -4,31 +4,54 @@ declare(strict_types=1);
 
 namespace App\Tests\Storage\Integration\Infrastructure\Repository;
 
+use App\Storage\Application\Contract\StorageCapacityAlertStoreInterface;
 use App\Storage\Domain\Enum\CapacityLevel;
 use App\Storage\Infrastructure\Repository\DoctrineStorageCapacityAlertStore;
-use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\Tests\Storage\Contract\StorageCapacityAlertStoreContract;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
+use Zenstruck\Foundry\Test\Factories;
 
-final class DoctrineStorageCapacityAlertStoreTest extends DatabaseKernelTestCase
+#[ResetDatabase]
+final class DoctrineStorageCapacityAlertStoreTest extends StorageCapacityAlertStoreContract
 {
-    public function testStartsAtNormalAndKeepsASingleRow(): void
+    use Factories;
+
+    private EntityManagerInterface $entityManager;
+
+    private DoctrineStorageCapacityAlertStore $store;
+
+    #[\Override]
+    protected function setUp(): void
     {
         self::bootKernel();
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $store = new DoctrineStorageCapacityAlertStore($entityManager);
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $this->store = new DoctrineStorageCapacityAlertStore($this->entityManager);
+    }
 
-        self::assertSame(CapacityLevel::Normal, $store->lastNotifiedLevel());
+    public function testKeepsASingleRowWithTheDayOfTheLatestChange(): void
+    {
+        $this->store->recordNotified(CapacityLevel::Warning, new \DateTimeImmutable('2026-10-24'), new \DateTimeImmutable('2026-10-24 03:31'));
+        $this->entityManager->clear();
 
-        $store->recordNotified(CapacityLevel::Warning, new \DateTimeImmutable('2026-10-24'), new \DateTimeImmutable('2026-10-24 03:31'));
-        $entityManager->clear();
-        self::assertSame(CapacityLevel::Warning, $store->lastNotifiedLevel());
+        $this->store->recordNotified(CapacityLevel::Notice, new \DateTimeImmutable('2026-10-25 17:00'), new \DateTimeImmutable('2026-10-25 03:31'));
 
-        $store->recordNotified(CapacityLevel::Notice, new \DateTimeImmutable('2026-10-25'), new \DateTimeImmutable('2026-10-25 03:31'));
-        $entityManager->clear();
-        self::assertSame(CapacityLevel::Notice, $store->lastNotifiedLevel());
+        self::assertSame(
+            [['id' => 1, 'last_notified_level' => 'notice', 'changed_on' => '2026-10-25']],
+            self::getContainer()->get(Connection::class)->fetchAllAssociative('SELECT id, last_notified_level, changed_on FROM storage_capacity_alert'),
+        );
+    }
 
-        $row = self::getContainer()->get(Connection::class)->fetchAllAssociative('SELECT id, last_notified_level, changed_on FROM storage_capacity_alert');
-        self::assertSame([['id' => 1, 'last_notified_level' => 'notice', 'changed_on' => '2026-10-25']], $row);
+    #[\Override]
+    protected function store(): StorageCapacityAlertStoreInterface
+    {
+        return $this->store;
+    }
+
+    #[\Override]
+    protected function forgetLoaded(): void
+    {
+        $this->entityManager->clear();
     }
 }

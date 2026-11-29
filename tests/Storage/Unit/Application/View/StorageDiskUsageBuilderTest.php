@@ -9,6 +9,7 @@ use App\Storage\Application\DTO\StorageCategoryRow;
 use App\Storage\Application\DTO\StorageContributorRow;
 use App\Storage\Application\DTO\StorageDiskUsage;
 use App\Storage\Application\DTO\StorageLocationRow;
+use App\Storage\Application\StorageSettings;
 use App\Storage\Application\View\StorageDiskUsageBuilder;
 use App\Storage\Application\View\StorageSummaryBuilder;
 use App\Storage\Domain\Entity\StorageMeasurement;
@@ -20,6 +21,7 @@ use App\Storage\Domain\Enum\MeasurementMode;
 use App\Storage\Domain\Enum\StorageCategory;
 use App\Storage\Domain\Enum\StorageLocation;
 use App\Storage\Domain\ValueObject\StorageMeasurementItem;
+use App\Tests\Support\Storage\StorageMeasurementBuilder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -244,7 +246,7 @@ final class StorageDiskUsageBuilderTest extends TestCase
 
     public function testWithoutBudgetOrFilesystemTheCapacityIsEmpty(): void
     {
-        $latest = StorageViewFixtures::measurement(source: CapacitySource::None, budget: null, filesystemTotal: null, filesystemFree: null, level: CapacityLevel::Unknown);
+        $latest = StorageMeasurementBuilder::forView(source: CapacitySource::None, budgetBytes: null, filesystemTotalBytes: null, filesystemFreeBytes: null, level: CapacityLevel::Unknown);
 
         $capacity = $this->builder()->build($latest, [$latest], null)->capacity;
 
@@ -283,7 +285,7 @@ final class StorageDiskUsageBuilderTest extends TestCase
 
     public function testWithoutMeasurementsTheHistoryIsEmpty(): void
     {
-        $latest = StorageViewFixtures::measurement();
+        $latest = StorageMeasurementBuilder::forView();
 
         $history = $this->builder()->build($latest, [], [])->history;
 
@@ -292,7 +294,7 @@ final class StorageDiskUsageBuilderTest extends TestCase
 
     public function testComputesTheShareOfATableInTheDatabase(): void
     {
-        $latest = StorageViewFixtures::measurement(database: 2000);
+        $latest = StorageMeasurementBuilder::forView(databaseBytes: 2000);
         $table = new DatabaseTableSize('public', 'import', 500);
 
         $usage = $this->builder()->build($latest, [$latest], [$table]);
@@ -302,7 +304,7 @@ final class StorageDiskUsageBuilderTest extends TestCase
 
     public function testKeepsTheDatabaseSizeAndTheLargestTables(): void
     {
-        $latest = StorageViewFixtures::measurement(database: 2000);
+        $latest = StorageMeasurementBuilder::forView(databaseBytes: 2000);
         $tables = [new DatabaseTableSize('public', 'import', 500), new DatabaseTableSize('audit', 'entry', 100)];
 
         $usage = $this->builder()->build($latest, [$latest], $tables);
@@ -313,7 +315,7 @@ final class StorageDiskUsageBuilderTest extends TestCase
 
     public function testWithoutDatabaseSizeATableHasNoShare(): void
     {
-        $latest = StorageViewFixtures::measurement();
+        $latest = StorageMeasurementBuilder::forView();
         $table = new DatabaseTableSize('public', 'import', 500);
 
         $usage = $this->builder()->build($latest, [], [$table]);
@@ -329,21 +331,21 @@ final class StorageDiskUsageBuilderTest extends TestCase
      */
     private function growingMeasurements(): array
     {
-        $latest = StorageViewFixtures::measurement('2026-10-25', [
+        $latest = StorageMeasurementBuilder::forView('2026-10-25', [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 400),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Imports, 'var_imports', 300),
             new StorageMeasurementItem(StorageLocation::CurrentRelease, StorageCategory::Application, 'vendor', 150, locationDetail: '12'),
             new StorageMeasurementItem(StorageLocation::PreviousRelease, StorageCategory::Application, 'vendor', 100, locationDetail: '11'),
             new StorageMeasurementItem(StorageLocation::CurrentRelease, StorageCategory::Application, 'source', 50, locationDetail: '12'),
-        ]);
-        $weekAgo = StorageViewFixtures::measurement('2026-10-18', [
+        ], usedBytes: 1000);
+        $weekAgo = StorageMeasurementBuilder::forView('2026-10-18', [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 350),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Imports, 'var_imports', 300),
             new StorageMeasurementItem(StorageLocation::CurrentRelease, StorageCategory::Application, 'vendor', 150, locationDetail: '11'),
-        ]);
-        $monthAgo = StorageViewFixtures::measurement('2026-09-23', [
+        ], usedBytes: 800);
+        $monthAgo = StorageMeasurementBuilder::forView('2026-09-23', [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 100),
-        ]);
+        ], usedBytes: 100);
 
         return [$latest, [$monthAgo, $weekAgo, $latest]];
     }
@@ -356,25 +358,25 @@ final class StorageDiskUsageBuilderTest extends TestCase
      */
     private function partlyFailedMeasurements(): array
     {
-        $latest = StorageViewFixtures::measurement('2026-10-25', [
+        $latest = StorageMeasurementBuilder::forView('2026-10-25', [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', null, MeasurementItemStatus::Failed),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Imports, 'var_imports', 300, flags: [MeasurementItemFlag::Incomplete]),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Other, 'shared_other', null, MeasurementItemStatus::Unavailable),
-        ], used: null, level: CapacityLevel::Unknown);
-        $tooOld = StorageViewFixtures::measurement('2026-10-14', [
+        ], usedBytes: null, level: CapacityLevel::Unknown);
+        $tooOld = StorageMeasurementBuilder::forView('2026-10-14', [
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Imports, 'var_imports', 100),
-        ]);
-        $weekAgo = StorageViewFixtures::measurement('2026-10-17', [
+        ], usedBytes: 100);
+        $weekAgo = StorageMeasurementBuilder::forView('2026-10-17', [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 100),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Imports, 'var_imports', 200),
-        ]);
+        ], usedBytes: 300);
 
         return [$latest, [$tooOld, $weekAgo, $latest]];
     }
 
     private function deployerMeasurement(): StorageMeasurement
     {
-        return StorageViewFixtures::measurement('2026-10-25', [
+        return StorageMeasurementBuilder::forView('2026-10-25', [
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Media, 'media_uploads', 200),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Other, 'geodata', 100),
             new StorageMeasurementItem(StorageLocation::CurrentRelease, StorageCategory::Application, 'vendor', 300, locationDetail: '12'),
@@ -383,17 +385,18 @@ final class StorageDiskUsageBuilderTest extends TestCase
             new StorageMeasurementItem(StorageLocation::PreviousRelease, StorageCategory::Application, 'vendor', 0, locationDetail: '10'),
             new StorageMeasurementItem(StorageLocation::DeployRoot, StorageCategory::Other, 'deploy_metadata', 10),
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 90),
-        ]);
+        ], usedBytes: 1000);
     }
 
     private function standaloneMeasurement(): StorageMeasurement
     {
-        return StorageViewFixtures::measurement(
+        return StorageMeasurementBuilder::forView(
             '2026-10-25',
             [new StorageMeasurementItem(StorageLocation::Project, StorageCategory::Application, 'source', 850)],
-            budget: 1000,
-            filesystemTotal: 10_000,
-            filesystemFree: 500,
+            usedBytes: 850,
+            budgetBytes: 1000,
+            filesystemTotalBytes: 10_000,
+            filesystemFreeBytes: 500,
             level: CapacityLevel::Notice,
             mode: MeasurementMode::Standalone,
         );
@@ -404,13 +407,13 @@ final class StorageDiskUsageBuilderTest extends TestCase
      */
     private function twoDays(): array
     {
-        $older = StorageViewFixtures::measurement('2026-10-24', [
+        $older = StorageMeasurementBuilder::forView('2026-10-24', [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 100),
-        ], capacity: 800, budget: 800);
-        $latest = StorageViewFixtures::measurement('2026-10-25', [
+        ], usedBytes: 100, capacityBytes: 800, budgetBytes: 800);
+        $latest = StorageMeasurementBuilder::forView('2026-10-25', [
             new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 120),
             new StorageMeasurementItem(StorageLocation::Shared, StorageCategory::Media, 'media_uploads', 30),
-        ]);
+        ], usedBytes: 150);
 
         return [$latest, [$older, $latest]];
     }
@@ -424,7 +427,7 @@ final class StorageDiskUsageBuilderTest extends TestCase
 
     private function builder(): StorageDiskUsageBuilder
     {
-        $settings = StorageViewFixtures::settings();
+        $settings = new StorageSettings(80, 90, 99, 1000, 'budget', 36);
 
         return new StorageDiskUsageBuilder(
             new StorageSummaryBuilder($settings, new MockClock(new \DateTimeImmutable('2026-10-25 12:00'))),
