@@ -147,6 +147,20 @@ final class PostgresToolsTest extends KernelTestCase
             self::assertStringStartsWith('pg_dump failed with exit code', $failure->getMessage());
             self::assertStringNotContainsString('secret', $failure->getMessage());
         }
+    }
+
+    /**
+     * Only the Docker mode cleans up itself; a local pg_dump may leave a partial file, which BackupCreator removes
+     * with the partial backup directory.
+     */
+    public function testAFailedDockerDumpLeavesNoFile(): void
+    {
+        $tools = new PostgresTools($this->connection(), self::URL, PostgresTools::DOCKER, $this->fixture->path);
+
+        try {
+            $tools->dump('not-a-snapshot', $this->fixture->path.'/database.dump');
+        } catch (BackupFailed) {
+        }
 
         self::assertFileDoesNotExist($this->fixture->path.'/database.dump');
     }
