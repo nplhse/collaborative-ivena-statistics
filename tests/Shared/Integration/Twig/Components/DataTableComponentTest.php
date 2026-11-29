@@ -35,6 +35,34 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertStringNotContainsString('<thead>', $html);
     }
 
+    public function testWithheldTableKeepsItsTitleAndShowsPlaceholderRows(): void
+    {
+        $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
+            'title' => 'Top departments',
+            'columns' => [
+                ['key' => 'name', 'label' => 'label.name', 'type' => 'text'],
+                ['key' => 'count', 'label' => 'label.count', 'type' => 'text'],
+            ],
+            'rows' => [['id' => 1, 'name' => 'Alpha', 'count' => 12]],
+            'paginator' => new CursorPaginator([['name' => 'Alpha']], 25, 'next', null, null),
+            'bulkActions' => [new DataTableBulkAction('delete', 'Delete', 'tabler:trash')],
+            'bulkFormAction' => '/bulk',
+            'bulkCsrfToken' => 'token',
+            'withheld' => true,
+        ]));
+
+        self::assertSame(
+            ['Top departments', 2, 0, 0, 0],
+            [
+                trim($crawler->filter('.card-title')->text()),
+                $crawler->filter('[data-testid="data-table-withheld"] tr')->first()->filter('td')->count(),
+                $crawler->filter('[data-controller="bulk-selection"]')->count(),
+                $crawler->filter('#result-count')->count(),
+                substr_count($crawler->filter('.card-body')->text(), 'Alpha'),
+            ],
+        );
+    }
+
     public function testBulkSelectionIsOffWithoutActions(): void
     {
         $html = (string) $this->renderTwigComponent('DataTable', [

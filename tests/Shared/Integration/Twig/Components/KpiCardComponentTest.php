@@ -262,6 +262,31 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertSame('metric', $root->attr('data-testid'));
     }
 
+    public function testWithheldCardKeepsItsLabelAndShowsNoFigure(): void
+    {
+        $crawler = $this->render([
+            'label' => 'Allocations',
+            'value' => 1240,
+            'description' => '12 % of all',
+            'delta' => 40,
+            'sparkline' => [['label' => 'Feb 2024', 'value' => 980], ['label' => 'Mar 2024', 'value' => 1240]],
+            'withheld' => true,
+        ], 'en');
+
+        self::assertSame(
+            ['Allocations', 1, 0, 0, 0, 'not shown'],
+            [
+                $this->text($crawler, '.subheader'),
+                $crawler->filter('[data-testid="kpi-withheld"]')->count(),
+                $crawler->filter('.h1')->count(),
+                $crawler->filter('[data-kpi-trend]')->count(),
+                $crawler->filter('[data-testid="kpi-sparkline"]')->count(),
+                $this->text($crawler, '.visually-hidden'),
+            ],
+        );
+        self::assertDoesNotMatchRegularExpression('/\d/', $crawler->filter('.card')->text());
+    }
+
     /**
      * @param array<string, mixed> $props
      */

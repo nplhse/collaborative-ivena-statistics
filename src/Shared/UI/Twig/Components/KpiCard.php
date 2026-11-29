@@ -51,6 +51,12 @@ final class KpiCard
     public int $fractionDigits = 0;
 
     /**
+     * The figure is withheld (for example a comparison with too few contributing hospitals, #1856): the card keeps its
+     * label and shows a grey placeholder instead of the value, description, trend and sparkline.
+     */
+    public bool $withheld = false;
+
+    /**
      * Optional trend across the bottom of the card, drawn by Tabler's sparkline (#1239). Oldest first; the caller decides what the
      * points are. Fewer than two points show no sparkline.
      *

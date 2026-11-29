@@ -7877,6 +7877,18 @@
         <source>stats.analysis_explorer.edit.section.reference_comparison</source>
         <target>Compare with the other hospitals in the scope</target>
       </trans-unit>
+      <trans-unit id="statsCmpWhTitle01" resname="stats.comparison_withheld.title">
+        <source>stats.comparison_withheld.title</source>
+        <target>Not enough hospitals for this selection</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhText01" resname="stats.comparison_withheld.text">
+        <source>stats.comparison_withheld.text</source>
+        <target>Too few hospitals contribute to this selection to show figures. Widen the period or the filters.</target>
+      </trans-unit>
+      <trans-unit id="statsCmpWhReset01" resname="stats.comparison_withheld.reset">
+        <source>stats.comparison_withheld.reset</source>
+        <target>Reset filters</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
