@@ -5,87 +5,80 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Unit\Application\Filter;
 
 use App\Allocation\Application\Filter\OptionalRelationFilter;
-use App\Allocation\Application\Filter\OptionalRelationFilterState;
-use Doctrine\ORM\QueryBuilder;
+use App\Allocation\Application\Filter\OptionalRelationFilterState as State;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * How apply() writes the conditions is tested against a real query in
+ * Integration/Application/Export/AllocationListFilterApplicatorTest.
+ */
 final class OptionalRelationFilterTest extends TestCase
 {
-    public function testFromQueryParsesUnsetAbsentPresentAndEquals(): void
+    /**
+     * @param array{0: ?int, 1: ?int} $expectedPresenceAndId
+     */
+    #[DataProvider('queryProvider')]
+    public function testFromQuery(?string $raw, bool $allowPresent, State $expectedState, ?int $expectedId, array $expectedPresenceAndId): void
     {
-        self::assertSame(OptionalRelationFilterState::Unset, OptionalRelationFilter::fromQuery(null)->state);
-        self::assertSame(OptionalRelationFilterState::Unset, OptionalRelationFilter::fromQuery('')->state);
-        self::assertSame(OptionalRelationFilterState::Unset, OptionalRelationFilter::fromQuery('0')->state);
-        self::assertSame(OptionalRelationFilterState::Absent, OptionalRelationFilter::fromQuery('none')->state);
-        self::assertSame(OptionalRelationFilterState::Present, OptionalRelationFilter::fromQuery('any')->state);
-        self::assertSame(OptionalRelationFilterState::Unset, OptionalRelationFilter::fromQuery('any', allowPresent: false)->state);
+        $filter = OptionalRelationFilter::fromQuery($raw, $allowPresent);
 
-        $equals = OptionalRelationFilter::fromQuery('42');
-        self::assertSame(OptionalRelationFilterState::Equals, $equals->state);
-        self::assertSame(42, $equals->equalsId);
-        self::assertTrue($equals->isActive());
+        self::assertSame([$expectedState, $expectedId], [$filter->state, $filter->equalsId]);
+    }
+
+    /**
+     * @param array{0: ?int, 1: ?int} $expectedPresenceAndId
+     */
+    #[DataProvider('queryProvider')]
+    public function testToPresenceAndId(?string $raw, bool $allowPresent, State $expectedState, ?int $expectedId, array $expectedPresenceAndId): void
+    {
+        $filter = OptionalRelationFilter::fromQuery($raw, $allowPresent);
+
+        self::assertSame($expectedPresenceAndId, $filter->toPresenceAndId());
+    }
+
+    #[DataProvider('presenceProvider')]
+    public function testFromPresenceAndValuePrefersAConcreteId(?bool $present, ?int $id, State $expectedState): void
+    {
+        $filter = OptionalRelationFilter::fromPresenceAndValue($present, $id);
+
+        self::assertSame($expectedState, $filter->state);
+    }
+
+    public function testOnlyAnUnsetFilterIsInactive(): void
+    {
         self::assertFalse(OptionalRelationFilter::unset()->isActive());
-        self::assertSame([0, null], OptionalRelationFilter::fromQuery('none')->toPresenceAndId());
-        self::assertSame([1, null], OptionalRelationFilter::fromQuery('any')->toPresenceAndId());
-        self::assertSame([1, 42], OptionalRelationFilter::fromQuery('42')->toPresenceAndId());
+        self::assertTrue(OptionalRelationFilter::fromQuery('none')->isActive());
     }
 
-    public function testFromPresenceAndValuePrefersConcreteId(): void
+    /**
+     * @return array<string, array{raw: ?string, allowPresent: bool, expectedState: State, expectedId: ?int, expectedPresenceAndId: array{0: ?int, 1: ?int}}>
+     */
+    public static function queryProvider(): array
     {
-        $equals = OptionalRelationFilter::fromPresenceAndValue(false, 7);
-        self::assertSame(OptionalRelationFilterState::Equals, $equals->state);
-        self::assertSame(7, $equals->equalsId);
-
-        self::assertSame(OptionalRelationFilterState::Present, OptionalRelationFilter::fromPresenceAndValue(true, null)->state);
-        self::assertSame(OptionalRelationFilterState::Absent, OptionalRelationFilter::fromPresenceAndValue(false, null)->state);
-        self::assertSame(OptionalRelationFilterState::Unset, OptionalRelationFilter::fromPresenceAndValue(null, null)->state);
+        return [
+            'null' => ['raw' => null, 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
+            'empty' => ['raw' => ' ', 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
+            'zero' => ['raw' => '0', 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
+            'unknown word' => ['raw' => 'some', 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
+            'none' => ['raw' => 'none', 'allowPresent' => true, 'expectedState' => State::Absent, 'expectedId' => null, 'expectedPresenceAndId' => [0, null]],
+            'any' => ['raw' => 'any', 'allowPresent' => true, 'expectedState' => State::Present, 'expectedId' => null, 'expectedPresenceAndId' => [1, null]],
+            'any where not allowed' => ['raw' => 'any', 'allowPresent' => false, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
+            'id' => ['raw' => '42', 'allowPresent' => true, 'expectedState' => State::Equals, 'expectedId' => 42, 'expectedPresenceAndId' => [1, 42]],
+        ];
     }
 
-    public function testApplyWritesNullNotNullAndEquality(): void
+    /**
+     * @return array<string, array{present: ?bool, id: ?int, expectedState: State}>
+     */
+    public static function presenceProvider(): array
     {
-        $qb = $this->createMock(QueryBuilder::class);
-        $qb->expects(self::once())->method('andWhere')->with('a.secondaryTransport IS NULL')->willReturnSelf();
-
-        OptionalRelationFilter::fromQuery('none')->apply(
-            $qb,
-            'a.secondaryTransport IS NULL',
-            'a.secondaryTransport IS NOT NULL',
-            'st.id',
-            'secondaryTransportId',
-        );
-
-        $presentQb = $this->createMock(QueryBuilder::class);
-        $presentQb->expects(self::once())->method('andWhere')->with('a.secondaryTransport IS NOT NULL')->willReturnSelf();
-
-        OptionalRelationFilter::fromQuery('any')->apply(
-            $presentQb,
-            'a.secondaryTransport IS NULL',
-            'a.secondaryTransport IS NOT NULL',
-            'st.id',
-            'secondaryTransportId',
-        );
-
-        $equalsQb = $this->createMock(QueryBuilder::class);
-        $equalsQb->expects(self::once())->method('andWhere')->with('st.id = :secondaryTransportId')->willReturnSelf();
-        $equalsQb->expects(self::once())->method('setParameter')->with('secondaryTransportId', 9)->willReturnSelf();
-
-        OptionalRelationFilter::fromQuery('9')->apply(
-            $equalsQb,
-            'a.secondaryTransport IS NULL',
-            'a.secondaryTransport IS NOT NULL',
-            'st.id',
-            'secondaryTransportId',
-        );
-
-        $unsetQb = $this->createMock(QueryBuilder::class);
-        $unsetQb->expects(self::never())->method('andWhere');
-
-        OptionalRelationFilter::fromQuery(null)->apply(
-            $unsetQb,
-            'a.secondaryTransport IS NULL',
-            'a.secondaryTransport IS NOT NULL',
-            'st.id',
-            'secondaryTransportId',
-        );
+        return [
+            'id wins over absence' => ['present' => false, 'id' => 7, 'expectedState' => State::Equals],
+            'present' => ['present' => true, 'id' => null, 'expectedState' => State::Present],
+            'absent' => ['present' => false, 'id' => null, 'expectedState' => State::Absent],
+            'nothing' => ['present' => null, 'id' => null, 'expectedState' => State::Unset],
+            'zero id' => ['present' => null, 'id' => 0, 'expectedState' => State::Unset],
+        ];
     }
 }

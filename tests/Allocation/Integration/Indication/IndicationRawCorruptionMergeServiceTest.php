@@ -52,6 +52,54 @@ final class IndicationRawCorruptionMergeServiceTest extends KernelTestCase
         );
     }
 
+    public function testAFailedMergeRollsBackEveryChangeOfTheRun(): void
+    {
+        $fixture = $this->seedQuoteVariants();
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+        // The delete of the merged raw term is the last statement of a merge; the trigger is rolled back with the test.
+        $connection->executeStatement("CREATE FUNCTION test_block_raw_delete() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION 'delete blocked'; END \$\$ LANGUAGE plpgsql");
+        $connection->executeStatement('CREATE TRIGGER test_block_raw_delete BEFORE DELETE ON indication_raw FOR EACH ROW EXECUTE FUNCTION test_block_raw_delete()');
+
+        try {
+            self::getContainer()->get(IndicationRawCorruptionMergeService::class)->run(false);
+            self::fail('The merge should have failed.');
+        } catch (\Doctrine\DBAL\Exception $exception) {
+            self::assertStringContainsString('delete blocked', $exception->getMessage());
+        }
+
+        self::assertSame(
+            ['legacy-backslash-omi', 'legacy-rfc-leftover-omi'],
+            $connection->fetchFirstColumn('SELECT hash FROM indication_raw WHERE id IN (:survivor, :loser) ORDER BY id', ['survivor' => $fixture['survivorId'], 'loser' => $fixture['loserId']]),
+            'the new hashes are rolled back',
+        );
+        self::assertSame(
+            $fixture['loserId'],
+            (int) $connection->fetchOne('SELECT indication_raw_id FROM allocation WHERE id = :id', ['id' => $fixture['allocationId']]),
+            'the moved allocation is rolled back',
+        );
+    }
+
+    public function testAMergeIsSkippedWhenItsSurvivorIsGoneBeforeTheMerge(): void
+    {
+        $fixture = $this->seedQuoteVariants();
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+        // Stands in for a concurrent delete: the survivor disappears while the run rehashes the raw terms.
+        $connection->executeStatement(sprintf('CREATE FUNCTION test_delete_survivor() RETURNS trigger AS $$ BEGIN DELETE FROM indication_raw WHERE id = %d; RETURN NULL; END $$ LANGUAGE plpgsql', $fixture['survivorId']));
+        $connection->executeStatement(sprintf('CREATE TRIGGER test_delete_survivor AFTER UPDATE ON indication_raw FOR EACH ROW WHEN (NEW.id = %d) EXECUTE FUNCTION test_delete_survivor()', $fixture['loserId']));
+
+        $result = self::getContainer()->get(IndicationRawCorruptionMergeService::class)->run(false);
+
+        self::assertSame([], $result->affectedImportIds);
+        self::assertSame(
+            $fixture['loserId'],
+            (int) $connection->fetchOne('SELECT indication_raw_id FROM allocation WHERE id = :id', ['id' => $fixture['allocationId']]),
+            'the allocation stays on the raw term that was not merged',
+        );
+        self::assertNotFalse($connection->fetchOne('SELECT id FROM indication_raw WHERE id = :id', ['id' => $fixture['loserId']]));
+    }
+
     public function testMergesQuoteVariantsOntoMatchedSurvivor(): void
     {
         $fixture = $this->seedQuoteVariants();
