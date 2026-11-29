@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Content\Functional\Controller;
 
 use App\Content\Application\Media\MediaPublicUrlResolver;
-use App\Content\Domain\Enum\MediaVisibility;
 use App\Content\Infrastructure\Factory\MediaFactory;
 use App\Content\Infrastructure\Media\MediaStorage;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
@@ -18,7 +17,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Delivery of media files through /media (ADR 039).
+ * Delivery of media files through /media (ADR 039). Which media items may be delivered (restricted items, missing
+ * files) is covered by MediaFileLookupTest.
  */
 #[ResetDatabase]
 final class MediaFileControllerTest extends WebTestCase
@@ -105,27 +105,6 @@ final class MediaFileControllerTest extends WebTestCase
         $client = self::createClient();
 
         $client->request(Request::METHOD_GET, '/media/2026/11/0193a8f2-7c1e-7000-8000-000000000001.png');
-
-        self::assertResponseStatusCodeSame(404);
-    }
-
-    public function testRestrictedMediaIsNotDelivered(): void
-    {
-        $client = self::createClient();
-        $media = MediaFactory::createOne(['visibility' => MediaVisibility::Restricted]);
-
-        $client->request(Request::METHOD_GET, new MediaPublicUrlResolver()->resolve($media));
-
-        self::assertResponseStatusCodeSame(404);
-    }
-
-    public function testMissingFileIsNotFound(): void
-    {
-        $client = self::createClient();
-        $media = MediaFactory::createOne();
-        unlink(self::getContainer()->get(MediaStorage::class)->absolutePath((string) $media->getStorageKey()));
-
-        $client->request(Request::METHOD_GET, new MediaPublicUrlResolver()->resolve($media));
 
         self::assertResponseStatusCodeSame(404);
     }
