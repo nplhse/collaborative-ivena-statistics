@@ -1,5 +1,17 @@
 {# Withheld (#1876): the analysis is not executed, so no specs reach the page. #}
-{% set analysis = withheld ? {hasChart: false} : this.view %}
+{# Page counts (#1041): drawn by the page's chart controller, the analysis is not executed either. #}
+{% set analysis = withheld or rows is not null ? {hasChart: false} : this.view %}
+{# Resolved here: blocks inside ChartCard see the inner card's variables. #}
+{% set pageCounts = null %}
+{% if rows is not null and not withheld %}
+    {% set pageCounts = {labels: [], values: []} %}
+    {% for row in rows %}
+        {% set pageCounts = {
+            labels: pageCounts.labels|merge([row.labelTranslationKey|trans({}, 'statistics')]),
+            values: pageCounts.values|merge([row.count]),
+        } %}
+    {% endfor %}
+{% endif %}
 {# Blocks inside ChartCard see the inner card as `this`, so the link is resolved here. #}
 {% set explorerUrl = this.explorerUrl %}
 {% set chartAttributes = analysis.hasChart ? {
@@ -20,7 +32,13 @@
             </a>
         </h3>
     </twig:block>
-    {% if analysis.hasChart %}
+    {% if pageCounts is not null %}
+        <div class="chart-sm"
+             data-indication-dashboard-charts-target="ageGroupsChart"
+             data-age-group-labels="{{ pageCounts.labels|json_encode|e('html_attr') }}"
+             data-age-group-values="{{ pageCounts.values|json_encode|e('html_attr') }}"
+             data-testid="stats-embedded-analysis-chart-page-counts"></div>
+    {% elseif analysis.hasChart %}
         <div class="chart-sm" data-generic-analysis-chart-target="chart" data-testid="stats-embedded-analysis-chart"></div>
     {% else %}
         <p class="text-secondary mb-0" data-testid="stats-embedded-analysis-chart-empty">

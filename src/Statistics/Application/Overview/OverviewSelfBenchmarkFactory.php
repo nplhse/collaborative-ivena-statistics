@@ -29,6 +29,7 @@ final readonly class OverviewSelfBenchmarkFactory
         if (!$comparison instanceof OverviewComparisonPeriod) {
             return $this->benchmarkReportService->buildForOverview(
                 $this->benchmarkCriteriaFactory->create($context, $context->filter),
+                $context->drawerFilter,
             );
         }
 
@@ -39,6 +40,7 @@ final readonly class OverviewSelfBenchmarkFactory
                 $comparison->comparison,
                 $this->translator->trans($comparison->labelKey(), [], 'statistics'),
             ),
+            $context->drawerFilter,
         );
     }
 }

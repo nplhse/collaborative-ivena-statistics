@@ -8,6 +8,7 @@ use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Overview\OverviewTopReportsFactory;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
@@ -27,6 +28,7 @@ final class OverviewTopReportsController extends AbstractController
         private readonly ProjectionTimeSeriesQuery $timeSeriesQuery,
         private readonly OverviewTopReportsFactory $topReportsFactory,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -36,10 +38,10 @@ final class OverviewTopReportsController extends AbstractController
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
-        $context = $this->statisticsContextFactory->create($user, $filter);
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
         $bounds = StatisticsPeriodResolver::resolve($filter);
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
-        if ($this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $bounds)) {
+        if ($this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $bounds, $context->drawerFilter)) {
             return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-overview-top-reports']);
         }
 
@@ -47,7 +49,7 @@ final class OverviewTopReportsController extends AbstractController
             $bounds->from,
             $bounds->toExclusive,
             $scopeCriteria->hospitalIds,
-            null,
+            $context->drawerFilter,
             $scopeCriteria->dispatchAreaId,
         );
 

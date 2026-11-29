@@ -49,6 +49,7 @@ final readonly class OverviewExecutiveDashboardAssembler
                     $scopeCriteria->hospitalIds,
                     $scopeCriteria->dispatchAreaId,
                     TimeSeriesGrainResolver::resolve($context->filter->period),
+                    $context->drawerFilter,
                 ),
                 $metrics,
             ),

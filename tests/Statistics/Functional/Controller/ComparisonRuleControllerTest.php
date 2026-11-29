@@ -94,8 +94,9 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         $crawler = $client->request(Request::METHOD_GET, sprintf('/statistics/?scope=dispatch_area:%d&period=month&year=2026&month=3', $dispatchAreaId));
 
         $this->assertResponseIsSuccessful();
+        // The Overview has the filter drawer since #1041, so the notice also offers it.
         self::assertSame(
-            [sprintf('/statistics/?scope=state:%d&period=month&year=2026&month=3', $stateId), 0],
+            [sprintf('/statistics/?scope=state:%d&period=month&year=2026&month=3', $stateId), 1],
             [
                 urldecode((string) $crawler->filter('[data-testid="stats-comparison-withheld-widen"]')->attr('href')),
                 $crawler->filter('[data-testid="stats-comparison-withheld-filters-open"]')->count(),

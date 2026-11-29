@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
@@ -44,6 +45,8 @@ final class ClosedDepartmentAssignmentsDetailsController extends AbstractControl
                 $request,
                 'app_stats_isochrone_origin_map',
                 ['departmentWasClosed' => 1],
+                // The page does not read the filter drawer yet (#1041), so neither does its map.
+                StatisticsQueryKeys::DRAWER_FILTERS,
             ),
         ]);
     }

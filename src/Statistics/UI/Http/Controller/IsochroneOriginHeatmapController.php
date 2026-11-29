@@ -16,6 +16,7 @@ use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\IsochroneOriginMap\Dto\IsochroneOriginHeatmapView;
 use App\Statistics\Application\IsochroneOriginMap\IsochroneOriginHeatmapAssembler;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\CaseFlow\Application\CaseFlowPrivacySuppressor;
@@ -44,6 +45,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
         private readonly CaseFlowOriginDistributionQuery $originDistributionQuery,
         private readonly CaseFlowPrivacySuppressor $privacySuppressor,
         private readonly GeographicMapPayloadBuilder $geographicMapPayloadBuilder,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -65,7 +67,8 @@ final class IsochroneOriginHeatmapController extends AbstractController
             $period,
             null,
             $this->resolveDepartmentWasClosed($request),
-            null,
+            // #1041: the embedding page decides whether its drawer applies by keeping or removing the keys in the URL.
+            $this->drawerFilterFactory->fromRequest($request),
             $population,
         );
 

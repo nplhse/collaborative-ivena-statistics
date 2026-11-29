@@ -206,6 +206,8 @@ final class InsightsDashboardController extends AbstractController
                     $request,
                     'app_stats_isochrone_origin_map',
                     ['indicationId' => null, 'groupId' => null],
+                    // Insights does not read the filter drawer yet (#1041), so neither does its map.
+                    StatisticsQueryKeys::DRAWER_FILTERS,
                 ),
             ],
         ));
