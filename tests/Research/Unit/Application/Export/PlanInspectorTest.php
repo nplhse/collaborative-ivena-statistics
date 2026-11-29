@@ -7,6 +7,7 @@ namespace App\Tests\Research\Unit\Application\Export;
 use App\Research\Application\Export\PlanInspector;
 use App\Research\Application\Export\QueryViolation;
 use App\Research\Domain\Enum\QueryKind;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -14,28 +15,132 @@ use PHPUnit\Framework\TestCase;
  */
 final class PlanInspectorTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function reservedColumnsNotDerivedFromTheGrouping(): iterable
+    {
+        yield 'a constant' => ["'{1,2,3}'::integer[]"];
+        yield 'a list without DISTINCT' => ['array_agg(a.hospital_id)'];
+        yield 'the ids of another table' => ['array_agg(DISTINCT h.id)'];
+        yield 'a filtered list' => ['array_agg(DISTINCT a.hospital_id) FILTER (WHERE (a.age > 80))'];
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function plansWithTheHospitalListBelowTheTop(): iterable
+    {
+        // Postgres renames the inner alias (a_1); the outer one names the subquery, not a table.
+        $inner = [
+            'Node Type' => 'Aggregate',
+            'Output' => ['a_1.urgency', 'a_1.hospital_id', 'count(*)'],
+            'Plans' => [['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a_1', 'Output' => ['a_1.urgency', 'a_1.hospital_id']]],
+        ];
+        $subquery = ['Node Type' => 'Subquery Scan', 'Alias' => 'a', 'Output' => ['a.urgency', 'a.n', 'a.hospital_id'], 'Plans' => [$inner]];
+
+        yield 'regrouped subquery' => [['Node Type' => 'Aggregate', 'Output' => ['a.urgency', 'sum(a.n)', 'array_agg(DISTINCT a.hospital_id)'], 'Plans' => [$subquery]]];
+        yield 'subquery on top' => [[
+            'Node Type' => 'Subquery Scan',
+            'Alias' => 'x',
+            'Output' => ['x.urgency', 'x.n', 'x.ids'],
+            'Plans' => [[
+                'Node Type' => 'Aggregate',
+                'Output' => ['a.urgency', 'count(*)', 'array_agg(DISTINCT a.hospital_id)', 'a.hospital_id'],
+                'Plans' => [['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a', 'Output' => ['a.urgency', 'a.hospital_id']]],
+            ]],
+        ]];
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function nodesAboveTheGroupingThatAreNoPassThrough(): iterable
+    {
+        $aggregate = self::aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
+        $passedOn = ['h.location', '(count(*))', '(array_agg(DISTINCT a.hospital_id))'];
+
+        yield 'changed column' => [['Node Type' => 'Sort', 'Output' => ['h.location', '(count(*))', "'{1,2,3}'::integer[]"], 'Plans' => [$aggregate]]];
+        yield 'no child' => [['Node Type' => 'Limit', 'Output' => $passedOn]];
+        // SELECT DISTINCT adds a Unique node, which is not a pure pass-through.
+        yield 'unique' => [['Node Type' => 'Unique', 'Output' => $passedOn, 'Plans' => [$aggregate]]];
+    }
+
+    /**
+     * @return iterable<string, array{string, list<array{string, array<string, string>}>}>
+     */
+    public static function texts(): iterable
+    {
+        yield 'a WITH query' => ["WITH m AS (SELECT 1) SELECT * FROM m;\n", []];
+        yield 'a DELETE' => ['DELETE FROM allocation', [['not_select', []]]];
+        yield 'two statements' => ['SELECT 1; SELECT 2', [['several_statements', []]]];
+        yield 'denied functions' => [
+            "SELECT query_to_xml('select * from \"user\"', true, true, ''), pg_read_file('x')",
+            [['denied_function', ['function' => 'query_to_xml']], ['denied_function', ['function' => 'pg_read_file']]],
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function hiddenDeniedFunctions(): iterable
+    {
+        yield 'behind a comment' => ["SELECT query_to_xml/**/('select 1', true, true, '') AS x"];
+        yield 'as a quoted identifier' => ["SELECT \"query_to_xml\"('select 1', true, true, '') AS x"];
+        yield 'quoted with a schema' => ["SELECT pg_catalog.\"pg_read_file\"('x') AS x"];
+        yield 'behind a line comment' => ["SELECT set_config -- comment\n ('statement_timeout', '0', true) AS x"];
+        yield 'behind a nested comment' => ["SELECT query_to_xml/* a /* nested */ comment */('select 1', true, true, '') AS x"];
+    }
+
+    /**
+     * @return iterable<string, array{string, array{string, bool}}>
+     */
+    public static function lexedTexts(): iterable
+    {
+        yield 'escaped quotes in a literal and an identifier' => ['SELECT \'it\'\'s pg_read_file(\' AS a, "b""c" AS d', ['SELECT \'\' AS a,  b"c  AS d', false]];
+        yield 'a comment that is never closed' => ['SELECT /* never closed pg_read_file(', ['SELECT  ', false]];
+        yield 'a dollar quote that is never closed' => ['SELECT $x$ never closed pg_read_file(', ["SELECT ''", false]];
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function textsToNormalize(): iterable
+    {
+        yield 'already normal' => ['SELECT 1', 'SELECT 1'];
+        yield 'surrounding space' => ["  SELECT 1 \n", 'SELECT 1'];
+        yield 'trailing semicolons' => ["SELECT 1;\n;  ", 'SELECT 1'];
+        yield 'a semicolon inside stays' => ['SELECT 1; SELECT 2;', 'SELECT 1; SELECT 2'];
+    }
+
     public function testAnAggregatedQueryOnAllowedTablesPasses(): void
     {
-        $plan = $this->aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)'], filter: "(a.arrival_at >= '2024-01-01')");
+        $plan = self::aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)'], filter: "(a.arrival_at >= '2024-01-01')");
 
-        self::assertSame([], PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated));
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([], $violations);
     }
 
     public function testABlockedColumnIsRefusedEvenInAFilter(): void
     {
-        $plan = $this->aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)'], filter: '(a.notes IS NULL)');
+        $plan = self::aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)'], filter: '(a.notes IS NULL)');
 
-        self::assertSame([['column', ['column' => 'allocation.notes']]], $this->codes(PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated)));
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([['column', ['column' => 'allocation.notes']]], $this->codes($violations));
     }
 
     public function testAScanBelowTheTopThatReturnsTheWholeRowIsNoReference(): void
     {
         // After a table rewrite Postgres lets the scan return the whole row (physical target list); the join above
         // names the columns the query uses.
-        $plan = $this->aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
+        $plan = self::aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
         $plan['Plans'][0]['Plans'][0]['Output'] = ['a.id', 'a.hospital_id', 'a.case_id_hash', 'a.notes', 'a.public_id'];
 
-        self::assertSame([], PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated));
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([], $violations);
     }
 
     public function testABlockedColumnPassedOnAboveAScanIsStillRefused(): void
@@ -52,39 +157,54 @@ final class PlanInspectorTest extends TestCase
             ]],
         ];
 
-        self::assertContains(['column', ['column' => 'allocation.notes']], $this->codes(PlanInspector::inspectPlan($plan, ['notes', '_hospital_id'], QueryKind::SingleCases)));
+        $violations = PlanInspector::inspectPlan($plan, ['notes', '_hospital_id'], QueryKind::SingleCases);
+
+        self::assertContains(['column', ['column' => 'allocation.notes']], $this->codes($violations));
     }
 
     public function testATableOutsideTheAllowlistIsRefused(): void
     {
         $plan = ['Node Type' => 'Seq Scan', 'Relation Name' => 'user', 'Schema' => 'public', 'Alias' => 'u', 'Output' => ['u.username']];
 
-        self::assertSame(
-            [['table', ['table' => 'user']], ['reserved_missing', ['column' => '_hospital_ids']]],
-            $this->codes(PlanInspector::inspectPlan($plan, ['username'], QueryKind::Aggregated)),
-        );
+        $violations = PlanInspector::inspectPlan($plan, ['username'], QueryKind::Aggregated);
+
+        self::assertSame([['table', ['table' => 'user']], ['reserved_missing', ['column' => '_hospital_ids']]], $this->codes($violations));
     }
 
     public function testAHospitalIdMayNotBeReturnedAsSuch(): void
     {
-        $plan = $this->aggregate(['a.hospital_id', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
+        $plan = self::aggregate(['a.hospital_id', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
 
-        self::assertSame([['internal_output', ['column' => 'hospital_id']]], $this->codes(PlanInspector::inspectPlan($plan, ['hospital_id', 'n', '_hospital_ids'], QueryKind::Aggregated)));
+        $violations = PlanInspector::inspectPlan($plan, ['hospital_id', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([['internal_output', ['column' => 'hospital_id']]], $this->codes($violations));
     }
 
-    public function testASingleCaseQueryReturnsTheHospitalOnlyInItsReservedColumn(): void
+    public function testASingleCaseQueryReturnsTheHospitalInItsReservedColumn(): void
     {
         $plan = ['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a', 'Output' => ['a.age', 'a.hospital_id']];
 
-        self::assertSame([], PlanInspector::inspectPlan($plan, ['age', '_hospital_id'], QueryKind::SingleCases));
-        self::assertSame([['reserved_missing', ['column' => '_hospital_id']]], $this->codes(PlanInspector::inspectPlan(['Node Type' => 'Result', 'Output' => ['1']], ['one'], QueryKind::SingleCases)));
+        $violations = PlanInspector::inspectPlan($plan, ['age', '_hospital_id'], QueryKind::SingleCases);
+
+        self::assertSame([], $violations);
+    }
+
+    public function testASingleCaseQueryWithoutTheReservedColumnIsRefused(): void
+    {
+        $plan = ['Node Type' => 'Result', 'Output' => ['1']];
+
+        $violations = PlanInspector::inspectPlan($plan, ['one'], QueryKind::SingleCases);
+
+        self::assertSame([['reserved_missing', ['column' => '_hospital_id']]], $this->codes($violations));
     }
 
     public function testUserReferencesAreBlockedInEveryTable(): void
     {
         $plan = ['Node Type' => 'Seq Scan', 'Relation Name' => 'indication_raw', 'Schema' => 'public', 'Alias' => 'i', 'Output' => ['i.code', 'i.reviewed_by_id']];
 
-        self::assertContains(['column', ['column' => 'indication_raw.reviewed_by_id']], $this->codes(PlanInspector::inspectPlan($plan, ['code', 'reviewer', '_hospital_ids'], QueryKind::Aggregated)));
+        $violations = PlanInspector::inspectPlan($plan, ['code', 'reviewer', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertContains(['column', ['column' => 'indication_raw.reviewed_by_id']], $this->codes($violations));
     }
 
     public function testWithASingleTableBareColumnNamesCount(): void
@@ -96,108 +216,79 @@ final class PlanInspectorTest extends TestCase
             'Plans' => [['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a', 'Output' => ['hospital_id', 'notes'], 'Filter' => "(notes <> 'case_id_hash'::text)"]],
         ];
 
+        $violations = PlanInspector::inspectPlan($plan, ['hospital_id', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
         self::assertSame(
             [['column', ['column' => 'allocation.notes']], ['internal_output', ['column' => 'hospital_id']]],
-            $this->codes(PlanInspector::inspectPlan($plan, ['hospital_id', 'n', '_hospital_ids'], QueryKind::Aggregated)),
+            $this->codes($violations),
             'the literal "case_id_hash" is data, not a reference',
         );
     }
 
-    public function testTheReservedColumnMayNotBeAConstantOrAnotherAggregate(): void
+    #[DataProvider('reservedColumnsNotDerivedFromTheGrouping')]
+    public function testTheReservedColumnMayNotBeAConstantOrAnotherAggregate(string $expression): void
     {
-        foreach (["'{1,2,3}'::integer[]", 'array_agg(a.hospital_id)', 'array_agg(DISTINCT h.id)', 'array_agg(DISTINCT a.hospital_id) FILTER (WHERE (a.age > 80))'] as $expression) {
-            $plan = $this->aggregate(['h.location', 'count(*)', $expression]);
+        $plan = self::aggregate(['h.location', 'count(*)', $expression]);
 
-            self::assertSame(
-                [['reserved_not_derived', ['column' => '_hospital_ids']]],
-                $this->codes(PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated)),
-                $expression,
-            );
-        }
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([['reserved_not_derived', ['column' => '_hospital_ids']]], $this->codes($violations));
     }
 
-    public function testTheReservedColumnMustComeFromTheTopGrouping(): void
+    /**
+     * @param array<string, mixed> $plan
+     */
+    #[DataProvider('plansWithTheHospitalListBelowTheTop')]
+    public function testTheReservedColumnMustComeFromTheTopGrouping(array $plan): void
     {
-        // Postgres renames the inner alias (a_1); the outer one names the subquery, not a table.
-        $inner = [
-            'Node Type' => 'Aggregate',
-            'Output' => ['a_1.urgency', 'a_1.hospital_id', 'count(*)'],
-            'Plans' => [['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a_1', 'Output' => ['a_1.urgency', 'a_1.hospital_id']]],
-        ];
-        $subquery = ['Node Type' => 'Subquery Scan', 'Alias' => 'a', 'Output' => ['a.urgency', 'a.n', 'a.hospital_id'], 'Plans' => [$inner]];
-        $regrouped = ['Node Type' => 'Aggregate', 'Output' => ['a.urgency', 'sum(a.n)', 'array_agg(DISTINCT a.hospital_id)'], 'Plans' => [$subquery]];
+        $violations = PlanInspector::inspectPlan($plan, ['urgency', 'n', '_hospital_ids'], QueryKind::Aggregated);
 
-        $passedOn = [
-            'Node Type' => 'Subquery Scan',
-            'Alias' => 'x',
-            'Output' => ['x.urgency', 'x.n', 'x.ids'],
-            'Plans' => [[
-                'Node Type' => 'Aggregate',
-                'Output' => ['a.urgency', 'count(*)', 'array_agg(DISTINCT a.hospital_id)', 'a.hospital_id'],
-                'Plans' => [['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a', 'Output' => ['a.urgency', 'a.hospital_id']]],
-            ]],
-        ];
-
-        foreach (['regrouped subquery' => $regrouped, 'subquery on top' => $passedOn] as $label => $plan) {
-            self::assertSame(
-                [['reserved_not_derived', ['column' => '_hospital_ids']]],
-                $this->codes(PlanInspector::inspectPlan($plan, ['urgency', 'n', '_hospital_ids'], QueryKind::Aggregated)),
-                $label,
-            );
-        }
+        self::assertSame([['reserved_not_derived', ['column' => '_hospital_ids']]], $this->codes($violations));
     }
 
     public function testSortAndLimitAboveTheGroupingPassTheReservedColumnOn(): void
     {
-        $aggregate = $this->aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
+        $aggregate = self::aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
         $passedOn = ['h.location', '(count(*))', '(array_agg(DISTINCT a.hospital_id))'];
         $plan = ['Node Type' => 'Limit', 'Output' => $passedOn, 'Plans' => [['Node Type' => 'Sort', 'Output' => $passedOn, 'Plans' => [$aggregate]]]];
 
-        self::assertSame([], PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated));
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated);
 
-        // SELECT DISTINCT adds a Unique node, which is not a pure pass-through.
-        $unique = ['Node Type' => 'Unique', 'Output' => $passedOn, 'Plans' => [$aggregate]];
-        self::assertSame(
-            [['reserved_not_derived', ['column' => '_hospital_ids']]],
-            $this->codes(PlanInspector::inspectPlan($unique, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated)),
-        );
+        self::assertSame([], $violations);
+    }
+
+    /**
+     * @param array<string, mixed> $plan
+     */
+    #[DataProvider('nodesAboveTheGroupingThatAreNoPassThrough')]
+    public function testANodeAboveTheGroupingThatChangesTheColumnsIsNotAPassThrough(array $plan): void
+    {
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([['reserved_not_derived', ['column' => '_hospital_ids']]], $this->codes($violations));
     }
 
     public function testWithASingleTableTheBareHospitalListPasses(): void
     {
-        $plan = [
-            'Node Type' => 'Aggregate',
-            'Output' => ['urgency', 'count(*)', 'array_agg(DISTINCT hospital_id)'],
-            'Plans' => [['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a', 'Output' => ['urgency', 'hospital_id']]],
-        ];
+        $plan = $this->singleTableAggregate('count(*)');
 
-        self::assertSame([], PlanInspector::inspectPlan($plan, ['urgency', 'n', '_hospital_ids'], QueryKind::Aggregated));
+        $violations = PlanInspector::inspectPlan($plan, ['urgency', 'n', '_hospital_ids'], QueryKind::Aggregated);
 
-        $plan['Output'][1] = 'count(*) FILTER (WHERE (hospital_id = 1))';
-        self::assertSame(
-            [['hospital_dependent_output', ['column' => 'n']]],
-            $this->codes(PlanInspector::inspectPlan($plan, ['urgency', 'n', '_hospital_ids'], QueryKind::Aggregated)),
-        );
+        self::assertSame([], $violations);
     }
 
-    public function testANodeAboveTheGroupingThatChangesTheColumnsIsNotAPassThrough(): void
+    public function testWithASingleTableABareHospitalFilterInAResultColumnIsRefused(): void
     {
-        $aggregate = $this->aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)']);
-        $changed = ['Node Type' => 'Sort', 'Output' => ['h.location', '(count(*))', "'{1,2,3}'::integer[]"], 'Plans' => [$aggregate]];
-        $withoutChild = ['Node Type' => 'Limit', 'Output' => ['h.location', '(count(*))', '(array_agg(DISTINCT a.hospital_id))']];
+        $plan = $this->singleTableAggregate('count(*) FILTER (WHERE (hospital_id = 1))');
 
-        foreach (['changed column' => $changed, 'no child' => $withoutChild] as $label => $plan) {
-            self::assertSame(
-                [['reserved_not_derived', ['column' => '_hospital_ids']]],
-                $this->codes(PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated)),
-                $label,
-            );
-        }
+        $violations = PlanInspector::inspectPlan($plan, ['urgency', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([['hospital_dependent_output', ['column' => 'n']]], $this->codes($violations));
     }
 
     public function testAResultColumnMayNotBeComputedFromSingleHospitals(): void
     {
-        $plan = $this->aggregate([
+        $plan = self::aggregate([
             'h.location',
             'count(*) FILTER (WHERE (h.id = 3))',
             'sum(CASE WHEN (a.hospital_id = 7) THEN 1 ELSE 0 END)',
@@ -205,29 +296,74 @@ final class PlanInspectorTest extends TestCase
             'array_agg(DISTINCT a.hospital_id)',
         ]);
 
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'only_three', 'only_seven', 'ground', '_hospital_ids'], QueryKind::Aggregated);
+
         self::assertSame(
             [['hospital_dependent_output', ['column' => 'only_three']], ['hospital_dependent_output', ['column' => 'only_seven']]],
-            $this->codes(PlanInspector::inspectPlan($plan, ['location', 'only_three', 'only_seven', 'ground', '_hospital_ids'], QueryKind::Aggregated)),
+            $this->codes($violations),
         );
     }
 
     public function testAFilterOnHospitalsBeforeTheGroupingIsAllowed(): void
     {
         // A WHERE on hospitals limits the listed hospitals as well, so the minimum still counts the right ones.
-        $plan = $this->aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)'], filter: '(a.hospital_id = ANY (\'{1,2,3}\'::integer[]))');
+        $plan = self::aggregate(['h.location', 'count(*)', 'array_agg(DISTINCT a.hospital_id)'], filter: '(a.hospital_id = ANY (\'{1,2,3}\'::integer[]))');
 
-        self::assertSame([], PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated));
+        $violations = PlanInspector::inspectPlan($plan, ['location', 'n', '_hospital_ids'], QueryKind::Aggregated);
+
+        self::assertSame([], $violations);
     }
 
-    public function testTheTextIsOneSelectWithoutDeniedFunctions(): void
+    /**
+     * @param list<array{string, array<string, string>}> $expected
+     */
+    #[DataProvider('texts')]
+    public function testTheTextIsOneSelectWithoutDeniedFunctions(string $sql, array $expected): void
     {
-        self::assertSame([], PlanInspector::inspectText("WITH m AS (SELECT 1) SELECT * FROM m;\n"));
-        self::assertSame([['not_select', []]], $this->codes(PlanInspector::inspectText('DELETE FROM allocation')));
-        self::assertSame([['several_statements', []]], $this->codes(PlanInspector::inspectText('SELECT 1; SELECT 2')));
-        self::assertSame(
-            [['denied_function', ['function' => 'query_to_xml']], ['denied_function', ['function' => 'pg_read_file']]],
-            $this->codes(PlanInspector::inspectText("SELECT query_to_xml('select * from \"user\"', true, true, ''), pg_read_file('x')")),
-        );
+        $violations = PlanInspector::inspectText($sql);
+
+        self::assertSame($expected, $this->codes($violations));
+    }
+
+    #[DataProvider('hiddenDeniedFunctions')]
+    public function testDeniedFunctionsAreFoundBehindCommentsAndQuotes(string $sql): void
+    {
+        $violations = PlanInspector::inspectText($sql);
+
+        self::assertContains('denied_function', array_column($this->codes($violations), 0));
+    }
+
+    public function testUnicodeEscapesAreRefused(): void
+    {
+        $violations = PlanInspector::inspectText('SELECT U&"\0070g_sleep"(1) AS x');
+
+        self::assertSame([['unicode_escape', []]], $this->codes($violations));
+    }
+
+    public function testNamesInsideStringLiteralsAreNotCalls(): void
+    {
+        $violations = PlanInspector::inspectText("SELECT 'pg_read_file(' AS a, \$tag\$set_config(\$tag\$ AS b, E'it\\'s query_to_xml(' AS c");
+
+        self::assertSame([], $violations);
+    }
+
+    /**
+     * @param array{string, bool} $expected
+     */
+    #[DataProvider('lexedTexts')]
+    public function testTheLexerKeepsEscapedQuotesInsideLiteralsAndIdentifiers(string $sql, array $expected): void
+    {
+        $code = PlanInspector::code($sql);
+
+        self::assertSame($expected, $code);
+    }
+
+    #[DataProvider('textsToNormalize')]
+    public function testTheTextIsStoredWithoutTrailingSemicolonsAndSpace(string $sql, string $expected): void
+    {
+        $normalized = PlanInspector::normalize($sql);
+
+        self::assertSame($expected, $normalized);
     }
 
     /**
@@ -237,7 +373,7 @@ final class PlanInspectorTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function aggregate(array $output, string $filter = ''): array
+    private static function aggregate(array $output, string $filter = ''): array
     {
         return [
             'Node Type' => 'Aggregate',
@@ -256,6 +392,20 @@ final class PlanInspectorTest extends TestCase
     }
 
     /**
+     * An aggregate over allocation alone; Postgres prints the columns without the alias.
+     *
+     * @return array<string, mixed>
+     */
+    private function singleTableAggregate(string $count): array
+    {
+        return [
+            'Node Type' => 'Aggregate',
+            'Output' => ['urgency', $count, 'array_agg(DISTINCT hospital_id)'],
+            'Plans' => [['Node Type' => 'Seq Scan', 'Relation Name' => 'allocation', 'Schema' => 'public', 'Alias' => 'a', 'Output' => ['urgency', 'hospital_id']]],
+        ];
+    }
+
+    /**
      * @param list<QueryViolation> $violations
      *
      * @return list<array{string, array<string, string>}>
@@ -263,38 +413,5 @@ final class PlanInspectorTest extends TestCase
     private function codes(array $violations): array
     {
         return array_map(static fn (QueryViolation $violation): array => [$violation->code, $violation->parameters], $violations);
-    }
-
-    public function testDeniedFunctionsAreFoundBehindCommentsAndQuotes(): void
-    {
-        foreach ([
-            "SELECT query_to_xml/**/('select 1', true, true, '') AS x",
-            "SELECT \"query_to_xml\"('select 1', true, true, '') AS x",
-            "SELECT pg_catalog.\"pg_read_file\"('x') AS x",
-            "SELECT set_config -- comment\n ('statement_timeout', '0', true) AS x",
-            "SELECT query_to_xml/* a /* nested */ comment */('select 1', true, true, '') AS x",
-        ] as $sql) {
-            self::assertContains('denied_function', array_map(static fn (QueryViolation $violation): string => $violation->code, PlanInspector::inspectText($sql)), $sql);
-        }
-    }
-
-    public function testUnicodeEscapesAreRefused(): void
-    {
-        self::assertSame(
-            ['unicode_escape'],
-            array_map(static fn (QueryViolation $violation): string => $violation->code, PlanInspector::inspectText('SELECT U&"\0070g_sleep"(1) AS x')),
-        );
-    }
-
-    public function testNamesInsideStringLiteralsAreNotCalls(): void
-    {
-        self::assertSame([], PlanInspector::inspectText("SELECT 'pg_read_file(' AS a, \$tag\$set_config(\$tag\$ AS b, E'it\\'s query_to_xml(' AS c"));
-    }
-
-    public function testTheLexerKeepsEscapedQuotesInsideLiteralsAndIdentifiers(): void
-    {
-        self::assertSame(['SELECT \'\' AS a,  b"c  AS d', false], PlanInspector::code('SELECT \'it\'\'s pg_read_file(\' AS a, "b""c" AS d'));
-        self::assertSame(['SELECT  ', false], PlanInspector::code('SELECT /* never closed pg_read_file('));
-        self::assertSame(["SELECT ''", false], PlanInspector::code('SELECT $x$ never closed pg_read_file('));
     }
 }

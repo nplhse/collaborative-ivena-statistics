@@ -61,11 +61,10 @@ final class ReleaseDataRequestController extends AbstractController
     {
         [$user, $dataRequest] = $this->load($publicId);
         $release = $this->findRelease($dataRequest, $number);
-        $run = $release->getRun();
         $allowed = match ($action) {
             'start' => $this->releases->canStart($user, $release),
             'revoke' => $this->releases->canRevoke($user, $release),
-            default => $this->isGranted('ROLE_ADMIN') && $run instanceof DataRequestExportRun,
+            default => $this->releases->canRetry($user, $release),
         };
         if (!$allowed) {
             throw $this->createAccessDeniedException();

@@ -11,7 +11,6 @@ use App\Research\Application\Export\HospitalMinimum;
 use App\Research\Application\Export\PlanInspector;
 use App\Research\Domain\Entity\DataRequestQueryVersion;
 use App\Research\Domain\Enum\QueryKind;
-use App\Shared\Application\Export\CsvFormulaEscaper;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
 use Psr\Clock\ClockInterface;
@@ -133,7 +132,7 @@ final readonly class ExportRunner implements ExportRunnerInterface
                     }
                 }
 
-                fputcsv($handle, array_map($this->cell(...), array_values($row)), escape: '');
+                fputcsv($handle, array_map(ExportCell::text(...), array_values($row)), escape: '');
                 if (0 === $rows % 1000 && (int) ftell($handle) > self::MAX_FILE_BYTES) {
                     throw new ExportLimitExceeded(\sprintf('The file %s.csv grows beyond %d MB.', $query->getName(), intdiv(self::MAX_FILE_BYTES, 1024 * 1024)));
                 }
@@ -150,18 +149,6 @@ final readonly class ExportRunner implements ExportRunnerInterface
         ksort($groups);
 
         return new ExportFile($query->getName(), $path, $rows, $bytes, (string) hash_file('sha256', $path), \count($hospitals), $groups, $below, $belowRows);
-    }
-
-    private function cell(mixed $value): string
-    {
-        return match (true) {
-            null === $value => '',
-            \is_bool($value) => $value ? 'true' : 'false',
-            // Numbers arrive as strings from PDO and stay as they are; other text is protected against formulas (#1690).
-            \is_string($value) => is_numeric($value) ? $value : CsvFormulaEscaper::escape($value),
-            \is_scalar($value) => (string) $value,
-            default => CsvFormulaEscaper::escape((string) json_encode($value, \JSON_THROW_ON_ERROR)),
-        };
     }
 
     private function elapsed(\DateTimeImmutable $started): int
