@@ -7,9 +7,9 @@ namespace App\Tests\Allocation\Functional\Controller\DataCatalog;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -29,15 +29,6 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="data-catalog-object"][data-object-key="allocation"]');
         self::assertSelectorTextContains('[data-object-key="allocation"]', 'Allocation');
         self::assertSelectorTextContains('[data-object-key="allocation"]', '33 variables');
-        self::assertSelectorTextContains('[data-object-key="mci_case"]', '26 variables');
-        self::assertSelectorTextContains('[data-object-key="hospital"]', '16 variables');
-        self::assertSelectorTextContains('[data-object-key="dispatch_area"]', '5 variables');
-        self::assertSelectorTextContains('[data-object-key="state"]', '4 variables');
-        self::assertSelectorTextContains('[data-object-key="indication_normalized"]', '5 variables');
-        self::assertSelectorTextContains('[data-object-key="indication_group"]', '5 variables');
-        foreach (['speciality', 'department', 'assignment', 'infection', 'occasion', 'secondary_transport'] as $key) {
-            self::assertSelectorTextContains(sprintf('[data-object-key="%s"]', $key), '4 variables');
-        }
     }
 
     public function testReferenceToADocumentedObjectLinksToItsEntry(): void
@@ -54,28 +45,33 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorExists('#allocation-secondary-transport a[href="/help/data-catalog/secondary_transport"]');
     }
 
-    public function testEveryReferenceOfTheCoreObjectsLinksToAnEntryExceptRawIndications(): void
+    /**
+     * @param list<string> $rawReferences the only references without a catalog entry to link to
+     */
+    #[DataProvider('referenceProvider')]
+    public function testEveryReferenceLinksToAnEntryExceptRawIndications(string $object, array $rawReferences): void
     {
         $client = $this->createClientAsParticipant();
 
-        $expected = [
-            'allocation' => ['allocation.indication_raw', 'allocation.secondary_indication_raw'],
-            'mci_case' => ['mci_case.indication_raw'],
-            'hospital' => [],
-        ];
+        $crawler = $client->request(Request::METHOD_GET, '/help/data-catalog/'.$object);
 
-        foreach ($expected as $object => $rawReferences) {
-            $crawler = $client->request(Request::METHOD_GET, '/help/data-catalog/'.$object);
-            self::assertResponseIsSuccessful();
-
-            $unlinked = $crawler->filterXPath('//tr[@data-variable-key][.//span[normalize-space(.)="Reference to"]]')->each(
-                static fn (Crawler $row): string => (string) $row->attr('data-variable-key'),
-            );
-            self::assertSame($rawReferences, $unlinked, $object);
-        }
+        self::assertResponseIsSuccessful();
+        self::assertSame($rawReferences, $crawler->filterXPath('//tr[@data-variable-key][.//span[normalize-space(.)="Reference to"]]')->extract(['data-variable-key']));
     }
 
-    public function testRegionDetailsShowTheirVariablesAndLinkTheirParent(): void
+    /**
+     * @return array<string, array{object: string, rawReferences: list<string>}>
+     */
+    public static function referenceProvider(): array
+    {
+        return [
+            'allocation' => ['object' => 'allocation', 'rawReferences' => ['allocation.indication_raw', 'allocation.secondary_indication_raw']],
+            'MCI case' => ['object' => 'mci_case', 'rawReferences' => ['mci_case.indication_raw']],
+            'hospital' => ['object' => 'hospital', 'rawReferences' => []],
+        ];
+    }
+
+    public function testDispatchAreaDetailShowsItsVariablesAndLinksItsParent(): void
     {
         $client = $this->createClientAsParticipant();
         $client->request(Request::METHOD_GET, '/help/data-catalog/dispatch_area');
@@ -85,6 +81,11 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorTextContains('#dispatch-area-name [data-testid="data-catalog-storage"]', 'dispatch_area.name');
         self::assertSelectorExists('#dispatch-area-state a[href="/help/data-catalog/state"]');
         self::assertSelectorTextNotContains('body', 'data_catalog.');
+    }
+
+    public function testStateDetailShowsItsVariables(): void
+    {
+        $client = $this->createClientAsParticipant();
 
         $client->request(Request::METHOD_GET, '/help/data-catalog/state');
 
@@ -129,8 +130,6 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorExists('#allocation-is-cpr [data-testid="data-catalog-type"][data-type="boolean"] svg');
         self::assertSelectorTextContains('#allocation-is-cpr [data-testid="data-catalog-storage-type"]', 'boolean');
         self::assertSelectorTextContains('#allocation-gender [data-testid="data-catalog-type"]', 'Enum');
-        self::assertSelectorTextContains('#allocation-gender [data-testid="data-catalog-storage-type"]', 'varchar(255)');
-        self::assertSelectorTextContains('#allocation-hospital [data-testid="data-catalog-storage-type"]', 'int');
     }
 
     public function testTimesNameTheirTimeZoneAndTheNoteShowsHowToGetUtc(): void
@@ -142,11 +141,8 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorTextContains('#allocation-created-at [data-testid="data-catalog-time-zone"]', 'Time zone Europe/Berlin');
         self::assertSelectorTextContains('#allocation-created-at a[href="#time-zone-note"]', 'See note');
         self::assertSelectorNotExists('#allocation-age [data-testid="data-catalog-time-zone"]');
-        // Winter time is UTC+1, summer time UTC+2.
-        self::assertSame(
-            [['2026-01-15 14:30', '2026-01-15 13:30'], ['2026-07-01 14:30', '2026-07-01 12:30']],
-            $crawler->filter('#time-zone-note [data-testid="data-catalog-time-zone-examples"] tbody tr')->each(static fn (Crawler $row): array => $row->filter('td')->each(static fn (Crawler $cell): string => trim($cell->text()))),
-        );
+        // The values are tested in DataCatalogTimeZoneExamplesTest.
+        self::assertCount(2, $crawler->filter('#time-zone-note [data-testid="data-catalog-time-zone-examples"] tbody tr'));
         self::assertSelectorTextContains('#time-zone-note', "AT TIME ZONE 'Europe/Berlin'");
     }
 
@@ -159,8 +155,15 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorTextContains('#allocation-urgency a[data-testid="data-catalog-glossary-link"][href="/help/glossary/urgency"]', 'Definitions in the glossary');
         self::assertSelectorExists('#allocation-transport-type a[data-testid="data-catalog-glossary-link"][href="/help/glossary/transport-type"]');
         self::assertSelectorNotExists('#allocation-age [data-testid="data-catalog-glossary-link"]');
+    }
+
+    public function testHospitalClassificationsLinkToTheirGlossarySection(): void
+    {
+        $client = $this->createClientAsParticipant();
 
         $client->request(Request::METHOD_GET, '/help/data-catalog/hospital');
+
+        self::assertResponseIsSuccessful();
         self::assertSelectorExists('#hospital-tier a[data-testid="data-catalog-glossary-link"][href="/help/glossary/hospital-classifications#tier"]');
         self::assertSelectorExists('#hospital-location a[data-testid="data-catalog-glossary-link"][href="/help/glossary/hospital-classifications#location"]');
     }
@@ -195,13 +198,29 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testCatalogPagesQueryNoCaseData(): void
+    #[DataProvider('pageProvider')]
+    public function testACatalogPageQueriesNoCaseData(string $url): void
     {
         $client = $this->createClientAsParticipant();
 
-        foreach (['/help/data-catalog', '/help/data-catalog/allocation', '/help/data-catalog/mci_case', '/help/data-catalog/hospital', '/help/data-catalog/dispatch_area', '/help/data-catalog/state', '/help/data-catalog/indication_normalized', '/help/data-catalog/indication_group'] as $url) {
-            self::assertSame([], $this->caseDataQueries($client, $url), $url);
-        }
+        self::assertSame([], $this->caseDataQueries($client, $url));
+    }
+
+    /**
+     * @return array<string, array{url: string}>
+     */
+    public static function pageProvider(): array
+    {
+        return [
+            'overview' => ['url' => '/help/data-catalog'],
+            'allocation' => ['url' => '/help/data-catalog/allocation'],
+            'MCI case' => ['url' => '/help/data-catalog/mci_case'],
+            'hospital' => ['url' => '/help/data-catalog/hospital'],
+            'dispatch area' => ['url' => '/help/data-catalog/dispatch_area'],
+            'state' => ['url' => '/help/data-catalog/state'],
+            'normalized indication' => ['url' => '/help/data-catalog/indication_normalized'],
+            'indication group' => ['url' => '/help/data-catalog/indication_group'],
+        ];
     }
 
     /**

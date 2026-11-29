@@ -83,8 +83,8 @@ final class CatalogListLastChangeSortTest extends KernelTestCase
     }
 
     /**
-     * @param \Closure(array<string, mixed>): void               $create
-     * @param \Closure(ContainerInterface, string): QueryBuilder $listQuery
+     * @param \Closure(array<string, mixed>): void                        $create
+     * @param \Closure(ContainerInterface, string, string=): QueryBuilder $listQuery
      */
     #[DataProvider('catalogs')]
     public function testSortsByLastChangeAscending(\Closure $create, \Closure $listQuery): void
@@ -95,8 +95,8 @@ final class CatalogListLastChangeSortTest extends KernelTestCase
     }
 
     /**
-     * @param \Closure(array<string, mixed>): void               $create
-     * @param \Closure(ContainerInterface, string): QueryBuilder $listQuery
+     * @param \Closure(array<string, mixed>): void                        $create
+     * @param \Closure(ContainerInterface, string, string=): QueryBuilder $listQuery
      */
     #[DataProvider('catalogs')]
     public function testSortsByLastChangeDescending(\Closure $create, \Closure $listQuery): void
@@ -107,64 +107,66 @@ final class CatalogListLastChangeSortTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{\Closure(array<string, mixed>): void, \Closure(ContainerInterface, string): QueryBuilder}>
+     * Shared with CatalogListNameSortTest: the list query takes the order and the sort key (default `lastChange`).
+     *
+     * @return iterable<string, array{\Closure(array<string, mixed>): void, \Closure(ContainerInterface, string, string=): QueryBuilder}>
      */
     public static function catalogs(): iterable
     {
         yield 'assignment' => [
             static function (array $attributes): void { AssignmentFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(AssignmentRepository::class)
-                ->listQuery(new AssignmentQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(AssignmentRepository::class)
+                ->listQuery(new AssignmentQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'department' => [
             static function (array $attributes): void { DepartmentFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(DepartmentRepository::class)
-                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(DepartmentRepository::class)
+                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'dispatch area' => [
             static function (array $attributes): void {
                 DispatchAreaFactory::createOne([...$attributes, 'state' => StateFactory::randomOrCreate()]);
             },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(DispatchAreaRepository::class)
-                ->areaListQuery(new AreaListQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(DispatchAreaRepository::class)
+                ->areaListQuery(new AreaListQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'indication group' => [
             static function (array $attributes): void { IndicationGroupFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(IndicationGroupRepository::class)
-                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(IndicationGroupRepository::class)
+                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'infection' => [
             static function (array $attributes): void { InfectionFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(InfectionRepository::class)
-                ->listQuery(new InfectionQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(InfectionRepository::class)
+                ->listQuery(new InfectionQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'occasion' => [
             static function (array $attributes): void { OccasionFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(OccasionRepository::class)
-                ->listQuery(new OccasionQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(OccasionRepository::class)
+                ->listQuery(new OccasionQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'secondary transport' => [
             static function (array $attributes): void { SecondaryTransportFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(SecondaryTransportRepository::class)
-                ->listQuery(new SecondaryTransportQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(SecondaryTransportRepository::class)
+                ->listQuery(new SecondaryTransportQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'speciality' => [
             static function (array $attributes): void { SpecialityFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(SpecialityRepository::class)
-                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(SpecialityRepository::class)
+                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
 
         yield 'state' => [
             static function (array $attributes): void { StateFactory::createOne($attributes); },
-            static fn (ContainerInterface $c, string $orderBy): QueryBuilder => $c->get(StateRepository::class)
-                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: 'lastChange')),
+            static fn (ContainerInterface $c, string $orderBy, string $sortBy = 'lastChange'): QueryBuilder => $c->get(StateRepository::class)
+                ->listQuery(new SpecialityQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)),
         ];
     }
 

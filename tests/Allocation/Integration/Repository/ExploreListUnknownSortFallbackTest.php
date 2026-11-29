@@ -8,32 +8,22 @@ use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Query\ListAllocationsQuery;
-use App\Allocation\Infrastructure\Repository\AssignmentRepository;
-use App\Allocation\Infrastructure\Repository\DepartmentRepository;
-use App\Allocation\Infrastructure\Repository\DispatchAreaRepository;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Allocation\Infrastructure\Repository\IndicationRawRepository;
-use App\Allocation\Infrastructure\Repository\InfectionRepository;
 use App\Allocation\Infrastructure\Repository\MciCaseRepository;
-use App\Allocation\Infrastructure\Repository\OccasionRepository;
-use App\Allocation\Infrastructure\Repository\SecondaryTransportRepository;
-use App\Allocation\Infrastructure\Repository\SpecialityRepository;
 use App\Allocation\UI\Http\DTO\AllocationQueryParametersDTO;
-use App\Allocation\UI\Http\DTO\AreaListQueryParametersDTO;
-use App\Allocation\UI\Http\DTO\AssignmentQueryParametersDTO;
 use App\Allocation\UI\Http\DTO\HospitalQueryParametersDTO;
 use App\Allocation\UI\Http\DTO\IndicationQueryParametersDTO;
-use App\Allocation\UI\Http\DTO\InfectionQueryParametersDTO;
 use App\Allocation\UI\Http\DTO\MciCaseQueryParametersDTO;
-use App\Allocation\UI\Http\DTO\OccasionQueryParametersDTO;
-use App\Allocation\UI\Http\DTO\SecondaryTransportQueryParametersDTO;
-use App\Allocation\UI\Http\DTO\SpecialityQueryParametersDTO;
 use App\Tests\Support\Pagination\PaginatesQueries;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The catalog lists are covered by CatalogListNameSortTest::testAnUnknownSortKeyFallsBackToTheName.
+ */
 #[ResetDatabase]
 final class ExploreListUnknownSortFallbackTest extends KernelTestCase
 {
@@ -61,36 +51,6 @@ final class ExploreListUnknownSortFallbackTest extends KernelTestCase
         self::assertCount(2, $page->getItems());
     }
 
-    public function testAssignmentListPaginatorFallsBackToDefaultSortField(): void
-    {
-        $page = $this->paginateQuery(self::getContainer()
-            ->get(AssignmentRepository::class)
-            ->listQuery(new AssignmentQueryParametersDTO(sortBy: 'unknown')));
-
-        self::assertSame(0, $page->getTotalItems());
-        self::assertSame([], $page->getItems());
-    }
-
-    public function testDepartmentListPaginatorFallsBackToDefaultSortField(): void
-    {
-        $page = $this->paginateQuery(self::getContainer()
-            ->get(DepartmentRepository::class)
-            ->listQuery(new SpecialityQueryParametersDTO(sortBy: 'unknown')));
-
-        self::assertSame(0, $page->getTotalItems());
-        self::assertSame([], $page->getItems());
-    }
-
-    public function testDispatchAreaListPaginatorFallsBackToDefaultSortField(): void
-    {
-        $page = $this->paginateQuery(self::getContainer()
-            ->get(DispatchAreaRepository::class)
-            ->areaListQuery(new AreaListQueryParametersDTO(sortBy: 'unknown')));
-
-        self::assertSame(0, $page->getTotalItems());
-        self::assertSame([], $page->getItems());
-    }
-
     public function testIndicationNormalizedListPaginatorFallsBackToDefaultSortField(): void
     {
         $page = $this->paginateQuery(self::getContainer()
@@ -111,51 +71,11 @@ final class ExploreListUnknownSortFallbackTest extends KernelTestCase
         self::assertSame([], $page->getItems());
     }
 
-    public function testInfectionListPaginatorFallsBackToDefaultSortField(): void
-    {
-        $page = $this->paginateQuery(self::getContainer()
-            ->get(InfectionRepository::class)
-            ->listQuery(new InfectionQueryParametersDTO(sortBy: 'unknown')));
-
-        self::assertSame(0, $page->getTotalItems());
-        self::assertSame([], $page->getItems());
-    }
-
     public function testMciCaseListPaginatorFallsBackToDefaultSortField(): void
     {
         $page = $this->paginateQuery(self::getContainer()
             ->get(MciCaseRepository::class)
             ->listQuery(new MciCaseQueryParametersDTO(sortBy: 'unknown')));
-
-        self::assertSame(0, $page->getTotalItems());
-        self::assertSame([], $page->getItems());
-    }
-
-    public function testOccasionListPaginatorFallsBackToDefaultSortField(): void
-    {
-        $page = $this->paginateQuery(self::getContainer()
-            ->get(OccasionRepository::class)
-            ->listQuery(new OccasionQueryParametersDTO(sortBy: 'unknown')));
-
-        self::assertSame(0, $page->getTotalItems());
-        self::assertSame([], $page->getItems());
-    }
-
-    public function testSecondaryTransportListPaginatorFallsBackToDefaultSortField(): void
-    {
-        $page = $this->paginateQuery(self::getContainer()
-            ->get(SecondaryTransportRepository::class)
-            ->listQuery(new SecondaryTransportQueryParametersDTO(sortBy: 'unknown')));
-
-        self::assertSame(0, $page->getTotalItems());
-        self::assertSame([], $page->getItems());
-    }
-
-    public function testSpecialityListPaginatorFallsBackToDefaultSortField(): void
-    {
-        $page = $this->paginateQuery(self::getContainer()
-            ->get(SpecialityRepository::class)
-            ->listQuery(new SpecialityQueryParametersDTO(sortBy: 'unknown')));
 
         self::assertSame(0, $page->getTotalItems());
         self::assertSame([], $page->getItems());
