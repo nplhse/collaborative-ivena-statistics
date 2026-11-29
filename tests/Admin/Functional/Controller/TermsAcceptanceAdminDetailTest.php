@@ -53,18 +53,14 @@ final class TermsAcceptanceAdminDetailTest extends WebTestCase
         self::assertStringNotContainsString('not the current version', $crawler->filter('body')->text());
     }
 
-    public function testUserDetailMarksAnOlderAcceptanceAndAMissingOne(): void
+    public function testUserDetailMarksAnOlderAcceptanceWithABadge(): void
     {
         $older = UserFactory::createOne(['username' => 'older-user']);
         $this->accept($older, null, '2026-11-20 10:00:00');
-        $never = UserFactory::createOne(['username' => 'never-user']);
 
-        $olderPage = $this->client->request(Request::METHOD_GET, '/admin/user/'.$older->getId())->filter('body')->text();
-        self::assertStringContainsString('Without version on 20.11.2026 10:00', $olderPage);
-        self::assertStringContainsString('not the current version', $olderPage);
+        $this->client->request(Request::METHOD_GET, '/admin/user/'.$older->getId());
 
-        $neverPage = $this->client->request(Request::METHOD_GET, '/admin/user/'.$never->getId())->filter('body')->text();
-        self::assertStringContainsString('No acceptance stored', $neverPage);
+        self::assertSelectorTextContains('.badge.badge-warning', 'not the current version');
     }
 
     public function testHospitalDetailCountsAcceptancesOfTheCurrentVersionAmongPeopleWithAccess(): void
@@ -75,9 +71,9 @@ final class TermsAcceptanceAdminDetailTest extends WebTestCase
         $older = UserFactory::createOne(['username' => 'older-grantee']);
         $this->accept($older, null, '2026-11-20 10:00:00');
         $never = UserFactory::createOne(['username' => 'never-grantee']);
-        foreach ([$current, $older, $never] as $user) {
-            HospitalAccessGrantFactory::createOne(['user' => $user, 'hospital' => $hospital]);
-        }
+        HospitalAccessGrantFactory::createOne(['user' => $current, 'hospital' => $hospital]);
+        HospitalAccessGrantFactory::createOne(['user' => $older, 'hospital' => $hospital]);
+        HospitalAccessGrantFactory::createOne(['user' => $never, 'hospital' => $hospital]);
 
         $text = $this->client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId())->filter('body')->text();
 

@@ -20,6 +20,7 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,44 +68,40 @@ final class ImportCrudControllerTest extends WebTestCase
 
     public function testImportIndexDoesNotOfferNewAction(): void
     {
-        $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'import-index-admin-'.bin2hex(random_bytes(4)),
-            ])
-        ;
+        $client = $this->createAdminClient();
 
-        $client->loginUser($admin);
         $crawler = $client->request(Request::METHOD_GET, '/admin/import');
+
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('a.action-new'));
+    }
+
+    public function testTheNewFormIsForbidden(): void
+    {
+        $client = $this->createAdminClient();
 
         $client->request(Request::METHOD_GET, '/admin/import/new');
+
         self::assertResponseStatusCodeSame(403);
     }
 
     public function testImportIndexShowsTheStatusAsColouredDotAndTheTypeAsPlainBadge(): void
     {
-        $client = self::createClient();
+        $client = $this->createAdminClient();
         $hospital = HospitalFactory::createOne();
         ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Failed run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::FAILED]);
         ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Partial run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::PARTIAL]);
         ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Completed run', 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::COMPLETED]);
 
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
         $crawler = $client->request(Request::METHOD_GET, '/admin/import');
-        self::assertResponseIsSuccessful();
 
-        $badges = [];
-        foreach ($crawler->filter('tbody tr') as $row) {
-            $row = new Crawler($row);
-            $badges[trim($row->filter('td.field-text')->first()->text())] = [
+        self::assertResponseIsSuccessful();
+        $badges = array_merge(...$crawler->filter('tbody tr')->each(static fn (Crawler $row): array => [
+            trim($row->filter('td.field-text')->first()->text()) => [
                 (string) $row->filter('.badge')->eq(0)->attr('class'),
                 (string) $row->filter('.badge')->eq(1)->attr('class'),
-            ];
-        }
-
+            ],
+        ]));
         ksort($badges);
 
         // Status: coloured dot per outcome; type: the default light badge without a variant class.
@@ -115,39 +112,26 @@ final class ImportCrudControllerTest extends WebTestCase
         ], $badges);
     }
 
-    public function testImportDetailShowsCreatedBy(): void
+    public function testImportDetailShowsCreatedByAndTheRelatedActions(): void
     {
-        $client = self::createClient();
-        $owner = UserFactory::createOne([
-            'username' => 'import-owner-'.bin2hex(random_bytes(4)),
-        ]);
-        $hospital = HospitalFactory::createOne([
-            'owner' => $owner,
-        ]);
-        $import = ImportFactory::createOne([
-            'name' => 'Admin Detail Import',
-            'hospital' => $hospital,
-            'createdBy' => $owner,
-            'type' => ImportType::ALLOCATION,
-            'status' => ImportStatus::COMPLETED,
-            'filePath' => '/tmp/admin-detail.csv',
-        ]);
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'import-detail-admin-'.bin2hex(random_bytes(4)),
-            ])
-        ;
+        $client = $this->createAdminClient();
+        $import = $this->importOfAnOwner();
 
-        $client->loginUser($admin);
         $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId());
-        self::assertResponseIsSuccessful();
 
-        $body = $crawler->text();
-        self::assertStringContainsString((string) $owner->getUsername(), $body);
-        self::assertStringContainsString('Created by', $body);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Created by', $crawler->text());
+        self::assertStringContainsString('import-owner', $crawler->text());
         self::assertSelectorExists('a.action-importRejects');
         self::assertSelectorExists('a.action-importBatchItems');
+    }
+
+    public function testTheJobRunActionOpensTheJobRunsOfThisImport(): void
+    {
+        $client = $this->createAdminClient();
+        $import = $this->importOfAnOwner();
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId());
 
         $jobRuns = $crawler->filter('a.action-importJobRuns');
         self::assertCount(1, $jobRuns);
@@ -158,46 +142,39 @@ final class ImportCrudControllerTest extends WebTestCase
 
     public function testDetailShowsTheTranslatedExportPeriodSource(): void
     {
-        $client = self::createClient();
-        $admin = UserFactory::new()->asAdmin()->create(['locale' => 'de']);
+        $client = $this->createAdminClient('de');
         $import = ImportFactory::createOne([
             'hospital' => HospitalFactory::createOne(),
             'exportPeriodSource' => ImportExportPeriodSource::MANUAL,
         ]);
-        $client->loginUser($admin);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId());
 
         self::assertResponseIsSuccessful();
-        $values = $crawler->filter('.field-value')->each(static fn ($node): string => trim($node->text()));
-        self::assertContains('Manuell', $values);
-        self::assertNotContains('MANUAL', $values);
+        $values = $crawler->filter('.field-value')->each(static fn (Crawler $node): string => trim($node->text()));
+        self::assertSame(['Manuell'], array_values(array_intersect(['Manuell', 'MANUAL'], $values)));
     }
 
     public function testEditFormOffersTranslatedExportPeriodSources(): void
     {
-        $client = self::createClient();
-        $admin = UserFactory::new()->asAdmin()->create(['locale' => 'de']);
+        $client = $this->createAdminClient('de');
         $import = ImportFactory::createOne(['hospital' => HospitalFactory::createOne()]);
-        $client->loginUser($admin);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId().'/edit');
 
         self::assertResponseIsSuccessful();
         $options = $crawler->filter('select[name="Import[exportPeriodSource]"] option')
-            ->each(static fn ($node): string => trim($node->text()));
+            ->each(static fn (Crawler $node): string => trim($node->text()));
         self::assertSame(['Abgeleitet', 'Manuell'], array_values(array_filter($options)));
     }
 
     public function testEditFormStoresTheSelectedExportPeriodSource(): void
     {
-        $client = self::createClient();
-        $admin = UserFactory::new()->asAdmin()->create();
+        $client = $this->createAdminClient();
         $import = ImportFactory::createOne([
             'hospital' => HospitalFactory::createOne(),
             'exportPeriodSource' => ImportExportPeriodSource::MANUAL,
         ]);
-        $client->loginUser($admin);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId().'/edit');
         $form = $crawler->selectButton('Save changes')->form();
@@ -205,18 +182,32 @@ final class ImportCrudControllerTest extends WebTestCase
         $client->submit($form);
 
         self::assertResponseRedirects();
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->clear();
-        $stored = $entityManager->find(Import::class, $import->getId());
-        self::assertInstanceOf(Import::class, $stored);
-        self::assertSame(ImportExportPeriodSource::DERIVED, $stored->getExportPeriodSource());
+        self::assertSame(ImportExportPeriodSource::DERIVED, $this->storedImport((int) $import->getId())->getExportPeriodSource());
+    }
+
+    public function testEditingTheExportPeriodMakesADerivedPeriodManual(): void
+    {
+        $client = $this->createAdminClient();
+        $import = ImportFactory::createOne([
+            'hospital' => HospitalFactory::createOne(),
+            'exportStartsAt' => new \DateTimeImmutable('2026-10-01 00:00'),
+            'exportEndsAt' => new \DateTimeImmutable('2026-10-31 23:59'),
+            'exportPeriodSource' => ImportExportPeriodSource::DERIVED,
+        ]);
+        $form = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId().'/edit')
+            ->selectButton('Save changes')->form();
+        $form['Import[exportStartsAt]'] = '2026-09-01T00:00';
+
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertSame(ImportExportPeriodSource::MANUAL, $this->storedImport((int) $import->getId())->getExportPeriodSource());
     }
 
     public function testIndexShowsTranslatedStatusAndTypeForAGermanAdmin(): void
     {
-        $client = self::createClient();
+        $client = $this->createAdminClient('de');
         ImportFactory::createOne(['hospital' => HospitalFactory::createOne(), 'type' => ImportType::CLOSURE, 'status' => ImportStatus::FAILED]);
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import');
 
@@ -227,40 +218,36 @@ final class ImportCrudControllerTest extends WebTestCase
 
     public function testDetailShowsTranslatedStatusAndTypeForAGermanAdmin(): void
     {
-        $client = self::createClient();
+        $client = $this->createAdminClient('de');
         $import = ImportFactory::createOne(['hospital' => HospitalFactory::createOne(), 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::COMPLETED]);
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$import->getId());
 
         self::assertResponseIsSuccessful();
         $values = $crawler->filter('.field-value')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertContains('Abgeschlossen', $values);
-        self::assertContains('Zuweisung', $values);
-        self::assertNotContains('Completed', $values);
-        self::assertNotContains('Allocation', $values);
+        self::assertSame(
+            ['Abgeschlossen', 'Zuweisung'],
+            array_values(array_intersect(['Abgeschlossen', 'Zuweisung', 'Completed', 'Allocation'], $values)),
+        );
     }
 
     public function testStatusFilterOffersTranslatedChoicesAndMatchesByValue(): void
     {
-        $client = self::createClient();
+        $client = $this->createAdminClient('de');
         $hospital = HospitalFactory::createOne();
         ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Failed run', 'status' => ImportStatus::FAILED]);
         ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Completed run', 'status' => ImportStatus::COMPLETED]);
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import?filters[status][comparison]=%3D&filters[status][value]=Failed');
 
         self::assertResponseIsSuccessful();
         $names = $crawler->filter('tbody tr td.field-text')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertContains('Failed run', $names);
-        self::assertNotContains('Completed run', $names);
+        self::assertSame(['Failed run'], $names);
     }
 
     public function testFilterFormOffersTranslatedStatusAndTypeChoices(): void
     {
-        $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
+        $client = $this->createAdminClient('de');
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import/render-filters');
 
@@ -273,10 +260,9 @@ final class ImportCrudControllerTest extends WebTestCase
 
     public function testBatchRunIndexShowsTheTranslatedStatusForAGermanAdmin(): void
     {
-        $client = self::createClient();
+        $client = $this->createAdminClient('de');
         $run = new ImportBatchRun(['dry_run' => false])->setStatus(ImportBatchRunStatus::Interrupted);
         $this->persistBatchRun($run);
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import-batch-run');
 
@@ -286,17 +272,48 @@ final class ImportCrudControllerTest extends WebTestCase
 
     public function testBatchRunItemIndexShowsTheTranslatedStatusForAGermanAdmin(): void
     {
-        $client = self::createClient();
+        $client = $this->createAdminClient('de');
         $run = new ImportBatchRun(['dry_run' => false]);
         $item = new ImportBatchRunItem(1, 'Import 1')->setStatus(ImportBatchRunItemStatus::DispatchFailed);
         $run->addItem($item);
         $this->persistBatchRun($run, $item);
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/import-batch-run-item');
 
         self::assertResponseIsSuccessful();
         self::assertSame(['Übergabe fehlgeschlagen'], $crawler->filter('tbody tr .badge')->each(static fn (Crawler $node): string => trim($node->text())));
+    }
+
+    private function createAdminClient(string $locale = 'en'): KernelBrowser
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'import-admin', 'locale' => $locale]));
+
+        return $client;
+    }
+
+    private function importOfAnOwner(): Import
+    {
+        $owner = UserFactory::createOne(['username' => 'import-owner']);
+
+        return ImportFactory::createOne([
+            'name' => 'Admin Detail Import',
+            'hospital' => HospitalFactory::createOne(['owner' => $owner]),
+            'createdBy' => $owner,
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'filePath' => '/tmp/admin-detail.csv',
+        ]);
+    }
+
+    private function storedImport(int $id): Import
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $stored = $entityManager->find(Import::class, $id);
+        self::assertInstanceOf(Import::class, $stored);
+
+        return $stored;
     }
 
     private function persistBatchRun(object ...$entities): void
