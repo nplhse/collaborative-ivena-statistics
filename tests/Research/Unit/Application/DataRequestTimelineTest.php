@@ -19,36 +19,122 @@ use PHPUnit\Framework\TestCase;
  */
 final class DataRequestTimelineTest extends TestCase
 {
-    public function testRelatedEventsAreGrouped(): void
-    {
-        $admin = $this->user(1);
-        $applicant = $this->user(2);
-        $request = new DataRequest($applicant, $this->content(), new \DateTimeImmutable('2026-12-01 09:00'));
-        $all = [Visibility::Internal, Visibility::Private, Visibility::Public];
+    private const array ALL = [Visibility::Internal, Visibility::Private, Visibility::Public];
 
-        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:34'), ['query' => 'a', 'version' => 1]);
-        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:35'), ['query' => 'b', 'version' => 1]);
-        // 10 minutes after the previous one: still the same entry.
-        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:45'), ['query' => 'c', 'version' => 1]);
-        // Another visibility: a new entry.
+    public function testEventsOfTheSamePersonWithinTenMinutesFormOneEntry(): void
+    {
+        [$request, $admin] = $this->request();
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:35'), ['query' => 'a', 'version' => 1]);
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:45'), ['query' => 'b', 'version' => 1]);
+
+        $entries = DataRequestTimeline::build($request, self::ALL);
+
+        self::assertSame([2], $this->eventCounts($entries));
+    }
+
+    public function testMoreThanTenMinutesStartANewEntry(): void
+    {
+        [$request, $admin] = $this->request();
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:35'), ['query' => 'a', 'version' => 1]);
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:45:01'), ['query' => 'b', 'version' => 1]);
+
+        $entries = DataRequestTimeline::build($request, self::ALL);
+
+        self::assertSame([1, 1], $this->eventCounts($entries));
+    }
+
+    public function testAnotherVisibilityStartsANewEntry(): void
+    {
+        [$request, $admin] = $this->request();
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:45'), ['query' => 'a', 'version' => 1]);
         $request->recordEvent(TimelineEventType::Released, $admin, Visibility::Private, new \DateTimeImmutable('2026-12-01 19:46'), ['release' => 1]);
-        // Another person: a new entry.
+
+        $entries = DataRequestTimeline::build($request, self::ALL);
+
+        self::assertSame([1, 1], $this->eventCounts($entries));
+    }
+
+    public function testAnotherPersonStartsANewEntry(): void
+    {
+        [$request, $admin, $applicant] = $this->request();
+        $request->recordEvent(TimelineEventType::Released, $admin, Visibility::Private, new \DateTimeImmutable('2026-12-01 19:46'), ['release' => 1]);
         $request->recordEvent(TimelineEventType::ExportRequested, $applicant, Visibility::Private, new \DateTimeImmutable('2026-12-01 19:47'), ['release' => 1]);
-        // More than 10 minutes later: a new entry.
+
+        $entries = DataRequestTimeline::build($request, self::ALL);
+
+        self::assertSame([1, 1], $this->eventCounts($entries));
+    }
+
+    public function testACommentBetweenTwoEventsOfTheSamePersonEndsTheGroup(): void
+    {
+        [$request, , $applicant] = $this->request();
         $request->recordEvent(TimelineEventType::ExportRequested, $applicant, Visibility::Private, new \DateTimeImmutable('2026-12-01 19:58'), ['release' => 1]);
-        // A comment between two events of the same person ends the group.
         $request->addComment($applicant, 'Thanks.', Visibility::Public, null, new \DateTimeImmutable('2026-12-01 19:59'));
         $request->recordEvent(TimelineEventType::ExportRequested, $applicant, Visibility::Private, new \DateTimeImmutable('2026-12-01 20:00'), ['release' => 1]);
 
-        $entries = DataRequestTimeline::build($request, $all);
+        $entries = DataRequestTimeline::build($request, self::ALL);
 
-        self::assertSame([3, 1, 1, 1, 0, 1], array_map(static fn (TimelineEntry $entry): int => \count($entry->events), $entries));
-        self::assertSame(['a', 'b', 'c'], array_map(static fn (\App\Research\Domain\Entity\DataRequestEvent $event): int|string => $event->getDetails()['query'], $entries[0]->events));
-        self::assertSame($entries[0]->events[2], $entries[0]->lastEvent());
-        self::assertNull($entries[4]->lastEvent(), 'a comment has no events');
+        self::assertSame([1, 0, 1], $this->eventCounts($entries));
+    }
 
-        $public = DataRequestTimeline::build($request, [Visibility::Public]);
-        self::assertSame([3, 0], array_map(static fn (TimelineEntry $entry): int => \count($entry->events), $public), 'only the levels the reader may read');
+    public function testTheLastEventOfAGroupIsTheLatestOne(): void
+    {
+        [$request, $admin] = $this->request();
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:35'), ['query' => 'a', 'version' => 1]);
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:36'), ['query' => 'b', 'version' => 1]);
+        [$entry] = DataRequestTimeline::build($request, self::ALL);
+
+        $last = $entry->lastEvent();
+
+        self::assertSame(['query' => 'b', 'version' => 1], $last?->getDetails());
+    }
+
+    public function testACommentEntryHasNoLastEvent(): void
+    {
+        [$request, , $applicant] = $this->request();
+        $request->addComment($applicant, 'Thanks.', Visibility::Public, null, new \DateTimeImmutable('2026-12-01 19:59'));
+        [$entry] = DataRequestTimeline::build($request, self::ALL);
+
+        $last = $entry->lastEvent();
+
+        self::assertNull($last);
+    }
+
+    public function testTheReaderSeesOnlyTheLevelsTheReaderMayRead(): void
+    {
+        [$request, $admin, $applicant] = $this->request();
+        $request->recordEvent(TimelineEventType::QuerySaved, $admin, Visibility::Public, new \DateTimeImmutable('2026-12-01 19:45'), ['query' => 'a', 'version' => 1]);
+        $request->recordEvent(TimelineEventType::Released, $admin, Visibility::Private, new \DateTimeImmutable('2026-12-01 19:46'), ['release' => 1]);
+        $request->addComment($applicant, 'Thanks.', Visibility::Public, null, new \DateTimeImmutable('2026-12-01 19:59'));
+
+        $entries = DataRequestTimeline::build($request, [Visibility::Public]);
+
+        self::assertSame([1, 0], $this->eventCounts($entries));
+    }
+
+    /**
+     * A request of the applicant (user 2); user 1 is an administrator.
+     *
+     * @return array{DataRequest, User, User}
+     */
+    private function request(): array
+    {
+        $admin = $this->user(1);
+        $applicant = $this->user(2);
+
+        return [new DataRequest($applicant, $this->content(), new \DateTimeImmutable('2026-12-01 09:00')), $admin, $applicant];
+    }
+
+    /**
+     * Number of events per entry; a comment entry has none.
+     *
+     * @param list<TimelineEntry> $entries
+     *
+     * @return list<int>
+     */
+    private function eventCounts(array $entries): array
+    {
+        return array_map(static fn (TimelineEntry $entry): int => \count($entry->events), $entries);
     }
 
     private function user(int $id): User

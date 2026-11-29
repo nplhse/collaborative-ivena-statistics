@@ -310,6 +310,33 @@ final class DataRequestExportTest extends KernelTestCase
         self::assertSame('by_location', $events[0]->getDetails()['excluded']);
     }
 
+    public function testAReleaseWithoutARunCannotBeTriedAgain(): void
+    {
+        self::mockTime('2026-12-01 09:00');
+        $this->seedHospitals();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $admin = UserFactory::new()->asAdmin()->create();
+        $release = $this->releases()->release($admin, $this->approved($applicant, ['total' => self::TOTAL], $admin), false);
+
+        $allowed = $this->releases()->canRetry($admin, $release);
+
+        self::assertFalse($allowed);
+    }
+
+    public function testOnlyAnAdministratorMayTryARunAgain(): void
+    {
+        self::mockTime('2026-12-01 09:00');
+        $this->seedHospitals();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $admin = UserFactory::new()->asAdmin()->create();
+        $release = $this->releases()->release($admin, $this->approved($applicant, ['broken' => self::FAILING], $admin), false);
+        $this->releases()->start($applicant, $release);
+
+        $allowed = [$this->releases()->canRetry($admin, $release), $this->releases()->canRetry($applicant, $release)];
+
+        self::assertSame([true, false], $allowed);
+    }
+
     public function testAFailedRunIsTriedAgainInTheSameRun(): void
     {
         self::mockTime('2026-12-01 09:00');

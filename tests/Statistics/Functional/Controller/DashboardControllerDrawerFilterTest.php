@@ -101,7 +101,8 @@ final class DashboardControllerDrawerFilterTest extends DashboardControllerTestC
         $client->request(Request::METHOD_GET, '/statistics/?'.self::PERIOD.'&urgency=1');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="stats-comparison-withheld"]');
-        self::assertSelectorExists('[data-testid="stats-comparison-withheld-filters"]');
+        // The notice offers the drawer, so the filter can be loosened (#1857).
+        self::assertSelectorExists('[data-testid="stats-comparison-withheld-filters-open"]');
     }
 
     private function arrangeCases(): void

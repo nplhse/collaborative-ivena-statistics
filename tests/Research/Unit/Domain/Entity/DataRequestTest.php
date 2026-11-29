@@ -23,26 +23,52 @@ final class DataRequestTest extends TestCase
         self::assertSame(DataRequestStatus::Draft, $request->getStatus());
         self::assertSame('draft', $request->getMarking());
         self::assertCount(1, $request->getVersions());
-        self::assertSame(1, $request->getCurrentVersion()->getNumber());
-        self::assertSame('Stroke pathways', $request->getCurrentVersion()->getTitle());
         self::assertFalse($request->wasSubmitted());
     }
 
-    public function testADraftVersionCanChangeUntilItIsSubmitted(): void
+    public function testTheFirstVersionHoldsTheContentAndTheTimeOfTheRequest(): void
+    {
+        $request = new DataRequest(new User(), $this->content('Stroke pathways'), new \DateTimeImmutable('2026-11-25 10:00'));
+
+        $version = $request->getCurrentVersion();
+
+        self::assertSame($request, $version->getRequest());
+        self::assertSame(1, $version->getNumber());
+        self::assertSame('Stroke pathways', $version->getTitle());
+        self::assertEquals(new \DateTimeImmutable('2026-11-25 10:00'), $version->getCreatedAt());
+    }
+
+    public function testADraftVersionChangesInPlace(): void
     {
         $request = new DataRequest(new User(), $this->content('First title'), new \DateTimeImmutable('2026-11-25 10:00'));
 
         $request->updateCurrentVersion($this->content('Second title'), new \DateTimeImmutable('2026-11-25 11:00'));
+
+        self::assertCount(1, $request->getVersions());
         self::assertSame('Second title', $request->getCurrentVersion()->getTitle());
         self::assertEquals(new \DateTimeImmutable('2026-11-25 11:00'), $request->getCurrentVersion()->getUpdatedAt());
+    }
 
-        $request->setMarking('submitted');
+    public function testASubmissionFreezesTheCurrentVersion(): void
+    {
+        $request = new DataRequest(new User(), $this->content('Title'), new \DateTimeImmutable('2026-11-25 10:00'));
+
         $request->recordSubmission(new \DateTimeImmutable('2026-11-25 12:00'));
+
         self::assertTrue($request->wasSubmitted());
         self::assertTrue($request->getCurrentVersion()->isSubmitted());
+    }
+
+    public function testASubmittedVersionDoesNotChange(): void
+    {
+        $request = new DataRequest(new User(), $this->content('First title'), new \DateTimeImmutable('2026-11-25 10:00'));
+        $request->setMarking('submitted');
+        $request->recordSubmission(new \DateTimeImmutable('2026-11-25 12:00'));
 
         $this->expectException(DataRequestException::class);
-        $request->updateCurrentVersion($this->content('Third title'), new \DateTimeImmutable('2026-11-25 13:00'));
+        $this->expectExceptionMessage('A submitted version cannot change; create a new version instead.');
+
+        $request->updateCurrentVersion($this->content('Second title'), new \DateTimeImmutable('2026-11-25 13:00'));
     }
 
     public function testTheFirstSubmissionTimeStays(): void
@@ -58,6 +84,7 @@ final class DataRequestTest extends TestCase
     public function testEnrichmentDetailsAreDroppedWithoutAPlannedEnrichment(): void
     {
         $content = $this->content('Title', enrichmentPlanned: false, enrichmentDetails: 'Local registry');
+
         $request = new DataRequest(new User(), $content, new \DateTimeImmutable('2026-11-25 10:00'));
 
         self::assertNull($request->getCurrentVersion()->getEnrichmentDetails());
@@ -66,6 +93,7 @@ final class DataRequestTest extends TestCase
     public function testAPeriodThatEndsBeforeItStartsIsRefused(): void
     {
         $this->expectException(DataRequestException::class);
+        $this->expectExceptionMessage('The period ends before it starts.');
 
         new DataRequest(new User(), $this->content('Title', periodFrom: '2025-01-01', periodTo: '2024-12-31'), new \DateTimeImmutable('2026-11-25 10:00'));
     }

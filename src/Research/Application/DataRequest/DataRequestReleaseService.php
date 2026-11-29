@@ -237,6 +237,12 @@ final readonly class DataRequestReleaseService
         }
     }
 
+    /** An administrator may try the run of a release again; whether it failed, retry() checks. */
+    public function canRetry(User $user, DataRequestRelease $release): bool
+    {
+        return $this->isAdmin($user) && $release->getRun() instanceof DataRequestExportRun;
+    }
+
     /**
      * @throws DataRequestRefused
      */

@@ -6,6 +6,7 @@ namespace App\Statistics\UI\Http\Controller;
 
 use App\Statistics\Application\ClinicalFeaturesProvider;
 use App\Statistics\Application\ComparisonPrivacyGate;
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\HospitalSummaryProvider;
@@ -20,6 +21,7 @@ use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,6 +51,7 @@ final class DashboardController extends AbstractController
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
     ) {
@@ -135,6 +138,17 @@ final class DashboardController extends AbstractController
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map'),
             'executiveDashboard' => $executiveDashboard,
             'comparisonWithheld' => $comparisonWithheld,
+            'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
+                $request,
+                'app_stats_dashboard',
+                $context,
+                fn (StatisticsContext $candidate): bool => $this->comparisonPrivacyGate->isWithheld(
+                    $user,
+                    $this->statisticsScopeResolver->resolveCriteria($candidate),
+                    StatisticsPeriodResolver::resolve($candidate->filter),
+                    $candidate->drawerFilter,
+                ),
+            ) : null,
             'overviewPortalLinks' => $this->overviewPortalNavigationFactory->build(),
             'overviewKpiMetricLabelKeys' => $this->overviewKpiPresentationFactory->metricLabelKeys($filter),
             'hospitalSummaryWidgets' => $this->hospitalSummaryProvider->build($context, $overviewMetrics),

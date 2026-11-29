@@ -18,24 +18,24 @@ final class ComparisonWithheldTemplateTest extends KernelTestCase
     /** A count that appears in every data source below; it must never reach a withheld page. */
     private const int SENTINEL = 4711;
 
-    public function testNoticeListsTheActiveFiltersAndOffersReset(): void
+    public function testNoticeOffersBothActions(): void
     {
         $crawler = $this->render('@Statistics/_comparison_withheld_notice.html.twig', [
-            'statsFilterDrawer' => ['activeCount' => 1, 'badges' => [['label' => 'Urgency', 'value' => 'SK1']]],
-            'statsFilterDrawerResetUrl' => '/statistics/top-lists/departments?scope=state&state=1',
+            'statsShowFilterDrawer' => true,
+            'comparisonWidenUrl' => '/statistics/reports/monthly?scope=public',
         ]);
 
         self::assertSame(
-            ['Not enough hospitals for this selection', 'Urgency: SK1', '/statistics/top-lists/departments?scope=state&state=1'],
+            ['Not enough hospitals for this selection', '/statistics/reports/monthly?scope=public', '#statistics-filters-drawer'],
             [
                 trim($crawler->filter('.alert-heading')->text()),
-                trim($crawler->filter('[data-testid="stats-comparison-withheld-filters"] .badge')->text()),
-                $crawler->filter('[data-testid="stats-comparison-withheld-reset"]')->attr('href'),
+                $crawler->filter('[data-testid="stats-comparison-withheld-widen"]')->attr('href'),
+                $crawler->filter('[data-testid="stats-comparison-withheld-filters-open"]')->attr('data-bs-target'),
             ],
         );
     }
 
-    public function testNoticeWithoutFilterDrawerShowsOnlyTheText(): void
+    public function testNoticeWithoutWiderSelectionOrFilterDrawerShowsOnlyTheText(): void
     {
         $crawler = $this->render('@Statistics/_comparison_withheld_notice.html.twig', []);
 
@@ -43,8 +43,8 @@ final class ComparisonWithheldTemplateTest extends KernelTestCase
             [1, 0, 0],
             [
                 $crawler->filter('[data-testid="stats-comparison-withheld"]')->count(),
-                $crawler->filter('[data-testid="stats-comparison-withheld-filters"]')->count(),
-                $crawler->filter('[data-testid="stats-comparison-withheld-reset"]')->count(),
+                $crawler->filter('[data-testid="stats-comparison-withheld-widen"]')->count(),
+                $crawler->filter('[data-testid="stats-comparison-withheld-filters-open"]')->count(),
             ],
         );
     }

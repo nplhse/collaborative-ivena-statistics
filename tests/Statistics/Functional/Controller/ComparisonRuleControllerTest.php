@@ -85,6 +85,102 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         );
     }
 
+    public function testDashboardOffersTheStateWhenTheDispatchAreaHasOneHospital(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        [$stateId, $dispatchAreaId] = $this->seedStateWithThreeHospitals();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/statistics/?scope=dispatch_area:%d&period=month&year=2026&month=3', $dispatchAreaId));
+
+        $this->assertResponseIsSuccessful();
+        // The Overview has the filter drawer since #1041, so the notice also offers it.
+        self::assertSame(
+            [sprintf('/statistics/?scope=state:%d&period=month&year=2026&month=3', $stateId), 1],
+            [
+                urldecode((string) $crawler->filter('[data-testid="stats-comparison-withheld-widen"]')->attr('href')),
+                $crawler->filter('[data-testid="stats-comparison-withheld-filters-open"]')->count(),
+            ],
+        );
+
+        $client->request(Request::METHOD_GET, sprintf('/statistics/?scope=state:%d&period=month&year=2026&month=3', $stateId));
+        self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
+    }
+
+    public function testMonthlyReportWidensOnlyTheScopeAndOffersTheFilterDrawer(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        [$stateId, $dispatchAreaId] = $this->seedStateWithThreeHospitals();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/statistics/reports/monthly?scope=dispatch_area:%d&year=2026&month=3', $dispatchAreaId));
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame(
+            [sprintf('/statistics/reports/monthly?scope=state:%d&year=2026&month=3', $stateId), 1],
+            [
+                urldecode((string) $crawler->filter('[data-testid="stats-comparison-withheld-widen"]')->attr('href')),
+                $crawler->filter('[data-testid="stats-comparison-withheld-filters-open"]')->count(),
+            ],
+        );
+    }
+
+    /**
+     * One state with two dispatch areas. The first has three hospitals (a dispatch area scope needs three), but only one
+     * of them has cases in March 2026; the other two only in January 2025. The second dispatch area has two hospitals
+     * with cases in March 2026. Each hospital has two cases. In March 2026 the first dispatch area fails the rule (one
+     * hospital, also for the first quarter), the state passes (three hospitals, largest share 2 / 6).
+     *
+     * @return array{int, int} state id, id of the dispatch area with one hospital
+     */
+    private function seedStateWithThreeHospitals(): array
+    {
+        $user = UserFactory::createOne(['username' => 'comparison-widen-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'ComparisonWidenState']);
+        $single = DispatchAreaFactory::createOne(['name' => 'ComparisonWidenSingle', 'state' => $state]);
+        $pair = DispatchAreaFactory::createOne(['name' => 'ComparisonWidenPair', 'state' => $state]);
+        SpecialityFactory::createOne(['name' => 'ComparisonWidenSpec']);
+        DepartmentFactory::createOne(['name' => 'ComparisonWidenDept']);
+        AssignmentFactory::createOne(['name' => 'ComparisonWidenAssign']);
+        IndicationRawFactory::createOne(['name' => 'ComparisonWidenRaw']);
+        $indication = IndicationNormalizedFactory::createOne(['name' => 'ComparisonWidenNorm']);
+
+        $importIds = [];
+        $hospitals = [[$single, '2026-03'], [$single, '2025-01'], [$single, '2025-01'], [$pair, '2026-03'], [$pair, '2026-03']];
+        foreach ($hospitals as $index => [$dispatchArea, $month]) {
+            $hospital = HospitalFactory::createOne([
+                'name' => 'ComparisonWidenHospital'.$index,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'tier' => HospitalTier::FULL,
+                'location' => HospitalLocation::URBAN,
+                // Not the signed-in viewer's hospitals: its own hospitals have no minimum.
+                'owner' => $user,
+                'createdBy' => $user,
+            ]);
+            $import = ImportFactory::createOne(['name' => 'ComparisonWidenImport'.$index, 'hospital' => $hospital, 'createdBy' => $user]);
+            $importIds[] = (int) $import->getId();
+
+            foreach (['-10 10:00:00', '-20 10:00:00'] as $day) {
+                $createdAt = new \DateTimeImmutable($month.$day);
+                AllocationFactory::createOne([
+                    'import' => $import,
+                    'hospital' => $hospital,
+                    'state' => $state,
+                    'dispatchArea' => $dispatchArea,
+                    'indicationNormalized' => $indication,
+                    'createdAt' => $createdAt,
+                    'arrivalAt' => $createdAt->modify('+20 minutes'),
+                ]);
+            }
+        }
+
+        $this->rebuildProjectionForImports($importIds);
+        $this->refreshOverviewMaterializedViews();
+
+        return [(int) $state->getId(), (int) $single->getId()];
+    }
+
     /** @return int the normalized indication id */
     private function seedSingleHospital(): int
     {

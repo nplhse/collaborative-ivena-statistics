@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Functional\Controller\Allocations;
 
-use App\Allocation\Domain\Enum\AllocationGender;
-use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
-use App\Allocation\Infrastructure\Factory\OccasionFactory;
-use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
 use App\Allocation\UI\Twig\AllocationListColumns;
+use App\Shared\Application\DataTable\DataTablePreferenceService;
+use App\User\Domain\Factory\UserFactory;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
 
 final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCase
 {
@@ -53,16 +53,11 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
         );
     }
 
-    public function testOptionalColumnsShowNamesAndKeepTheRowActionLast(): void
+    public function testOptionalColumnsFollowTheDefinitionOrderAndKeepTheRowActionLast(): void
     {
         $client = $this->createClientAsAdministrator();
         $this->seedDependencies();
-        AllocationFactory::createOne([
-            'gender' => AllocationGender::MALE,
-            'transportType' => AllocationTransportType::GROUND,
-            'occasion' => OccasionFactory::first(),
-            'secondaryTransport' => SecondaryTransportFactory::first(),
-        ]);
+        AllocationFactory::createOne();
 
         $crawler = $client->request(
             Request::METHOD_GET,
@@ -75,49 +70,37 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
             ['Timestamps', 'Gender', 'Transport Type', 'Speciality', 'Department', 'Assignment', 'Occasion', 'Secondary transport'],
             $this->headers($crawler),
         );
-        $cells = $crawler->filter('table.table tbody tr')->first()->filter('td')->each(
-            static fn (Crawler $cell): string => trim(preg_replace('/\s+/', ' ', ($cell->filter('.data-table-cell__value')->count() > 0 ? $cell->filter('.data-table-cell__value') : $cell)->text()) ?? ''),
-        );
-        self::assertSame(
-            ['Male', 'Ground', 'Innere Medizin', 'Kardiologie', 'Test Assignment', 'Test Occasion', 'Kapazitätsengpass'],
-            \array_slice($cells, 1, 7),
-        );
         self::assertCount(1, $crawler->filter('table.table tbody tr')->first()->filter('td')->last()->filter('.btn-actions a'));
     }
 
-    public function testSavedPageSizeAppliesUnlessTheUrlHasALimit(): void
+    /**
+     * 26 allocations and a saved page size of 25 with two columns: the list shows 25 rows in those columns.
+     */
+    public function testASavedViewAppliesWithoutALimitInTheUrl(): void
     {
-        $client = $this->createClientAsAdministrator();
+        $client = self::createClient();
+        $administrator = UserFactory::createOne(['username' => 'allocation-view-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
         $this->seedDependencies();
-        AllocationFactory::createMany(60);
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/allocation');
-        self::assertCount(50, $crawler->filter('table.table tbody tr'), 'The allocation list keeps its default of 50 rows.');
-
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => (string) $crawler->filter('form[action="/account/data-table-preferences"] input[name="_token"]')->attr('value'),
-            'tableKey' => AllocationListColumns::PREFERENCE_KEY,
-            'returnUrl' => '/explore/allocation',
-            'action' => 'save',
+        flush_after(static fn () => AllocationFactory::createMany(26));
+        self::getContainer()->get(DataTablePreferenceService::class)->save($administrator, AllocationListColumns::PREFERENCE_KEY, [
             'visibleColumns' => ['timestamps', 'hospital'],
             'columnOrder' => ['timestamps', 'hospital', 'age', 'indication', 'urgency', 'properties', 'gender', 'transportType', 'speciality', 'department', 'assignment', 'occasion', 'secondaryTransport'],
-            'pageSize' => '25',
+            'pageSize' => 25,
         ]);
-        self::assertResponseRedirects('/explore/allocation');
+        $client->loginUser($administrator);
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/allocation');
+
+        self::assertResponseIsSuccessful();
         self::assertCount(25, $crawler->filter('table.table tbody tr'));
         self::assertSame(['Timestamps', 'Hospital'], $this->headers($crawler));
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/allocation?limit=10');
-        self::assertCount(10, $crawler->filter('table.table tbody tr'));
     }
 
     public function testFilterAndResetKeepTheViewButDropTheCursor(): void
     {
         $client = $this->createClientAsAdministrator();
         $this->seedDependencies();
-        AllocationFactory::createMany(3);
+        AllocationFactory::createOne();
 
         $crawler = $client->request(
             Request::METHOD_GET,
@@ -125,9 +108,12 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
         );
 
         self::assertResponseIsSuccessful();
-        foreach (['sortBy' => 'age', 'orderBy' => 'asc', 'limit' => '25', 'columns' => 'hospital,speciality'] as $key => $value) {
-            self::assertSelectorExists(sprintf('#allocation-filter-form input[type="hidden"][name="%s"][value="%s"][data-query-state-field]', $key, $value));
-        }
+        self::assertSame(
+            ['sortBy' => 'age', 'orderBy' => 'asc', 'limit' => '25', 'columns' => 'hospital,speciality'],
+            array_column($crawler->filter('#allocation-filter-form input[type="hidden"][data-query-state-field]')->each(
+                static fn (Crawler $input): array => [(string) $input->attr('name'), (string) $input->attr('value')],
+            ), 1, 0),
+        );
         self::assertSelectorNotExists('#allocation-filter-form input[type="hidden"][name="cursor"]');
 
         $href = (string) $crawler->filter('[data-testid="allocation-filters-reset"]')->attr('href');

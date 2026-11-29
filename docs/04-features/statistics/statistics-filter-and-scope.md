@@ -98,6 +98,14 @@ Pages that apply it: Overview (and its self-benchmark and top-reports frames), I
 and the transport time profile. Comparison pages, top lists and closed-department assignments follow (#1857, step 2);
 scope choices over the last 12 months follow in step 3.
 
+The notice of a withheld result offers two actions. **Widen selection** links to the smallest wider choice that
+passes the rule (`ComparisonWideningLadder`, link from `ComparisonWidenUrlBuilder`): the period widens month →
+quarter → year → all time (the last 12 months → all time), the scope hospital or dispatch area → its state → all
+hospitals (state, cohort and own hospitals → all hospitals). Candidates are tried by the number of steps, the period
+first on a tie; drawer filters and the population stay. The monthly report widens only the scope, because it is bound
+to its month. When no candidate passes (for example because of drawer filters), the action is not shown. **Adjust
+filters** opens the filter drawer on pages that have one.
+
 The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
 
 ## Comparison scope

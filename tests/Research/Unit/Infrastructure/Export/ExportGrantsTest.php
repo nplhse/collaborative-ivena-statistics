@@ -17,20 +17,54 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ExportGrants::class)]
 final class ExportGrantsTest extends TestCase
 {
-    public function testItRevokesEverythingOwnedAndGrantsOnlyTheReleasedColumns(): void
+    public function testEveryOwnedTableIsRevokedBeforeAnythingIsGranted(): void
     {
-        $statements = ExportGrants::statements('reader', [...ExportAllowlist::TABLES, 'user'], ['user_id_seq'], self::columns());
+        $owned = [...ExportAllowlist::TABLES, 'user'];
+
+        $statements = ExportGrants::statements('reader', $owned, ['user_id_seq'], self::columns());
 
         self::assertSame('REVOKE ALL ON TABLE "allocation" FROM "reader"', $statements[0]);
         self::assertContains('REVOKE ALL ON TABLE "user" FROM "reader"', $statements);
-        self::assertContains('REVOKE ALL ON SEQUENCE "user_id_seq" FROM "reader"', $statements);
+        self::assertCount(\count($owned), $this->startingWith('REVOKE ALL ON TABLE ', $statements), 'one revoke per owned table');
+    }
+
+    public function testOwnedSequencesAreRevoked(): void
+    {
+        $statements = ExportGrants::statements('reader', ExportAllowlist::TABLES, ['user_id_seq'], self::columns());
+
+        self::assertSame(['REVOKE ALL ON SEQUENCE "user_id_seq" FROM "reader"'], $this->startingWith('REVOKE ALL ON SEQUENCE ', $statements));
+    }
+
+    public function testDefaultPrivilegesAreRevokedAndTheSchemaIsUsable(): void
+    {
+        $statements = ExportGrants::statements('reader', ExportAllowlist::TABLES, [], self::columns());
+
         self::assertContains('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM "reader"', $statements);
+        self::assertContains('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM "reader"', $statements);
         self::assertContains('GRANT USAGE ON SCHEMA public TO "reader"', $statements);
+    }
+
+    public function testEveryAllowlistedTableGetsOneGrant(): void
+    {
+        $statements = ExportGrants::statements('reader', [...ExportAllowlist::TABLES, 'user'], [], self::columns());
+
+        self::assertCount(\count(ExportAllowlist::TABLES), $this->startingWith('GRANT SELECT ', $statements));
+    }
+
+    public function testBlockedColumnsAreNotGranted(): void
+    {
+        $statements = ExportGrants::statements('reader', ExportAllowlist::TABLES, [], self::columns());
+
         // notes and case_id_hash are blocked for allocation, created_by_id in every table.
         self::assertContains('GRANT SELECT ("id", "hospital_id", "urgency") ON TABLE "allocation" TO "reader"', $statements);
         self::assertContains('GRANT SELECT ("id", "code") ON TABLE "indication_raw" TO "reader"', $statements);
-        self::assertCount(17 + 1 + 2 + 1 + 16, $statements, '17 revokes on tables, 1 on a sequence, 2 default privileges, USAGE, 16 grants');
-        self::assertSame([], array_filter($statements, static fn (string $statement): bool => str_contains($statement, 'GRANT SELECT') && str_contains($statement, '"user"')), 'no grant outside the allowlist');
+    }
+
+    public function testNoTableOutsideTheAllowlistIsGranted(): void
+    {
+        $statements = ExportGrants::statements('reader', [...ExportAllowlist::TABLES, 'user'], [], self::columns() + ['user' => ['id', 'username']]);
+
+        self::assertSame([], array_values(array_filter($this->startingWith('GRANT SELECT ', $statements), static fn (string $statement): bool => str_contains($statement, '"user"'))));
     }
 
     public function testIdentifiersAreQuoted(): void
@@ -69,6 +103,16 @@ final class ExportGrantsTest extends TestCase
         $this->expectExceptionMessage('"hospital"');
 
         ExportGrants::statements('reader', $owned, [], $columns);
+    }
+
+    /**
+     * @param list<string> $statements
+     *
+     * @return list<string>
+     */
+    private function startingWith(string $prefix, array $statements): array
+    {
+        return array_values(array_filter($statements, static fn (string $statement): bool => str_starts_with($statement, $prefix)));
     }
 
     /** @return array<string, list<string>> */

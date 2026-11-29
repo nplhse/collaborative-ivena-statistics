@@ -129,6 +129,51 @@ final readonly class AllocationQueryParametersDTO
         return '';
     }
 
+    /**
+     * Number of active list filters for the filter button; the extension filters of other contexts come on top.
+     */
+    public function activeFilterCount(): int
+    {
+        $values = [
+            $this->tier,
+            $this->location,
+            $this->size,
+            $this->urgency,
+            $this->indication,
+            $this->secondaryIndication,
+            $this->secondaryTransport,
+            $this->department,
+            $this->speciality,
+            $this->assignment,
+            $this->occasion,
+            $this->departmentWasClosed,
+            $this->closureAtAssignment,
+            $this->transportType,
+            $this->dispatchArea,
+            $this->state,
+            $this->requiresResus,
+            $this->requiresCathlab,
+            $this->isVentilated,
+            $this->isShock,
+            $this->isCPR,
+            $this->isPregnant,
+            $this->isWorkAccident,
+            $this->isInfectious,
+            $this->infection,
+        ];
+        $count = \count(array_filter($values, static fn (int|string|null $value): bool => null !== $value && '' !== $value));
+
+        if ($this->hasCreatedAtRange()) {
+            ++$count;
+        }
+
+        if ('' !== $this->resolvedHospitalFilter()) {
+            ++$count;
+        }
+
+        return $count;
+    }
+
     public function toListFilterCriteria(): AllocationListFilterCriteria
     {
         [$infectionPresence, $infectionId] = $this->resolveInfectionFilter();

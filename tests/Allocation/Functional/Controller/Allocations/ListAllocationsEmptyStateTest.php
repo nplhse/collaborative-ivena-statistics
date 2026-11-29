@@ -39,7 +39,7 @@ final class ListAllocationsEmptyStateTest extends ListAllocationsControllerTestC
     {
         $client = self::createClient();
         $owner = UserFactory::createOne([
-            'username' => 'alloc-owner-'.bin2hex(random_bytes(3)),
+            'username' => 'allocation-empty-owner',
             'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
         ]);
         $state = StateFactory::createOne(['name' => 'EmptyAllocState']);

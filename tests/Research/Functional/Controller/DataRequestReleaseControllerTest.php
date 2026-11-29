@@ -6,6 +6,7 @@ namespace App\Tests\Research\Functional\Controller;
 
 use App\Research\Application\DataRequest\DataRequestDraft;
 use App\Research\Application\DataRequest\DataRequestQueryService;
+use App\Research\Application\DataRequest\DataRequestReleaseService;
 use App\Research\Application\DataRequest\DataRequestReviewService;
 use App\Research\Application\DataRequest\DataRequestService;
 use App\Research\Domain\Entity\DataRequest;
@@ -112,6 +113,22 @@ final class DataRequestReleaseControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         $client->request(Request::METHOD_POST, $this->url($request).'/releases/1/start', ['_token' => 'x']);
         self::assertResponseStatusCodeSame(404, 'no such release');
+    }
+
+    public function testOnlyAnAdministratorTriesARunAgain(): void
+    {
+        $client = self::createClient();
+        $this->seedHospitals();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $admin = UserFactory::new()->asAdmin()->create();
+        $request = $this->approvedWithQuery($applicant, $admin);
+        $releases = self::getContainer()->get(DataRequestReleaseService::class);
+        $releases->start($applicant, $releases->release($admin, $request, false));
+        $client->loginUser($applicant);
+
+        $client->request(Request::METHOD_POST, $this->url($request).'/releases/1/retry', ['_token' => 'x']);
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testAnAdministratorRevokesARelease(): void

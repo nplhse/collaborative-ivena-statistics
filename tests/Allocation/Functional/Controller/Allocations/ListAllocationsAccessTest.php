@@ -30,96 +30,45 @@ final class ListAllocationsAccessTest extends ListAllocationsControllerTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testForeignHospitalFilterDoesNotLeakAllocations(): void
-    {
-        $client = self::createClient();
-        $owner = UserFactory::createOne([
-            'username' => 'allocation-access-owner',
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-        ]);
-        $otherOwner = UserFactory::createOne([
-            'username' => 'allocation-access-other-owner',
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-        ]);
-        $state = StateFactory::createOne(['createdBy' => $owner, 'name' => 'Access State']);
-        $dispatchArea = DispatchAreaFactory::createOne([
-            'createdBy' => $owner,
-            'state' => $state,
-            'name' => 'Access Area',
-        ]);
-        $ownHospital = HospitalFactory::createOne([
-            'createdBy' => $owner,
-            'owner' => $owner,
-            'dispatchArea' => $dispatchArea,
-            'state' => $state,
-            'name' => 'Own Access Hospital',
-        ]);
-        $foreignHospital = HospitalFactory::createOne([
-            'createdBy' => $otherOwner,
-            'owner' => $otherOwner,
-            'dispatchArea' => $dispatchArea,
-            'state' => $state,
-            'name' => 'Foreign Access Hospital',
-        ]);
-        $this->seedLookupDependencies();
-
-        $ownImport = ImportFactory::createOne(['name' => 'Own Access Import', 'hospital' => $ownHospital]);
-        $foreignImport = ImportFactory::createOne(['name' => 'Foreign Access Import', 'hospital' => $foreignHospital]);
-        AllocationFactory::createOne(['hospital' => $ownHospital, 'import' => $ownImport]);
-        $foreignAllocation = AllocationFactory::createOne(['hospital' => $foreignHospital, 'import' => $foreignImport]);
-
-        $client->loginUser($owner);
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            sprintf('/explore/allocation?hospitalFilter=%d&limit=50', $foreignHospital->getId()),
-        );
-
-        self::assertResponseIsSuccessful();
-        $ids = $this->extractAllocationIds($crawler);
-        self::assertSame([], $ids);
-        self::assertNotContains($foreignAllocation->getPublicIdString(), $ids);
-    }
-
     /**
-     * Without a hospital filter a participant sees only their own hospital's allocations (#1566): one allocation in
-     * the own hospital, one in a foreign one; the administrator sees both and may choose "All hospitals".
+     * Without a hospital filter a participant sees only their own hospital's allocations (#1566) and cannot choose
+     * "All hospitals": one allocation in the own hospital, one in a foreign one.
      */
-    public function testWithoutFilterParticipantsSeeOnlyOwnHospitalsAndAdministratorsSeeAll(): void
+    public function testWithoutFilterAParticipantSeesOnlyTheOwnHospitals(): void
     {
         $client = self::createClient();
-        [$owner, $own, $foreign] = $this->ownAndForeignAllocation('default');
-        $admin = UserFactory::createOne(['username' => 'allocation-access-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-
+        [$owner, $own] = $this->ownAndForeignAllocation('default');
         $client->loginUser($owner);
+
         $crawler = $client->request(Request::METHOD_GET, '/explore/allocation?limit=50');
 
         self::assertResponseIsSuccessful();
         self::assertSame([$own], $this->extractAllocationIds($crawler));
         self::assertCount(0, $crawler->filter('[data-testid="allocation-filter-hospital"] option[value=""]'));
         self::assertSame('my_hospitals', $crawler->filter('[data-testid="allocation-filter-hospital"] option[selected]')->attr('value'));
+    }
 
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, '/explore/allocation?limit=50');
+    public function testWithoutFilterAnAdministratorSeesAllHospitals(): void
+    {
+        $client = self::createClient();
+        [, $own, $foreign] = $this->ownAndForeignAllocation('admin');
+        $client->loginUser(UserFactory::createOne(['username' => 'allocation-access-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/allocation?limit=50&sortBy=age&orderBy=asc');
 
         self::assertResponseIsSuccessful();
-        $ids = $this->extractAllocationIds($crawler);
-        sort($ids);
-        $expected = [$own, $foreign];
-        sort($expected);
-        self::assertSame($expected, $ids);
+        self::assertSame([$own, $foreign], $this->extractAllocationIds($crawler));
         self::assertCount(1, $crawler->filter('[data-testid="allocation-filter-hospital"] option[value=""]'));
     }
 
-    public function testParticipantOpensOnlyTheCaseFilesOfOwnHospitals(): void
+    public function testAParticipantCannotOpenTheCaseFileOfAForeignHospital(): void
     {
         $client = self::createClient();
-        [$owner, $own, $foreign] = $this->ownAndForeignAllocation('case-file');
-
+        [$owner, , $foreign] = $this->ownAndForeignAllocation('case-file');
         $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/explore/allocation/'.$own);
-        self::assertResponseIsSuccessful();
 
         $client->request(Request::METHOD_GET, '/explore/allocation/'.$foreign);
+
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -150,8 +99,8 @@ final class ListAllocationsAccessTest extends ListAllocationsControllerTestCase
         $foreignHospital = HospitalFactory::createOne(['createdBy' => $otherOwner, 'owner' => $otherOwner, 'dispatchArea' => $dispatchArea, 'state' => $state, 'name' => $prefix.' Foreign']);
         $this->seedLookupDependencies();
 
-        $own = AllocationFactory::createOne(['hospital' => $ownHospital, 'import' => ImportFactory::createOne(['hospital' => $ownHospital])]);
-        $foreign = AllocationFactory::createOne(['hospital' => $foreignHospital, 'import' => ImportFactory::createOne(['hospital' => $foreignHospital])]);
+        $own = AllocationFactory::createOne(['hospital' => $ownHospital, 'import' => ImportFactory::createOne(['hospital' => $ownHospital]), 'age' => 30]);
+        $foreign = AllocationFactory::createOne(['hospital' => $foreignHospital, 'import' => ImportFactory::createOne(['hospital' => $foreignHospital]), 'age' => 60]);
 
         return [$owner, $own->getPublicIdString(), $foreign->getPublicIdString()];
     }

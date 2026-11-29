@@ -117,4 +117,56 @@ final class AllocationQueryParametersDTOTest extends TestCase
             'an empty filter falls back to the legacy scope' => ['hospitalFilter' => '', 'hospitalScope' => 'my_hospitals', 'hospital' => null, 'expected' => 'my_hospitals'],
         ];
     }
+
+    #[DataProvider('activeFilterProvider')]
+    public function testActiveFilterCountCountsEveryFilterWithAValue(AllocationQueryParametersDTO $query, int $expected): void
+    {
+        self::assertSame($expected, $query->activeFilterCount());
+    }
+
+    /**
+     * @return array<string, array{query: AllocationQueryParametersDTO, expected: int}>
+     */
+    public static function activeFilterProvider(): array
+    {
+        return [
+            'no filter' => ['query' => new AllocationQueryParametersDTO(), 'expected' => 0],
+            'sorting, paging and the page size are no filters' => ['query' => new AllocationQueryParametersDTO(page: 2, limit: 25, cursor: 'abc', orderBy: 'asc', sortBy: 'age'), 'expected' => 0],
+            'empty values from the form are no filters' => ['query' => new AllocationQueryParametersDTO(tier: '', urgency: '', secondaryTransport: '', closureAtAssignment: '', hospitalScope: ''), 'expected' => 0],
+            'one filter' => ['query' => new AllocationQueryParametersDTO(urgency: '1'), 'expected' => 1],
+            'a "no" counts like a "yes"' => ['query' => new AllocationQueryParametersDTO(requiresResus: 0, isInfectious: '0'), 'expected' => 2],
+            'the created-at range counts once' => ['query' => new AllocationQueryParametersDTO(createdFrom: '2025-01-01', createdUntil: '2025-12-31'), 'expected' => 1],
+            'the hospital filter' => ['query' => new AllocationQueryParametersDTO(hospitalFilter: 'my_hospitals'), 'expected' => 1],
+            'the legacy hospital scope' => ['query' => new AllocationQueryParametersDTO(hospitalScope: 'my_hospitals', hospital: 7), 'expected' => 1],
+            'every filter' => ['query' => new AllocationQueryParametersDTO(
+                tier: 'Full',
+                location: 'Urban',
+                size: 'Large',
+                urgency: '1',
+                dispatchArea: 1,
+                state: 2,
+                requiresResus: 1,
+                requiresCathlab: 1,
+                indication: 101,
+                secondaryIndication: 'none',
+                secondaryTransport: 'any',
+                isVentilated: 1,
+                isShock: 1,
+                isCPR: 1,
+                isPregnant: 1,
+                isWorkAccident: 1,
+                isInfectious: '1',
+                infection: '3',
+                department: 4,
+                speciality: 5,
+                assignment: 6,
+                occasion: 'none',
+                departmentWasClosed: 1,
+                closureAtAssignment: 'closed',
+                transportType: 'G',
+                hospitalFilter: '9',
+                createdFrom: '2025-01-01',
+            ), 'expected' => 27],
+        ];
+    }
 }
