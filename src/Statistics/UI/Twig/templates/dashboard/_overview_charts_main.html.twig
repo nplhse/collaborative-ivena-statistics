@@ -1,24 +1,30 @@
 <div class="col-lg-8 d-flex flex-column gap-3">
-    <div class="card" data-testid="stats-overview-time-series">
-        <div class="card-header py-2">
+    <twig:ChartCard chart="line" :withheld="comparisonWithheld|default(false)" data-testid="stats-overview-time-series">
+        <twig:block name="header">
             {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
                 link: overviewPortalLinks.timeSeries[0] ?? null,
                 test_id: 'stats-cross-nav-overview-time-series',
                 title: 'stats.indication.section.time_series',
             }) }}
-        </div>
-        <div class="card-body">
-            <div class="chart-lg"
-                 data-indication-dashboard-charts-target="timeSeriesChart"
-                 data-moving-average-label="{{ 'stats.indication.chart.moving_average'|trans({}, 'statistics') }}"></div>
-        </div>
-    </div>
+        </twig:block>
+        <div class="chart-lg"
+             data-indication-dashboard-charts-target="timeSeriesChart"
+             data-moving-average-label="{{ 'stats.indication.chart.moving_average'|trans({}, 'statistics') }}"></div>
+    </twig:ChartCard>
 
-    <div class="card" data-testid="stats-overview-heatmap">
-        {% set heatmapHourLink = overviewPortalLinks.heatmapHour[0] ?? null %}
-        {% set heatmapWeekdayLink = overviewPortalLinks.heatmapWeekday[0] ?? null %}
-        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-            <h3 class="card-title mb-0">{{ 'stats.benchmark.section.case_distribution'|trans({}, 'statistics') }}</h3>
+    {% set heatmapHourLink = overviewPortalLinks.heatmapHour[0] ?? null %}
+    {% set heatmapWeekdayLink = overviewPortalLinks.heatmapWeekday[0] ?? null %}
+    <twig:ChartCard
+        title="{{ 'stats.benchmark.section.case_distribution'|trans({}, 'statistics') }}"
+        chart="heatmap"
+        :rows="7"
+        :columns="12"
+        :withheld="comparisonWithheld|default(false)"
+        headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
+        bodyClass="pt-2 d-flex flex-column"
+        data-testid="stats-overview-heatmap"
+    >
+        <twig:block name="actions">
             <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="{{ 'stats.indication.heatmap.mode.label'|trans({}, 'statistics') }}">
                 <button type="button"
                         class="btn active"
@@ -35,23 +41,27 @@
                     {{ 'stats.indication.heatmap.mode.shift'|trans({}, 'statistics') }}
                 </button>
             </div>
-        </div>
-        <div class="card-body pt-2 d-flex flex-column">
-            <div class="chart-lg" data-indication-dashboard-charts-target="heatmapChart"></div>
-            {% if heatmapHourLink and heatmapWeekdayLink %}
-                <div class="text-end small pt-2">
-                    <a href="{{ statistics_nav_url(heatmapHourLink) }}"
-                       class="link-primary"
-                       data-testid="stats-cross-nav-overview-heatmap-hour">{{ heatmapHourLink.labelTranslationKey|trans({}, 'statistics') }}</a><span class="text-secondary"> / </span><a href="{{ statistics_nav_url(heatmapWeekdayLink) }}"
-                       class="link-primary"
-                       data-testid="stats-cross-nav-overview-heatmap-weekday">{{ heatmapWeekdayLink.labelTranslationKey|trans({}, 'statistics') }}</a>
-                </div>
-            {% endif %}
-        </div>
-    </div>
+        </twig:block>
+        <div class="chart-lg" data-indication-dashboard-charts-target="heatmapChart"></div>
+        {% if heatmapHourLink and heatmapWeekdayLink %}
+            <div class="text-end small pt-2">
+                <a href="{{ statistics_nav_url(heatmapHourLink) }}"
+                   class="link-primary"
+                   data-testid="stats-cross-nav-overview-heatmap-hour">{{ heatmapHourLink.labelTranslationKey|trans({}, 'statistics') }}</a><span class="text-secondary"> / </span><a href="{{ statistics_nav_url(heatmapWeekdayLink) }}"
+                   class="link-primary"
+                   data-testid="stats-cross-nav-overview-heatmap-weekday">{{ heatmapWeekdayLink.labelTranslationKey|trans({}, 'statistics') }}</a>
+            </div>
+        {% endif %}
+    </twig:ChartCard>
 
-    <twig:Statistics:EmbeddedAnalysisChart :statisticsFilter="statisticsFilter" />
+    <twig:Statistics:EmbeddedAnalysisChart :statisticsFilter="statisticsFilter" :withheld="comparisonWithheld|default(false)" />
 
+    {% if comparisonWithheld|default(false) %}
+        <twig:Card bodyClass="p-0" data-testid="stats-overview-top-reports-withheld">
+            <twig:Placeholder shape="table" :rows="5" :columns="3" class="py-1" />
+            <span class="visually-hidden">{{ 'label.data_table.withheld'|trans({}, 'shared') }}</span>
+        </twig:Card>
+    {% else %}
     {{ include('@Statistics/isochrone_origin_map/_embed.html.twig') }}
 
     <turbo-frame id="stats-overview-top-reports"
@@ -61,4 +71,5 @@
                  data-testid="stats-overview-top-reports-frame">
         {{ include('@Statistics/dashboard/_overview_top_reports_placeholder.html.twig') }}
     </turbo-frame>
+    {% endif %}
 </div>

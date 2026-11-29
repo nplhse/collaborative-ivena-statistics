@@ -3,8 +3,12 @@
     headerClass="py-2"
     data-testid="{{ testId }}"
 >
-    {{ include('@Statistics/indication_dashboard/_distribution_progress.html.twig', {
-        rows: rows,
-        labelClass: labelClass|default('small'),
-    }) }}
+    {% if comparisonWithheld|default(false) %}
+        {{ include('@Statistics/_distribution_withheld.html.twig') }}
+    {% else %}
+        {{ include('@Statistics/indication_dashboard/_distribution_progress.html.twig', {
+            rows: rows,
+            labelClass: labelClass|default('small'),
+        }) }}
+    {% endif %}
 </twig:Card>

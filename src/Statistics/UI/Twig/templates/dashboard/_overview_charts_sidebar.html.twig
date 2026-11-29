@@ -12,27 +12,27 @@
         testId: 'stats-overview-transport',
     }) }}
 
-    <div class="card" data-testid="stats-overview-transport-time">
-        {% set transportTimeLabels = [] %}
-        {% set transportTimeValues = [] %}
+    {% set transportTimeLabels = [] %}
+    {% set transportTimeValues = [] %}
+    {% if not comparisonWithheld|default(false) %}
         {% for row in executiveDashboard.charts.transportTimeDistribution %}
             {% set transportTimeLabels = transportTimeLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
             {% set transportTimeValues = transportTimeValues|merge([row.count]) %}
         {% endfor %}
-        <div class="card-header py-2">
+    {% endif %}
+    <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" data-testid="stats-overview-transport-time">
+        <twig:block name="header">
             {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
                 link: overviewPortalLinks.transportTime[0] ?? null,
                 test_id: 'stats-cross-nav-overview-transport-time',
                 title: 'stats.indication.section.transport_time',
             }) }}
-        </div>
-        <div class="card-body">
-            <div class="chart-sm"
-                 data-indication-dashboard-charts-target="transportTimeChart"
-                 data-transport-time-labels="{{ transportTimeLabels|json_encode|e('html_attr') }}"
-                 data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"></div>
-        </div>
-    </div>
+        </twig:block>
+        <div class="chart-sm"
+             data-indication-dashboard-charts-target="transportTimeChart"
+             data-transport-time-labels="{{ transportTimeLabels|json_encode|e('html_attr') }}"
+             data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"></div>
+    </twig:ChartCard>
 
     {{ include('@Statistics/dashboard/_indications_sidebar.html.twig') }}
 </div>

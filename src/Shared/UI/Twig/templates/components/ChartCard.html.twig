@@ -1,0 +1,17 @@
+{# A card with one chart (#1876). Withheld: title stays; chart, actions, footer and data attributes are not rendered. #}
+{# Inner blocks see the Card's props, so ChartCard's own props are read through chartCard. #}
+{% set chartCard = this %}
+{% set rootAttributes = withheld ? attributes.only('id', 'class', 'data-testid') : attributes %}
+<twig:Card :title="title" :headerClass="headerClass" :bodyClass="bodyClass" {{ ...rootAttributes }}>
+    <twig:block name="header">{{ block(outerBlocks.header) }}</twig:block>
+    <twig:block name="actions">{% if not chartCard.withheld %}{{ block(outerBlocks.actions) }}{% endif %}</twig:block>
+    <twig:block name="content">
+        {% if chartCard.withheld %}
+            <twig:Placeholder shape="chart" :chart="chartCard.chart" :size="chartCard.size" :rows="chartCard.rows" :columns="chartCard.columns" data-testid="chart-card-withheld" />
+            <span class="visually-hidden">{{ 'label.chart_card.withheld'|trans({}, 'shared') }}</span>
+        {% else %}
+            {{ block(outerBlocks.content) }}
+        {% endif %}
+    </twig:block>
+    <twig:block name="footer">{% if not chartCard.withheld %}{{ block(outerBlocks.footer) }}{% endif %}</twig:block>
+</twig:Card>

@@ -38,6 +38,9 @@ final class EmbeddedAnalysisChart
 
     public string $explorerSlug = 'age-group-distribution';
 
+    /** Withheld comparison (#1876): the analysis is not executed and the card shows a chart placeholder. */
+    public bool $withheld = false;
+
     /** @var array{hasChart: bool, chartSpecs: array<string, mixed>, defaultChartType: string, explorerUrl: string}|null */
     private ?array $view = null;
 
@@ -68,12 +71,17 @@ final class EmbeddedAnalysisChart
             'hasChart' => $execution->hasChart,
             'chartSpecs' => $execution->chartSpecs,
             'defaultChartType' => $execution->defaultChartType,
-            'explorerUrl' => $this->urlGenerator->generate('app_stats_analysis_explorer_view', [
-                'view' => $this->explorerSlug,
-                ExplorerQueryKeys::USE_PAGE_SCOPE => '1',
-                ...$this->filterQueryParams($this->statisticsFilter),
-            ]),
+            'explorerUrl' => $this->explorerUrl(),
         ];
+    }
+
+    public function explorerUrl(): string
+    {
+        return $this->urlGenerator->generate('app_stats_analysis_explorer_view', [
+            'view' => $this->explorerSlug,
+            ExplorerQueryKeys::USE_PAGE_SCOPE => '1',
+            ...$this->filterQueryParams($this->statisticsFilter),
+        ]);
     }
 
     private function config(): AnalysisViewConfig
