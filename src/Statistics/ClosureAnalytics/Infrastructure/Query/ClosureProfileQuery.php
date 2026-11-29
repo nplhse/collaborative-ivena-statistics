@@ -222,7 +222,7 @@ SQL, $params, $types);
             $this->coverage($base, $params, $types),
             $this->course($criteria, $stratum, false),
             $this->course($criteria, $stratum, true),
-            $this->phase($criteria, $stratum),
+            $this->phase($criteria, $profile, $stratum),
             $this->heatmap($base, $params, $types),
         );
     }
@@ -1448,12 +1448,8 @@ SQL, $params, $types);
         return $shares;
     }
 
-    private function phase(ClosureAnalyticsCriteria $criteria, ClosureVolumeStratum $stratum): ClosureProfilePhaseTotals
+    private function phase(ClosureAnalyticsCriteria $criteria, ClosureProfileRef $profile, ClosureVolumeStratum $stratum): ClosureProfilePhaseTotals
     {
-        $profile = $criteria->profile;
-        if (!$profile instanceof ClosureProfileRef) {
-            return $this->emptyPhase();
-        }
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
         $stratumSql = $this->stratumSql($stratum, $params, $types);
         $specialitySql = $this->volumePredicate($profile, true);
@@ -1699,11 +1695,6 @@ SQL, $params, $types);
             (string) $row['title'],
             (int) $row['event_count'],
         );
-    }
-
-    private function emptyPhase(): ClosureProfilePhaseTotals
-    {
-        return new ClosureProfilePhaseTotals(0, null, null, null, null, false, true);
     }
 
     private function asBool(mixed $value): bool
