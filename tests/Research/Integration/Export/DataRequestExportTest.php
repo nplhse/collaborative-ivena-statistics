@@ -28,6 +28,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -101,6 +102,10 @@ final class DataRequestExportTest extends KernelTestCase
     public function testTheCleanupExpiresExportsAndRemovesTheirFiles(): void
     {
         self::mockTime('2026-12-01 09:00');
+        $directory = (string) self::getContainer()->getParameter('app.research.exports_dir');
+        // Archives of earlier tests carry the real file time, which the mocked clock does not move; the last
+        // assertion looks at the whole directory, so it starts empty.
+        new Filesystem()->remove(glob($directory.'/*') ?: []);
         $this->seedHospitals();
         $applicant = UserFactory::new()->asParticipant()->create();
         $admin = UserFactory::new()->asAdmin()->create();
@@ -112,7 +117,6 @@ final class DataRequestExportTest extends KernelTestCase
         $archive = (string) $run->getArchiveFile();
         self::assertNotNull($storage->path($archive));
 
-        $directory = (string) self::getContainer()->getParameter('app.research.exports_dir');
         $orphan = $directory.'/ffffffffffffffffffffffffffffffff.tar.gz';
         file_put_contents($orphan, 'x');
         touch($orphan, new \DateTimeImmutable('2026-12-07 09:00')->getTimestamp());

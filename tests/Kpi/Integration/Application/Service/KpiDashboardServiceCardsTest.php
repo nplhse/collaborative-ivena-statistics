@@ -7,6 +7,7 @@ namespace App\Tests\Kpi\Integration\Application\Service;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Kpi\Application\Contract\AdminLinkGeneratorInterface;
 use App\Kpi\Application\DTO\KpiCardDto;
 use App\Kpi\Application\DTO\KpiChangeDto;
 use App\Kpi\Application\Service\KpiDashboardService;
@@ -27,6 +28,8 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        // The EasyAdmin link generator needs the dashboard of an admin request; this test is about the numbers.
+        self::getContainer()->set(AdminLinkGeneratorInterface::class, self::createStub(AdminLinkGeneratorInterface::class));
         $this->connection = self::getContainer()->get(Connection::class);
         self::mockTime('2026-11-19 10:00:00');
     }
