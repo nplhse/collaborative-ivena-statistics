@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Encounter\Integration\Infrastructure\Import;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Application\Assignment\AssignmentDecisionOutcome;
+use App\Encounter\Application\Assignment\AssignmentState;
+use App\Encounter\Application\Contract\AssignmentDeciderInterface;
+use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
@@ -178,6 +182,26 @@ final class EncounterReprocessTest extends KernelTestCase
         self::assertSame($pending, $this->connection()->fetchAllAssociative('SELECT exchange_schema, record_id, status, kind, candidates FROM encounter_pending_assignment WHERE import_id = ? ORDER BY record_id', [$stayImportId]));
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_assignment_decision WHERE import_id = ?', [$stayImportId]));
         self::assertSame($stays, $this->connection()->fetchAllAssociative('SELECT id, encounter_id FROM test_inpatient_stay WHERE import_id = ? ORDER BY id', [$stayImportId]));
+    }
+
+    public function testAReprocessOfAStayImportRemovesItsDecisionsAndOpensTheConflictAgain(): void
+    {
+        // Visits B and C share the case of stay row 3, which becomes an ambiguous conflict; R leaves it unassigned.
+        $visitImportId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
+            ->visit('B2', '2026-10-12T10:15', 'BC')
+            ->visit('C2', '2026-10-12T16:40', 'BC')
+            ->build(), 'more visits');
+        $stayImportId = $this->uploadEncounterFile($this->hospital, $this->uploader, InpatientStayPoc::stays(), 'stays', schema: InpatientStayDimension::SCHEMA);
+        $conflict = (int) $this->connection()->fetchOne("SELECT id FROM encounter_pending_assignment WHERE import_id = ? AND kind = 'ambiguous'", [$stayImportId]);
+        $decider = self::getContainer()->get(AssignmentDeciderInterface::class);
+        self::assertInstanceOf(AssignmentDeciderInterface::class, $decider);
+        $seen = new AssignmentState(AssignmentKind::Ambiguous, array_values($this->visitIdsOfImport($visitImportId, 'B2', 'C2')));
+        self::assertSame(AssignmentDecisionOutcome::Decided, $decider->defer((int) $this->hospital->getId(), $conflict, $seen, $this->uploader));
+
+        $this->runEncounterImport($stayImportId);
+
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_assignment_decision WHERE import_id = ?', [$stayImportId]));
+        self::assertSame(['open'], $this->connection()->fetchFirstColumn("SELECT status FROM encounter_pending_assignment WHERE import_id = ? AND kind = 'ambiguous'", [$stayImportId]));
     }
 
     public function testAChangedFingerprintNeverTakesAnAllocationThatIsAssignedToAnotherEncounter(): void
