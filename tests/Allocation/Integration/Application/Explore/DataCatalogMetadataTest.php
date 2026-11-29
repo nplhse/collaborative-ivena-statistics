@@ -37,6 +37,34 @@ final class DataCatalogMetadataTest extends KernelTestCase
         self::assertSame([], $withoutVariables);
     }
 
+    #[DataProvider('variableCountProvider')]
+    public function testAnObjectDocumentsItsNumberOfVariables(string $key, int $expected): void
+    {
+        self::assertSame($expected, $this->object($key)->variableCount());
+    }
+
+    /**
+     * @return array<string, array{key: string, expected: int}>
+     */
+    public static function variableCountProvider(): array
+    {
+        return [
+            'allocation' => ['key' => 'allocation', 'expected' => 33],
+            'MCI case' => ['key' => 'mci_case', 'expected' => 26],
+            'hospital' => ['key' => 'hospital', 'expected' => 16],
+            'dispatch area' => ['key' => 'dispatch_area', 'expected' => 5],
+            'state' => ['key' => 'state', 'expected' => 4],
+            'normalized indication' => ['key' => 'indication_normalized', 'expected' => 5],
+            'indication group' => ['key' => 'indication_group', 'expected' => 5],
+            'speciality' => ['key' => 'speciality', 'expected' => 4],
+            'department' => ['key' => 'department', 'expected' => 4],
+            'assignment' => ['key' => 'assignment', 'expected' => 4],
+            'infection' => ['key' => 'infection', 'expected' => 4],
+            'occasion' => ['key' => 'occasion', 'expected' => 4],
+            'secondary transport' => ['key' => 'secondary_transport', 'expected' => 4],
+        ];
+    }
+
     /**
      * @param array{string, string, DataCatalogType, bool} $expected table, column, type, nullable
      */

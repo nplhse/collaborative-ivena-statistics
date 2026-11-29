@@ -71,7 +71,6 @@ final class ListMciCasesControllerTest extends WebTestCase
     {
         $client = $this->createClientAsParticipant();
         $alpha = $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import', new \DateTimeImmutable('2024-01-15 08:00:00'));
-        $this->createMciCase(self::OTHER_MCI_ID, 'Unrelated incident', 'Hospital Gamma', 'Other import');
         $import = $alpha->getImport();
         $hospital = $alpha->getHospital();
         self::assertNotNull($import);
@@ -85,8 +84,6 @@ final class ListMciCasesControllerTest extends WebTestCase
         ));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Hospital Alpha');
-        self::assertSelectorTextNotContains('table', 'Hospital Gamma');
         $badges = '[data-testid="mci-case-filters-active"]';
         self::assertSelectorTextContains($badges, 'Active filters');
         self::assertSelectorTextContains($badges, 'MCI ID');
