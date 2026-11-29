@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\IndicationGroup;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardSqlFilter;
@@ -27,6 +28,7 @@ final readonly class IndicationGroupMemberMetricsQuery
         ?\DateTimeImmutable $from,
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): array {
         if ([] === $indicationIds) {
             return [];
@@ -36,7 +38,7 @@ final readonly class IndicationGroupMemberMetricsQuery
             return [];
         }
 
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope);
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, drawerFilter: $drawerFilter);
         $types['indication_ids'] = ArrayParameterType::INTEGER;
         $params['indication_ids'] = array_map(static fn (int $id): int => $id, $indicationIds);
 

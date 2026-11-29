@@ -23,10 +23,13 @@ final readonly class StatisticsFilterDrawerViewModelFactory
     }
 
     /**
+     * @param list<string> $hiddenKeys drawer keys the page does not offer (#1041): not rendered, not counted
+     *
      * @return array{
      *   values: array<string, string>,
      *   activeCount: int,
      *   filterKeys: list<string>,
+     *   hiddenKeys: list<string>,
      *   badges: list<array{label: string, value: string}>,
      *   choices: array{
      *     gender: array<int|string, string>,
@@ -38,9 +41,9 @@ final readonly class StatisticsFilterDrawerViewModelFactory
      *   }
      * }
      */
-    public function create(Request $request): array
+    public function create(Request $request, array $hiddenKeys = []): array
     {
-        $state = $this->stateFactory->fromRequest($request);
+        $state = $this->stateFactory->fromRequest($request, $hiddenKeys);
         $choices = [
             'gender' => $this->filterDrawerChoices($this->filterChoiceProvider->genderChoices()),
             'age_group' => $this->filterDrawerChoices($this->filterChoiceProvider->ageGroupChoices()),
@@ -54,6 +57,7 @@ final readonly class StatisticsFilterDrawerViewModelFactory
             'values' => $state['values'],
             'activeCount' => $state['activeCount'],
             'filterKeys' => StatisticsQueryKeys::DRAWER_FILTERS,
+            'hiddenKeys' => $hiddenKeys,
             'badges' => $this->badgePresenter->present($state['values'], $choices),
             'choices' => $choices,
         ];

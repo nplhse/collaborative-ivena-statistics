@@ -11,18 +11,21 @@ use Symfony\Component\HttpFoundation\Request;
 final class StatisticsFilterDrawerStateFactory
 {
     /**
+     * @param list<string> $hiddenKeys drawer keys the page does not offer
+     *
      * @return array{
      *   values: array<string, string>,
      *   activeCount: int
      * }
      */
-    public function fromRequest(Request $request): array
+    public function fromRequest(Request $request, array $hiddenKeys = []): array
     {
         $values = [];
         $activeCount = 0;
 
         foreach (StatisticsQueryKeys::DRAWER_FILTERS as $key) {
-            $value = trim($request->query->getString($key));
+            // A key the page does not offer sets no filter, so it is neither shown nor counted (#1041).
+            $value = \in_array($key, $hiddenKeys, true) ? '' : trim($request->query->getString($key));
             if ('age_group' === $key && '' !== $value && !StatisticsAgeGroupFilter::isKnown($value)) {
                 // Unknown age groups set no restriction, so the drawer shows no filter for them either (#1724).
                 $value = '';

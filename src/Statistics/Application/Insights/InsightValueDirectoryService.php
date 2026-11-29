@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Statistics\Application\Insights;
 
 use App\Allocation\Application\Explore\ExploreShowUrlResolver;
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\StatisticsPeriodResolver;
+use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Application\TopEntityQuery;
 use App\Statistics\Application\TopIndicationGroupsQuery;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
@@ -22,7 +25,25 @@ final readonly class InsightValueDirectoryService
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private ExploreShowUrlResolver $exploreShowUrlResolver,
         private PaginatorInterface $paginator,
+        private ComparisonPrivacyGate $comparisonPrivacyGate,
+        private StatisticsScopeResolver $scopeResolver,
     ) {
+    }
+
+    /**
+     * The comparison rule (#1857) for a list of one dimension: the cases it counts are those with a value in the
+     * dimension's column, after scope, period and the filter drawer (#1041), like a top list.
+     */
+    public function isWithheld(InsightDimensionProviderInterface $provider, StatisticsContext $context): bool
+    {
+        return $this->comparisonPrivacyGate->isWithheld(
+            $context->user,
+            $this->scopeResolver->resolveCriteria($context),
+            StatisticsPeriodResolver::resolve($context->filter),
+            $context->drawerFilter,
+            null,
+            $provider->key()->projectionColumn(),
+        );
     }
 
     /**

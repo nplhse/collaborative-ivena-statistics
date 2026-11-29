@@ -6,6 +6,7 @@ namespace App\Statistics\Application\IndicationDashboard;
 
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardCriteria;
@@ -85,6 +86,7 @@ final readonly class IndicationDashboardService
         StatisticsPeriodBounds $period,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
         array $disabledInsightIds = [],
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ?IndicationDashboardResult {
         if ($subject->population->isEmpty()) {
             return null;
@@ -93,8 +95,9 @@ final readonly class IndicationDashboardService
         $from = $period->from;
         $toExclusive = $period->toExclusive;
 
-        $metrics = $this->metricsQuery->fetch($subject->population, $from, $toExclusive, $scope);
-        $slice = $this->sliceQuery->fetch($subject->population, $from, $toExclusive, $scope, $timeSeriesGrain);
+        // #1041: the drawer narrows the subject and the scope baseline alike.
+        $metrics = $this->metricsQuery->fetch($subject->population, $from, $toExclusive, $scope, $drawerFilter);
+        $slice = $this->sliceQuery->fetch($subject->population, $from, $toExclusive, $scope, $timeSeriesGrain, $drawerFilter);
 
         $total = $metrics->totalIndication;
 

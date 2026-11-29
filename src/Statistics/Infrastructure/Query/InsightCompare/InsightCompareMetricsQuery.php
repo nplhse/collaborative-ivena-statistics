@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\InsightCompare;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
@@ -15,6 +16,7 @@ use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Benchmarking\Infrastructure\Query\BenchmarkSqlFilter;
 use App\Statistics\Infrastructure\Query\InsightCompare\Dto\InsightCompareAggregationResult;
 use App\Statistics\Infrastructure\Query\InsightCompare\Dto\InsightCompareSideCounts;
+use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -41,6 +43,7 @@ final readonly class InsightCompareMetricsQuery
         StatisticsPeriodBounds $periodA,
         StatisticsScopeCriteria $scopeB,
         StatisticsPeriodBounds $periodB,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): InsightCompareAggregationResult {
         $sideA = $indicationIdsA instanceof InsightPopulationFilter
             ? $indicationIdsA
@@ -61,6 +64,14 @@ final readonly class InsightCompareMetricsQuery
         $predB = sprintf('(%s AND %s)', $scopePredB, $popB);
 
         $params = array_merge($paramsA, $paramsB);
+        // #1041: one drawer filter for both sides.
+        if ($drawerFilter instanceof StatisticsDrawerFilter && $drawerFilter->isActive()) {
+            [$drawerConditions, $drawerParams] = new ProjectionDrawerFilterSql()->apply($drawerFilter);
+            $drawerPredicate = implode(' AND ', $drawerConditions);
+            $predA = sprintf('(%s AND %s)', $predA, $drawerPredicate);
+            $predB = sprintf('(%s AND %s)', $predB, $drawerPredicate);
+            $params = [...$params, ...$drawerParams];
+        }
         $types = array_merge($typesA, $typesB);
         $where = sprintf('(%s OR %s)', $predA, $predB);
         $types['ids_a'] = ArrayParameterType::INTEGER;

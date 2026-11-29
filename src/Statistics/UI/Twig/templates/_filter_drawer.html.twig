@@ -1,3 +1,4 @@
+{% set drawerHiddenKeys = statsFilterDrawer.hiddenKeys|default([]) %}
 {% set drawerFilterKeys = statsFilterDrawer.filterKeys|default([
     'gender', 'urgency', 'age_group', 'department', 'speciality',
     'requiresResus', 'requiresCathlab', 'isVentilated', 'isShock', 'isCPR',
@@ -92,6 +93,7 @@
                                         {% endfor %}
                                     </select>
                                 </div>
+                                {% if 'department' not in drawerHiddenKeys %}
                                 <div class="col-12">
                                     <label class="form-label" for="statistics-filter-department">{{ 'label.department'|trans({}, 'messages') }}</label>
                                     <select id="statistics-filter-department" name="department" class="form-select" data-testid="statistics-filter-department">
@@ -101,6 +103,8 @@
                                         {% endfor %}
                                     </select>
                                 </div>
+                                {% endif %}
+                                {% if 'speciality' not in drawerHiddenKeys %}
                                 <div class="col-12">
                                     <label class="form-label" for="statistics-filter-speciality">{{ 'label.speciality'|trans({}, 'messages') }}</label>
                                     <select id="statistics-filter-speciality" name="speciality" class="form-select" data-testid="statistics-filter-speciality">
@@ -110,6 +114,7 @@
                                         {% endfor %}
                                     </select>
                                 </div>
+                                {% endif %}
                                 <div class="col-12">
                                     <label class="form-check form-switch">
                                         <input class="form-check-input"
@@ -142,6 +147,7 @@
                                 infectionChoices: drawerChoices.infection|default([]),
                                 testIdPrefix: 'statistics-filter',
                                 infectionSelectId: 'statistics-filter-infection',
+                                hideInfection: 'infection' in drawerHiddenKeys,
                             }) }}
                         </div>
                     {{ editAccordion.panel_end() }}
