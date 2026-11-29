@@ -52,7 +52,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 name: 'default',
                 id: 'kernel-'.(string) $trigger,
                 trigger: $trigger,
-                triggeredAt: new \DateTimeImmutable(),
+                triggeredAt: new \DateTimeImmutable('2026-11-27 10:00:00'),
             )));
             self::assertCount(1, $messages);
             $classes[] = $messages[0]::class;

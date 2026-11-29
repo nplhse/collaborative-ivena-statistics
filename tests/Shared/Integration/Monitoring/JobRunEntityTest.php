@@ -55,7 +55,7 @@ final class JobRunEntityTest extends KernelTestCase
     {
         $recorder = new JobRunRecorder(
             self::getContainer()->get('doctrine.dbal.default_connection'),
-            new MockClock(),
+            new MockClock('2026-11-27 10:00:00'),
             new NullLogger(),
         );
         $recorder->start('run-2', 'closure_rebuild', 'console', ['full' => true]);

@@ -9,187 +9,137 @@ use App\Shared\Infrastructure\Mail\SymfonyTransactionalMailer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 
 final class SymfonyTransactionalMailerTest extends TestCase
 {
-    public function testSendVerificationEmailUsesConfiguredSenderRecipientAndLocale(): void
+    /** @var list<TemplatedEmail> */
+    private array $sent = [];
+
+    public function testTheVerificationEmailGoesFromTheConfiguredSenderInTheRecipientsLanguage(): void
     {
-        $translator = $this->createTranslatorStub();
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects(self::once())
-            ->method('send')
-            ->with(self::callback(function (TemplatedEmail $email): bool {
-                self::assertSame('no-reply@example.test', $email->getFrom()[0]->getAddress());
-                self::assertSame('Test App', $email->getFrom()[0]->getName());
-                self::assertSame(['user@example.test'], array_map(
-                    static fn (\Symfony\Component\Mime\Address $address): string => $address->getAddress(),
-                    $email->getTo(),
-                ));
-                self::assertSame('E-Mail-Adresse bestätigen', $email->getSubject());
-                self::assertSame('de', $email->getLocale());
-                self::assertSame('@User/registration/confirmation_email.html.twig', $email->getHtmlTemplate());
+        $mailer = $this->mailer();
 
-                return true;
-            }));
+        $mailer->sendVerificationEmail('user@example.test', 'https://example.test/verify', 'key', ['%count%' => 1], 'https://example.test/', 'de');
 
-        $this->createMailer($mailer, translator: $translator)->sendVerificationEmail(
-            'user@example.test',
-            'https://example.test/verify',
-            'key',
-            ['%count%' => 1],
-            'https://example.test/',
-            'de',
+        $email = $this->onlySentEmail();
+        self::assertEquals([new Address('no-reply@example.test', 'Test App')], $email->getFrom());
+        self::assertSame(['user@example.test'], $this->addresses($email->getTo()));
+        self::assertSame('email.verify.title [de]', $email->getSubject());
+        self::assertSame('de', $email->getLocale());
+        self::assertSame('@User/registration/confirmation_email.html.twig', $email->getHtmlTemplate());
+        self::assertSame([
+            'signedUrl' => 'https://example.test/verify',
+            'expiresAtMessageKey' => 'key',
+            'expiresAtMessageData' => ['%count%' => 1],
+            'homepageUrl' => 'https://example.test/',
+        ], $email->getContext());
+    }
+
+    public function testThePasswordResetEmailLinksToTheAbsoluteResetUrl(): void
+    {
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
+        $urlGenerator->method('generate')->willReturnCallback(
+            static fn (string $route, array $parameters, int $type): string => sprintf('https://example.test/%s/%s/%d', $route, (string) $parameters['token'], $type),
+        );
+        $token = new ResetPasswordToken('selector_verifier', new \DateTimeImmutable('2026-11-27 11:00:00'), 1764237600);
+
+        $this->mailer(urlGenerator: $urlGenerator)->sendPasswordResetEmail('reset@example.test', $token, 'de');
+
+        $email = $this->onlySentEmail();
+        self::assertSame(['reset@example.test'], $this->addresses($email->getTo()));
+        self::assertSame('email.reset_password.title [de]', $email->getSubject());
+        self::assertSame('@User/reset_password/email.html.twig', $email->getHtmlTemplate());
+        self::assertSame(
+            'https://example.test/app_reset_password/selector_verifier/'.UrlGeneratorInterface::ABSOLUTE_URL,
+            $email->getContext()['resetUrl'] ?? null,
+        );
+        self::assertSame($token, $email->getContext()['resetToken'] ?? null);
+    }
+
+    public function testTheLoginLinkEmailPassesTheLinkAndItsLifetimeToTheTemplate(): void
+    {
+        $mailer = $this->mailer();
+
+        $mailer->sendLoginLinkEmail('link@example.test', 'https://example.test/login/link/check?user=link', 15, 'en');
+
+        $email = $this->onlySentEmail();
+        self::assertSame(['link@example.test'], $this->addresses($email->getTo()));
+        self::assertSame('email.login_link.title [en]', $email->getSubject());
+        self::assertSame('@User/security/login_link_email.html.twig', $email->getHtmlTemplate());
+        self::assertSame(['loginLinkUrl' => 'https://example.test/login/link/check?user=link', 'lifetimeMinutes' => 15], $email->getContext());
+    }
+
+    public function testTheRegistrationAttemptEmailPassesTheUsernameAndBothLinksToTheTemplate(): void
+    {
+        $mailer = $this->mailer();
+
+        $mailer->sendRegistrationAttemptEmail('taken@example.test', 'alice', 'https://example.test/reset', 'https://example.test/login', 'de');
+
+        $email = $this->onlySentEmail();
+        self::assertSame(['taken@example.test'], $this->addresses($email->getTo()));
+        self::assertSame('email.registration_attempt.title [de]', $email->getSubject());
+        self::assertSame('@User/registration/registration_attempt_email.html.twig', $email->getHtmlTemplate());
+        self::assertSame(
+            ['username' => 'alice', 'passwordResetUrl' => 'https://example.test/reset', 'loginUrl' => 'https://example.test/login'],
+            $email->getContext(),
         );
     }
 
-    public function testSendPasswordResetEmailUsesConfiguredSenderAbsoluteResetUrlAndLocale(): void
+    public function testAConfiguredReplyToIsSet(): void
     {
-        $resetToken = new ResetPasswordToken(
-            'selector_verifier',
-            new \DateTimeImmutable('+1 hour'),
-            time(),
-        );
+        $mailer = $this->mailer(replyTo: 'support@example.test');
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->expects(self::once())
-            ->method('generate')
-            ->with(
-                'app_reset_password',
-                ['token' => 'selector_verifier'],
-                UrlGeneratorInterface::ABSOLUTE_URL,
-            )
-            ->willReturn('https://example.test/reset-password/reset/selector_verifier');
+        $mailer->sendLoginLinkEmail('link@example.test', 'https://example.test/link', 15, 'en');
 
-        $translator = $this->createTranslatorStub();
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects(self::once())
-            ->method('send')
-            ->with(self::callback(function (TemplatedEmail $email): bool {
-                self::assertSame('no-reply@example.test', $email->getFrom()[0]->getAddress());
-                self::assertSame(['reset@example.test'], array_map(
-                    static fn (\Symfony\Component\Mime\Address $address): string => $address->getAddress(),
-                    $email->getTo(),
-                ));
-                self::assertSame('Passwort zurücksetzen', $email->getSubject());
-                self::assertSame('de', $email->getLocale());
-                self::assertSame('@User/reset_password/email.html.twig', $email->getHtmlTemplate());
-                self::assertSame(
-                    'https://example.test/reset-password/reset/selector_verifier',
-                    $email->getContext()['resetUrl'] ?? null,
-                );
-
-                return true;
-            }));
-
-        $this->createMailer($mailer, urlGenerator: $urlGenerator, translator: $translator)->sendPasswordResetEmail(
-            'reset@example.test',
-            $resetToken,
-            'de',
-        );
+        self::assertSame(['support@example.test'], $this->addresses($this->onlySentEmail()->getReplyTo()));
     }
 
-    public function testSendLoginLinkEmailPassesTheLinkAndLifetimeToTheTemplate(): void
+    public function testWithoutAConfiguredReplyToNoneIsSet(): void
     {
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects(self::once())
-            ->method('send')
-            ->with(self::callback(function (TemplatedEmail $email): bool {
-                self::assertSame(['link@example.test'], array_map(
-                    static fn (\Symfony\Component\Mime\Address $address): string => $address->getAddress(),
-                    $email->getTo(),
-                ));
-                self::assertSame('Ihr Anmelde-Link', $email->getSubject());
-                self::assertSame('de', $email->getLocale());
-                self::assertSame('@User/security/login_link_email.html.twig', $email->getHtmlTemplate());
-                self::assertSame([
-                    'loginLinkUrl' => 'https://example.test/login/link/check?user=link',
-                    'lifetimeMinutes' => 15,
-                ], $email->getContext());
+        $mailer = $this->mailer();
 
-                return true;
-            }));
+        $mailer->sendLoginLinkEmail('link@example.test', 'https://example.test/link', 15, 'en');
 
-        $this->createMailer($mailer)->sendLoginLinkEmail(
-            'link@example.test',
-            'https://example.test/login/link/check?user=link',
-            15,
-            'de',
-        );
+        self::assertSame([], $this->onlySentEmail()->getReplyTo());
     }
 
-    public function testReplyToIsAppliedWhenConfigured(): void
+    private function mailer(?UrlGeneratorInterface $urlGenerator = null, string $replyTo = ''): SymfonyTransactionalMailer
     {
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects(self::once())
-            ->method('send')
-            ->with(self::callback(function (TemplatedEmail $email): bool {
-                self::assertSame(['support@example.test'], array_map(
-                    static fn (\Symfony\Component\Mime\Address $address): string => $address->getAddress(),
-                    $email->getReplyTo(),
-                ));
-
-                return true;
-            }));
-
-        $mailConfig = new MailConfig(
-            fromEmail: 'no-reply@example.test',
-            fromName: 'Test App',
-            appName: 'Test App',
-            replyTo: 'support@example.test',
-        );
-
-        new SymfonyTransactionalMailer(
-            $mailer,
-            $mailConfig,
-            $this->createStub(UrlGeneratorInterface::class),
-            $this->createTranslatorStub(),
-        )->sendVerificationEmail(
-            'user@example.test',
-            'https://example.test/verify',
-            'key',
-            [],
-            'https://example.test/',
-            'en',
-        );
-    }
-
-    private function createMailer(
-        MailerInterface $mailer,
-        ?UrlGeneratorInterface $urlGenerator = null,
-        ?TranslatorInterface $translator = null,
-    ): SymfonyTransactionalMailer {
-        return new SymfonyTransactionalMailer(
-            $mailer,
-            new MailConfig(
-                fromEmail: 'no-reply@example.test',
-                fromName: 'Test App',
-                appName: 'Test App',
-                replyTo: '',
-            ),
-            $urlGenerator ?? $this->createStub(UrlGeneratorInterface::class),
-            $translator ?? $this->createTranslatorStub(),
-        );
-    }
-
-    private function createTranslatorStub(): TranslatorInterface
-    {
+        $transport = $this->createStub(MailerInterface::class);
+        $transport->method('send')->willReturnCallback(function (TemplatedEmail $email): void {
+            $this->sent[] = $email;
+        });
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(
-            static fn (string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string => match ($id) {
-                'email.verify.title' => 'de' === $locale ? 'E-Mail-Adresse bestätigen' : 'Confirm your email address',
-                'email.reset_password.title' => 'de' === $locale ? 'Passwort zurücksetzen' : 'Reset your password',
-                'email.login_link.title' => 'de' === $locale ? 'Ihr Anmelde-Link' : 'Your sign-in link',
-                'email.welcome.title' => sprintf(
-                    'de' === $locale ? 'Willkommen bei %s' : 'Welcome to %s',
-                    (string) ($parameters['app'] ?? ''),
-                ),
-                default => $id,
-            },
+            static fn (string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string => sprintf('%s [%s]', $id, (string) $locale),
         );
 
-        return $translator;
+        return new SymfonyTransactionalMailer(
+            $transport,
+            new MailConfig(fromEmail: 'no-reply@example.test', fromName: 'Test App', appName: 'Test App', replyTo: $replyTo),
+            $urlGenerator ?? $this->createStub(UrlGeneratorInterface::class),
+            $translator,
+        );
+    }
+
+    private function onlySentEmail(): TemplatedEmail
+    {
+        self::assertCount(1, $this->sent);
+
+        return $this->sent[0];
+    }
+
+    /**
+     * @param list<Address> $addresses
+     *
+     * @return list<string>
+     */
+    private function addresses(array $addresses): array
+    {
+        return array_map(static fn (Address $address): string => $address->getAddress(), $addresses);
     }
 }

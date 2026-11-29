@@ -6,6 +6,8 @@ namespace App\Tests\Shared\Integration\Monitoring;
 
 use App\Shared\Infrastructure\Monitoring\Messenger\MessengerMetricRecorder;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\ConnectionException;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -78,17 +80,16 @@ final class MessengerMetricRecorderTest extends KernelTestCase
                 $this->records[] = [(string) $message, $context];
             }
         };
-        $connection = $this->createStub(Connection::class);
-        $connection->method('executeStatement')->willThrowException(new \RuntimeException('connection lost'));
-        $connection->method('transactional')->willThrowException(new \RuntimeException('connection lost'));
-        $recorder = new MessengerMetricRecorder($connection, new MockClock(), $logger);
+        // A real connection to a port nothing listens on: every write fails like a lost database connection.
+        $unreachable = DriverManager::getConnection(['driver' => 'pdo_pgsql', 'host' => '127.0.0.1', 'port' => 1, 'user' => 'nobody', 'dbname' => 'nothing']);
+        $recorder = new MessengerMetricRecorder($unreachable, new MockClock('2026-11-27 10:00:00'), $logger);
 
         $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 10, false);
         $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 10, 1, false, \RuntimeException::class);
 
         self::assertCount(2, $logger->records);
         self::assertSame('messenger_metric.record_failed', $logger->records[0][0]);
-        self::assertSame(['message_class' => self::MESSAGE, 'transport' => 'async_priority_low', 'error_class' => \RuntimeException::class], $logger->records[0][1]);
+        self::assertSame(['message_class' => self::MESSAGE, 'transport' => 'async_priority_low', 'error_class' => ConnectionException::class], $logger->records[0][1]);
         self::assertSame('messenger_metric.record_failed', $logger->records[1][0]);
     }
 

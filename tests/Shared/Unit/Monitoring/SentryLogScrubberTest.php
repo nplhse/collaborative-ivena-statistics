@@ -126,7 +126,7 @@ final class SentryLogScrubberTest extends TestCase
     private function createLog(string $message, array $attributes): Log
     {
         $log = new Log(
-            microtime(true),
+            1764237600.0,
             'trace-id',
             LogLevel::info(),
             $message,

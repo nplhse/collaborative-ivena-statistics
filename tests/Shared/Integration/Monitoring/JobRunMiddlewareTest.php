@@ -35,7 +35,7 @@ final class JobRunMiddlewareTest extends KernelTestCase
     {
         $message = new ReconcileNotificationsMessage();
         $trigger = RecurringMessage::cron('17 * * * *', $message)->getTrigger();
-        $scheduled = new ScheduledStamp(new MessageContext('default', 'reconcile', $trigger, new \DateTimeImmutable()));
+        $scheduled = new ScheduledStamp(new MessageContext('default', 'reconcile', $trigger, new \DateTimeImmutable('2026-11-27 10:00:00')));
 
         $this->bus()->dispatch(new Envelope($message, [new ReceivedStamp('scheduler_default'), $scheduled]));
 
@@ -114,7 +114,7 @@ final class JobRunMiddlewareTest extends KernelTestCase
 
     public function testAMessageThatIsNotAJobIsNotRecorded(): void
     {
-        $middleware = $this->middleware(new MockClock());
+        $middleware = $this->middleware(new MockClock('2026-11-27 10:00:00'));
 
         $middleware->handle(new Envelope(new \ArrayObject(), [new ReceivedStamp('async_priority_low')]), $this->stack(static function (): void {
         }, \ArrayObject::class));
