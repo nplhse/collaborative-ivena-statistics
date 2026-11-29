@@ -12,7 +12,8 @@ use App\Storage\Domain\ValueObject\StorageMeasurementItem;
 
 /**
  * Stored-looking storage measurements: create() for notification tests (a budget of 1000 bytes by default),
- * measuredAt() for health and dashboard tests that depend on the measurement time.
+ * measuredAt() for health and dashboard tests that depend on the measurement time, forView() for the Disk Usage
+ * views.
  */
 final class StorageMeasurementBuilder
 {
@@ -80,6 +81,44 @@ final class StorageMeasurementBuilder
             filesystemFreeBytes: null,
             level: $level,
             items: [],
+        );
+    }
+
+    /**
+     * A Deployer measurement at 03:30 Berlin time with a 1000-byte budget on a filesystem of 10000 bytes with 4000
+     * free. Pass the used bytes with the items; they are not summed.
+     *
+     * @param list<StorageMeasurementItem> $items
+     */
+    public static function forView(
+        string $day = '2026-10-25',
+        array $items = [],
+        ?int $usedBytes = 0,
+        CapacitySource $source = CapacitySource::Budget,
+        ?int $capacityBytes = 1000,
+        ?int $budgetBytes = 1000,
+        ?int $filesystemTotalBytes = 10_000,
+        ?int $filesystemFreeBytes = 4_000,
+        CapacityLevel $level = CapacityLevel::Normal,
+        MeasurementMode $mode = MeasurementMode::Deployer,
+        ?int $databaseBytes = null,
+    ): StorageMeasurement {
+        $measuredAt = new \DateTimeImmutable($day.' 03:30', new \DateTimeZone('Europe/Berlin'));
+
+        return new StorageMeasurement(
+            measuredOn: $measuredAt,
+            measuredAt: $measuredAt,
+            durationMs: 1500,
+            mode: $mode,
+            usedBytes: $usedBytes,
+            databaseBytes: $databaseBytes,
+            capacitySource: $source,
+            capacityBytes: CapacitySource::None === $source ? null : $capacityBytes,
+            budgetBytes: $budgetBytes,
+            filesystemTotalBytes: $filesystemTotalBytes,
+            filesystemFreeBytes: $filesystemFreeBytes,
+            level: $level,
+            items: $items,
         );
     }
 }
