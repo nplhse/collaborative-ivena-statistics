@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Encounter\Unit\Application\Display;
+namespace App\Tests\Encounter\Doubles;
 
 use App\Encounter\Contract\Display\EncounterListCell;
 use App\Encounter\Contract\Display\EncounterListColumn;

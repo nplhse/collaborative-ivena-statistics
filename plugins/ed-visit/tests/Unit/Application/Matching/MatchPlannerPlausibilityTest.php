@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
 use App\Encounter\Domain\Enum\Sex;
-use App\Tests\Encounter\Unit\Application\Matching\MatchingTestData;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Application\Matching\MatchWeights;
