@@ -98,8 +98,8 @@ Pages that apply it:
 
 - Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report and the transport
   time profile.
-- Insights compare and Benchmarking: each side is checked with its own scope, period and population; if one side
-  fails, the whole comparison is withheld.
+- Insights compare and Benchmarking: each side is checked with its own scope, period and population (Benchmarking also
+  with the drawer, #1041); if one side fails, the whole comparison is withheld.
 - Top lists, also in comparison mode (each side): the check uses the list's scope, period and drawer. Lists over a
   joined entity (infections, secondary diagnoses, secondary transports) only count cases where that entity is set, so
   the check counts the same cases (`TopListDefinitionInterface::requiredProjectionColumn()`). The CSV export of a
@@ -191,7 +191,7 @@ definition and covered by tests.
 **Where it applies.** Every query on Top Lists (including CSV export; the comparison side gets the
 same filter), Case Flow (the public baseline used for insights stays unfiltered) and the Analysis
 Explorer (including export; dropped when `age_group` is a row or column axis) and the monthly report
-(see below) and the Overview (see below). Benchmarking and Insights (including Compare) do not read `age_group` yet
+(see below), the Overview and Benchmarking (see below). Insights (including Compare) does not read `age_group` yet
 (#1041).
 
 **Monthly report.** Every drawer filter, not only `age_group`, applies to every number of the report
@@ -215,6 +215,13 @@ every drawer filter, so while a filter is active the card draws the Overview's o
 buckets, same population as the tiles), and its link still opens the Explorer with scope and period. The map
 endpoint applies the drawer keys of its URL; Insights and Closed department assignments remove them from the map URL
 until those pages read the drawer.
+
+**Benchmarking.** Since #1041 Benchmarking has the filter drawer, and it applies to both sides alike (there is no
+separate filter per side): the case counts in the selection card, the KPI tiles with their medians and ratios, all
+distributions, the heatmaps, the indication mix and the insights (`BenchmarkAggregationProvider::aggregate()`).
+Numerator and denominator are both filtered. The minimum case counts (100 on side A, 500 on side B, 20 for ratios)
+are checked on the filtered counts, so a narrow filter shows the low-data notice sooner. The selection dialog keeps
+the drawer keys when the sides change. The comparison rule (#1857) checks each side on the filtered cases.
 
 ## Sidebar links
 

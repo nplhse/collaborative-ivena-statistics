@@ -30,13 +30,14 @@ final readonly class BenchmarkReportService
     ) {
     }
 
-    public function build(BenchmarkCriteria $criteria): BenchmarkReport
+    public function build(BenchmarkCriteria $criteria, ?StatisticsDrawerFilter $drawerFilter = null): BenchmarkReport
     {
         $aggregation = $this->aggregationProvider->aggregate(
             $criteria->primaryScope,
             $criteria->primaryPeriod,
             $criteria->comparisonScope,
             $criteria->comparisonPeriod,
+            $drawerFilter,
         );
 
         return $this->mapAggregationToReport($criteria, $aggregation);

@@ -11,11 +11,15 @@ use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationRes
 
 interface BenchmarkAggregationProviderInterface
 {
+    /**
+     * A drawer filter applies to both sides alike (#1041).
+     */
     public function aggregate(
         StatisticsScopeCriteria $primaryScope,
         StatisticsPeriodBounds $primaryPeriod,
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): BenchmarkAggregationResult;
 
     /**

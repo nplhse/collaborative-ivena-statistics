@@ -23,6 +23,7 @@ final readonly class FixedBenchmarkAggregationProvider implements BenchmarkAggre
         StatisticsPeriodBounds $primaryPeriod,
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): BenchmarkAggregationResult {
         return $this->result;
     }

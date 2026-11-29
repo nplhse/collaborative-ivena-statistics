@@ -38,6 +38,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         StatisticsPeriodBounds $primaryPeriod,
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): BenchmarkAggregationResult {
         if ($this->isEmptyScope($primaryScope) && $this->isEmptyScope($comparisonScope)) {
             return BenchmarkAggregationResult::empty();
@@ -60,10 +61,15 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         $params = array_merge($primaryParams, $comparisonParams);
         $types = array_merge($primaryTypes, $comparisonTypes);
-
-        $coreRow = $this->fetchCoreMetrics($primaryPred, $comparisonPred, $params, $types);
         [$primaryPredAliased] = BenchmarkSqlFilter::buildSidePredicate($primaryScope, $primaryPeriod, 'primary', 'p');
         [$comparisonPredAliased] = BenchmarkSqlFilter::buildSidePredicate($comparisonScope, $comparisonPeriod, 'comparison', 'p');
+        [$primaryPred, $comparisonPred, $primaryPredAliased, $comparisonPredAliased, $params] = $this->applyDrawer(
+            $drawerFilter,
+            [$primaryPred, $comparisonPred, $primaryPredAliased, $comparisonPredAliased],
+            $params,
+        );
+
+        $coreRow = $this->fetchCoreMetrics($primaryPred, $comparisonPred, $params, $types);
         $distributionRows = $this->fetchDistributionRows(
             $primaryPred,
             $comparisonPred,
@@ -112,15 +118,11 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         [$primaryPredAliased] = BenchmarkSqlFilter::buildSidePredicate($primaryScope, $primaryPeriod, 'primary', 'p');
         [$comparisonPredAliased] = BenchmarkSqlFilter::buildSidePredicate($comparisonScope, $comparisonPeriod, 'comparison', 'p');
 
-        if ($drawerFilter instanceof StatisticsDrawerFilter && $drawerFilter->isActive()) {
-            [$drawerConditions, $drawerParams] = new ProjectionDrawerFilterSql()->apply($drawerFilter);
-            [$drawerConditionsAliased] = new ProjectionDrawerFilterSql()->apply($drawerFilter, 'p');
-            $primaryPred = $this->withConditions($primaryPred, $drawerConditions);
-            $comparisonPred = $this->withConditions($comparisonPred, $drawerConditions);
-            $primaryPredAliased = $this->withConditions($primaryPredAliased, $drawerConditionsAliased);
-            $comparisonPredAliased = $this->withConditions($comparisonPredAliased, $drawerConditionsAliased);
-            $params = [...$params, ...$drawerParams];
-        }
+        [$primaryPred, $comparisonPred, $primaryPredAliased, $comparisonPredAliased, $params] = $this->applyDrawer(
+            $drawerFilter,
+            [$primaryPred, $comparisonPred, $primaryPredAliased, $comparisonPredAliased],
+            $params,
+        );
 
         $coreRow = $this->fetchOverviewCoreMetrics($primaryPred, $comparisonPred, $params, $types);
         $distributionRows = $this->fetchOverviewDistributionRows(
@@ -135,6 +137,33 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
             $this->mapSideCounts($coreRow, 'comparison'),
             $distributionRows,
         );
+    }
+
+    /**
+     * A drawer filter applies to both sides alike (#1039, #1041).
+     *
+     * @param array{string, string, string, string} $predicates primary, comparison, primary aliased `p`, comparison aliased `p`
+     * @param array<string, mixed>                  $params
+     *
+     * @return array{string, string, string, string, array<string, mixed>}
+     */
+    private function applyDrawer(?StatisticsDrawerFilter $drawerFilter, array $predicates, array $params): array
+    {
+        [$primary, $comparison, $primaryAliased, $comparisonAliased] = $predicates;
+        if (!$drawerFilter instanceof StatisticsDrawerFilter || !$drawerFilter->isActive()) {
+            return [$primary, $comparison, $primaryAliased, $comparisonAliased, $params];
+        }
+
+        [$conditions, $drawerParams] = new ProjectionDrawerFilterSql()->apply($drawerFilter);
+        [$conditionsAliased] = new ProjectionDrawerFilterSql()->apply($drawerFilter, 'p');
+
+        return [
+            $this->withConditions($primary, $conditions),
+            $this->withConditions($comparison, $conditions),
+            $this->withConditions($primaryAliased, $conditionsAliased),
+            $this->withConditions($comparisonAliased, $conditionsAliased),
+            [...$params, ...$drawerParams],
+        ];
     }
 
     /**

@@ -20,6 +20,7 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -27,6 +28,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class BenchmarkingControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testRedirectsToPublicScopesOnFirstVisitWithoutHospitalAccess(): void
@@ -132,6 +134,106 @@ final class BenchmarkingControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="stats-benchmark-heading"]');
         self::assertSelectorExists('[data-testid="stats-benchmark-selection"]');
+    }
+
+    /**
+     * #1041: 3 emergency and 5 inpatient cases in the last twelve months; "emergency" leaves 3 on both sides.
+     */
+    public function testTheDrawerFiltersBothSides(): void
+    {
+        self::mockTime('2026-03-15 12:00:00');
+        $client = self::createClient();
+        $user = UserFactory::createOne(['username' => 'benchmark-drawer-page-'.bin2hex(random_bytes(4))]);
+        $client->loginUser($user);
+        $state = StateFactory::createOne(['name' => 'BenchmarkDrawerPageState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'BenchmarkDrawerPageDispatch', 'state' => $state]);
+        $hospital = HospitalFactory::createOne(['name' => 'BenchmarkDrawerPageHospital', 'state' => $state, 'dispatchArea' => $dispatchArea]);
+        SpecialityFactory::createOne(['name' => 'BenchmarkDrawerPageSpec']);
+        DepartmentFactory::createOne(['name' => 'BenchmarkDrawerPageDept']);
+        AssignmentFactory::createOne(['name' => 'BenchmarkDrawerPageAssign']);
+        IndicationRawFactory::createOne(['name' => 'BenchmarkDrawerPageRaw', 'code' => 912_422]);
+        $import = ImportFactory::createOne(['name' => 'BenchmarkDrawerPageImport', 'hospital' => $hospital, 'createdBy' => $user]);
+        $defaults = [
+            'import' => $import,
+            'hospital' => $hospital,
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'createdAt' => new \DateTimeImmutable('2026-03-01 12:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2026-03-01 12:20:00'),
+        ];
+        AllocationFactory::createMany(3, [...$defaults, 'urgency' => AllocationUrgency::EMERGENCY]);
+        AllocationFactory::createMany(5, [...$defaults, 'urgency' => AllocationUrgency::INPATIENT]);
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+
+        $client->request(Request::METHOD_GET, '/statistics/benchmarking', [
+            'scope' => 'public',
+            'period' => 'last_12_months',
+            'comparison_scope' => 'public',
+            'comparison_period' => 'all',
+            'urgency' => '1',
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="statistics-filters-drawer-trigger"]');
+        self::assertSelectorExists('[data-testid="statistics-filters-drawer"]');
+        self::assertSelectorExists('[data-testid="statistics-filters-active"]');
+        self::assertSelectorTextContains('[data-testid="stats-benchmark-primary-cases"]', '3');
+        self::assertSelectorTextContains('[data-testid="stats-benchmark-comparison-cases"]', '3');
+        self::assertSelectorTextNotContains('[data-testid="stats-benchmark-comparison-cases"]', '8');
+    }
+
+    /**
+     * #1041 with #1857: hospitals A, B and C with 2 inpatient cases each, A also 1 emergency case. Unfiltered the
+     * largest holds 3 of 7 (43 %), so the comparison is shown; "emergency" leaves hospital A alone, so it is withheld.
+     */
+    public function testTheComparisonRuleIsCheckedOnTheFilteredCases(): void
+    {
+        self::mockTime('2026-03-15 12:00:00');
+        $client = self::createClient();
+        $user = UserFactory::createOne(['username' => 'benchmark-drawer-rule-'.bin2hex(random_bytes(4))]);
+        $client->loginUser($user);
+        $state = StateFactory::createOne(['name' => 'BenchmarkDrawerRuleState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'BenchmarkDrawerRuleDispatch', 'state' => $state]);
+        SpecialityFactory::createOne(['name' => 'BenchmarkDrawerRuleSpec']);
+        DepartmentFactory::createOne(['name' => 'BenchmarkDrawerRuleDept']);
+        AssignmentFactory::createOne(['name' => 'BenchmarkDrawerRuleAssign']);
+        IndicationRawFactory::createOne(['name' => 'BenchmarkDrawerRuleRaw', 'code' => 912_423]);
+        foreach (['A' => 1, 'B' => 0, 'C' => 0] as $name => $emergency) {
+            $hospital = HospitalFactory::createOne([
+                'name' => 'BenchmarkDrawerRule'.$name,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'owner' => UserFactory::createOne(),
+            ]);
+            $import = ImportFactory::createOne(['name' => 'BenchmarkDrawerRuleImport'.$name, 'hospital' => $hospital, 'createdBy' => $user]);
+            $defaults = [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'createdAt' => new \DateTimeImmutable('2026-03-01 12:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-03-01 12:20:00'),
+            ];
+            AllocationFactory::createMany(2, [...$defaults, 'urgency' => AllocationUrgency::INPATIENT]);
+            if ($emergency > 0) {
+                AllocationFactory::createMany($emergency, [...$defaults, 'urgency' => AllocationUrgency::EMERGENCY]);
+            }
+            self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+        }
+        $query = [
+            'scope' => 'public',
+            'period' => 'last_12_months',
+            'comparison_scope' => 'public',
+            'comparison_period' => 'all',
+        ];
+
+        $client->request(Request::METHOD_GET, '/statistics/benchmarking', $query);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
+
+        $client->request(Request::METHOD_GET, '/statistics/benchmarking', [...$query, 'urgency' => '1']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="stats-comparison-withheld"]');
     }
 
     public function testRendersBenchmarkingDashboard(): void
