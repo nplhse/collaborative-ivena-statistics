@@ -56,6 +56,12 @@
         {{ include('@Statistics/_filter_active_badges.html.twig') }}
     {% endif %}
 
+    {# Set by the comparison rule (#1857); until then reports always show their figures. #}
+    {% set comparisonWithheld = comparisonWithheld|default(false) %}
+    {% if comparisonWithheld %}
+        {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+    {% endif %}
+
     <div data-testid="stats-reports-content">
         {{ include(reportsPage.buildResult.template, {report: reportsPage.buildResult.viewModel}) }}
     </div>

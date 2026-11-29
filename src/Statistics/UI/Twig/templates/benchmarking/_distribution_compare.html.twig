@@ -1,3 +1,6 @@
+{% if comparisonWithheld|default(false) %}
+    {{ include('@Statistics/_distribution_withheld.html.twig') }}
+{% else %}
 <div class="d-flex flex-column gap-3">
     {% for bucket in distribution.buckets %}
         {% if labelPrefix is defined %}
@@ -23,3 +26,4 @@
         <span class="text-secondary small">{{ 'stats.benchmark.summary.empty'|trans({}, 'statistics') }}</span>
     {% endfor %}
 </div>
+{% endif %}

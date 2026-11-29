@@ -50,13 +50,16 @@
                                 {{ sideASubheading }}
                             </div>
                         {% endif %}
-                        <span class="badge bg-primary text-primary-fg" data-testid="{{ sideACountTestId|default(testId ~ '-count-a') }}">
-                            {% if sideACountLabel is defined and sideACountLabel %}
-                                {{ sideACountLabel }}
-                            {% else %}
-                                {{ sideACount|number_format(0, ',', '.') }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
-                            {% endif %}
-                        </span>
+                        {# Withheld comparison (#1876): case counts are figures too. #}
+                        {% if not comparisonWithheld|default(false) %}
+                            <span class="badge bg-primary text-primary-fg" data-testid="{{ sideACountTestId|default(testId ~ '-count-a') }}">
+                                {% if sideACountLabel is defined and sideACountLabel %}
+                                    {{ sideACountLabel }}
+                                {% else %}
+                                    {{ sideACount|number_format(0, ',', '.') }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
+                                {% endif %}
+                            </span>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -125,13 +128,16 @@
                                 {{ sideBSubheading }}
                             </div>
                         {% endif %}
-                        <span class="badge bg-secondary-lt text-secondary" data-testid="{{ sideBCountTestId|default(testId ~ '-count-b') }}">
-                            {% if sideBCountLabel is defined and sideBCountLabel %}
-                                {{ sideBCountLabel }}
-                            {% else %}
-                                {{ sideBCount|number_format(0, ',', '.') }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
-                            {% endif %}
-                        </span>
+                        {# Withheld comparison (#1876): case counts are figures too. #}
+                        {% if not comparisonWithheld|default(false) %}
+                            <span class="badge bg-secondary-lt text-secondary" data-testid="{{ sideBCountTestId|default(testId ~ '-count-b') }}">
+                                {% if sideBCountLabel is defined and sideBCountLabel %}
+                                    {{ sideBCountLabel }}
+                                {% else %}
+                                    {{ sideBCount|number_format(0, ',', '.') }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
+                                {% endif %}
+                            </span>
+                        {% endif %}
                     </div>
                 </div>
             </div>

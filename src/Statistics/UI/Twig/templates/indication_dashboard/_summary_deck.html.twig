@@ -1,8 +1,13 @@
+{% set withheld = comparisonWithheld|default(false) %}
 <div class="row row-deck row-cards mb-0">
     <div class="col-12 col-md-6 col-lg-4">
         <div class="card" data-testid="stats-indication-kpi">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}</div>
+                {% if withheld %}
+                    <twig:Placeholder shape="kpi" data-testid="kpi-withheld" />
+                    <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
+                {% else %}
                 <div class="h1 mt-2 mb-0" data-testid="stats-indication-case-count">
                     {{ dashboard.summaryDeck.caseCount|number_format(0, ',', '.') }}
                 </div>
@@ -13,6 +18,7 @@
                         total: scopeTotal,
                     }), 'statistics') }}
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -21,6 +27,9 @@
         <div class="card" data-testid="stats-indication-gender">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.indication.summary.gender_title'|trans({}, 'statistics') }}</div>
+                {% if withheld %}
+                    <div class="mt-2">{{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}</div>
+                {% else %}
                 <div class="progress progress-separated mt-2 mb-3">
                     {% for seg in dashboard.summaryDeck.genderSegments %}
                         <div class="progress-bar {{ seg.barClass }}"
@@ -37,6 +46,7 @@
                         </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -45,6 +55,9 @@
         <div class="card" data-testid="stats-indication-urgency">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.indication.summary.urgency_title'|trans({}, 'statistics') }}</div>
+                {% if withheld %}
+                    <div class="mt-2">{{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}</div>
+                {% else %}
                 <div class="progress progress-separated mt-2 mb-3">
                     {% for seg in dashboard.summaryDeck.urgencySegments %}
                         <div class="progress-bar {{ seg.barClass }}"
@@ -61,6 +74,7 @@
                         </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
