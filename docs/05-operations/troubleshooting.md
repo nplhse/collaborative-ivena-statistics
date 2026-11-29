@@ -52,6 +52,24 @@ Logs, Sentry events, the audit log and EasyAdmin name objects by their internal 
 php bin/console app:import:analyze-rejects --format=md
 ```
 
+## Recovering statistics data
+
+Statistics read `allocation_stats_projection` and the overview materialized views. Both are derived from the allocations and can be rebuilt at any time. What reaches them (#578):
+
+- Only allocations of accepted rows. Rejected rows stay in `import_reject` and the reject file and are never counted.
+- The valid rows of a `PARTIAL` import (5 % to < 35 % rejected) count. A `FAILED` run removes the rows it wrote; an import that shows `FAILED` after a reprocess stopped at a precondition keeps the rows of its last successful run ([import-runs.md](../04-features/import/import-runs.md)).
+- Duplicates are removed after every successful import; the newest import wins.
+- Deleting an import removes its allocations, projection rows and rejects, and refreshes the overview views when a hospital leaves the projection.
+
+When numbers look wrong or outdated, go through these steps in order and stop once they are right:
+
+1. **Worker and scheduled jobs.** Check the queues (see [Quick checks](#quick-checks)) and the last runs of `allocation_projection_rebuild` and `statistics_mv_consistency` under **Admin → System → Monitoring → Job runs** ([messenger-monitoring.md](messenger-monitoring.md)).
+2. **Overview views only.** `php bin/console app:statistics:refresh-mviews --overview` repairs state, dispatch area and hospital dimension views without touching the projection ([projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md)).
+3. **Failed imports that still hold rows.** `php bin/console app:import:discard-failed-rows` lists them; `--force` removes the rows marked `discard` ([import-runs.md](../04-features/import/import-runs.md#cleaning-up-older-failed-imports)). Run this before a full rebuild, which includes every import that still has allocations.
+4. **Duplicates.** `php bin/console app:statistics:deduplicate-projection --dry-run`, then without `--dry-run`.
+5. **Full rebuild.** `php bin/console app:statistics:rebuild-projection` truncates the projection, rebuilds it import by import and refreshes the overview views. Statistics are incomplete while it runs; a measured full rebuild of 2.3 million rows took about two minutes, so prefer a quiet hour or maintenance mode. Progress and failures are recorded as job `allocation_projection_full_rebuild` ([observability-sentry.md](observability-sentry.md)).
+6. **Rejected rows.** `php bin/console app:import:analyze-rejects --format=md` exports reject patterns ([reject-analysis.md](../04-features/import/reject-analysis.md)). After fixing the cause (catalog entry, mapping), reprocess the affected imports on their detail page or with `app:import:start`; only reprocessing brings rejected rows into the statistics.
+
 ## Symfony-specific pitfalls
 
 - Cache not cleared after configuration changes
