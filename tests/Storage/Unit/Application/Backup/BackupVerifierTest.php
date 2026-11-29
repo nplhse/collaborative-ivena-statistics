@@ -24,12 +24,14 @@ final class BackupVerifierTest extends TestCase
 
     private string $backup;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->fixture = new StorageFixtureDirectory();
         $this->backup = BackupDirectoryBuilder::write($this->fixture->path);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->fixture->remove();
@@ -149,7 +151,9 @@ final class BackupVerifierTest extends TestCase
             return $data;
         });
 
-        self::assertSame(['media: Line 1 of files/media.sha256 is invalid.'], $this->verify()->problems);
+        $verification = $this->verify();
+
+        self::assertSame(['media: Line 1 of files/media.sha256 is invalid.'], $verification->problems);
     }
 
     public function testReportsAWrongSizeAndAPayloadTheFormatDoesNotKnow(): void
@@ -161,10 +165,12 @@ final class BackupVerifierTest extends TestCase
             return $data;
         });
 
+        $verification = $this->verify();
+
         self::assertSame([
             'The manifest lists the unexpected payload ../outside.',
             'database.dump has 11 bytes; the manifest records 4.',
-        ], $this->verify()->problems);
+        ], $verification->problems);
     }
 
     public function testWarnsWhenTheDirectoryWasRenamed(): void
@@ -210,11 +216,13 @@ final class BackupVerifierTest extends TestCase
             {
             }
 
+            #[\Override]
             public function preflight(): string
             {
                 return ($this->preflight)();
             }
 
+            #[\Override]
             public function tables(string $dumpFile): array
             {
                 return ($this->tables)();
@@ -226,6 +234,7 @@ final class BackupVerifierTest extends TestCase
             {
             }
 
+            #[\Override]
             public function entries(string $archiveFile): array
             {
                 return ($this->entries)();

@@ -10,12 +10,14 @@ use App\Storage\Application\Backup\BackupRestorer;
 use App\Storage\Application\Backup\BackupSources;
 use App\Storage\Application\Backup\BackupVerifier;
 use App\Storage\Application\Backup\RestoreStep;
+use App\Storage\Application\Backup\RestoreTarget;
 use App\Storage\Application\Contract\ArchiveExtractorInterface;
 use App\Storage\Application\Contract\MigrationCatalogInterface;
 use App\Tests\Support\Storage\BackupDirectoryBuilder;
 use App\Tests\Support\Storage\InMemoryDatabaseRestorer;
 use App\Tests\Support\Storage\StorageFixtureDirectory;
 use App\Tests\Support\Storage\StubBackupReaders;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Lock\LockFactory;
@@ -31,6 +33,8 @@ final class BackupRestorerTest extends TestCase
 
     private const string MIGRATION_2 = 'DoctrineMigrations\Version20261119220659';
 
+    private const string MIGRATION_3 = 'DoctrineMigrations\Version20261201000000';
+
     private const string SUFFIX = '20261121T080000Z';
 
     private StorageFixtureDirectory $fixture;
@@ -41,6 +45,10 @@ final class BackupRestorerTest extends TestCase
 
     private LockFactory $lockFactory;
 
+    /** @var list<string> */
+    private array $startedSteps = [];
+
+    #[\Override]
     protected function setUp(): void
     {
         $this->fixture = new StorageFixtureDirectory();
@@ -50,41 +58,64 @@ final class BackupRestorerTest extends TestCase
         $this->fixture->file('app/media/current.txt', 3);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->fixture->remove();
     }
 
-    public function testReplacesDatabaseAndFilesAndRemovesWhatItReplaced(): void
+    public function testDropsTheCurrentSchemaBeforeTheRestore(): void
     {
         $restorer = $this->restorer();
+        $plan = $restorer->plan($this->backup);
 
-        $result = $restorer->restore($restorer->plan($this->backup), $this->quiet());
+        $restorer->restore($plan, $this->quiet());
 
         self::assertSame(['preflight', 'clear', 'restore database.dump'], $this->database->calls, 'The current schema is dropped first: no second copy.');
+    }
+
+    public function testReplacesTheFilesAndRemovesWhatItReplaced(): void
+    {
+        $restorer = $this->restorer();
+        $plan = $restorer->plan($this->backup);
+
+        $result = $restorer->restore($plan, $this->quiet());
 
         $media = $this->fixture->path.'/app/media';
         self::assertSame('alpha', file_get_contents($media.'/a.txt'));
         self::assertSame('gamma', file_get_contents($media.'/b/c.txt'));
         self::assertFileDoesNotExist($media.'/current.txt');
-        self::assertDirectoryDoesNotExist($media.'.pre-restore-'.self::SUFFIX);
         self::assertSame([], $result->previousDirectories);
-        self::assertSame([], glob($this->fixture->path.'/app/{,.}*{restore}*', \GLOB_BRACE));
+        $this->assertNoStagingDirectories();
+        $this->assertNoPreviousDirectories();
     }
 
-    public function testKeepsThePreviousStateUntilTheEndWhenAsked(): void
+    public function testMovesTheCurrentSchemaAsideAndDropsItAtTheEndWhenAsked(): void
     {
-        $steps = [];
         $restorer = $this->restorer();
+        $plan = $restorer->plan($this->backup, keepPrevious: true);
 
-        $result = $restorer->restore($restorer->plan($this->backup, keepPrevious: true), static function (RestoreStep $step, ?string $detail, bool $ok) use (&$steps): void {
-            if (null === $detail) {
-                $steps[] = $step->value;
-            }
-        });
+        $restorer->restore($plan, $this->quiet());
 
         self::assertSame(['preflight', 'stash '.strtolower(self::SUFFIX), 'restore database.dump', 'discard pre_restore_'.strtolower(self::SUFFIX)], $this->database->calls);
-        self::assertSame(['preflight', 'verification', 'files', 'database', 'switch', 'completion'], $steps);
+    }
+
+    public function testReportsTheStartOfEveryStep(): void
+    {
+        $restorer = $this->restorer();
+        $plan = $restorer->plan($this->backup, keepPrevious: true);
+
+        $restorer->restore($plan, $this->recordStepStarts());
+
+        self::assertSame(['preflight', 'verification', 'files', 'database', 'switch', 'completion'], $this->startedSteps);
+    }
+
+    public function testKeepsThePreviousDirectoriesWhenAsked(): void
+    {
+        $restorer = $this->restorer();
+        $plan = $restorer->plan($this->backup, keepPrevious: true);
+
+        $result = $restorer->restore($plan, $this->quiet());
 
         $media = $this->fixture->path.'/app/media';
         self::assertSame('alpha', file_get_contents($media.'/a.txt'));
@@ -92,50 +123,83 @@ final class BackupRestorerTest extends TestCase
         self::assertFileDoesNotExist($media.'/current.txt');
         self::assertFileExists($media.'.pre-restore-'.self::SUFFIX.'/current.txt');
         self::assertSame([$media.'.pre-restore-'.self::SUFFIX], $result->previousDirectories);
+    }
 
-        // Components without files are restored as empty directories; nothing is left over from staging.
+    public function testRestoresComponentsWithoutFilesAsEmptyDirectories(): void
+    {
+        $restorer = $this->restorer();
+        $plan = $restorer->plan($this->backup, keepPrevious: true);
+
+        $restorer->restore($plan, $this->quiet());
+
         self::assertDirectoryExists($this->fixture->path.'/app/imports');
-        self::assertSame([], glob($this->fixture->path.'/app/.*.restore-*'));
-        self::assertSame(0, $result->pendingMigrations);
+        $this->assertNoStagingDirectories();
     }
 
     public function testRefusesABackupWithMigrationsThisApplicationDoesNotKnow(): void
     {
-        try {
-            $this->restorer(available: [self::MIGRATION_1])->plan($this->backup);
-            self::fail('A newer backup must be refused.');
-        } catch (BackupFailed $failure) {
-            self::assertSame('The backup holds 1 migration(s) this application does not know, e.g. '.self::MIGRATION_2.'.', $failure->getMessage());
-            self::assertStringContainsString('v0.3.0-beta', (string) $failure->hint);
-            self::assertSame(RestoreStep::Preflight, $failure->step);
-        }
+        $restorer = $this->restorer(available: [self::MIGRATION_1]);
+
+        $failure = $this->planFailure($restorer);
+
+        self::assertSame('The backup holds 1 migration(s) this application does not know, e.g. '.self::MIGRATION_2.'.', $failure->getMessage());
+        self::assertStringContainsString('v0.3.0-beta', (string) $failure->hint);
+        self::assertSame(RestoreStep::Preflight, $failure->step);
     }
 
     public function testAcceptsAnOlderBackupAndAsksForTheMigrations(): void
     {
-        $restorer = $this->restorer(available: [self::MIGRATION_1, self::MIGRATION_2, 'DoctrineMigrations\Version20261201000000']);
+        $restorer = $this->restorer(available: [self::MIGRATION_1, self::MIGRATION_2, self::MIGRATION_3]);
+
         $plan = $restorer->plan($this->backup);
 
-        self::assertSame(['DoctrineMigrations\Version20261201000000'], $plan->migrations->pending);
+        self::assertSame([self::MIGRATION_3], $plan->migrations->pending);
         self::assertStringContainsString('1 migration(s) behind', $plan->warnings[0]);
-        self::assertSame(1, $restorer->restore($plan, $this->quiet())->pendingMigrations);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, int}>
+     */
+    public static function availableMigrations(): iterable
+    {
+        yield 'the same migrations' => [[self::MIGRATION_1, self::MIGRATION_2], 0];
+        yield 'one migration more in the application' => [[self::MIGRATION_1, self::MIGRATION_2, self::MIGRATION_3], 1];
+    }
+
+    /**
+     * @param list<string> $available
+     */
+    #[DataProvider('availableMigrations')]
+    public function testReportsTheMigrationsStillToRun(array $available, int $expected): void
+    {
+        $restorer = $this->restorer(available: $available);
+        $plan = $restorer->plan($this->backup);
+
+        $result = $restorer->restore($plan, $this->quiet());
+
+        self::assertSame($expected, $result->pendingMigrations);
+    }
+
+    public function testPlansNoTargetForAComponentThatWasMissingInTheBackup(): void
+    {
+        $this->markGeoAsMissingInTheBackup();
+        $restorer = $this->restorer();
+
+        $plan = $restorer->plan($this->backup);
+
+        self::assertSame(['imports', 'media', 'reference'], array_map(static fn (RestoreTarget $target): string => $target->component->value, $plan->targets));
+        self::assertStringContainsString('The backup has no geo directory', $plan->warnings[0]);
     }
 
     public function testLeavesComponentsAloneThatWereMissingInTheBackup(): void
     {
-        BackupDirectoryBuilder::editManifest($this->backup, static function (array $data): array {
-            $data['components'] = ['geo' => ['files' => 0, 'bytes' => 0, 'skipped_links' => 0, 'source_missing' => true, 'payloads' => []]] + (array) $data['components'];
-
-            return $data;
-        });
+        $this->markGeoAsMissingInTheBackup();
         $this->fixture->file('app/geo/kept.json', 2);
-
         $restorer = $this->restorer();
         $plan = $restorer->plan($this->backup);
+
         $restorer->restore($plan, $this->quiet());
 
-        self::assertSame(['imports', 'media', 'reference'], array_map(static fn (\App\Storage\Application\Backup\RestoreTarget $target): string => $target->component->value, $plan->targets));
-        self::assertStringContainsString('The backup has no geo directory', $plan->warnings[0]);
         self::assertFileExists($this->fixture->path.'/app/geo/kept.json');
     }
 
@@ -145,7 +209,9 @@ final class BackupRestorerTest extends TestCase
         $this->fixture->link('app/reference', $this->fixture->path.'/shared/reference');
 
         $restorer = $this->restorer();
-        $restorer->restore($restorer->plan($this->backup), $this->quiet());
+        $plan = $restorer->plan($this->backup);
+
+        $restorer->restore($plan, $this->quiet());
 
         self::assertTrue(is_link($this->fixture->path.'/app/reference'), 'The link of the release stays a link.');
         self::assertDirectoryExists($this->fixture->path.'/shared/reference');
@@ -171,8 +237,9 @@ final class BackupRestorerTest extends TestCase
         $this->backup = BackupDirectoryBuilder::write($this->fixture->directory('older'), tableRows: ['allocation' => 4, 'hospital' => 2, 'lock_keys' => 1]);
         // An older dump still holds the rows of the lock table.
         $restorer = $this->restorer(verifier: new BackupVerifier(StubBackupReaders::dumpReader(['allocation', 'hospital', 'lock_keys']), StubBackupReaders::archiveReader()));
+        $plan = $restorer->plan($this->backup);
 
-        $restorer->restore($restorer->plan($this->backup), $this->quiet());
+        $restorer->restore($plan, $this->quiet());
 
         self::assertSame(['preflight', 'clear', 'restore database.dump'], $this->database->calls, 'the lock row is not restored, so its count is not checked (#1452)');
     }
@@ -199,7 +266,7 @@ final class BackupRestorerTest extends TestCase
         self::assertSame(RestoreStep::Database, $failure->step);
         self::assertSame('The restored database differs from the manifest: allocation (3 instead of 4).', $failure->getMessage());
         self::assertSame('The database and the files were not changed.', $failure->state);
-        self::assertSame('rollback pre_restore_'.strtolower(self::SUFFIX), $this->database->calls[array_key_last($this->database->calls)]);
+        self::assertSame(['rollback pre_restore_'.strtolower(self::SUFFIX)], \array_slice($this->database->calls, -1));
         $this->assertFilesUnchanged();
     }
 
@@ -235,14 +302,14 @@ final class BackupRestorerTest extends TestCase
         };
 
         $failure = $this->failure(keepPrevious: true);
-        unlink($blocker.'/in-the-way');
-        rmdir($blocker);
 
         self::assertSame(RestoreStep::Switch, $failure->step);
         self::assertStringContainsString('could not be renamed', $failure->getMessage());
         self::assertSame('The database and the files were not changed.', $failure->state);
-        self::assertSame('rollback pre_restore_'.strtolower(self::SUFFIX), $this->database->calls[array_key_last($this->database->calls)]);
-        $this->assertFilesUnchanged();
+        self::assertSame(['rollback pre_restore_'.strtolower(self::SUFFIX)], \array_slice($this->database->calls, -1));
+        $this->assertCurrentFilesInPlace();
+        $this->assertNoStagingDirectories();
+        $this->assertOnlyTheBlockerIsLeft($blocker);
     }
 
     public function testSwitchesTheFilesBackButKeepsTheRestoredDatabaseByDefault(): void
@@ -254,30 +321,28 @@ final class BackupRestorerTest extends TestCase
         };
 
         $failure = $this->failure();
-        unlink($blocker.'/in-the-way');
-        rmdir($blocker);
 
         self::assertSame(RestoreStep::Switch, $failure->step);
         self::assertSame('The files were not changed; the database already holds the backup. Fix the cause and restore again, so files and database match.', $failure->state);
-        $this->assertFilesUnchanged();
+        $this->assertCurrentFilesInPlace();
+        $this->assertNoStagingDirectories();
+        $this->assertOnlyTheBlockerIsLeft($blocker);
     }
 
     public function testRefusesABackupWithoutAReadableManifest(): void
     {
         unlink($this->backup.'/manifest.json');
 
-        try {
-            $this->restorer()->plan($this->backup);
-            self::fail('A backup without manifest cannot be restored.');
-        } catch (BackupFailed $failure) {
-            self::assertSame(RestoreStep::Preflight, $failure->step);
-            self::assertStringContainsString('has no manifest.json', $failure->getMessage());
-        }
+        $failure = $this->planFailure($this->restorer());
+
+        self::assertSame(RestoreStep::Preflight, $failure->step);
+        self::assertStringContainsString('has no manifest.json', $failure->getMessage());
     }
 
     public function testWrapsAnUnexpectedError(): void
     {
         $extractor = new readonly class implements ArchiveExtractorInterface {
+            #[\Override]
             public function extract(string $archiveFile, string $targetDirectory): void
             {
                 throw new \RuntimeException('disk gone');
@@ -301,22 +366,25 @@ final class BackupRestorerTest extends TestCase
 
     public function testRefusesWhenARestoreDirectoryIsInTheWay(): void
     {
-        mkdir($this->fixture->path.'/app/media.pre-restore-'.self::SUFFIX);
+        $blocker = $this->fixture->path.'/app/media.pre-restore-'.self::SUFFIX;
+        mkdir($blocker);
 
         $failure = $this->failure();
 
         self::assertSame(RestoreStep::Preflight, $failure->step);
         self::assertSame('A restore directory for media already exists.', $failure->getMessage());
-        rmdir($this->fixture->path.'/app/media.pre-restore-'.self::SUFFIX);
-        $this->assertFilesUnchanged();
+        $this->assertCurrentFilesInPlace();
+        $this->assertNoStagingDirectories();
+        self::assertSame([$blocker], glob($this->fixture->path.'/app/*.pre-restore-*'));
     }
 
     public function testWarnsWhenThePreviousSchemaCannotBeDropped(): void
     {
         $this->database->failDiscard = true;
         $restorer = $this->restorer();
+        $plan = $restorer->plan($this->backup, keepPrevious: true);
 
-        $result = $restorer->restore($restorer->plan($this->backup, keepPrevious: true), $this->quiet());
+        $result = $restorer->restore($plan, $this->quiet());
 
         self::assertSame(['The previous database schema pre_restore_'.strtolower(self::SUFFIX).' could not be removed: permission denied. Drop it by hand.'], $result->warnings);
         self::assertFileExists($this->fixture->path.'/app/media/a.txt');
@@ -334,20 +402,89 @@ final class BackupRestorerTest extends TestCase
         self::assertSame([], $this->database->calls);
     }
 
+    /**
+     * The current files are in place, and the restore left neither staged nor previous directories behind.
+     */
     private function assertFilesUnchanged(): void
+    {
+        $this->assertCurrentFilesInPlace();
+        $this->assertNoStagingDirectories();
+        $this->assertNoPreviousDirectories();
+    }
+
+    private function assertCurrentFilesInPlace(): void
     {
         self::assertFileExists($this->fixture->path.'/app/media/current.txt');
         self::assertFileDoesNotExist($this->fixture->path.'/app/media/a.txt');
         self::assertDirectoryDoesNotExist($this->fixture->path.'/app/imports');
-        self::assertSame([], glob($this->fixture->path.'/app/{,.}*{restore}*', \GLOB_BRACE));
+    }
+
+    /**
+     * Staged directories are hidden: `.<component>.restore-<time>`.
+     */
+    private function assertNoStagingDirectories(): void
+    {
+        self::assertSame([], glob($this->fixture->path.'/app/.*.restore-*'));
+    }
+
+    /**
+     * Previous directories are `<component>.pre-restore-<time>`.
+     */
+    private function assertNoPreviousDirectories(): void
+    {
+        self::assertSame([], glob($this->fixture->path.'/app/*.pre-restore-*'));
+    }
+
+    /**
+     * The directory the test put in the way is the only previous directory, and it still holds its file.
+     */
+    private function assertOnlyTheBlockerIsLeft(string $blocker): void
+    {
+        self::assertSame([$blocker], glob($this->fixture->path.'/app/*.pre-restore-*'));
+        self::assertFileExists($blocker.'/in-the-way');
+    }
+
+    private function markGeoAsMissingInTheBackup(): void
+    {
+        BackupDirectoryBuilder::editManifest($this->backup, static function (array $data): array {
+            $data['components'] = ['geo' => ['files' => 0, 'bytes' => 0, 'skipped_links' => 0, 'source_missing' => true, 'payloads' => []]] + (array) $data['components'];
+
+            return $data;
+        });
+    }
+
+    private function planFailure(BackupRestorer $restorer): BackupFailed
+    {
+        try {
+            $restorer->plan($this->backup);
+        } catch (BackupFailed $failure) {
+            return $failure;
+        }
+
+        self::fail('The backup should be refused.');
+    }
+
+    /**
+     * Records in $this->startedSteps each step when it starts; the restorer reports a start with a null detail.
+     *
+     * @return \Closure(RestoreStep, ?string, bool): void
+     */
+    private function recordStepStarts(): \Closure
+    {
+        return function (RestoreStep $step, ?string $detail): void {
+            if (null === $detail) {
+                $this->startedSteps[] = $step->value;
+            }
+        };
     }
 
     private function failure(?ArchiveExtractorInterface $extractor = null, bool $keepPrevious = false): BackupFailed
     {
         $restorer = $this->restorer(extractor: $extractor);
+        $plan = $restorer->plan($this->backup, $keepPrevious);
 
         try {
-            $restorer->restore($restorer->plan($this->backup, $keepPrevious), $this->quiet());
+            $restorer->restore($plan, $this->quiet());
         } catch (BackupFailed $failure) {
             return $failure;
         }
@@ -383,6 +520,7 @@ final class BackupRestorerTest extends TestCase
                 {
                 }
 
+                #[\Override]
                 public function available(): array
                 {
                     return $this->available;
