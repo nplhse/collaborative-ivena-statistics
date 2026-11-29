@@ -111,9 +111,9 @@ wiring.
 - **Data:** one small, explicit fixture per story (factories, a few CSV rows), never the full fixture set.
   Encounter data comes from the test plugin `InpatientStayTestBundle`, never from the ED visit plugin or real data.
 - **No JavaScript.** The browser is Symfony's kernel browser. Parts that run in the browser, such as the data
-  preparation tool, have their own JavaScript tests; a story starts from what such a part produces. Where a form
-  needs a script to fill a hidden field (such as the user search when access is shared), the test fills the field as
-  the script would and says so in a comment.
+  preparation tool, have their own JavaScript tests; a story starts from what such a part produces. Where a page
+  needs a script to send a form (a hidden field filled by a search, a Turbo frame, the analysis context of the
+  statistics), the test sends the same request the script would and says so in a comment.
 - **Time budget:** up to 5 s per story, because it goes through a whole workflow.
 - **Functional tests a story covers** end to end are removed, unless they check more than the story does.
 
@@ -129,10 +129,12 @@ wiring.
 | Data | An owner uploads a closure list and sees it in the closure analytics | `Data/UploadClosuresStoryTest` |
 | Data | An owner deletes an import and its allocations disappear from Explore and the statistics | `Data/DeleteImportStoryTest` |
 | Data | An owner uploads inpatient stays of the test plugin and finds them in Explore | `Data/UploadEncounterDataStoryTest` |
+| Use | An owner narrows the statistics to the own hospital and a quarter, opens the explorer and downloads its CSV | `Use/ExploreStatisticsStoryTest` |
+| Use | An owner exports the allocations of a quarter with the export tool | `Use/ExportOwnAllocationsStoryTest` |
+| Use | A researcher requests a data extract, the Board approves, an administrator releases it, the researcher downloads it | `Use/RequestDataExtractStoryTest` |
 | Other | A user sends feedback, an administrator reads it in the feedback inbox | `Other/SendFeedbackStoryTest` |
 | Other | An administrator makes a newly registered user a participant with the link from the mail | `Other/MakeParticipantStoryTest` |
 
-More stories follow for the use of the data (#1783).
 
 ## Test doubles
 
