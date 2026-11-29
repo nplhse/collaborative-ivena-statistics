@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure;
 
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\CaseStatus;
@@ -25,11 +26,19 @@ use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\ReferralSource;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * EncounterRepository::insertIfNew(): stored fields, the anchor and duplicate detection by fingerprint (ADR 029).
+ * Visits of EncounterDataFixtures: one visit per day, identified by its date.
+ *
+ * Reprocessing an import with overlapping visits is tested in
+ * tests/Encounter/Integration/Infrastructure/Import/EncounterImportRunTest::testReprocessKeepsTheImportsUnchangedVisitsAndTouchesNoOtherImport.
+ */
 #[ResetDatabase]
 final class EncounterRepositoryTest extends KernelTestCase
 {
@@ -177,5 +186,99 @@ final class EncounterRepositoryTest extends KernelTestCase
         self::assertNull($visit->getTetanusProtected(), 'not documented');
         self::assertSame(ArrivalRoute::Unknown, $visit->getArrivalRoute());
         self::assertSame([], $visit->getIsolation());
+    }
+
+    /**
+     * Import A has visits on 1, 5, 10, 12 and 15 October, import B on 10, 12, 15, 20 and 31 October.
+     */
+    public function testAnOverlappingImportSkipsTheKnownVisits(): void
+    {
+        $hospital = $this->encounterHospital();
+        $importA = $this->encounterImport($hospital, 'A');
+        $importB = $this->encounterImport($hospital, 'B');
+        $this->importVisits($hospital, $importA, ['2026-10-01', '2026-10-05', '2026-10-10', '2026-10-12', '2026-10-15']);
+
+        $outcomesB = $this->importVisits($hospital, $importB, ['2026-10-10', '2026-10-12', '2026-10-15', '2026-10-20', '2026-10-31']);
+
+        self::assertSame([
+            '2026-10-10' => EncounterInsertOutcome::Duplicate,
+            '2026-10-12' => EncounterInsertOutcome::Duplicate,
+            '2026-10-15' => EncounterInsertOutcome::Duplicate,
+            '2026-10-20' => EncounterInsertOutcome::Inserted,
+            '2026-10-31' => EncounterInsertOutcome::Inserted,
+        ], $outcomesB);
+        self::assertSame([
+            'A' => ['2026-10-01', '2026-10-05', '2026-10-10', '2026-10-12', '2026-10-15'],
+            'B' => ['2026-10-20', '2026-10-31'],
+        ], $this->visitDaysByImport($hospital));
+    }
+
+    public function testAKnownVisitIsNotChangedByALaterImport(): void
+    {
+        $hospital = $this->encounterHospital();
+        $importA = $this->encounterImport($hospital, 'A');
+        $importB = $this->encounterImport($hospital, 'B');
+        $this->importVisits($hospital, $importA, ['2026-10-12']);
+        $before = $this->findVisit('2026-10-12');
+        // Same visit in B with a different age (a correction in a later export): not applied.
+        $corrected = new EdVisit(
+            hospital: $hospital,
+            import: $importB,
+            keyGeneration: 1,
+            visitFingerprint: self::fingerprintFor('2026-10-12'),
+            caseKey: hash('sha256', 'case|2026-10-12'),
+            age: 55,
+            sex: $before->getSex(),
+            times: $before->getTimes(),
+        );
+
+        $outcome = $this->encounterRepository()->insertIfNew($corrected);
+
+        self::assertSame(EncounterInsertOutcome::Duplicate, $outcome);
+        $after = $this->findVisit('2026-10-12');
+        self::assertSame(54, $after->getAge());
+        self::assertSame($importA->getId(), $after->getImport()->getId());
+        self::assertTrue($before->getVisitUid()->equals($after->getVisitUid()));
+    }
+
+    /**
+     * @return iterable<string, array{bool, int, EncounterInsertOutcome}>
+     */
+    public static function sameFingerprint(): iterable
+    {
+        yield 'same hospital and key generation' => [false, 1, EncounterInsertOutcome::Duplicate];
+        yield 'another key generation' => [false, 2, EncounterInsertOutcome::Inserted];
+        yield 'another hospital' => [true, 1, EncounterInsertOutcome::Inserted];
+    }
+
+    /**
+     * A visit on 12 October of generation 1 is known; the same fingerprint arrives again.
+     */
+    #[DataProvider('sameFingerprint')]
+    public function testTheSameFingerprintIsOnlyADuplicateInTheSameHospitalAndKeyGeneration(bool $otherHospital, int $keyGeneration, EncounterInsertOutcome $expected): void
+    {
+        $hospital = $this->encounterHospital();
+        $this->encounterRepository()->insertIfNew($this->visitOn($hospital, $this->encounterImport($hospital, 'A'), '2026-10-12'));
+        $arriving = $this->arrivingHospital($hospital, $otherHospital);
+        $visit = $this->visitOn($arriving, $this->encounterImport($arriving, 'B'), '2026-10-12', $keyGeneration);
+
+        $outcome = $this->encounterRepository()->insertIfNew($visit);
+
+        self::assertSame($expected, $outcome);
+    }
+
+    private function arrivingHospital(Hospital $known, bool $other): Hospital
+    {
+        return $other ? $this->encounterHospital() : $known;
+    }
+
+    private function findVisit(string $day): EdVisit
+    {
+        $em = $this->encounterEntityManager();
+        $em->clear();
+        $visit = $em->getRepository(EdVisit::class)->findOneBy(['visitFingerprint' => self::fingerprintFor($day)]);
+        self::assertInstanceOf(EdVisit::class, $visit);
+
+        return $visit;
     }
 }

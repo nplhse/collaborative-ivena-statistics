@@ -17,19 +17,28 @@ use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Encounter import runs with small synthetic files (#1048, ADR 026, ADR 027, ADR 029).
+ * Encounter import runs (ImportEncountersMessageHandler) with small synthetic files (#1048, ADR 026, ADR 027, ADR 029).
  *
  * Visits are named by labels; the same label is the same visit (same fingerprint). Anchors are on
  * 1 October 2026 unless stated otherwise.
+ *
+ * Moved or covered elsewhere: the reasons a file is rejected for (EncounterFileValidatorTest, unit); a known visit
+ * keeps its values (plugins/ed-visit/tests/Integration/Infrastructure/EncounterRepositoryTest); a retired check
+ * value after a key change (EncounterKeyChangeTest::testFileWithTheRetiredCheckValueIsRejectedAfterTheChange);
+ * unchanged visits keep their uid on reprocess (EncounterReprocessTest); the counts of a known visit and a later
+ * visit of the same case (testFileMixingKnownAndNewVisitsImportsOnlyTheNewOnes and
+ * testChangedAnchorWithinFifteenMinutesIsReportedAsSuspectedDuplicate).
  */
 #[ResetDatabase]
 final class EncounterImportRunTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use EncounterImportRunner;
     use EncounterTestFixtures;
     use Factories;
@@ -94,7 +103,6 @@ final class EncounterImportRunTest extends KernelTestCase
         self::assertSame(1, $this->import($second)->getRowsDeduplicated());
         self::assertSame(['c', 'd'], array_keys($this->visitIdsOfImport($second, 'b', 'c', 'd')));
         self::assertSame(['a', 'b'], array_keys($this->visitIdsOfImport($first, 'a', 'b')));
-        self::assertSame(54, (int) $this->connection()->fetchOne('SELECT e.age FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id WHERE v.visit_fingerprint = ?', [EdVisitFileBuilder::fingerprint('b')]));
         // The coverage describes the file: the known visit counts on its day.
         self::assertSame(['2026-10-01' => 1, '2026-10-02' => 2], $this->import($second)->getDataCoverage()?->dailyCounts);
         self::assertSame(['2026-10-02'], $events[0]->days ?? null);
@@ -156,27 +164,19 @@ final class EncounterImportRunTest extends KernelTestCase
             'context' => json_decode((string) $row['context'], true),
         ], $rejects));
 
-        $stored = json_encode($rejects, \JSON_THROW_ON_ERROR);
-        foreach (['377', '12.5', '"Q"', EdVisitFileBuilder::fingerprint('bad code'), EdVisitFileBuilder::caseKey('bad code')] as $cellValue) {
-            self::assertStringNotContainsString($cellValue, $stored);
-        }
+        self::assertSame([], $this->cellValuesIn($rejects, ['377', '12.5', '"Q"', EdVisitFileBuilder::fingerprint('bad code'), EdVisitFileBuilder::caseKey('bad code')]));
     }
 
-    public function testRawVendorExportIsRejectedAndDeletedEvenWithTheConfirmationTicked(): void
+    public function testRawVendorExportIsRejectedAndDeletedAtOnceEvenWithTheConfirmationTicked(): void
     {
+        self::mockTime('2026-10-01 10:00:00');
+
         $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::rawVendorExport(), 'orbis raw');
 
         $this->assertFileRejected($importId, EncounterFileRejection::RawExport, deleted: true);
-        self::assertNotNull($this->encounterImportOf($importId)->getConfirmedBy(), 'The upload was confirmed.');
-    }
-
-    public function testFileWithIdentifyingContentIsRejectedAndDeleted(): void
-    {
-        $importId = $this->upload(EdVisitFileBuilder::create()
-            ->visit('a', '2026-10-01T08:15')
-            ->visit('b', '2026-10-01T09:15', overrides: ['mts_diagram' => 'Muster, Erika']));
-
-        $this->assertFileRejected($importId, EncounterFileRejection::IdentifyingContent, deleted: true);
+        $encounterImport = $this->encounterImportOf($importId);
+        self::assertNotNull($encounterImport->getConfirmedBy(), 'The upload was confirmed.');
+        self::assertEquals(new \DateTimeImmutable('2026-10-01 10:00:00'), $encounterImport->getSourceFileDeletedAt());
     }
 
     public function testHeaderMismatchRejectsTheFileButKeepsItForErrorAnalysis(): void
@@ -197,20 +197,6 @@ final class EncounterImportRunTest extends KernelTestCase
             ->visit('b', '2026-10-01T09:15'), 'other key');
 
         $this->assertFileRejected($importId, EncounterFileRejection::KeyCheckMismatch, deleted: false);
-    }
-
-    public function testRetiredKeyCheckValueIsAlwaysRejected(): void
-    {
-        $retired = str_repeat('c', 64);
-        $this->connection()->executeStatement(
-            "INSERT INTO encounter_key_state (hospital_id, key_generation, active_check_value, retired_check_values, created_at) VALUES (?, 2, NULL, ?, '2026-11-01 10:00:00')",
-            [$this->hospital->getId(), json_encode([$retired])],
-        );
-
-        $importId = $this->upload(EdVisitFileBuilder::create()->manifest('key_check', $retired)->visit('a', '2026-10-01T08:15'), keyGeneration: 2);
-
-        $this->assertFileRejected($importId, EncounterFileRejection::KeyCheckRetired, deleted: false);
-        self::assertNull($this->connection()->fetchOne('SELECT active_check_value FROM encounter_key_state WHERE hospital_id = ?', [$this->hospital->getId()]));
     }
 
     public function testStaleKeyGenerationFailsTheRunWithoutWriting(): void
@@ -258,17 +244,13 @@ final class EncounterImportRunTest extends KernelTestCase
             ->visit('b later', '2026-10-01T09:10', case: 'case-b')
             ->visit('c', '2026-10-02T10:00'), 'second');
         $firstBefore = $this->visitUids($first);
-        $secondBefore = $this->visitUids($second);
-        self::assertCount(2, $secondBefore);
-        $this->assertCounts($second, inserted: 2, duplicates: 1, skipped: 0, rejected: 0, suspected: 1);
 
         $this->runEncounterImport($second);
 
         self::assertSame(ImportStatus::COMPLETED, $this->import($second)->getStatus());
         self::assertSame(2, $this->import($second)->getRunCount());
         $this->assertCounts($second, inserted: 2, duplicates: 1, skipped: 0, rejected: 0, suspected: 1);
-        $secondAfter = $this->visitUids($second);
-        self::assertSame($secondBefore, $secondAfter, 'Unchanged visits keep their uid (#1300); they are not created anew.');
+        self::assertSame(['b later', 'c'], array_keys($this->visitIdsOfImport($second, 'b', 'b later', 'c')), 'The import keeps the visits of its file that the other import does not hold.');
         self::assertSame($firstBefore, $this->visitUids($first), 'Visits of the other import are untouched.');
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_suspected_duplicate WHERE import_id = ?', [$second]));
     }
@@ -286,6 +268,19 @@ final class EncounterImportRunTest extends KernelTestCase
         // 1 of 4 rows rejected (25 %), so the import stays below the failure limit.
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import_reject WHERE import_id = ?', [$importId]));
         self::assertSame(3, $this->encounterCount($importId));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rejects
+     * @param list<string>               $cellValues
+     *
+     * @return list<string> the cell values found in the stored rejects
+     */
+    private function cellValuesIn(array $rejects, array $cellValues): array
+    {
+        $stored = json_encode($rejects, \JSON_THROW_ON_ERROR);
+
+        return array_values(array_filter($cellValues, static fn (string $value): bool => str_contains($stored, $value)));
     }
 
     private function upload(EdVisitFileBuilder $file, string $name = 'encounters', int $keyGeneration = 1): int

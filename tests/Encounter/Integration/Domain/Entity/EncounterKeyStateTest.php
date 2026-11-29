@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Encounter\Integration\Infrastructure;
+namespace App\Tests\Encounter\Integration\Domain\Entity;
 
 use App\Encounter\Domain\Entity\EncounterKeyState;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
@@ -12,6 +12,10 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Doctrine mapping of EncounterKeyState: column round-trip and one state per hospital. The isRetired() logic is
+ * tested in tests/Encounter/Unit/Domain/Entity/EncounterKeyStateTest.
+ */
 #[ResetDatabase]
 final class EncounterKeyStateTest extends KernelTestCase
 {
@@ -25,19 +29,20 @@ final class EncounterKeyStateTest extends KernelTestCase
         self::bootKernel();
     }
 
-    public function testNewStateStartsAtFirstGenerationWithoutCheckValue(): void
+    public function testANewStateIsStoredAtTheFirstGenerationWithoutCheckValue(): void
     {
         self::mockTime('2026-11-12 09:30:00');
         $hospital = $this->encounterHospital();
         $em = $this->encounterEntityManager();
-        $em->persist(new EncounterKeyState($hospital));
+        $stored = new EncounterKeyState($hospital);
+        $em->persist($stored);
         $em->flush();
         $em->clear();
 
         $state = $em->getRepository(EncounterKeyState::class)->findOneBy(['hospital' => $hospital->getId()]);
 
         self::assertInstanceOf(EncounterKeyState::class, $state);
-        self::assertNotNull($state->getId());
+        self::assertSame($stored->getId(), $state->getId());
         self::assertSame($hospital->getId(), $state->getHospital()->getId());
         self::assertSame(EncounterKeyState::FIRST_GENERATION, $state->getKeyGeneration());
         self::assertNull($state->getActiveCheckValue());
@@ -46,13 +51,12 @@ final class EncounterKeyStateTest extends KernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-11-12 09:30:00'), $state->getCreatedAt());
     }
 
-    public function testRetiredCheckValuesAreRecognised(): void
+    public function testTheColumnsWrittenByTheKeyChangeAreReadBack(): void
     {
         $hospital = $this->encounterHospital();
         $em = $this->encounterEntityManager();
         $em->persist(new EncounterKeyState($hospital));
         $em->flush();
-
         // Written by the key change (#1050); set directly here.
         $em->getConnection()->executeStatement(
             'UPDATE encounter_key_state SET key_generation = 2, active_check_value = ?, retired_check_values = ?, key_change_in_progress = true WHERE hospital_id = ?',
@@ -65,8 +69,8 @@ final class EncounterKeyStateTest extends KernelTestCase
         self::assertInstanceOf(EncounterKeyState::class, $state);
         self::assertSame(2, $state->getKeyGeneration());
         self::assertSame(str_repeat('b', 64), $state->getActiveCheckValue());
-        self::assertTrue($state->isRetired(str_repeat('a', 64)));
-        self::assertFalse($state->isRetired(str_repeat('b', 64)));
+        self::assertSame([str_repeat('a', 64)], $state->getRetiredCheckValues());
+        self::assertTrue($state->isRetired(str_repeat('a', 64)), 'The JSON list is read as the list of retired values.');
         self::assertTrue($state->isKeyChangeInProgress());
     }
 
@@ -78,6 +82,7 @@ final class EncounterKeyStateTest extends KernelTestCase
         $em->persist(new EncounterKeyState($hospital));
 
         $this->expectException(UniqueConstraintViolationException::class);
+
         $em->flush();
     }
 }

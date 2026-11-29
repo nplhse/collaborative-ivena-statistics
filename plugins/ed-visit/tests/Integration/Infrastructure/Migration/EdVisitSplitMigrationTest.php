@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Encounter\Integration\Infrastructure;
+namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Migration;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
@@ -26,7 +26,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The split of `ed_visit` out of `encounter` (#1300) is 1:1 and fully reversible for today's data: down moves
+ * Migration Version20261116183100 (the split of `ed_visit` out of `encounter`, #1300) and the plugin readers on its
+ * result. The split is 1:1 and fully reversible for today's data: down moves
  * every visit back into the encounter with the same id, uid and ED fields, up splits it again. The ED matching
  * history, the effective IVENA assignment and the encounter analytics are the same before and after.
  */
@@ -77,34 +78,37 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testDownAndUpKeepIdsUidsEdFieldsAssignmentsAndAnalytics(): void
+    public function testDownMovesEveryVisitBackWithItsIdUidAndEdFields(): void
+    {
+        $visits = $this->splitVisits();
+        $matches = $this->matchRows();
+        self::assertCount(3, $visits);
+
+        $this->migrate(up: false);
+
+        self::assertSame($visits, $this->joinedVisitsBeforeTheSplit());
+        self::assertSame($matches, $this->matchRows());
+    }
+
+    /**
+     * The visit URL is checked here as well: on its own it would run the migration DDL down and up once more.
+     */
+    public function testUpAfterDownSplitsThemAgainWithTheSameValuesAssignmentsAndAnalytics(): void
     {
         $visits = $this->splitVisits();
         $encounters = $this->encounters();
         $matches = $this->matchRows();
         $analytics = $this->analytics();
-        self::assertCount(3, $visits);
         self::assertNotNull($encounters[$this->visits['a']]['allocation_id']);
-
         $this->migrate(up: false);
-
-        self::assertSame($visits, $this->joinedVisitsBeforeTheSplit(), 'Down moves every visit back with the same id, uid and ED fields.');
-        self::assertSame($matches, $this->matchRows());
 
         $this->migrate(up: true);
 
-        self::assertSame($visits, $this->splitVisits(), 'Up splits them again with the same values.');
+        self::assertSame($visits, $this->splitVisits());
         self::assertSame($encounters, $this->encounters());
         self::assertSame($matches, $this->matchRows());
         self::assertEquals($analytics, $this->analytics());
-
-        // The visit URL (/explore/ed-visits/visit/{uid}) still resolves to the same visit.
-        $reader = self::getContainer()->get(HospitalCourseReaderInterface::class);
-        self::assertInstanceOf(HospitalCourseReaderInterface::class, $reader);
-        $this->entityManager()->clear();
-        $visit = $reader->visitByUid(Uuid::fromString($visits[$this->visits['b']]['visit_uid']));
-        self::assertInstanceOf(EdVisit::class, $visit);
-        self::assertSame($this->visits['b'], $visit->getId());
+        self::assertSame($this->visits['b'], $this->visitIdByUid($visits[$this->visits['b']]['visit_uid']), 'The visit URL (/explore/ed-visits/visit/{uid}) still resolves to the same visit.');
     }
 
     public function testDownDeletesEncountersWithoutEdVisit(): void
@@ -119,6 +123,18 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
 
         self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM encounter WHERE id = ?', [$orphan]), 'Not expressible in the old model: lost on downgrade (upgrading.md).');
         self::assertSame(3, (int) $connection->fetchOne('SELECT COUNT(*) FROM encounter WHERE hospital_id = ?', [$this->hospital->getId()]));
+    }
+
+    private function visitIdByUid(mixed $uid): ?int
+    {
+        self::assertIsString($uid);
+        $reader = self::getContainer()->get(HospitalCourseReaderInterface::class);
+        self::assertInstanceOf(HospitalCourseReaderInterface::class, $reader);
+        $this->entityManager()->clear();
+        $visit = $reader->visitByUid(Uuid::fromString($uid));
+        self::assertInstanceOf(EdVisit::class, $visit);
+
+        return $visit->getId();
     }
 
     /**

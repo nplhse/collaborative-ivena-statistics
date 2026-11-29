@@ -17,7 +17,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Deleting an encounter import removes the encounters it leaves without records right away (#1644).
+ * ImportDeletionService: deleting an encounter import removes the encounters it leaves without records right away
+ * (#1644).
  *
  * Allocations X (10:00) and Y (11:00) of one IVENA import; ED import A with visits at 10:05 and 11:05, both linked
  * by the matcher. A second hospital has an encounter without records that no deletion here touches.
@@ -59,24 +60,29 @@ final class EncounterImportDeletionCleanupTest extends KernelTestCase
         $this->otherHospitalEmpty = $this->emptyEncounter($this->encounterHospital());
     }
 
-    /**
-     * After the deletion no encounter of the hospital is left, so none holds X or Y; a corrected file of the same
-     * day is then linked completely, as in a clean run (the matcher rerun the deletion schedules runs after it).
-     */
-    public function testTheEmptyEncountersGoAndACorrectedFileIsLinkedCompletely(): void
+    public function testTheEmptyEncountersOfTheHospitalGoRightAway(): void
     {
         $this->deletionService()->delete($this->edA);
 
         self::assertSame(0, $this->encounterCount($this->hospital));
         self::assertSame([], $this->linkedAllocations($this->hospital));
+        self::assertSame(1, $this->encounterCountById($this->otherHospitalEmpty), 'Other hospitals are not cleaned.');
+    }
 
+    /**
+     * No encounter holds X or Y any more, so a corrected file of the same day is linked completely, as in a clean run
+     * (the matcher rerun the deletion schedules runs after it).
+     */
+    public function testACorrectedFileOfTheSameDayIsThenLinkedCompletely(): void
+    {
+        $this->deletionService()->delete($this->edA);
         $edB = $this->encounterImport($this->hospital, 'ED B');
         $this->visitAt($this->hospital, $edB, '10:05');
         $this->visitAt($this->hospital, $edB, '11:05');
+
         $this->matchDay($this->hospital);
 
         self::assertSame([$this->allocationX, $this->allocationY], $this->linkedAllocations($this->hospital));
-        self::assertSame(1, $this->encounterCountById($this->otherHospitalEmpty), 'Other hospitals are not cleaned.');
     }
 
     public function testAnEncounterWithARecordOfAnotherImportStaysWithItsAssignment(): void

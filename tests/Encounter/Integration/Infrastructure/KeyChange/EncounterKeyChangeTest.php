@@ -8,18 +8,15 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Contract\EncounterKeyChangerInterface;
 use App\Encounter\Application\KeyChange\EncounterKeyChangeInProgressException;
 use App\Encounter\Application\Message\DeleteEncounterDataAfterKeyChangeMessage;
-use App\Encounter\Application\Message\ImportEncountersMessage;
 use App\Encounter\Domain\Entity\EncounterKeyState;
 use App\Encounter\Domain\Enum\EncounterFileRejection;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\Domain\Enum\EncounterKeyChangeOption;
 use App\Encounter\Infrastructure\KeyChange\DeleteEncounterDataAfterKeyChangeMessageHandler;
 use App\Encounter\Infrastructure\KeyChange\EncounterKeyChanger;
-use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunReasonCode;
-use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Encounter\EdVisitFileBuilder;
@@ -28,17 +25,18 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Key change of a hospital (ADR 027, #1050) with small synthetic files. Files carry the key check value
- * EdVisitFileBuilder::KEY_CHECK ("old key") unless stated otherwise; the same visit label is the same
- * visit, but its fingerprint only matches within one key generation.
+ * Key change of a hospital (EncounterKeyChanger and its deletion handler, ADR 027, #1050) with small
+ * synthetic files. Files carry the key check value EdVisitFileBuilder::KEY_CHECK ("old key") unless stated
+ * otherwise; the same visit label is the same visit, but its fingerprint only matches within one key generation.
  *
  * The deletion message is handled synchronously in the test environment, so a change with "delete"
- * has finished when change() returns.
+ * has finished when change() returns. A run whose import is of an older generation than the hospital's
+ * (queued before the change) is tested in
+ * EncounterImportRunTest::testStaleKeyGenerationFailsTheRunWithoutWriting.
  */
 #[ResetDatabase]
 final class EncounterKeyChangeTest extends KernelTestCase
@@ -106,10 +104,10 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
     public function testDeleteRemovesEveryEncounterImportWithItsVisitsAndFiles(): void
     {
-        $first = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'), 'first');
-        $second = $this->upload(EdVisitFileBuilder::create()->visit('b', '2026-10-01T09:00')->visit('c', '2026-10-02T10:00'), 'second');
+        $accepted = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'), 'accepted');
+        // Rejected, but its file is kept for the error analysis.
         $rejected = $this->upload(EdVisitFileBuilder::create()->manifest('key_check', self::NEW_KEY_CHECK)->visit('d', '2026-10-03T10:00'), 'other key');
-        $files = [$this->storedPath($first), $this->storedPath($second), $this->storedPath($rejected)];
+        $files = [$this->storedPath($accepted), $this->storedPath($rejected)];
         $otherHospital = $this->hospital($this->user());
         $this->encounterGrant($otherHospital, $this->uploader, [EncounterGrantAction::Upload]);
         $foreign = $this->uploadEncounterFile($otherHospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'other hospital');
@@ -120,9 +118,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM ed_visit WHERE hospital_id = ?', [$this->hospital->getId()]));
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE hospital_id = ?', [$this->hospital->getId()]));
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_import ei INNER JOIN import i ON i.id = ei.import_id WHERE i.hospital_id = ?', [$this->hospital->getId()]));
-        foreach ($files as $file) {
-            self::assertFileDoesNotExist($this->projectDir().'/'.$file);
-        }
+        self::assertSame([], $this->existingFiles($files));
         self::assertSame(
             ['generation' => 2, 'in_progress' => false, 'active' => null, 'retired' => [EdVisitFileBuilder::KEY_CHECK]],
             $this->keyState(),
@@ -138,26 +134,15 @@ final class EncounterKeyChangeTest extends KernelTestCase
 
         $importId = $this->upload(EdVisitFileBuilder::create()->visit('b', '2026-10-02T08:15'), 'old key file', keyGeneration: 2);
 
-        self::assertSame(EncounterFileRejection::KeyCheckRetired, $this->encounterImportOf($importId)->getFileRejection());
+        $encounterImport = $this->encounterImportOf($importId);
+        self::assertSame(EncounterFileRejection::KeyCheckRetired, $encounterImport->getFileRejection());
+        self::assertFalse($encounterImport->isSourceFileDeleted());
+        self::assertTrue($this->sourceFileExists($importId), 'The file is kept for the error analysis.');
         self::assertSame(ImportStatus::FAILED, $this->importStatus($importId));
-        self::assertSame(0, $this->encounterCount($importId));
-        self::assertNull($this->keyState()['active'], 'The retired value is not registered again.');
-    }
-
-    public function testImportOfTheOldGenerationQueuedBeforeTheChangeWritesNothing(): void
-    {
-        $importId = $this->storeEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'queued');
-        $queued = $this->queueRun($importId);
-
-        $this->changeKey(EncounterKeyChangeOption::Keep);
-        $this->bus()->dispatch($queued);
-        $this->entityManager()->clear();
-
-        self::assertSame(ImportStatus::FAILED, $this->importStatus($importId));
-        self::assertSame(ImportRunReasonCode::KeyGenerationChanged, $this->lastRunReason($importId));
+        self::assertSame(ImportRunReasonCode::InvalidFile, $this->lastRunReason($importId));
         self::assertSame(0, $this->encounterCount($importId));
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import_reject WHERE import_id = ?', [$importId]));
-        self::assertNull($this->keyState()['active'], 'The old key check value is not registered for generation 2.');
+        self::assertNull($this->keyState()['active'], 'The retired value is not registered again.');
     }
 
     public function testChangeIsAuditedWithTheChosenOption(): void
@@ -208,12 +193,9 @@ final class EncounterKeyChangeTest extends KernelTestCase
             [$this->hospital->getId()],
         );
 
-        try {
-            $this->changeKey(EncounterKeyChangeOption::Keep);
-            self::fail('Expected the change to be refused.');
-        } catch (EncounterKeyChangeInProgressException) {
-        }
+        $refusal = $this->attemptKeyChange(EncounterKeyChangeOption::Keep);
 
+        self::assertInstanceOf(EncounterKeyChangeInProgressException::class, $refusal);
         self::assertSame(2, $this->keyState()['generation']);
         self::assertTrue($this->keyState()['in_progress']);
     }
@@ -221,6 +203,35 @@ final class EncounterKeyChangeTest extends KernelTestCase
     public function testDeletionWaitsForARunningImportAndKeepsTheChangeInProgress(): void
     {
         $done = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'done');
+        $running = $this->runningImportDuringAKeyChange();
+
+        $retry = $this->attemptDeletion();
+
+        self::assertInstanceOf(RecoverableMessageHandlingException::class, $retry, 'Retried while an import is running.');
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE id = ?', [$done]));
+        self::assertSame(1, $this->encounterCount($running));
+        self::assertTrue($this->keyState()['in_progress'], 'Uploads stay refused until everything is deleted.');
+    }
+
+    public function testTheRetryAfterTheRunningImportEndedDeletesTheRestAndEndsTheChange(): void
+    {
+        $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15'), 'done');
+        $running = $this->runningImportDuringAKeyChange();
+        $this->attemptDeletion();
+        $this->connection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::FAILED->value, $running]);
+        $this->entityManager()->clear();
+
+        $this->deletionHandler()(new DeleteEncounterDataAfterKeyChangeMessage((int) $this->hospital->getId(), 2));
+
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE hospital_id = ?', [$this->hospital->getId()]));
+        self::assertFalse($this->keyState()['in_progress']);
+    }
+
+    /**
+     * An import still running while the key change to generation 2 waits for its deletion.
+     */
+    private function runningImportDuringAKeyChange(): int
+    {
         $running = $this->upload(EdVisitFileBuilder::create()->visit('b', '2026-10-01T09:15'), 'running');
         $this->connection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::RUNNING->value, $running]);
         $this->connection()->executeStatement(
@@ -228,21 +239,45 @@ final class EncounterKeyChangeTest extends KernelTestCase
             [$this->hospital->getId()],
         );
 
+        return $running;
+    }
+
+    /**
+     * Handles the deletion message and returns the exception it ended with, if any.
+     */
+    private function attemptDeletion(): ?\Throwable
+    {
         try {
             $this->deletionHandler()(new DeleteEncounterDataAfterKeyChangeMessage((int) $this->hospital->getId(), 2));
-            self::fail('Expected a retry while an import is running.');
-        } catch (RecoverableMessageHandlingException) {
+        } catch (\Throwable $exception) {
+            return $exception;
         }
 
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE id = ?', [$done]));
-        self::assertSame(1, $this->encounterCount($running));
-        self::assertTrue($this->keyState()['in_progress'], 'Uploads stay refused until everything is deleted.');
+        return null;
+    }
 
-        $this->connection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::FAILED->value, $running]);
-        $this->deletionHandler()(new DeleteEncounterDataAfterKeyChangeMessage((int) $this->hospital->getId(), 2));
+    /**
+     * Starts a key change and returns the exception it was refused with, if any.
+     */
+    private function attemptKeyChange(EncounterKeyChangeOption $option): ?\Throwable
+    {
+        try {
+            $this->changeKey($option);
+        } catch (\Throwable $exception) {
+            return $exception;
+        }
 
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE hospital_id = ?', [$this->hospital->getId()]));
-        self::assertFalse($this->keyState()['in_progress']);
+        return null;
+    }
+
+    /**
+     * @param list<string> $files paths relative to the project directory
+     *
+     * @return list<string> the files that still exist
+     */
+    private function existingFiles(array $files): array
+    {
+        return array_values(array_filter($files, fn (string $file): bool => is_file($this->projectDir().'/'.$file)));
     }
 
     private function changeKey(EncounterKeyChangeOption $option): int
@@ -256,22 +291,6 @@ final class EncounterKeyChangeTest extends KernelTestCase
         $changer->change($hospital, $option, $actor);
 
         return $this->keyState()['generation'];
-    }
-
-    /**
-     * Registers an upload run like the upload does, but keeps its message instead of handling it.
-     */
-    private function queueRun(int $importId): ImportEncountersMessage
-    {
-        $lifecycle = self::getContainer()->get(ImportRunLifecycle::class);
-        self::assertInstanceOf(ImportRunLifecycle::class, $lifecycle);
-        $message = null;
-        $lifecycle->register($importId, ImportRunTrigger::Upload, (int) $this->uploader->getId(), null, static function (ImportRun $run) use ($importId, &$message): void {
-            $message = new ImportEncountersMessage($importId, $run->getId()->toRfc4122());
-        });
-        self::assertInstanceOf(ImportEncountersMessage::class, $message);
-
-        return $message;
     }
 
     private function upload(EdVisitFileBuilder $file, string $name = 'encounters', int $keyGeneration = 1): int
@@ -350,14 +369,6 @@ final class EncounterKeyChangeTest extends KernelTestCase
         $entries = $this->entityManager()->getRepository(AuditEntry::class)->findBy(['entityClass' => EncounterKeyState::class], ['id' => 'ASC']);
 
         return array_values(array_filter($entries, static fn (AuditEntry $entry): bool => ($entry->getMetadata()['intent'] ?? null) === $intent));
-    }
-
-    private function bus(): MessageBusInterface
-    {
-        $bus = self::getContainer()->get(MessageBusInterface::class);
-        self::assertInstanceOf(MessageBusInterface::class, $bus);
-
-        return $bus;
     }
 
     private function deletionHandler(): DeleteEncounterDataAfterKeyChangeMessageHandler

@@ -46,9 +46,8 @@ final class DataPrepToolOutputImportTest extends KernelTestCase
         $this->uploader = $this->user();
         $this->encounterGrant($this->hospital, $this->uploader, [EncounterGrantAction::Upload]);
         // The departments the sample's local map points to (local-map.sample.json).
-        foreach (['Innere Medizin', 'Unfallchirurgie'] as $name) {
-            DepartmentFactory::createOne(['name' => $name, 'createdBy' => $this->uploader]);
-        }
+        DepartmentFactory::createOne(['name' => 'Innere Medizin', 'createdBy' => $this->uploader]);
+        DepartmentFactory::createOne(['name' => 'Unfallchirurgie', 'createdBy' => $this->uploader]);
     }
 
     #[\Override]
@@ -58,10 +57,16 @@ final class DataPrepToolOutputImportTest extends KernelTestCase
         parent::tearDown();
     }
 
+    public function testTheFixtureIsAnEdVisitExchangeFileOfTheOrbisProfile(): void
+    {
+        $content = $this->toolOutput();
+
+        self::assertStringStartsWith('#encounter-exchange;schema=ed_visit;schema_version=1;profile=orbis-mts;', $content);
+    }
+
     public function testToolOutputForTheSyntheticSampleImportsWithoutRejects(): void
     {
-        $content = (string) file_get_contents(self::FILE);
-        self::assertStringStartsWith('#encounter-exchange;schema=ed_visit;schema_version=1;profile=orbis-mts;', $content);
+        $content = $this->toolOutput();
 
         $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, $content, 'tool output');
 
@@ -89,10 +94,23 @@ final class DataPrepToolOutputImportTest extends KernelTestCase
         // The invented diagram and the indicator the bundled catalog lacks become provisional entries (#1157).
         self::assertSame(['erfundenes_diagramm'], $this->connection()->fetchFirstColumn("SELECT code FROM encounter_mts_diagram WHERE status = 'provisional' ORDER BY code"));
         self::assertSame(['kuerzlich_aufgetretenes_problem'], $this->connection()->fetchFirstColumn("SELECT code FROM encounter_mts_indicator WHERE status = 'provisional' ORDER BY code"));
+    }
 
-        // Uploading the same output again only finds known visits.
-        $again = $this->uploadEncounterFile($this->hospital, $this->uploader, $content, 'tool output again');
+    public function testUploadingTheSameOutputAgainOnlyFindsKnownVisits(): void
+    {
+        $this->uploadEncounterFile($this->hospital, $this->uploader, $this->toolOutput(), 'tool output');
+
+        $again = $this->uploadEncounterFile($this->hospital, $this->uploader, $this->toolOutput(), 'tool output again');
+
         self::assertSame(6, $this->encounterImportOf($again)->getDuplicates());
         self::assertSame(0, $this->encounterImportOf($again)->getInserted());
+    }
+
+    private function toolOutput(): string
+    {
+        $content = file_get_contents(self::FILE);
+        self::assertIsString($content);
+
+        return $content;
     }
 }

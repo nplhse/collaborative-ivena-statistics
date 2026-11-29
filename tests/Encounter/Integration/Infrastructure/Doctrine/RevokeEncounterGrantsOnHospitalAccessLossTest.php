@@ -15,6 +15,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * RevokeEncounterGrantsOnHospitalAccessLoss removes encounter grants when a member loses hospital access, plus the
+ * foreign key cascade of encounter_access_grant on hospital deletion.
+ */
 #[ResetDatabase]
 final class RevokeEncounterGrantsOnHospitalAccessLossTest extends KernelTestCase
 {
@@ -99,15 +103,18 @@ final class RevokeEncounterGrantsOnHospitalAccessLossTest extends KernelTestCase
         self::assertNotNull($this->findEncounterGrant($hospital, $previousOwner));
     }
 
-    public function testDeletingHospitalRemovesItsEncounterGrants(): void
+    /**
+     * Not the listener: the foreign key of encounter_access_grant cascades the deletion of the hospital row.
+     */
+    public function testTheForeignKeyCascadesAHospitalDeletionToItsEncounterGrants(): void
     {
         $owner = $this->user();
         $hospital = $this->hospital($owner);
         $this->encounterGrant($hospital, $owner, [EncounterGrantAction::Upload]);
         $hospitalId = (int) $hospital->getId();
-
         $connection = $this->entityManager()->getConnection();
         $connection->executeStatement('DELETE FROM hospital_access_grant WHERE hospital_id = ?', [$hospitalId]);
+
         $connection->executeStatement('DELETE FROM hospital WHERE id = ?', [$hospitalId]);
 
         self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM encounter_access_grant WHERE hospital_id = ?', [$hospitalId]));

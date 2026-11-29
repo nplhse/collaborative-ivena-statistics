@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Encounter\Integration\Infrastructure;
+namespace App\Tests\Encounter\Integration\Infrastructure\Cleanup;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Cleanup\EncounterCleanupResult;
@@ -10,22 +10,23 @@ use App\Encounter\Application\Contract\EncounterCleanupInterface;
 use App\Encounter\Application\Message\CleanUpEncountersMessage;
 use App\Encounter\Contract\Assignment\EncounterHospitalLockInterface;
 use App\Encounter\Infrastructure\Cleanup\EncounterCleanup;
-use App\Encounter\Infrastructure\Scheduler\EncounterScheduleContribution;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\AttachedRecordFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Doctrine\DBAL\Connection;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Cleanup of encounters without clinical records (#1300, ADR 037). Visit A at 10:05 is linked to allocation X;
- * the encounters "empty" and "empty with X2" have no record (the second still carries allocation X2).
+ * EncounterCleanup removes encounters without clinical records (#1300, ADR 037). Visit A at 10:05 is linked to
+ * allocation X; the encounters "empty" and "empty with X2" have no record (the second still carries allocation X2).
+ *
+ * The console command is tested in tests/Encounter/Functional/Command/CleanUpEncountersCommandTest, the job_run
+ * name of the scheduled job in tests/Encounter/Unit/Infrastructure/Scheduler/EncounterScheduleContributionTest,
+ * the wait for a write holding the hospital lock in EncounterCleanupHospitalLockTest.
  */
 #[ResetDatabase]
 final class EncounterCleanupTest extends KernelTestCase
@@ -87,21 +88,14 @@ final class EncounterCleanupTest extends KernelTestCase
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter_match'));
     }
 
-    public function testTheCommandAndTheScheduledMessageRunTheCleanup(): void
+    public function testTheScheduledMessageRunsTheCleanup(): void
     {
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:encounter:clean-up'));
-        self::assertSame(0, $tester->execute(['--hospital' => (string) $this->hospital->getId()]));
-        self::assertStringContainsString('Removed the encounters without clinical records.', $tester->getDisplay());
-        self::assertSame([$this->encounters['A']], $this->remainingEncounters());
-
-        $this->connection()->executeStatement('DELETE FROM ed_visit WHERE encounter_id = ?', [$this->encounters['A']]);
         $bus = self::getContainer()->get(MessageBusInterface::class);
         self::assertInstanceOf(MessageBusInterface::class, $bus);
-        $bus->dispatch(new CleanUpEncountersMessage());
-        self::assertSame([], $this->remainingEncounters());
 
-        $schedule = new EncounterScheduleContribution();
-        self::assertSame(EncounterScheduleContribution::JOB_CLEANUP, $schedule->recordedJobs()[CleanUpEncountersMessage::class]);
+        $bus->dispatch(new CleanUpEncountersMessage());
+
+        self::assertSame([$this->encounters['A']], $this->remainingEncounters());
     }
 
     public function testAHospitalIsSkippedWhenAForeignKeyStillRefusesTheDeletion(): void
@@ -119,45 +113,66 @@ final class EncounterCleanupTest extends KernelTestCase
 
     public function testWithoutAnyRecordTableEveryEncounterIsEmpty(): void
     {
-        $constraints = $this->connection()->fetchAllAssociative(
-            "SELECT conrelid::regclass::text AS table, quote_ident(conname) AS name FROM pg_constraint WHERE contype = 'f' AND confrelid = 'encounter'::regclass AND confdeltype IN ('r', 'a')",
-        );
-        foreach ($constraints as $constraint) {
-            $this->connection()->executeStatement(sprintf('ALTER TABLE %s DROP CONSTRAINT %s', (string) $constraint['table'], (string) $constraint['name']));
-        }
+        $this->dropTheRecordTablesForeignKeys();
 
-        self::assertSame(3, $this->cleanup()->run((int) $this->hospital->getId())->removed);
+        $result = $this->cleanup()->run((int) $this->hospital->getId());
+
+        self::assertSame(3, $result->removed);
         self::assertSame([], $this->remainingEncounters());
     }
 
-    public function testAFailureRollsTheHospitalBackAndIsRethrown(): void
+    public function testAFailureIsRethrown(): void
     {
-        $lock = new class implements EncounterHospitalLockInterface {
+        $cleanup = new EncounterCleanup($this->connection(), $this->failingLock());
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('lock failed');
+
+        $cleanup->run((int) $this->hospital->getId());
+    }
+
+    public function testAFailureRollsTheHospitalBack(): void
+    {
+        $cleanup = new EncounterCleanup($this->connection(), $this->failingLock());
+        $level = $this->connection()->getTransactionNestingLevel();
+
+        $this->runIgnoringItsFailure($cleanup);
+
+        self::assertSame($level, $this->connection()->getTransactionNestingLevel(), 'The hospital transaction is closed.');
+        self::assertCount(3, $this->remainingEncounters());
+    }
+
+    private function failingLock(): EncounterHospitalLockInterface
+    {
+        return new class implements EncounterHospitalLockInterface {
             #[\Override]
             public function lock(int $hospitalId): void
             {
                 throw new \RuntimeException('lock failed');
             }
         };
-        $cleanup = new EncounterCleanup($this->connection(), $lock);
-        $level = $this->connection()->getTransactionNestingLevel();
-
-        try {
-            $cleanup->run((int) $this->hospital->getId());
-            self::fail('The failure is rethrown.');
-        } catch (\RuntimeException $exception) {
-            self::assertSame('lock failed', $exception->getMessage());
-        }
-
-        self::assertSame($level, $this->connection()->getTransactionNestingLevel(), 'The hospital transaction is closed.');
-        self::assertCount(3, $this->remainingEncounters());
     }
 
-    public function testANegativeHospitalIsRefused(): void
+    private function runIgnoringItsFailure(EncounterCleanup $cleanup): void
     {
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:encounter:clean-up'));
+        try {
+            $cleanup->run((int) $this->hospital->getId());
+        } catch (\RuntimeException) {
+            // testAFailureIsRethrown checks the failure itself.
+        }
+    }
 
-        self::assertSame(2, $tester->execute(['--hospital' => '-1']));
+    /**
+     * Drops every foreign key that refuses or blocks deleting an encounter (the record tables of the schemas).
+     */
+    private function dropTheRecordTablesForeignKeys(): void
+    {
+        $constraints = $this->connection()->fetchAllAssociative(
+            "SELECT conrelid::regclass::text AS table, quote_ident(conname) AS name FROM pg_constraint WHERE contype = 'f' AND confrelid = 'encounter'::regclass AND confdeltype IN ('r', 'a')",
+        );
+        foreach ($constraints as $constraint) {
+            $this->connection()->executeStatement(sprintf('ALTER TABLE %s DROP CONSTRAINT %s', (string) $constraint['table'], (string) $constraint['name']));
+        }
     }
 
     private function emptyEncounter(string $case, ?int $allocationId = null): int

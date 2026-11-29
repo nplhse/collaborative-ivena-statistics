@@ -189,7 +189,7 @@ DAMA runs every test inside one uncommitted transaction, so a second connection 
 fixtures. A test that needs real concurrency (for example two imports inserting the same encounter)
 commits a minimal fixture through its own plain DBAL connection with raw SQL (no audit rows), removes
 it in `tearDown()`, and sends the competing statement asynchronously with the `pgsql` extension
-(`pg_send_query_params`), which CI installs. Example: `ConcurrentEncounterInsertTest`. Each ParaTest
+(`pg_send_query_params`), which CI installs. Example: `ConcurrentEncounterInsertTest` in the ED visit plugin, with the helpers in `tests/Support/Encounter/TwoSessionEncounterFixtures.php`; it waits for the blocked session by polling `pg_stat_activity`, not with a fixed sleep. Each ParaTest
 worker has its own database, so the committed rows never reach another worker.
 
 ## Time in code and tests

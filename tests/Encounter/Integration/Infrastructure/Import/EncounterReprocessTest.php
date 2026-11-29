@@ -25,7 +25,8 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Reprocessing an ED import (#1300, ADR 029): visits reconcile by fingerprint inside one write transaction.
- * Visit "a" at 08:15 is linked to allocation X (08:30); "b" and "c" are unlinked.
+ * Visit "a" at 08:15 is linked to allocation X (08:30); "b" and "c" are unlinked. A reprocess next to another
+ * import with overlapping visits is tested in EncounterImportRunTest::testReprocessKeepsTheImportsUnchangedVisitsAndTouchesNoOtherImport.
  */
 #[ResetDatabase]
 final class EncounterReprocessTest extends KernelTestCase

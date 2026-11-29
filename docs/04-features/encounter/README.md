@@ -118,11 +118,11 @@ Implemented in #1047:
   by the schema's handler (`EncounterSchemaHandlerInterface`, `EdVisitSchemaHandler` for `ed_visit`,
   [extension point](../../02-architecture/extension-points.md#encounter-schema-handlers), ADR 037).
 
-Example (tested in `EncounterImportLifecycleTest`): import A has visits on 1, 5, 10, 12 and 15 October,
-import B on 10, 12, 15, 20 and 31 October. B inserts the 20th and 31st and counts three duplicates.
-Deleting B leaves A's five visits; deleting A instead leaves only B's two, and B must be reprocessed
-to restore the 10th, 12th and 15th. Reprocessing B removes its two visits and creates them anew
-(new `visit_uid`); A's visits keep theirs.
+Example (tested in the ED visit plugin's `EncounterRepositoryTest` and `EdVisitImportDeletionTest`): import A
+has visits on 1, 5, 10, 12 and 15 October, import B on 10, 12, 15, 20 and 31 October. B inserts the 20th and
+31st and counts three duplicates. Deleting B leaves A's five visits; deleting A instead leaves only B's two, and
+B must be reprocessed to restore the 10th, 12th and 15th. Reprocessing B keeps its unchanged visits (same
+`visit_uid`) and touches no visit of A (`EncounterImportRunTest`, `EncounterReprocessTest`).
 
 ## Import
 
