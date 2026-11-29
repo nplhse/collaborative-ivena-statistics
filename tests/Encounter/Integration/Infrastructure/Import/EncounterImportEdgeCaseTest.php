@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Encounter\Integration\Infrastructure\Import;
 
-use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Encounter\Application\Contract\DepartmentCatalogInterface;
 use App\Encounter\Application\Import\EncounterKeyGenerationChangedException;
 use App\Encounter\Application\Import\ImportEncountersDispatcher;
 use App\Encounter\Domain\Entity\EncounterImport;
@@ -29,13 +27,15 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterSuspectedDuplicate;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Edge cases of the encounter import (#1048): failing preconditions of a run, the key generation check
- * inside the writing commit, department lookup and the suspected-duplicate mapping.
+ * Edge cases of the encounter import (#1048): failing preconditions of a run, the key generation check inside the
+ * writing commit (EncounterFileImporter), the admitting department and the suspected-duplicate mapping. The
+ * department lookup itself is tested in tests/Encounter/Integration/Infrastructure/Query/DepartmentCatalogQueryTest.
  */
 #[ResetDatabase]
 final class EncounterImportEdgeCaseTest extends KernelTestCase
@@ -64,20 +64,6 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testDepartmentIsFoundByNameIgnoringCaseButNotWhenUnknownOrAmbiguous(): void
-    {
-        $createdBy = UserFactory::createOne();
-        $cardiology = DepartmentFactory::createOne(['name' => 'Kardiologie', 'createdBy' => $createdBy]);
-        DepartmentFactory::createOne(['name' => 'Chirurgie', 'createdBy' => $createdBy]);
-        DepartmentFactory::createOne(['name' => 'chirurgie', 'createdBy' => $createdBy]);
-        $catalog = self::getContainer()->get(DepartmentCatalogInterface::class);
-        self::assertInstanceOf(DepartmentCatalogInterface::class, $catalog);
-
-        self::assertSame($cardiology->getId(), $catalog->findByName(' KARDIOLOGIE ')?->getId());
-        self::assertNull($catalog->findByName('Raumfahrtmedizin'));
-        self::assertNull($catalog->findByName('Chirurgie'), 'A name of two catalog entries is not a unique reference.');
-    }
-
     public function testAdmittingDepartmentIsStoredOnTheVisit(): void
     {
         $department = DepartmentFactory::createOne(['name' => 'Innere Medizin', 'createdBy' => UserFactory::createOne()]);
@@ -91,50 +77,37 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
 
     public function testKeyGenerationIsCheckedAgainInTheWritingCommit(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'stale');
-        $this->connection()->executeStatement('DELETE FROM ed_visit WHERE import_id = ?', [$importId]);
+        $importId = $this->importWhoseVisitsAreGone('stale');
         // A key change between the check before the run and the commit (#1050).
         $this->connection()->executeStatement('UPDATE encounter_key_state SET key_generation = 2 WHERE hospital_id = ?', [$this->hospital->getId()]);
 
-        $em = $this->entityManager();
-        $em->clear();
-        $import = $em->find(Import::class, $importId);
-        self::assertInstanceOf(Import::class, $import);
-        $encounterImport = $em->getRepository(EncounterImport::class)->findOneBy(['import' => $importId]);
-        self::assertInstanceOf(EncounterImport::class, $encounterImport);
-        $importer = self::getContainer()->get(EncounterFileImporter::class);
-        self::assertInstanceOf(EncounterFileImporter::class, $importer);
+        $failure = $this->attemptToImportAgain($importId);
 
-        try {
-            $importer->import($import, $encounterImport, $this->projectDir().'/'.$import->getFilePath());
-            self::fail('The stale key generation was not detected.');
-        } catch (EncounterKeyGenerationChangedException $e) {
-            self::assertStringContainsString('generation 1', $e->getMessage());
-            self::assertStringContainsString('generation 2', $e->getMessage());
-        }
-
-        self::assertSame(0, $this->encounterCount($importId));
+        self::assertInstanceOf(EncounterKeyGenerationChangedException::class, $failure);
+        self::assertStringContainsString('uploaded with key generation 1; the hospital is at generation 2.', $failure->getMessage());
+        self::assertSame(0, $this->encounterCount($importId), 'Nothing was written.');
     }
 
     public function testKeyChangeInProgressStopsTheWritingCommit(): void
     {
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'during change');
-        $this->connection()->executeStatement('DELETE FROM ed_visit WHERE import_id = ?', [$importId]);
+        $importId = $this->importWhoseVisitsAreGone('during change');
         $this->connection()->executeStatement('UPDATE encounter_key_state SET key_change_in_progress = true WHERE hospital_id = ?', [$this->hospital->getId()]);
-
-        $em = $this->entityManager();
-        $em->clear();
-        $import = $em->find(Import::class, $importId);
-        self::assertInstanceOf(Import::class, $import);
-        $encounterImport = $em->getRepository(EncounterImport::class)->findOneBy(['import' => $importId]);
-        self::assertInstanceOf(EncounterImport::class, $encounterImport);
-        $importer = self::getContainer()->get(EncounterFileImporter::class);
-        self::assertInstanceOf(EncounterFileImporter::class, $importer);
 
         $this->expectException(EncounterKeyGenerationChangedException::class);
         $this->expectExceptionMessage('with a key change in progress');
 
-        $importer->import($import, $encounterImport, $this->projectDir().'/'.$import->getFilePath());
+        $this->importAgain($importId);
+    }
+
+    public function testAnUnreadableSourceFileIsAnError(): void
+    {
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'unreadable');
+        [$import, $encounterImport] = $this->importAndEncounterImport($importId);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage(sprintf('Source file of encounter import #%d could not be read.', $importId));
+
+        $this->importer()->import($import, $encounterImport, $this->projectDir().'/var/imports/test-encounter/does-not-exist.csv');
     }
 
     public function testMissingSourceFileFailsTheRun(): void
@@ -163,26 +136,16 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
         self::assertSame(ImportRunReasonCode::TypeMismatch, $this->lastRunReason((int) $import->getId()));
     }
 
-    public function testUnreadableFileFailsTheRunAsProcessingError(): void
+    public function testAnUnexpectedErrorFailsTheRunAsProcessingError(): void
     {
-        if (0 === posix_geteuid()) {
-            self::markTestSkipped('File permissions do not apply to root.');
-        }
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'failing write');
+        $this->connection()->executeStatement('DELETE FROM ed_visit WHERE import_id = ?', [$importId]);
+        $this->connection()->executeStatement("CREATE FUNCTION test_fail_on_visit() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RAISE EXCEPTION 'test failure'; END \$\$");
+        $this->connection()->executeStatement('CREATE TRIGGER test_fail_on_visit BEFORE INSERT ON ed_visit FOR EACH ROW EXECUTE FUNCTION test_fail_on_visit()');
 
-        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), 'unreadable');
-        $import = $this->entityManager()->find(Import::class, $importId);
-        self::assertInstanceOf(Import::class, $import);
-        $path = $this->projectDir().'/'.$import->getFilePath();
-        chmod($path, 0o000);
-
-        try {
-            $this->runEncounterImport($importId);
-        } finally {
-            chmod($path, 0o644);
-        }
+        $this->runEncounterImport($importId);
 
         self::assertSame(ImportRunReasonCode::ProcessingError, $this->lastRunReason($importId));
-        $this->entityManager()->clear();
         self::assertSame(ImportStatus::FAILED, $this->entityManager()->find(Import::class, $importId)?->getStatus());
     }
 
@@ -196,7 +159,7 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
         $this->entityManager()->clear();
         $duplicate = $this->entityManager()->getRepository(EncounterSuspectedDuplicate::class)->findOneBy(['import' => $second]);
         self::assertInstanceOf(EncounterSuspectedDuplicate::class, $duplicate);
-        self::assertNotNull($duplicate->getId());
+        self::assertSame((int) $this->connection()->fetchOne('SELECT id FROM encounter_suspected_duplicate WHERE import_id = ?', [$second]), $duplicate->getId());
         self::assertSame($second, $duplicate->getImport()->getId());
         self::assertSame($second, (int) $this->connection()->fetchOne('SELECT import_id FROM ed_visit WHERE encounter_id = ?', [$duplicate->getEncounter()->getId()]));
         self::assertSame($first, (int) $this->connection()->fetchOne('SELECT import_id FROM ed_visit WHERE encounter_id = ?', [$duplicate->getExistingEncounter()->getId()]));
@@ -214,22 +177,97 @@ final class EncounterImportEdgeCaseTest extends KernelTestCase
         self::assertFalse($encounterImport->isSourceFileDeleted());
     }
 
-    public function testDispatcherRefusesMissingImportsAndOtherTypes(): void
+    /**
+     * @return iterable<string, array{ImportType|null, class-string<\Throwable>}>
+     */
+    public static function importsTheDispatcherRefuses(): iterable
+    {
+        yield 'missing import' => [null, ImportNotFoundException::class];
+        yield 'allocation import' => [ImportType::ALLOCATION, ImportTypeMismatchException::class];
+    }
+
+    /**
+     * @param class-string<\Throwable> $refusal
+     */
+    #[DataProvider('importsTheDispatcherRefuses')]
+    public function testTheDispatcherRefusesMissingImportsAndOtherTypes(?ImportType $type, string $refusal): void
+    {
+        $importId = $this->importIdOfType($type);
+
+        $this->expectException($refusal);
+
+        $this->dispatcher()->dispatch($importId, ImportRunTrigger::Console);
+    }
+
+    /**
+     * Uploads one visit and removes it again, so a second import call of the file would write it anew.
+     */
+    private function importWhoseVisitsAreGone(string $name): int
+    {
+        $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), $name);
+        $this->connection()->executeStatement('DELETE FROM ed_visit WHERE import_id = ?', [$importId]);
+
+        return $importId;
+    }
+
+    private function importAgain(int $importId): void
+    {
+        [$import, $encounterImport] = $this->importAndEncounterImport($importId);
+        $this->importer()->import($import, $encounterImport, $this->projectDir().'/'.$import->getFilePath());
+    }
+
+    private function attemptToImportAgain(int $importId): ?\Throwable
+    {
+        try {
+            $this->importAgain($importId);
+        } catch (\Throwable $exception) {
+            return $exception;
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{Import, EncounterImport}
+     */
+    private function importAndEncounterImport(int $importId): array
+    {
+        $em = $this->entityManager();
+        $em->clear();
+        $import = $em->find(Import::class, $importId);
+        self::assertInstanceOf(Import::class, $import);
+        $encounterImport = $em->getRepository(EncounterImport::class)->findOneBy(['import' => $importId]);
+        self::assertInstanceOf(EncounterImport::class, $encounterImport);
+
+        return [$import, $encounterImport];
+    }
+
+    private function importer(): EncounterFileImporter
+    {
+        $importer = self::getContainer()->get(EncounterFileImporter::class);
+        self::assertInstanceOf(EncounterFileImporter::class, $importer);
+
+        return $importer;
+    }
+
+    /**
+     * Without a type, an import id that does not exist.
+     */
+    private function importIdOfType(?ImportType $type): int
+    {
+        if (!$type instanceof ImportType) {
+            return 999_999;
+        }
+
+        return (int) ImportFactory::createOne(['hospital' => $this->hospital, 'createdBy' => $this->uploader, 'type' => $type])->getId();
+    }
+
+    private function dispatcher(): ImportEncountersDispatcher
     {
         $dispatcher = self::getContainer()->get(ImportEncountersDispatcher::class);
         self::assertInstanceOf(ImportEncountersDispatcher::class, $dispatcher);
-        $allocationImport = ImportFactory::createOne(['hospital' => $this->hospital, 'createdBy' => $this->uploader, 'type' => ImportType::ALLOCATION]);
 
-        $failures = [];
-        foreach ([999_999, (int) $allocationImport->getId()] as $importId) {
-            try {
-                $dispatcher->dispatch($importId, ImportRunTrigger::Console);
-            } catch (\Throwable $e) {
-                $failures[] = $e::class;
-            }
-        }
-
-        self::assertSame([ImportNotFoundException::class, ImportTypeMismatchException::class], $failures);
+        return $dispatcher;
     }
 
     private function lastRunReason(int $importId): ?ImportRunReasonCode
