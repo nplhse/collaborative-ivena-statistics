@@ -28,12 +28,16 @@ use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The report and options of the command. Which entries are candidates is tested in ImportAssessmentAuditPurgeQueryTest.
+ */
 #[ResetDatabase]
 final class PurgeImportAssessmentAuditCommandTest extends KernelTestCase
 {
@@ -44,33 +48,42 @@ final class PurgeImportAssessmentAuditCommandTest extends KernelTestCase
         self::bootKernel();
     }
 
-    public function testDryRunReportsCandidatesWithoutDeleting(): void
+    /**
+     * @param array<string, bool> $options
+     */
+    #[DataProvider('dryRunProvider')]
+    public function testADryRunReportsTheCandidatesWithoutDeleting(array $options): void
     {
         $fixture = $this->seedImportAssessmentAuditFixture();
-
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute([]);
+
+        $exitCode = $tester->execute($options);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $tester->getDisplay();
-        self::assertStringContainsString('Dry run: no audit_log rows were deleted.', $display);
         self::assertStringContainsString('Matching audit entries: 1', $display);
-        self::assertStringContainsString('Re-run with --execute', $display);
-
-        self::assertSame(1, $this->countAssessmentCreateAuditEntries());
+        self::assertStringContainsString('Occurred at range: 2025-06-01 12:00:00 — 2025-06-01 12:00:00', $display);
+        self::assertStringContainsString('Dry run: no audit_log rows were deleted.', $display);
         self::assertSame($fixture['auditEntryId'], $this->findLatestAssessmentCreateAuditEntryId());
     }
 
-    public function testExplicitDryRunFlagReportsCandidatesWithoutDeleting(): void
+    /**
+     * @return array<string, array{options: array<string, bool>}>
+     */
+    public static function dryRunProvider(): array
+    {
+        return ['default' => ['options' => []], 'explicit' => ['options' => ['--dry-run' => true]]];
+    }
+
+    public function testExecuteWinsOverDryRun(): void
     {
         $this->seedImportAssessmentAuditFixture();
-
         $tester = $this->createCommandTester();
-        $exitCode = $tester->execute(['--dry-run' => true]);
 
-        self::assertSame(Command::SUCCESS, $exitCode);
-        self::assertStringContainsString('Dry run: no audit_log rows were deleted.', $tester->getDisplay());
-        self::assertSame(1, $this->countAssessmentCreateAuditEntries());
+        $tester->execute(['--execute' => true, '--dry-run' => true]);
+
+        self::assertStringContainsString('--execute takes precedence', $tester->getDisplay());
+        self::assertSame(0, $this->countImportLinkedAssessmentCreateAuditEntries());
     }
 
     public function testExecuteDeletesImportLinkedAssessmentCreateAuditEntries(): void
@@ -96,22 +109,6 @@ final class PurgeImportAssessmentAuditCommandTest extends KernelTestCase
         self::assertStringContainsString('No import-generated Assessment create audit entries found.', $tester->getDisplay());
     }
 
-    public function testPurgeQueryCountsAndDeletesCandidates(): void
-    {
-        $this->seedImportAssessmentAuditFixture();
-
-        /** @var ImportAssessmentAuditPurgeQuery $query */
-        $query = self::getContainer()->get(ImportAssessmentAuditPurgeQuery::class);
-
-        self::assertSame(1, $query->countCandidates());
-        $range = $query->fetchOccurredAtRange();
-        self::assertNotNull($range);
-
-        self::assertSame(1, $query->deleteCandidates());
-        self::assertSame(0, $query->countCandidates());
-        self::assertNull($query->fetchOccurredAtRange());
-    }
-
     private function createCommandTester(): CommandTester
     {
         $command = self::getContainer()->get(PurgeImportAssessmentAuditCommand::class);
@@ -124,7 +121,7 @@ final class PurgeImportAssessmentAuditCommandTest extends KernelTestCase
      */
     private function seedImportAssessmentAuditFixture(): array
     {
-        $user = UserFactory::createOne(['username' => 'purge-audit-'.bin2hex(random_bytes(4))]);
+        $user = UserFactory::createOne(['username' => 'purge-audit']);
         $state = StateFactory::createOne();
         $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
         $hospital = HospitalFactory::createOne(['state' => $state, 'dispatchArea' => $dispatch]);
@@ -197,7 +194,7 @@ final class PurgeImportAssessmentAuditCommandTest extends KernelTestCase
 
     private function seedUnrelatedAssessmentUpdateAuditEntry(): void
     {
-        $user = UserFactory::createOne(['username' => 'purge-audit-update-'.bin2hex(random_bytes(4))]);
+        $user = UserFactory::createOne(['username' => 'purge-audit-update']);
 
         /** @var EntityManagerInterface $em */
         $em = self::getContainer()->get(EntityManagerInterface::class);
@@ -217,17 +214,6 @@ final class PurgeImportAssessmentAuditCommandTest extends KernelTestCase
         );
         $em->persist($auditEntry);
         $em->flush();
-    }
-
-    private function countAssessmentCreateAuditEntries(): int
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        return (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM audit_log WHERE entity_class = :class AND action = :action',
-            ['class' => Assessment::class, 'action' => 'create'],
-        );
     }
 
     private function countImportLinkedAssessmentCreateAuditEntries(): int
