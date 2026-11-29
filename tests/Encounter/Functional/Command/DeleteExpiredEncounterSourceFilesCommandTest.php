@@ -19,7 +19,12 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Manual run of the encounter upload file retention (#1049).
+ * Manual run of the encounter upload file retention (#1049): the console wiring of the options and the output.
+ * Which files are selected and what a deletion keeps is tested in
+ * tests/Encounter/Integration/Application/Import/EncounterSourceFileRetentionTest.
+ *
+ * Moved/covered: "a second run finds nothing" → EncounterSourceFileRetentionTest::testADeletedFileIsNotSelectedAgain
+ * (the message without expired files stays here as testWithoutExpiredFilesTheRunSaysSo).
  */
 #[ResetDatabase]
 final class DeleteExpiredEncounterSourceFilesCommandTest extends KernelTestCase
@@ -50,24 +55,47 @@ final class DeleteExpiredEncounterSourceFilesCommandTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testDryRunListsTheExpiredFileAndTheRealRunDeletesIt(): void
+    public function testTheDryRunListsTheExpiredFileAndDeletesNothing(): void
+    {
+        $importId = $this->expiredUpload();
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute(['--dry-run' => true]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertMatchesRegularExpression('/'.$importId.'\s+would delete/', $tester->getDisplay());
+        self::assertTrue($this->sourceFileExists($importId));
+    }
+
+    public function testTheRunDeletesTheExpiredFileAndReportsIt(): void
+    {
+        $importId = $this->expiredUpload();
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute([]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertMatchesRegularExpression('/'.$importId.'\s+deleted/', $tester->getDisplay());
+        self::assertFalse($this->sourceFileExists($importId));
+    }
+
+    public function testWithoutExpiredFilesTheRunSaysSo(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute([]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('No encounter upload file is past the retention period.', $tester->getDisplay());
+    }
+
+    /** Uploaded on 1 October; on 1 November the file is past the 30 days of the test environment. */
+    private function expiredUpload(): int
     {
         $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()->visit('a', '2026-09-30T08:15')->build(), 'expired');
         self::mockTime('2026-11-01 10:00:00');
 
-        $dryRun = $this->tester();
-        self::assertSame(Command::SUCCESS, $dryRun->execute(['--dry-run' => true]));
-        self::assertStringContainsString('would delete', $dryRun->getDisplay());
-        self::assertTrue($this->sourceFileExists($importId));
-
-        $run = $this->tester();
-        self::assertSame(Command::SUCCESS, $run->execute([]));
-        self::assertMatchesRegularExpression('/'.$importId.'\s+deleted/', $run->getDisplay());
-        self::assertFalse($this->sourceFileExists($importId));
-
-        $again = $this->tester();
-        self::assertSame(Command::SUCCESS, $again->execute([]));
-        self::assertStringContainsString('No encounter upload file is past the retention period.', $again->getDisplay());
+        return $importId;
     }
 
     private function tester(): CommandTester
