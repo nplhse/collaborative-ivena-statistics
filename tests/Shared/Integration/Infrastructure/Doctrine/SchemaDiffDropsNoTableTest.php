@@ -32,7 +32,21 @@ final class SchemaDiffDropsNoTableTest extends KernelTestCase
         self::bootKernel();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $mapped = $this->mappedTableNames($entityManager);
 
+        // listTableNames() applies the connection's schema asset filter, like the diff does.
+        $tables = $entityManager->getConnection()->createSchemaManager()->listTableNames();
+
+        self::assertSame([], $this->unmapped($tables, $mapped));
+    }
+
+    /**
+     * Entity tables, the join tables of owning many-to-many sides and the library tables, normalized.
+     *
+     * @return list<string>
+     */
+    private function mappedTableNames(EntityManagerInterface $entityManager): array
+    {
         $mapped = self::LIBRARY_TABLES;
         foreach ($entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
             $mapped[] = $metadata->getTableName();
@@ -43,11 +57,22 @@ final class SchemaDiffDropsNoTableTest extends KernelTestCase
             }
         }
 
-        // listTableNames() applies the connection's schema asset filter, like the diff does.
-        $tables = $entityManager->getConnection()->createSchemaManager()->listTableNames();
-        $normalize = static fn (string $name): string => strtolower(str_replace('"', '', $name));
-        $mapped = array_map($normalize, $mapped);
+        return array_map($this->normalize(...), $mapped);
+    }
 
-        self::assertSame([], array_values(array_filter($tables, static fn (string $table): bool => !\in_array($normalize($table), $mapped, true))));
+    /**
+     * @param list<string> $tables
+     * @param list<string> $mapped
+     *
+     * @return list<string>
+     */
+    private function unmapped(array $tables, array $mapped): array
+    {
+        return array_values(array_filter($tables, fn (string $table): bool => !\in_array($this->normalize($table), $mapped, true)));
+    }
+
+    private function normalize(string $name): string
+    {
+        return strtolower(str_replace('"', '', $name));
     }
 }

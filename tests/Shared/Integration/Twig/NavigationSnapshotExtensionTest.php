@@ -6,6 +6,7 @@ namespace App\Tests\Shared\Integration\Twig;
 
 use App\Shared\Application\Navigation\Menu\NavigationBuilder;
 use App\Shared\UI\Twig\NavigationSnapshotExtension;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -29,42 +30,91 @@ final class NavigationSnapshotExtensionTest extends KernelTestCase
         self::getContainer()->get('cache.app')->clear();
     }
 
-    public function testNothingIsStoredBeforeANormalPageRenewedIt(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function menuNames(): iterable
     {
-        self::assertNull($this->extension()->snapshot('primary', 'en'));
-        self::assertNull($this->extension()->snapshot('footer', 'en'));
-        self::assertNull($this->extension()->snapshot('unknown', 'en'));
+        yield 'primary' => ['primary'];
+        yield 'footer' => ['footer'];
+        yield 'unknown menu' => ['unknown'];
     }
 
-    public function testTheCopyHoldsOnlyThePublicLinks(): void
+    #[DataProvider('menuNames')]
+    public function testNothingIsStoredBeforeANormalPageRenewedIt(string $menu): void
+    {
+        $snapshot = $this->extension()->snapshot($menu, 'en');
+
+        self::assertNull($snapshot);
+    }
+
+    public function testThePrimaryCopyHoldsOnlyThePublicLinks(): void
     {
         $this->extension()->refresh($this->twig(), 'en');
 
         $primary = (string) $this->extension()->snapshot('primary', 'en');
+
         self::assertStringContainsString('data-testid="nav-blog"', $primary);
         self::assertStringNotContainsString('data-testid="nav-statistics"', $primary, 'only for signed-in users');
-        self::assertStringNotContainsString('active', $primary, 'no entry is marked active');
-
-        $footer = (string) $this->extension()->snapshot('footer', 'en');
-        self::assertStringContainsString('data-testid="footer-nav-sitemap"', $footer);
-        self::assertStringNotContainsString('data-testid="footer-nav-glossary"', $footer, 'only for participants');
-
-        self::assertNull($this->extension()->snapshot('primary', 'de'), 'kept per language');
     }
 
-    public function testTheCopyIsRenewedAtMostOnceAnHour(): void
+    public function testThePrimaryCopyMarksNoEntryActive(): void
+    {
+        $this->extension()->refresh($this->twig(), 'en');
+
+        $primary = (string) $this->extension()->snapshot('primary', 'en');
+
+        self::assertStringNotContainsString('active', $primary);
+    }
+
+    public function testTheFooterCopyHoldsOnlyThePublicLinks(): void
+    {
+        $this->extension()->refresh($this->twig(), 'en');
+
+        $footer = (string) $this->extension()->snapshot('footer', 'en');
+
+        self::assertStringContainsString('data-testid="footer-nav-sitemap"', $footer);
+        self::assertStringNotContainsString('data-testid="footer-nav-glossary"', $footer, 'only for participants');
+    }
+
+    public function testTheCopyIsKeptPerLanguage(): void
+    {
+        $this->extension()->refresh($this->twig(), 'en');
+
+        $snapshot = $this->extension()->snapshot('primary', 'de');
+
+        self::assertNull($snapshot);
+    }
+
+    public function testTheFirstRefreshStoresTheCopy(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-11-27 10:00:00'));
+
+        $this->extension()->refresh($this->twig(), 'en');
+
+        self::assertSame(strtotime('2026-11-27 10:00:00'), $this->storedAt('primary'));
+    }
+
+    public function testACopyYoungerThanAnHourIsKept(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-11-27 10:00:00'));
         $this->extension()->refresh($this->twig(), 'en');
-        self::assertSame(strtotime('2026-11-27 10:00:00'), $this->storedAt('primary'));
-
         self::mockTime(new \DateTimeImmutable('2026-11-27 10:59:59'));
-        $this->extension()->refresh($this->twig(), 'en');
-        self::assertSame(strtotime('2026-11-27 10:00:00'), $this->storedAt('primary'), 'younger than an hour: kept');
 
-        self::mockTime(new \DateTimeImmutable('2026-11-27 11:00:00'));
         $this->extension()->refresh($this->twig(), 'en');
-        self::assertSame(strtotime('2026-11-27 11:00:00'), $this->storedAt('primary'), 'an hour old: renewed');
+
+        self::assertSame(strtotime('2026-11-27 10:00:00'), $this->storedAt('primary'));
+    }
+
+    public function testACopyAnHourOldIsRenewed(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-11-27 10:00:00'));
+        $this->extension()->refresh($this->twig(), 'en');
+        self::mockTime(new \DateTimeImmutable('2026-11-27 11:00:00'));
+
+        $this->extension()->refresh($this->twig(), 'en');
+
+        self::assertSame(strtotime('2026-11-27 11:00:00'), $this->storedAt('primary'));
         self::assertSame(strtotime('2026-11-27 11:00:00'), $this->storedAt('footer'));
     }
 

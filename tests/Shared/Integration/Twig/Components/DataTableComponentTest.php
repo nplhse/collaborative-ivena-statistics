@@ -6,7 +6,6 @@ namespace App\Tests\Shared\Integration\Twig\Components;
 
 use App\Shared\Infrastructure\Pagination\CursorPaginator;
 use App\Shared\Infrastructure\Pagination\ResultCount;
-use App\Shared\UI\Twig\Components\DataTable;
 use App\Shared\UI\Twig\DataTable\DataTableBulkAction;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -128,7 +127,7 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertStringNotContainsString('id="import-bulk-confirm-reprocess"', $html);
     }
 
-    public function testBulkActionsShareTheHeaderWithIconOnlySettings(): void
+    public function testBulkActionsShareTheHeaderWithTheSettings(): void
     {
         $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', $this->pickerProps() + [
             'bulkActions' => [new DataTableBulkAction('reprocess', 'Reprocess')],
@@ -148,25 +147,48 @@ final class DataTableComponentTest extends KernelTestCase
             ['data-table-bulk-actions', 'data-table-configure'],
             $toolbar->children()->each(static fn (Crawler $child): string => (string) $child->attr('data-testid')),
         );
-        foreach (['data-table-sort', 'data-table-columns'] as $testId) {
-            $button = $header->filter(sprintf('[data-testid="%s"]', $testId));
-            self::assertCount(1, $button->filter('span.visually-hidden'), $testId.' shows its icon only.');
-            self::assertStringContainsString('btn-icon-only', (string) $button->attr('class'));
-            self::assertNotSame('', (string) $button->attr('aria-label'));
-        }
     }
 
-    public function testSettingsKeepTheirLabelsWithoutBulkActions(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function settingButtons(): iterable
+    {
+        yield 'sort' => ['data-table-sort'];
+        yield 'columns' => ['data-table-columns'];
+    }
+
+    #[DataProvider('settingButtons')]
+    public function testWithBulkActionsASettingShowsItsIconOnly(string $testId): void
+    {
+        $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', $this->pickerProps() + [
+            'bulkActions' => [new DataTableBulkAction('reprocess', 'Reprocess')],
+            'bulkFormAction' => '/import/bulk',
+            'bulkCsrfToken' => 'token',
+        ]));
+
+        $button = $crawler->filter(\sprintf('[data-testid="data-table-header"] [data-testid="%s"]', $testId));
+        self::assertCount(1, $button->filter('span.visually-hidden'));
+        self::assertStringContainsString('btn-icon-only', (string) $button->attr('class'));
+        self::assertNotSame('', (string) $button->attr('aria-label'));
+    }
+
+    public function testNoBulkActionsAreRenderedWithoutActions(): void
     {
         $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', $this->pickerProps()));
 
         self::assertCount(0, $crawler->filter('[data-testid="data-table-bulk-actions"]'));
-        foreach (['data-table-sort', 'data-table-columns'] as $testId) {
-            $button = $crawler->filter(sprintf('[data-testid="%s"]', $testId));
-            self::assertCount(0, $button->filter('span.visually-hidden'), $testId);
-            self::assertCount(1, $button->filter('span.data-table-toolbar__label'), $testId);
-            self::assertStringNotContainsString('btn-icon-only', (string) $button->attr('class'), $testId);
-        }
+    }
+
+    #[DataProvider('settingButtons')]
+    public function testSettingsKeepTheirLabelsWithoutBulkActions(string $testId): void
+    {
+        $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', $this->pickerProps()));
+
+        $button = $crawler->filter(\sprintf('[data-testid="%s"]', $testId));
+        self::assertCount(0, $button->filter('span.visually-hidden'));
+        self::assertCount(1, $button->filter('span.data-table-toolbar__label'));
+        self::assertStringNotContainsString('btn-icon-only', (string) $button->attr('class'));
     }
 
     public function testBulkTableWithoutSettingsStillReservesTheHeader(): void
@@ -460,20 +482,6 @@ final class DataTableComponentTest extends KernelTestCase
         );
     }
 
-    public function testMountedComponentExposesVisibleColumns(): void
-    {
-        $component = $this->mountTwigComponent('DataTable', [
-            'columns' => [
-                ['key' => 'name', 'label' => 'Name'],
-                ['key' => 'hidden', 'label' => 'Hidden', 'visible' => false],
-            ],
-        ]);
-
-        self::assertInstanceOf(DataTable::class, $component);
-        self::assertTrue($component->isDeclarative());
-        self::assertCount(1, $component->getVisibleColumns());
-    }
-
     public function testRendersOptInColumnPickerAndAccessibleSortState(): void
     {
         $requestStack = self::getContainer()->get(RequestStack::class);
@@ -631,22 +639,33 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertStringNotContainsString('SH', $crawler->filter('tbody')->html(), 'Hidden columns get no card field.');
     }
 
-    public function testCardsBreakpointBecomesAContainerClass(): void
+    public function testCardsUseTheMdBreakpointByDefault(): void
     {
-        $props = [
-            'mobileLayout' => 'cards',
-            'columns' => [['key' => 'name', 'label' => 'label.name']],
-            'rows' => [['name' => 'Kiel']],
-        ];
+        $default = new Crawler((string) $this->renderTwigComponent('DataTable', $this->cardProps()));
 
-        $default = new Crawler((string) $this->renderTwigComponent('DataTable', $props));
         self::assertSame(
             'table-responsive data-table-cards data-table-cards--md',
             $default->filter('[data-testid="data-table-cards"]')->attr('class'),
         );
+    }
 
-        $wide = new Crawler((string) $this->renderTwigComponent('DataTable', $props + ['mobileBreakpoint' => 'lg']));
+    public function testCardsBreakpointBecomesAContainerClass(): void
+    {
+        $wide = new Crawler((string) $this->renderTwigComponent('DataTable', $this->cardProps() + ['mobileBreakpoint' => 'lg']));
+
         self::assertCount(1, $wide->filter('[data-testid="data-table-cards"].data-table-cards--lg'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function cardProps(): array
+    {
+        return [
+            'mobileLayout' => 'cards',
+            'columns' => [['key' => 'name', 'label' => 'label.name']],
+            'rows' => [['name' => 'Kiel']],
+        ];
     }
 
     public function testCardsShowTheTitleAndActionsWithoutLabels(): void

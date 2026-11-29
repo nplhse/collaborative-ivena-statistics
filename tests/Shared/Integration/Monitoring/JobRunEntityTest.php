@@ -40,7 +40,7 @@ final class JobRunEntityTest extends KernelTestCase
         self::assertSame('0199f0a4-7d3c-7a51-9b1e-4f2a6c8d9e01', $run->getImportRunId());
         self::assertSame(40, $run->getHospitalId());
         self::assertSame('2026-10-25 16:00:00', $run->getStartedAt()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
-        self::assertInstanceOf(\DateTimeImmutable::class, $run->getFinishedAt());
+        self::assertSame('2026-10-25 16:00:00', $run->getFinishedAt()?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'), 'the mock clock does not move between start and finish');
         self::assertSame(1234, $run->getDurationMs());
         self::assertSame(5_000_000_000, $run->getPeakMemoryBytes());
         self::assertSame(['slow', 'memory'], $run->getThresholdsExceededList());

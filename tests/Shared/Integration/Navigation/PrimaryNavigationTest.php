@@ -11,6 +11,7 @@ use App\Shared\Application\Navigation\Menu\NavigationMenu;
 use App\Tests\Shared\Support\AssertsUniqueNavigationRoutes;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -63,18 +64,28 @@ final class PrimaryNavigationTest extends KernelTestCase
         self::assertSame(['explore', 'statistics', 'import', 'tools', 'blog'], $this->entryIds($this->builder()->build(Menu::Primary)));
     }
 
-    public function testEveryPageOfAnAreaMarksItsEntry(): void
+    /**
+     * @return iterable<string, array{string, ?string}>
+     */
+    public static function activeEntryCases(): iterable
+    {
+        yield 'statistics subpage' => ['app_stats_top_lists_show', 'statistics'];
+        yield 'statistics dashboard' => ['app_stats_dashboard', 'statistics'];
+        yield 'explore subpage' => ['app_explore_hospital_show', 'explore'];
+        yield 'import' => ['app_import_index', 'import'];
+        yield 'blog' => ['app_blog_index', 'blog'];
+        yield 'page outside every area' => ['app_default', null];
+    }
+
+    #[DataProvider('activeEntryCases')]
+    public function testEveryPageOfAnAreaMarksItsEntry(string $route, ?string $expectedActiveId): void
     {
         self::bootKernel();
         $this->signIn(['ROLE_USER', 'ROLE_PARTICIPANT']);
-        $builder = $this->builder();
 
-        self::assertSame('statistics', $builder->build(Menu::Primary, 'app_stats_top_lists_show')->activeId());
-        self::assertSame('statistics', $builder->build(Menu::Primary, 'app_stats_dashboard')->activeId());
-        self::assertSame('explore', $builder->build(Menu::Primary, 'app_explore_hospital_show')->activeId());
-        self::assertSame('import', $builder->build(Menu::Primary, 'app_import_index')->activeId());
-        self::assertSame('blog', $builder->build(Menu::Primary, 'app_blog_index')->activeId());
-        self::assertNull($builder->build(Menu::Primary, 'app_default')->activeId());
+        $menu = $this->builder()->build(Menu::Primary, $route);
+
+        self::assertSame($expectedActiveId, $menu->activeId());
     }
 
     private function builder(): NavigationBuilder

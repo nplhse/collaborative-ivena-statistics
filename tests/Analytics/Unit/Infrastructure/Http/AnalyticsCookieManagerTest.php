@@ -26,6 +26,16 @@ final class AnalyticsCookieManagerTest extends TestCase
         self::assertSame(0, $cookies['analytics_session']->getExpiresTime());
     }
 
+    public function testThePrefixIsAddedToBothCookies(): void
+    {
+        $manager = new AnalyticsCookieManager(new MockClock('2026-05-15 10:00:00 UTC'), 'demo_');
+        $response = new Response();
+
+        $manager->applyCookies(Request::create('/'), $response, true);
+
+        self::assertSame(['demo_analytics_session', 'demo_analytics_visitor'], array_keys($this->cookiesByName($response)));
+    }
+
     public function testConsentKeepsTheKeysOfExistingCookies(): void
     {
         $manager = new AnalyticsCookieManager(new MockClock('2026-05-15 10:00:00 UTC'), 'demo_');

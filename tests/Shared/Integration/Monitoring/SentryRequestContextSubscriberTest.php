@@ -14,6 +14,7 @@ use App\Shared\Infrastructure\Repository\CookieConsentRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Sentry\ClientBuilder;
 use Sentry\Event;
@@ -64,23 +65,35 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
         self::assertNull($event->getUser());
     }
 
-    public function testErrorsAlwaysCarryTheUserIdButTracesNeedThePerformanceConsent(): void
+    /**
+     * case => [consent choice [analytics, performance] or null for no decision, traces may carry the user].
+     *
+     * @return array<string, array{array{bool, bool}|null, bool}>
+     */
+    public static function consentChoices(): array
     {
-        foreach ([
+        return [
             'no decision' => [null, false],
             'necessary only' => [[false, false], false],
             'analytics without performance' => [[true, false], false],
             'analytics with performance' => [[true, true], true],
-        ] as $case => [$choice, $tracesMayCarryUser]) {
-            $user = null === $choice ? $this->user() : $this->userWithConsent(...$choice);
+        ];
+    }
 
-            $sentryUser = $this->eventAfter(new AuditContext(), $user, $this->statisticsRequest())->getUser();
+    /**
+     * @param array{bool, bool}|null $choice
+     */
+    #[DataProvider('consentChoices')]
+    public function testErrorsAlwaysCarryTheUserIdButTracesNeedThePerformanceConsent(?array $choice, bool $tracesMayCarryUser): void
+    {
+        $user = null === $choice ? $this->user() : $this->userWithConsent(...$choice);
 
-            self::assertNotNull($sentryUser, $case);
-            self::assertSame((string) $user->getId(), $sentryUser->getId(), $case);
-            self::assertNull($sentryUser->getUsername(), $case.': only the numeric id');
-            self::assertSame($tracesMayCarryUser, $this->policy->isUserAllowed(), $case);
-        }
+        $sentryUser = $this->eventAfter(new AuditContext(), $user, $this->statisticsRequest())->getUser();
+
+        self::assertNotNull($sentryUser);
+        self::assertSame((string) $user->getId(), $sentryUser->getId());
+        self::assertNull($sentryUser->getUsername(), 'only the numeric id');
+        self::assertSame($tracesMayCarryUser, $this->policy->isUserAllowed());
     }
 
     public function testStatelessRoutesGetNoUserBecauseTheyHaveNoSession(): void
@@ -106,10 +119,10 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
 
     private function user(): User
     {
-        // A fresh browser per user, so the cases of one test do not share a consent.
-        $this->subject = 'sentry-context-'.bin2hex(random_bytes(8));
+        // The browser of this user; its consent is stored under this subject.
+        $this->subject = 'sentry-context-subject';
 
-        $proxy = UserFactory::createOne(['username' => 'sentry-context-'.bin2hex(random_bytes(4))]);
+        $proxy = UserFactory::createOne(['username' => 'sentry-context-user']);
         $user = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, $proxy->getId());
         self::assertInstanceOf(User::class, $user);
 

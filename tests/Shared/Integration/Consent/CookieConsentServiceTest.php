@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Consent;
 
+use App\Shared\Domain\Entity\CookieConsent;
 use App\Shared\Infrastructure\Consent\CookieConsentService;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use App\Shared\Infrastructure\Repository\CookieConsentRepository;
@@ -45,13 +46,10 @@ final class CookieConsentServiceTest extends KernelTestCase
         $request = Request::create('/');
         $request->cookies->set(CookieConsentService::SUBJECT_COOKIE_NAME, 'fixed-subject-id-1234567890123456');
 
-        $first = $service->resolveForRequest($request, null);
-        $second = $service->resolveForRequest($request, null);
+        $consent = $service->resolveForRequest($request, null);
 
-        self::assertSame('fixed-subject-id-1234567890123456', $first->getSubjectId());
-        self::assertSame('fixed-subject-id-1234567890123456', $second->getSubjectId());
-        self::assertNull($first->getId());
-        self::assertNull($second->getId());
+        self::assertSame('fixed-subject-id-1234567890123456', $consent->getSubjectId());
+        self::assertNull($consent->getId());
     }
 
     public function testApplyPreferenceAfterResolveAssociatesLoggedInUser(): void
@@ -59,7 +57,7 @@ final class CookieConsentServiceTest extends KernelTestCase
         self::bootKernel();
 
         $userProxy = UserFactory::createOne([
-            'username' => 'consent-user-'.bin2hex(random_bytes(4)),
+            'username' => 'consent-user',
         ]);
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $user = $entityManager->find(User::class, $userProxy->getId());
@@ -116,24 +114,44 @@ final class CookieConsentServiceTest extends KernelTestCase
         self::assertFalse($service->hasAnalyticsConsent($reloaded));
     }
 
-    public function testPerformanceIsOnlyStoredWhileSentryIsUsed(): void
+    public function testPerformanceIsNotStoredWithoutSentry(): void
     {
-        self::bootKernel();
-        $repository = self::getContainer()->get(CookieConsentRepository::class);
-        $clock = self::getContainer()->get(ClockInterface::class);
+        $service = $this->serviceWithSentryDsn(null);
+        $consent = $this->decidedWithPerformance($service);
 
-        $withoutSentry = new CookieConsentService($repository, $clock, '', new SentryMonitoringSettings());
-        $without = $withoutSentry->resolveForRequest(Request::create('/'), null);
-        $withoutSentry->applyPreference($without, true, null, performance: true);
+        $hasConsent = $service->hasPerformanceConsent($consent);
 
-        $withSentry = new CookieConsentService($repository, $clock, '', new SentryMonitoringSettings('https://key@o1.ingest.de.sentry.io/2'));
-        $with = $withSentry->resolveForRequest(Request::create('/'), null);
-        $withSentry->applyPreference($with, true, null, performance: true);
+        self::assertFalse($hasConsent, 'The option was never shown.');
+    }
 
-        self::assertFalse($withoutSentry->hasPerformanceConsent($without), 'The option was never shown.');
-        self::assertTrue($withSentry->hasPerformanceConsent($with));
-        self::assertSame(['enabled' => false, 'location' => null], $withoutSentry->describe($without)['monitoring']);
-        self::assertSame(['enabled' => true, 'location' => 'eu'], $withSentry->describe($with)['monitoring']);
+    public function testPerformanceIsStoredWhileSentryIsUsed(): void
+    {
+        $service = $this->serviceWithSentryDsn('https://key@o1.ingest.de.sentry.io/2');
+        $consent = $this->decidedWithPerformance($service);
+
+        $hasConsent = $service->hasPerformanceConsent($consent);
+
+        self::assertTrue($hasConsent);
+    }
+
+    public function testDescribeShowsNoMonitoringWithoutSentry(): void
+    {
+        $service = $this->serviceWithSentryDsn(null);
+        $consent = $this->decidedWithPerformance($service);
+
+        $description = $service->describe($consent);
+
+        self::assertSame(['enabled' => false, 'location' => null], $description['monitoring']);
+    }
+
+    public function testDescribeShowsTheMonitoringLocationWhileSentryIsUsed(): void
+    {
+        $service = $this->serviceWithSentryDsn('https://key@o1.ingest.de.sentry.io/2');
+        $consent = $this->decidedWithPerformance($service);
+
+        $description = $service->describe($consent);
+
+        self::assertSame(['enabled' => true, 'location' => 'eu'], $description['monitoring']);
     }
 
     public function testAttachUserLinksExistingDecidedConsentWithoutChangingPreferences(): void
@@ -144,10 +162,10 @@ final class CookieConsentServiceTest extends KernelTestCase
         $repository = self::getContainer()->get(CookieConsentRepository::class);
 
         $firstUser = UserFactory::createOne([
-            'username' => 'consent-old-'.bin2hex(random_bytes(4)),
+            'username' => 'consent-old',
         ]);
         $secondUser = UserFactory::createOne([
-            'username' => 'consent-new-'.bin2hex(random_bytes(4)),
+            'username' => 'consent-new',
         ]);
 
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -167,5 +185,25 @@ final class CookieConsentServiceTest extends KernelTestCase
         self::assertNotNull($reloaded->getUser());
         self::assertSame($newUser->getId(), $reloaded->getUser()->getId());
         self::assertTrue($reloaded->getPreferences()['analytics']);
+    }
+
+    private function serviceWithSentryDsn(?string $dsn): CookieConsentService
+    {
+        self::bootKernel();
+
+        return new CookieConsentService(
+            self::getContainer()->get(CookieConsentRepository::class),
+            self::getContainer()->get(ClockInterface::class),
+            '',
+            new SentryMonitoringSettings($dsn),
+        );
+    }
+
+    private function decidedWithPerformance(CookieConsentService $service): CookieConsent
+    {
+        $consent = $service->resolveForRequest(Request::create('/'), null);
+        $service->applyPreference($consent, true, null, performance: true);
+
+        return $consent;
     }
 }

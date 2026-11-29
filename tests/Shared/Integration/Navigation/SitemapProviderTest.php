@@ -18,6 +18,7 @@ use App\Shared\Application\Navigation\DTO\SitemapSection;
 use App\Shared\Application\Navigation\SitemapProvider;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -25,10 +26,21 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The sitemap built from the real providers of all contexts: which sections and entries the contexts add for
+ * which user. How the sitemap arranges a navigation tree (sidebar groups, nesting, footer columns, pages listed
+ * once, the sitemap not linking to itself) is covered at unit level:
+ * Unit\Application\Navigation\SitemapProviderTest. The footer links come from the footer menu
+ * (FooterNavigationTest), the page tree from Content (PageNavigationProviderTest).
+ */
 #[ResetDatabase]
 final class SitemapProviderTest extends KernelTestCase
 {
     use Factories;
+
+    private const array PARTICIPANT = ['ROLE_USER', 'ROLE_PARTICIPANT'];
+
+    private const array BETA = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA'];
 
     private SitemapProvider $provider;
 
@@ -42,127 +54,222 @@ final class SitemapProviderTest extends KernelTestCase
         $this->tokenStorage = self::getContainer()->get(TokenStorageInterface::class);
     }
 
-    public function testGuestSeesPublicAreasFooterColumnsAndRemainingPages(): void
+    /**
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function sectionCases(): iterable
     {
-        $this->seedContentPages();
-
-        self::assertSame(
-            ['blog', 'page-about', 'page-features', 'page-faq', 'footer-legal', 'footer-more', 'pages'],
-            $this->sectionKeys(),
-        );
-        self::assertSame(['Page imprint', 'Page privacy', 'Page terms', 'Data sources and licences'], $this->labels($this->findSection('footer-legal')->groups[0]->entries));
-        self::assertSame(['Cookie settings'], $this->labels($this->findSection('footer-more')->groups[0]->entries), 'The sitemap does not link to itself.');
-
-        $pages = $this->findSection('pages')->groups[0]->entries;
-        self::assertSame(['Guides'], $this->labels($pages), 'Pages already listed as area or footer link are not repeated; members-only pages are hidden.');
-        self::assertSame(['Custom guide', 'Child page'], $this->labels($pages[0]->children));
-        self::assertStringContainsString('/guides/child-page', (string) $pages[0]->children[1]->url);
+        yield 'guest' => [[], ['blog', 'page-about', 'page-features', 'page-faq', 'footer-legal', 'footer-more', 'pages']];
+        yield 'user' => [['ROLE_USER'], ['statistics', 'blog', 'page-faq', 'footer-project', 'footer-legal', 'footer-more', 'pages']];
+        yield 'participant' => [self::PARTICIPANT, ['explore', 'statistics', 'import', 'tools', 'blog', 'page-faq', 'footer-project', 'footer-help', 'footer-legal', 'footer-more', 'pages']];
     }
 
-    public function testUserSeesStatisticsWithSidebarGroupsAndNestedInsights(): void
+    /**
+     * @param list<string> $roles
+     * @param list<string> $expectedKeys
+     */
+    #[DataProvider('sectionCases')]
+    public function testTheRolesDecideWhichSectionsAreListed(array $roles, array $expectedKeys): void
     {
         $this->seedContentPages();
-        $this->authenticate(UserFactory::createOne(['roles' => ['ROLE_USER']]));
+        $this->signInWith($roles);
 
-        self::assertSame(
-            ['statistics', 'blog', 'page-faq', 'footer-project', 'footer-legal', 'footer-more', 'pages'],
-            $this->sectionKeys(),
-        );
+        $sections = $this->provider->getSections();
 
-        $statistics = $this->findSection('statistics');
+        self::assertSame($expectedKeys, $this->sectionKeys($sections));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function pageCases(): iterable
+    {
+        yield 'guest' => [[], ['Guides']];
+        yield 'user' => [['ROLE_USER'], ['Members only', 'Guides']];
+    }
+
+    /**
+     * @param list<string> $roles
+     * @param list<string> $expectedLabels
+     */
+    #[DataProvider('pageCases')]
+    public function testThePagesSectionListsThePagesTheUserMaySee(array $roles, array $expectedLabels): void
+    {
+        $this->seedContentPages();
+        $this->signInWith($roles);
+
+        $sections = $this->provider->getSections();
+
+        self::assertSame($expectedLabels, $this->labels($this->section($sections, 'pages')->groups[0]->entries));
+    }
+
+    public function testAChildPageLinksToItsPath(): void
+    {
+        $this->seedContentPages();
+
+        $sections = $this->provider->getSections();
+
+        $guides = $this->section($sections, 'pages')->groups[0]->entries[0];
+        self::assertStringEndsWith('/guides/child-page', (string) $guides->children[1]->url);
+    }
+
+    public function testStatisticsListsTheSidebarGroupsOfTheStatisticsContext(): void
+    {
+        $this->seedContentPages();
+        $this->signInWith(['ROLE_USER']);
+
+        $sections = $this->provider->getSections();
+
+        $statistics = $this->section($sections, 'statistics');
         self::assertSame($this->url('app_stats_dashboard'), $statistics->url);
         self::assertSame(
             [null, 'Allocations', 'Comparisons', 'Capacity & closures', 'Own analyses', null],
             array_map(static fn (SitemapGroup $group): ?string => $group->label, $statistics->groups),
         );
-        self::assertSame(['Overview', 'Reports', 'Top Lists'], $this->labels($statistics->groups[0]->entries));
-        self::assertSame(['Forced assignments'], $this->labels($statistics->groups[3]->entries), 'Closures need the beta role.');
-        self::assertSame(['Geographic flow', 'Hospitals'], $this->labels($statistics->groups[5]->entries));
-
-        $insights = $statistics->groups[1]->entries[0];
-        self::assertSame('Insights', $insights->label);
-        self::assertNull($insights->url, 'A group entry of the sidebar only heads its children.');
-        self::assertSame(['Overview', 'Dimensions', 'Comparison'], $this->labels($insights->children));
-        self::assertSame(
-            ['Assignment', 'Departments', 'Indication groups', 'Indications', 'Infections', 'Occasions', 'Secondary transports', 'Specialities'],
-            $this->labels($insights->children[1]->children),
-        );
-
-        self::assertSame(['Page about', 'Page features', 'Activity'], $this->labels($this->findSection('footer-project')->groups[0]->entries));
-        self::assertSame(['Members only', 'Guides'], $this->labels($this->findSection('pages')->groups[0]->entries));
     }
 
-    public function testParticipantSeesExploreImportAndTools(): void
+    /**
+     * Exact labels of the Statistics menu; they belong in a future unit test of the Statistics navigation provider.
+     */
+    public function testStatisticsAreaListsItsMenuGroupsAndItems(): void
     {
         $this->seedContentPages();
-        $this->authenticate(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+        $this->signInWith(self::BETA);
 
+        $sections = $this->provider->getSections();
+
+        $statistics = $this->section($sections, 'statistics');
+        $insights = $this->group($statistics, 'Allocations')->entries[0];
         self::assertSame(
-            ['explore', 'statistics', 'import', 'tools', 'blog', 'page-faq', 'footer-project', 'footer-help', 'footer-legal', 'footer-more', 'pages'],
-            $this->sectionKeys(),
+            [
+                'overview' => ['Overview', 'Reports', 'Top Lists'],
+                'insights' => ['Insights', 'Overview', 'Dimensions', 'Comparison'],
+                'dimensions' => ['Assignment', 'Departments', 'Indication groups', 'Indications', 'Infections', 'Occasions', 'Secondary transports', 'Specialities'],
+                'closures' => ['Overview', 'Duration and time burden', 'Timeline drilldown', 'Groups and events', 'Constellations'],
+                'last group' => ['Geographic flow', 'Hospitals'],
+            ],
+            [
+                'overview' => $this->labels($statistics->groups[0]->entries),
+                'insights' => [$insights->label, ...$this->labels($insights->children)],
+                'dimensions' => $this->labels($insights->children[1]->children),
+                'closures' => $this->labels($this->group($statistics, 'Capacity & closures')->entries[1]->children),
+                'last group' => $this->labels($statistics->groups[\count($statistics->groups) - 1]->entries),
+            ],
         );
-
-        $explore = $this->findSection('explore');
-        self::assertSame(
-            [null, 'Cases', 'Organisation', 'Hospital structure', 'Features'],
-            array_map(static fn (SitemapGroup $group): ?string => $group->label, $explore->groups),
-        );
-        self::assertSame(['Hospitals', 'States', 'Dispatch Areas', 'Users'], $this->labels($explore->groups[2]->entries), 'Users come from the User context.');
-
-        self::assertSame([], $this->findSection('import')->groups, 'Import has no sub-pages and becomes a link tile.');
-
-        $tools = $this->findSection('tools');
-        self::assertSame($this->url('app_tools_index'), $tools->url);
-        self::assertSame(['Indication review'], $this->labels($tools->groups[0]->entries));
     }
 
-    public function testBetaRolesAddClosuresTreatmentDataAndBetaTools(): void
+    /**
+     * Exact labels of the Explore menu; they belong in a future unit test of the Allocation navigation provider.
+     */
+    public function testExploreAreaListsItsGroups(): void
     {
         $this->seedContentPages();
-        $this->authenticate(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA']]));
+        $this->signInWith(self::PARTICIPANT);
 
-        $statistics = $this->findSection('statistics');
-        self::assertSame(
-            [null, 'Allocations', 'Comparisons', 'Capacity & closures', 'Clinical data', 'Own analyses', null],
-            array_map(static fn (SitemapGroup $group): ?string => $group->label, $statistics->groups),
-        );
+        $sections = $this->provider->getSections();
 
-        [$forcedAssignments, $closures] = $statistics->groups[3]->entries;
-        self::assertSame('Forced assignments', $forcedAssignments->label);
-        self::assertSame('Closures', $closures->label);
+        $explore = $this->section($sections, 'explore');
+        self::assertSame([null, 'Cases', 'Organisation', 'Hospital structure', 'Features'], array_map(static fn (SitemapGroup $group): ?string => $group->label, $explore->groups));
+        self::assertSame(['Hospitals', 'States', 'Dispatch Areas', 'Users'], $this->labels($this->group($explore, 'Organisation')->entries));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function closureCases(): iterable
+    {
+        yield 'user' => [['ROLE_USER'], ['Forced assignments']];
+        yield 'beta' => [self::BETA, ['Forced assignments', 'Closures']];
+    }
+
+    /**
+     * @param list<string> $roles
+     * @param list<string> $expectedLabels
+     */
+    #[DataProvider('closureCases')]
+    public function testClosuresNeedTheBetaRole(array $roles, array $expectedLabels): void
+    {
+        $this->seedContentPages();
+        $this->signInWith($roles);
+
+        $sections = $this->provider->getSections();
+
+        self::assertSame($expectedLabels, $this->labels($this->group($this->section($sections, 'statistics'), 'Capacity & closures')->entries));
+    }
+
+    public function testClosuresCarryNoBetaBadge(): void
+    {
+        $this->seedContentPages();
+        $this->signInWith(self::BETA);
+
+        $sections = $this->provider->getSections();
+
+        $closures = $this->group($this->section($sections, 'statistics'), 'Capacity & closures')->entries[1];
         self::assertNull($closures->badge, 'Closure Analytics left the beta (#1350).');
-        self::assertSame(
-            ['Overview', 'Duration and time burden', 'Timeline drilldown', 'Groups and events', 'Constellations'],
-            $this->labels($closures->children),
-        );
-        // The ED visit plugin and, in the test environment, the inpatient_stay test bundle add their statistics pages.
-        self::assertSame(['Treatment data', 'Inpatient stays (test)'], $this->labels($statistics->groups[4]->entries));
+    }
+
+    /**
+     * The ED visit plugin and, in the test environment, the inpatient_stay test bundle add their statistics pages.
+     */
+    public function testPluginsAddTheirPagesToClinicalData(): void
+    {
+        $this->seedContentPages();
+        $this->signInWith(self::BETA);
+
+        $sections = $this->provider->getSections();
 
         self::assertSame(
-            [['Assignment conflicts', 'ED match review', 'ED match validation', 'Indication review'], ['Encounter data preparation']],
-            array_map(fn (SitemapGroup $group): array => $this->labels($group->entries), $this->findSection('tools')->groups),
+            ['Treatment data', 'Inpatient stays (test)'],
+            $this->labels($this->group($this->section($sections, 'statistics'), 'Clinical data')->entries),
         );
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<list<string>>}>
+     */
+    public static function toolCases(): iterable
+    {
+        yield 'participant' => [self::PARTICIPANT, [['Indication review']]];
+        yield 'beta' => [self::BETA, [['Assignment conflicts', 'ED match review', 'ED match validation', 'Indication review'], ['Encounter data preparation']]];
+    }
+
+    /**
+     * @param list<string>       $roles
+     * @param list<list<string>> $expectedLabels
+     */
+    #[DataProvider('toolCases')]
+    public function testToolsListTheToolsOfTheContexts(array $roles, array $expectedLabels): void
+    {
+        $this->seedContentPages();
+        $this->signInWith($roles);
+
+        $sections = $this->provider->getSections();
+
+        self::assertSame($expectedLabels, $this->toolLabels($sections));
     }
 
     /**
      * The export is a tool in its own category since #1633, not a section of its own.
      */
-    public function testExportIsListedAsToolOnlyWhenTheUserCanExport(): void
+    public function testAHospitalOwnerFindsTheExportAmongTheTools(): void
     {
         $this->seedContentPages();
-
-        $this->authenticate(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
-        self::assertNotContains('export', $this->sectionKeys());
-        self::assertSame([['Indication review']], $this->toolLabels());
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $owner = UserFactory::createOne(['roles' => self::PARTICIPANT]);
         HospitalFactory::createOne(['owner' => $owner]);
         $this->authenticate($owner);
-        self::assertNotContains('export', $this->sectionKeys());
-        self::assertSame([['Indication review'], ['Export allocations']], $this->toolLabels());
-        self::assertSame($this->url('app_tools_allocation_export'), $this->findSection('tools')->groups[1]->entries[0]->url);
 
-        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $sections = $this->provider->getSections();
+
+        self::assertNotContains('export', $this->sectionKeys($sections));
+        self::assertSame([['Indication review'], ['Export allocations']], $this->toolLabels($sections));
+        self::assertSame($this->url('app_tools_allocation_export'), $this->section($sections, 'tools')->groups[1]->entries[0]->url);
+    }
+
+    public function testAUserWithTheExportPermissionFindsTheExportAmongTheTools(): void
+    {
+        $this->seedContentPages();
+        $owner = UserFactory::createOne(['roles' => self::PARTICIPANT]);
+        $grantee = UserFactory::createOne(['roles' => self::PARTICIPANT]);
         HospitalAccessGrantFactory::createOne([
             'hospital' => HospitalFactory::createOne(['owner' => $owner]),
             'user' => $grantee,
@@ -172,34 +279,42 @@ final class SitemapProviderTest extends KernelTestCase
             ]),
         ]);
         $this->authenticate($grantee);
-        self::assertSame([['Indication review'], ['Export allocations']], $this->toolLabels());
+
+        $sections = $this->provider->getSections();
+
+        self::assertSame([['Indication review'], ['Export allocations']], $this->toolLabels($sections));
     }
 
     /**
-     * @return list<list<string>>
+     * @return iterable<string, array{list<string>}>
      */
-    private function toolLabels(): array
+    public static function hiddenPageCases(): iterable
     {
-        return array_map(fn (SitemapGroup $group): array => $this->labels($group->entries), $this->findSection('tools')->groups);
+        yield 'guest' => [[]];
+        yield 'admin' => [['ROLE_USER', 'ROLE_ADMIN', 'ROLE_PARTICIPANT']];
     }
 
-    public function testAccountAdminAndLoginPagesAreNotListed(): void
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('hiddenPageCases')]
+    public function testAccountAdminAndLoginPagesAreNotListed(array $roles): void
     {
         $this->seedContentPages();
+        $this->signInWith($roles);
         $hidden = ['app_login', 'app_register', 'app_forgot_password_request', 'app_settings_index', 'app_hospitals_index', 'app_admin_dashboard'];
 
-        self::assertSame([], array_intersect(array_map($this->url(...), $hidden), $this->allUrls()), 'Guest');
+        $urls = $this->allUrls($this->provider->getSections());
 
-        $this->authenticate(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN', 'ROLE_PARTICIPANT']]));
-        self::assertSame([], array_intersect(array_map($this->url(...), $hidden), $this->allUrls()), 'Admin');
+        self::assertSame([], array_intersect(array_map($this->url(...), $hidden), $urls));
     }
 
     public function testEveryUrlIsListedOnce(): void
     {
         $this->seedContentPages();
-        $this->authenticate(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA']]));
+        $this->signInWith(self::BETA);
 
-        $urls = $this->allUrls(withSectionUrls: false);
+        $urls = $this->allUrls($this->provider->getSections(), withSectionUrls: false);
 
         self::assertSame(array_values(array_unique($urls)), $urls);
     }
@@ -259,6 +374,16 @@ final class SitemapProviderTest extends KernelTestCase
         ]);
     }
 
+    /**
+     * @param list<string> $roles an empty list stays a guest
+     */
+    private function signInWith(array $roles): void
+    {
+        if ([] !== $roles) {
+            $this->authenticate(UserFactory::createOne(['roles' => $roles]));
+        }
+    }
+
     private function authenticate(User $user): void
     {
         $this->tokenStorage->setToken(new UsernamePasswordToken(
@@ -269,22 +394,48 @@ final class SitemapProviderTest extends KernelTestCase
     }
 
     /**
+     * @param list<SitemapSection> $sections
+     *
      * @return list<string>
      */
-    private function sectionKeys(): array
+    private function sectionKeys(array $sections): array
     {
-        return array_map(static fn (SitemapSection $section): string => $section->key, $this->provider->getSections());
+        return array_map(static fn (SitemapSection $section): string => $section->key, $sections);
     }
 
-    private function findSection(string $key): SitemapSection
+    /**
+     * @param list<SitemapSection> $sections
+     */
+    private function section(array $sections, string $key): SitemapSection
     {
-        foreach ($this->provider->getSections() as $section) {
+        foreach ($sections as $section) {
             if ($section->key === $key) {
                 return $section;
             }
         }
 
         self::fail(\sprintf('Expected sitemap section "%s" to exist.', $key));
+    }
+
+    private function group(SitemapSection $section, string $label): SitemapGroup
+    {
+        foreach ($section->groups as $group) {
+            if ($group->label === $label) {
+                return $group;
+            }
+        }
+
+        self::fail(\sprintf('Expected group "%s" in sitemap section "%s".', $label, $section->key));
+    }
+
+    /**
+     * @param list<SitemapSection> $sections
+     *
+     * @return list<list<string>>
+     */
+    private function toolLabels(array $sections): array
+    {
+        return array_map(fn (SitemapGroup $group): array => $this->labels($group->entries), $this->section($sections, 'tools')->groups);
     }
 
     /**
@@ -298,9 +449,11 @@ final class SitemapProviderTest extends KernelTestCase
     }
 
     /**
+     * @param list<SitemapSection> $sections
+     *
      * @return list<string>
      */
-    private function allUrls(bool $withSectionUrls = true): array
+    private function allUrls(array $sections, bool $withSectionUrls = true): array
     {
         $urls = [];
         $collect = static function (array $entries) use (&$collect, &$urls): void {
@@ -314,7 +467,7 @@ final class SitemapProviderTest extends KernelTestCase
             }
         };
 
-        foreach ($this->provider->getSections() as $section) {
+        foreach ($sections as $section) {
             if ($withSectionUrls && null !== $section->url) {
                 $urls[] = $section->url;
             }

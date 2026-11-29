@@ -34,24 +34,31 @@ final class CookieNamesTest extends KernelTestCase
         );
     }
 
-    public function testPrefixIsAddedToEveryApplicationCookie(): void
+    public function testPrefixIsAddedToTheConsentCookieName(): void
+    {
+        $consent = $this->prefixedConsentService();
+
+        $name = $consent->subjectCookieName();
+
+        self::assertSame('demo_consent_subject_id', $name);
+    }
+
+    public function testThePrefixedConsentCookieIsBuilt(): void
+    {
+        $consent = $this->prefixedConsentService();
+
+        $cookie = $consent->buildSubjectCookieForSubjectId(Request::create('/'), 'subject');
+
+        self::assertSame('demo_consent_subject_id', $cookie->getName());
+    }
+
+    /** The locale and analytics cookies with the prefix: LocaleCookieManagerTest, AnalyticsCookieManagerTest (unit). */
+    private function prefixedConsentService(): CookieConsentService
     {
         self::bootKernel();
         $container = self::getContainer();
-        $clock = $container->get(ClockInterface::class);
 
-        $consent = new CookieConsentService($container->get(CookieConsentRepository::class), $clock, 'demo_');
-        self::assertSame('demo_consent_subject_id', $consent->subjectCookieName());
-        self::assertSame('demo_consent_subject_id', $consent->buildSubjectCookieForSubjectId(Request::create('/'), 'subject')->getName());
-
-        $locale = new LocaleCookieManager($clock, 'demo_');
-        self::assertSame('demo_APP_LOCALE', $locale->buildCookie(Request::create('/'), 'de')->getName());
-        self::assertSame('de', $locale->readFromRequest(Request::create('/', cookies: ['demo_APP_LOCALE' => 'de', 'APP_LOCALE' => 'en'])));
-
-        self::assertSame(
-            ['demo_analytics_session', 'demo_analytics_visitor'],
-            $this->analyticsCookieNames(new AnalyticsCookieManager($clock, 'demo_')),
-        );
+        return new CookieConsentService($container->get(CookieConsentRepository::class), $container->get(ClockInterface::class), 'demo_');
     }
 
     /** @return list<string> */
