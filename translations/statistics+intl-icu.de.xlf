@@ -7877,6 +7877,18 @@
         <source>stats.analysis_explorer.edit.section.reference_comparison</source>
         <target>Mit den anderen Kliniken im Scope vergleichen</target>
       </trans-unit>
+      <trans-unit id="DstatsCmpWhTitle01" resname="stats.comparison_withheld.title">
+        <source>stats.comparison_withheld.title</source>
+        <target>Zu wenige Kliniken für diese Auswahl</target>
+      </trans-unit>
+      <trans-unit id="DstatsCmpWhText01" resname="stats.comparison_withheld.text">
+        <source>stats.comparison_withheld.text</source>
+        <target>Für diese Auswahl tragen zu wenige Kliniken bei, um Zahlen zu zeigen. Erweitern Sie Zeitraum oder Filter.</target>
+      </trans-unit>
+      <trans-unit id="DstatsCmpWhReset01" resname="stats.comparison_withheld.reset">
+        <source>stats.comparison_withheld.reset</source>
+        <target>Filter zurücksetzen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

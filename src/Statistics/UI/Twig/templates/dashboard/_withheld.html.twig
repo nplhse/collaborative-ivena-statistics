@@ -1,0 +1,45 @@
+{#
+ # The dashboard when its comparison is withheld (#1856): same layout, card titles kept, placeholders instead of
+ # values. No chart payload and no lazy frames are rendered, so nothing is loaded behind the placeholders.
+ #}
+<div data-testid="stats-executive-dashboard-withheld">
+    {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+
+    <div class="row row-deck row-cards mb-3">
+        {% for i in 1..3 %}
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="placeholder placeholder-xs col-6" aria-hidden="true"></div>
+                        <twig:Placeholder shape="kpi" />
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-lg-8 d-flex flex-column gap-3">
+            <twig:Card title="{{ 'stats.indication.section.time_series'|trans({}, 'statistics') }}" headerClass="py-2">
+                <twig:Placeholder shape="chart" chart="line" />
+            </twig:Card>
+            <twig:Card title="{{ 'stats.benchmark.section.case_distribution'|trans({}, 'statistics') }}" headerClass="py-2">
+                <twig:Placeholder shape="chart" chart="heatmap" :rows="7" :columns="12" />
+            </twig:Card>
+            <twig:Card bodyClass="p-0">
+                <twig:Placeholder shape="table" :rows="5" :columns="3" />
+            </twig:Card>
+        </div>
+        <div class="col-lg-4 d-flex flex-column gap-3">
+            <twig:Card title="{{ 'stats.indication.section.transport'|trans({}, 'statistics') }}" headerClass="py-2">
+                <twig:Placeholder shape="list" :rows="4" />
+            </twig:Card>
+            <twig:Card title="{{ 'stats.indication.section.transport_time'|trans({}, 'statistics') }}" headerClass="py-2">
+                <twig:Placeholder shape="chart" chart="bar" :rows="6" size="sm" />
+            </twig:Card>
+            <twig:Card title="{{ 'stats.top_lists.top_diagnoses.label'|trans({}, 'statistics') }}" headerClass="py-2">
+                <twig:Placeholder shape="list" :rows="5" />
+            </twig:Card>
+        </div>
+    </div>
+</div>

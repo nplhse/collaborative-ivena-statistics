@@ -44,6 +44,10 @@
 
     <div class="row g-4 align-items-start">
         <div class="col-12 min-w-0" data-testid="stats-executive-dashboard">
+            {# Set by the comparison rule (#1857); until then the dashboard always shows its figures. #}
+            {% if comparisonWithheld|default(false) %}
+                {{ include('@Statistics/dashboard/_withheld.html.twig') }}
+            {% else %}
             <div data-testid="stats-hospital-summary">
                 {% for widget in hospitalSummaryWidgets %}
                     {{ include('@Statistics/dashboard/_widget_renderer.html.twig', {widget: widget}) }}
@@ -77,6 +81,7 @@
                 {{ include('@Statistics/dashboard/_overview_charts_main.html.twig') }}
                 {{ include('@Statistics/dashboard/_overview_charts_sidebar.html.twig') }}
             </div>
+            {% endif %}
 
             {% if overviewPeriodViewModel is defined %}
                 {{ include('@Statistics/dashboard/_overview_period_navigation.html.twig') }}
