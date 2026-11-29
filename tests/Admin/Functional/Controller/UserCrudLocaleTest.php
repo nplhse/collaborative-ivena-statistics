@@ -23,13 +23,13 @@ final class UserCrudLocaleTest extends WebTestCase
         $client = self::createClient();
 
         $target = UserFactory::createOne([
-            'username' => 'locale-user-'.bin2hex(random_bytes(4)),
+            'username' => 'locale-user',
             'locale' => SupportedLocales::DEFAULT,
         ]);
         $admin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'locale-admin-'.bin2hex(random_bytes(4)),
+                'username' => 'locale-admin',
             ]);
 
         $client->loginUser($admin);

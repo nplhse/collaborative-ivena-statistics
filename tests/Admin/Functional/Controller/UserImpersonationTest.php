@@ -21,13 +21,13 @@ final class UserImpersonationTest extends WebTestCase
     public function testAdminCanImpersonateParticipant(): void
     {
         $target = UserFactory::createOne([
-            'username' => 'participant-'.bin2hex(random_bytes(4)),
+            'username' => 'participant',
             'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
         ]);
         $admin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'impersonator-'.bin2hex(random_bytes(4)),
+                'username' => 'impersonator',
             ])
         ;
 
@@ -45,10 +45,10 @@ final class UserImpersonationTest extends WebTestCase
     public function testNonAdminCannotImpersonate(): void
     {
         $target = UserFactory::createOne([
-            'username' => 'target-'.bin2hex(random_bytes(4)),
+            'username' => 'target',
         ]);
         $user = UserFactory::createOne([
-            'username' => 'regular-'.bin2hex(random_bytes(4)),
+            'username' => 'regular',
         ]);
 
         $this->browser()
@@ -63,12 +63,12 @@ final class UserImpersonationTest extends WebTestCase
         $targetAdmin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'other-admin-'.bin2hex(random_bytes(4)),
+                'username' => 'other-admin',
             ]);
         $admin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'impersonator-admin-'.bin2hex(random_bytes(4)),
+                'username' => 'impersonator-admin',
             ])
         ;
 
@@ -82,13 +82,13 @@ final class UserImpersonationTest extends WebTestCase
     public function testAdminCanExitImpersonation(): void
     {
         $target = UserFactory::createOne([
-            'username' => 'exit-target-'.bin2hex(random_bytes(4)),
+            'username' => 'exit-target',
             'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
         ]);
         $admin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'exit-admin-'.bin2hex(random_bytes(4)),
+                'username' => 'exit-admin',
             ])
         ;
 
@@ -128,7 +128,7 @@ final class UserImpersonationTest extends WebTestCase
         $admin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'noop-exit-admin-'.bin2hex(random_bytes(4)),
+                'username' => 'noop-exit-admin',
             ])
         ;
 
@@ -148,13 +148,13 @@ final class UserImpersonationTest extends WebTestCase
     public function testExitAfterSuccessfulExitDoesNotFail(): void
     {
         $target = UserFactory::createOne([
-            'username' => 'double-exit-target-'.bin2hex(random_bytes(4)),
+            'username' => 'double-exit-target',
             'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
         ]);
         $admin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'double-exit-admin-'.bin2hex(random_bytes(4)),
+                'username' => 'double-exit-admin',
             ])
         ;
 
@@ -188,13 +188,13 @@ final class UserImpersonationTest extends WebTestCase
     public function testImpersonationIsRecordedInAuditLog(): void
     {
         $target = UserFactory::createOne([
-            'username' => 'audit-target-'.bin2hex(random_bytes(4)),
+            'username' => 'audit-target',
             'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
         ]);
         $admin = UserFactory::new()
             ->asAdmin()
             ->create([
-                'username' => 'audit-admin-'.bin2hex(random_bytes(4)),
+                'username' => 'audit-admin',
             ])
         ;
 

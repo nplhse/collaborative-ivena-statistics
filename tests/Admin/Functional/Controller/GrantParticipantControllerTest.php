@@ -5,47 +5,44 @@ declare(strict_types=1);
 namespace App\Tests\Admin\Functional\Controller;
 
 use App\Admin\Application\Service\GrantParticipantUrlGenerator;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The signed link that grants the participant role. How the link is built is tested in GrantParticipantUrlGeneratorTest.
+ */
 #[ResetDatabase]
 final class GrantParticipantControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
-    use HasBrowser;
     use MailerAssertionsTrait;
+
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        self::mockTime('2026-11-29 10:00:00 UTC');
+        $this->client = self::createClient();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'grant-admin']));
+    }
 
     public function testAdminCanGrantParticipantRoleViaSignedUrl(): void
     {
-        $client = self::createClient();
+        $target = UserFactory::createOne(['username' => 'grant-target', 'roles' => [UserRole::USER]]);
 
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'grant-admin-'.bin2hex(random_bytes(4)),
-            ]);
-        $target = UserFactory::createOne([
-            'username' => 'grant-target-'.bin2hex(random_bytes(4)),
-            'roles' => [UserRole::USER],
-        ]);
+        $this->client->request(Request::METHOD_GET, $this->signedUrl($target));
 
-        /** @var GrantParticipantUrlGenerator $urlGenerator */
-        $urlGenerator = self::getContainer()->get(GrantParticipantUrlGenerator::class);
-        $url = $urlGenerator->generate((int) $target->getId());
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, $url);
         self::assertResponseRedirects();
-
         \Zenstruck\Foundry\Persistence\refresh($target);
         self::assertContains(UserRole::PARTICIPANT, $target->getRoles());
         self::assertCount(1, $this->welcomeEmails());
@@ -53,26 +50,11 @@ final class GrantParticipantControllerTest extends WebTestCase
 
     public function testGrantParticipantIsIdempotent(): void
     {
-        $client = self::createClient();
+        $target = UserFactory::createOne(['username' => 'grant-target', 'roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
 
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'grant-admin-idem-'.bin2hex(random_bytes(4)),
-            ]);
-        $target = UserFactory::createOne([
-            'username' => 'grant-target-idem-'.bin2hex(random_bytes(4)),
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT],
-        ]);
+        $this->client->request(Request::METHOD_GET, $this->signedUrl($target));
 
-        /** @var GrantParticipantUrlGenerator $urlGenerator */
-        $urlGenerator = self::getContainer()->get(GrantParticipantUrlGenerator::class);
-        $url = $urlGenerator->generate((int) $target->getId());
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, $url);
         self::assertResponseRedirects();
-
         \Zenstruck\Foundry\Persistence\refresh($target);
         self::assertContains(UserRole::PARTICIPANT, $target->getRoles());
         self::assertCount(0, $this->welcomeEmails());
@@ -80,50 +62,40 @@ final class GrantParticipantControllerTest extends WebTestCase
 
     public function testInvalidSignedUrlIsRejected(): void
     {
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'grant-admin-invalid-'.bin2hex(random_bytes(4)),
-            ]);
-        $target = UserFactory::createOne([
-            'username' => 'grant-target-invalid-'.bin2hex(random_bytes(4)),
-        ]);
+        $target = UserFactory::createOne(['username' => 'grant-target']);
 
-        $this->browser()
-            ->actingAs($admin)
-            ->visit('/admin/users/'.$target->getId().'/grant-participant')
-            ->assertStatus(403)
-        ;
+        $this->client->request(Request::METHOD_GET, '/admin/users/'.$target->getId().'/grant-participant');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheLinkIsStillAcceptedAtTheMomentItExpires(): void
+    {
+        $target = UserFactory::createOne(['username' => 'grant-target', 'roles' => [UserRole::USER]]);
+        $url = $this->signedUrl($target);
+        self::mockTime('2026-12-06 10:00:00 UTC');
+
+        $this->client->request(Request::METHOD_GET, $url);
+
+        self::assertResponseRedirects();
     }
 
     public function testExpiredSignedUrlIsRejected(): void
     {
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'grant-admin-expired-'.bin2hex(random_bytes(4)),
-            ]);
-        $target = UserFactory::createOne([
-            'username' => 'grant-target-expired-'.bin2hex(random_bytes(4)),
-        ]);
+        $target = UserFactory::createOne(['username' => 'grant-target', 'roles' => [UserRole::USER]]);
+        $url = $this->signedUrl($target);
+        self::mockTime('2026-12-06 10:00:01 UTC');
 
-        /** @var UrlGeneratorInterface $urlGenerator */
-        $urlGenerator = self::getContainer()->get(UrlGeneratorInterface::class);
-        /** @var UriSigner $uriSigner */
-        $uriSigner = self::getContainer()->get(UriSigner::class);
+        $this->client->request(Request::METHOD_GET, $url);
 
-        $url = $urlGenerator->generate(
-            'app_admin_dashboard_user_grant_participant',
-            ['id' => $target->getId()],
-            UrlGeneratorInterface::ABSOLUTE_URL,
-        );
-        $expiredUrl = $uriSigner->sign($url.'?expires='.(time() - 60));
+        self::assertResponseStatusCodeSame(403);
+        \Zenstruck\Foundry\Persistence\refresh($target);
+        self::assertNotContains(UserRole::PARTICIPANT, $target->getRoles());
+    }
 
-        $this->browser()
-            ->actingAs($admin)
-            ->visit($expiredUrl)
-            ->assertStatus(403)
-        ;
+    private function signedUrl(User $target): string
+    {
+        return self::getContainer()->get(GrantParticipantUrlGenerator::class)->generate((int) $target->getId());
     }
 
     /**
@@ -131,18 +103,10 @@ final class GrantParticipantControllerTest extends WebTestCase
      */
     private function welcomeEmails(): array
     {
-        $messages = [];
-        foreach (self::getMailerMessages() as $message) {
-            if (!$message instanceof Email) {
-                continue;
-            }
-
-            $subject = (string) $message->getSubject();
-            if (str_contains($subject, 'Welcome to') || str_contains($subject, 'Willkommen bei')) {
-                $messages[] = $message;
-            }
-        }
-
-        return $messages;
+        return array_values(array_filter(
+            self::getMailerMessages(),
+            static fn (object $message): bool => $message instanceof Email
+                && 1 === preg_match('/Welcome to|Willkommen bei/', (string) $message->getSubject()),
+        ));
     }
 }
