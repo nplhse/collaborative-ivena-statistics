@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\ClosureAnalytics\Application\Volume;
 
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureCoverageQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureVolumeProjectionQuery;
 
 final readonly class ClosureVolumeReadModel
@@ -16,6 +17,7 @@ final readonly class ClosureVolumeReadModel
         private ClosureVolumeWindowAggregator $windows,
         private ClosureVolumeChartFactory $charts,
         private ClosureVolumeReferenceConfig $config,
+        private ClosureCoverageQuery $coverage,
     ) {
     }
 
@@ -208,6 +210,9 @@ final readonly class ClosureVolumeReadModel
     }
 
     /**
+     * Expected volume of the hospitals in scope, only for the time they have closure data (#1013): the selected period
+     * intersected with the coverage of their closure imports. Hospitals without closure data stay out.
+     *
      * @param list<int> $hospitalIds
      *
      * @return array{expected: ?float, partial: bool}
@@ -215,38 +220,70 @@ final readonly class ClosureVolumeReadModel
     private function hospitalExpected(array $hospitalIds, ?\DateTimeImmutable $from, \DateTimeImmutable $to, ClosureVolumeStratum $stratum): array
     {
         $to = ClosureVolumeClock::wall($to);
-        if (!$from instanceof \DateTimeImmutable) {
-            $from = $this->query->earliestAllocation($to, $hospitalIds);
-        }
-        if (!$from instanceof \DateTimeImmutable) {
-            return ['expected' => null, 'partial' => false];
-        }
-        $from = ClosureVolumeClock::wall($from);
-        $refFrom = $from->modify(sprintf('-%d weeks', $this->config->window->totalWeeks()));
+        $from = $from instanceof \DateTimeImmutable ? ClosureVolumeClock::wall($from) : null;
+        $window = $this->config->window;
 
         $expected = 0.0;
         $known = false;
         $partial = false;
         // One hospital at a time, so only one hospital's hourly counts are held in memory.
         foreach ($hospitalIds as $hospitalId) {
+            $ranges = $this->closureDataRanges($hospitalId, $from, $to);
+            if ([] === $ranges) {
+                continue;
+            }
+            // Every month takes its reference from the weeks around it (ClosureVolumeHospitalBaseline).
+            $loadFrom = $ranges[0][0]->modify('first day of this month')->setTime(0, 0)->modify(sprintf('-%d weeks', $window->weeksBefore));
+            $loadTo = $ranges[array_key_last($ranges)][1]->modify('first day of this month')->setTime(0, 0)
+                ->modify('+1 month')->modify(sprintf('+%d weeks', $window->weeksAfter));
             $counts = [];
             $covered = [];
-            foreach ($this->query->hospitalHours([$hospitalId], $refFrom, $to) as $row) {
+            foreach ($this->query->hospitalHours([$hospitalId], $loadFrom, $loadTo) as $row) {
                 $hour = (string) $row['hour_start'];
                 $covered[substr($hour, 0, 10)] = true;
                 $counts[$row['urgency_code'].'|base|'.$hour] = (int) $row['base_count'];
                 $counts[$row['urgency_code'].'|resus|'.$hour] = (int) $row['resus_count'];
                 $counts[$row['urgency_code'].'|cathlab|'.$hour] = (int) $row['cathlab_count'];
             }
-            $measured = $this->baseline->measure($from, $to, $counts, $covered, $stratum);
-            if (null !== $measured['expected']) {
-                $expected += $measured['expected'];
-                $known = true;
+            $allocationCoverage = $this->coverage->allocations($hospitalId);
+            if ($allocationCoverage instanceof ClosureCoverage) {
+                // Export periods are authoritative, as in the projection: a covered day without allocations is a zero.
+                $covered = $allocationCoverage->coveredDays($loadFrom, $loadTo);
             }
-            $partial = $partial || $measured['partial'];
+            foreach ($ranges as [$rangeFrom, $rangeTo]) {
+                $measured = $this->baseline->measure($rangeFrom, $rangeTo, $counts, $covered, $stratum);
+                if (null !== $measured['expected']) {
+                    $expected += $measured['expected'];
+                    $known = true;
+                }
+                $partial = $partial || $measured['partial'];
+            }
         }
 
         return ['expected' => $known ? $expected : null, 'partial' => $partial];
+    }
+
+    /**
+     * Closure data coverage of a hospital cut to [from, to). While a closure import has no derived export period,
+     * the span of the hospital's closure events stands in for it.
+     *
+     * @return list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>
+     */
+    private function closureDataRanges(int $hospitalId, ?\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $coverage = $this->coverage->closures($hospitalId);
+        $span = $coverage instanceof ClosureCoverage ? null : $this->query->closureEventSpan($hospitalId);
+        $ranges = $coverage instanceof ClosureCoverage ? $coverage->ranges() : (null === $span ? [] : [$span]);
+        $cut = [];
+        foreach ($ranges as [$start, $end]) {
+            $start = $from instanceof \DateTimeImmutable && $from > $start ? $from : $start;
+            $end = $end > $to ? $to : $end;
+            if ($start < $end) {
+                $cut[] = [$start, $end];
+            }
+        }
+
+        return $cut;
     }
 
     /**
