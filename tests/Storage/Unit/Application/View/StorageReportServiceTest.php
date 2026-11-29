@@ -10,69 +10,130 @@ use App\Storage\Application\DTO\DatabaseTableSize;
 use App\Storage\Application\View\StorageDiskUsageBuilder;
 use App\Storage\Application\View\StorageReportService;
 use App\Storage\Application\View\StorageSummaryBuilder;
+use App\Storage\Domain\Entity\StorageMeasurement;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 
 final class StorageReportServiceTest extends TestCase
 {
-    public function testHasNothingToShowBeforeTheFirstMeasurement(): void
+    public function testHasNoSummaryBeforeTheFirstMeasurement(): void
     {
-        $repository = $this->createMock(StorageMeasurementRepositoryInterface::class);
-        $repository->method('latest')->willReturn(null);
-        $repository->expects(self::never())->method('findSince');
+        $service = $this->service($this->repository(null), self::createStub(DatabaseTableSizeReaderInterface::class));
 
-        $tables = $this->createMock(DatabaseTableSizeReaderInterface::class);
-        $tables->expects(self::never())->method('largestTables');
+        $summary = $service->summary();
 
-        $service = $this->service($repository, $tables);
-
-        self::assertNull($service->summary());
-        self::assertNull($service->diskUsage());
+        self::assertNull($summary);
     }
 
-    public function testReadsTheLatestMeasurementAndOneYearOfHistory(): void
+    public function testHasNoDiskUsageAndReadsNoTablesBeforeTheFirstMeasurement(): void
+    {
+        $tables = $this->createMock(DatabaseTableSizeReaderInterface::class);
+        $tables->expects(self::never())->method('largestTables');
+        $service = $this->service($this->repository(null), $tables);
+
+        $usage = $service->diskUsage();
+
+        self::assertNull($usage);
+    }
+
+    public function testTheSummaryShowsTheLatestMeasurement(): void
+    {
+        $service = $this->service($this->repository(StorageViewFixtures::measurement('2026-10-25')), $this->tables([]));
+
+        $summary = $service->summary();
+
+        self::assertSame(1000, $summary?->capacityBytes);
+    }
+
+    public function testTheDiskUsageReadsOneYearOfHistory(): void
     {
         $latest = StorageViewFixtures::measurement('2026-10-25');
         $older = StorageViewFixtures::measurement('2026-10-24');
-
-        $repository = $this->createMock(StorageMeasurementRepositoryInterface::class);
+        $since = [];
+        $repository = self::createStub(StorageMeasurementRepositoryInterface::class);
         $repository->method('latest')->willReturn($latest);
-        $repository->expects(self::once())
-            ->method('findSince')
-            ->with(self::callback(static fn (\DateTimeImmutable $day): bool => '2025-10-26' === $day->format('Y-m-d')))
-            ->willReturn([$older, $latest]);
+        $repository->method('findSince')->willReturnCallback(static function (\DateTimeImmutable $day) use (&$since, $older, $latest): array {
+            $since[] = $day->format('Y-m-d');
 
-        $tables = $this->createMock(DatabaseTableSizeReaderInterface::class);
-        $tables->expects(self::once())->method('largestTables')->with(StorageReportService::LARGEST_TABLES_LIMIT)
-            ->willReturn([new DatabaseTableSize('public', 'import', 10)]);
+            return [$older, $latest];
+        });
+        $service = $this->service($repository, $this->tables([]));
 
-        $service = $this->service($repository, $tables);
-
-        self::assertSame(1000, $service->summary()?->capacityBytes);
         $usage = $service->diskUsage();
-        self::assertNotNull($usage);
-        self::assertSame(['2026-10-24', '2026-10-25'], $usage->history->days);
-        self::assertCount(1, $usage->largestTables ?? []);
+
+        self::assertSame(['2025-10-26'], $since, '365 days including the day of the latest measurement');
+        self::assertSame(['2026-10-24', '2026-10-25'], $usage?->history->days);
     }
 
-    public function testShowsThePageWhenTheTableSizesCannotBeRead(): void
+    public function testTheDiskUsageShowsTheLargestTables(): void
     {
-        $repository = $this->createStub(StorageMeasurementRepositoryInterface::class);
-        $repository->method('latest')->willReturn(StorageViewFixtures::measurement());
-        $repository->method('findSince')->willReturn([]);
+        $limits = [];
+        $table = new DatabaseTableSize('public', 'import', 10);
+        $tables = self::createStub(DatabaseTableSizeReaderInterface::class);
+        $tables->method('largestTables')->willReturnCallback(static function (int $limit) use (&$limits, $table): array {
+            $limits[] = $limit;
 
-        $tables = $this->createStub(DatabaseTableSizeReaderInterface::class);
-        $tables->method('largestTables')->willThrowException(new \RuntimeException('Table sizes are only supported on PostgreSQL.'));
+            return [$table];
+        });
+        $service = $this->service($this->repository(StorageViewFixtures::measurement()), $tables);
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())->method('warning');
+        $usage = $service->diskUsage();
 
-        $usage = $this->service($repository, $tables, $logger)->diskUsage();
+        self::assertSame([10], $limits);
+        self::assertSame([$table], $usage?->largestTables);
+    }
+
+    public function testShowsThePageWithoutTablesWhenTheTableSizesCannotBeRead(): void
+    {
+        $service = $this->service($this->repository(StorageViewFixtures::measurement()), $this->failingTables());
+
+        $usage = $service->diskUsage();
 
         self::assertNotNull($usage);
         self::assertNull($usage->largestTables);
+    }
+
+    public function testLogsAWarningWhenTheTableSizesCannotBeRead(): void
+    {
+        $logger = new BufferingLogger();
+        $service = $this->service($this->repository(StorageViewFixtures::measurement()), $this->failingTables(), $logger);
+
+        $service->diskUsage();
+
+        $logs = $logger->cleanLogs();
+        self::assertCount(1, $logs);
+        self::assertSame('warning', $logs[0][0]);
+    }
+
+    private function repository(?StorageMeasurement $latest): StorageMeasurementRepositoryInterface
+    {
+        $repository = self::createStub(StorageMeasurementRepositoryInterface::class);
+        $repository->method('latest')->willReturn($latest);
+        $repository->method('findSince')->willReturn($latest instanceof StorageMeasurement ? [$latest] : []);
+
+        return $repository;
+    }
+
+    /**
+     * @param list<DatabaseTableSize> $largest
+     */
+    private function tables(array $largest): DatabaseTableSizeReaderInterface
+    {
+        $tables = self::createStub(DatabaseTableSizeReaderInterface::class);
+        $tables->method('largestTables')->willReturn($largest);
+
+        return $tables;
+    }
+
+    private function failingTables(): DatabaseTableSizeReaderInterface
+    {
+        $tables = self::createStub(DatabaseTableSizeReaderInterface::class);
+        $tables->method('largestTables')->willThrowException(new \RuntimeException('Table sizes are only supported on PostgreSQL.'));
+
+        return $tables;
     }
 
     private function service(

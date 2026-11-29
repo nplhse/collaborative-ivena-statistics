@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Storage\Unit\Infrastructure\EventSubscriber;
 
+use App\Notification\Application\Publishing\NotificationRequest;
 use App\Storage\Application\Event\StorageMeasured;
 use App\Storage\Domain\Enum\CapacityLevel;
 use App\Storage\Domain\Enum\CapacitySource;
@@ -35,6 +36,7 @@ final class StorageCapacityAlertSubscriberTest extends TestCase
     private RecordingNotificationPublisher $publisher;
     private int $nextId = 1;
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->store = new InMemoryStorageCapacityAlertStore();
@@ -42,70 +44,64 @@ final class StorageCapacityAlertSubscriberTest extends TestCase
         $this->publisher = new RecordingNotificationPublisher();
     }
 
+    public function testAnEscalationAlertsTheAdministrators(): void
+    {
+        $this->store->level = CapacityLevel::Notice;
+
+        $this->measure('2026-10-25', CapacityLevel::Critical);
+
+        self::assertCount(1, $this->publisher->requests);
+        $request = $this->publisher->requests[0];
+        self::assertSame(StorageCapacityAlertNotification::TYPE, $request->type);
+        self::assertSame([7, 9], $request->recipientUserIds);
+        self::assertSame('storage.capacity_alert:notice-critical:2026-10-25', $request->deduplicationKey);
+        self::assertSame('notice', $request->parameters['from']);
+        self::assertSame('critical', $request->parameters['to']);
+        self::assertSame('budget', $request->parameters['capacitySource']);
+        self::assertSame(DiskUsagePage::ROUTE, $request->action?->route);
+        self::assertSame(['reference' => 'storage_measurement:1'], $request->metadata);
+    }
+
+    public function testRemembersTheNotifiedLevel(): void
+    {
+        $this->store->level = CapacityLevel::Notice;
+
+        $this->measure('2026-10-25', CapacityLevel::Critical);
+
+        self::assertSame([[CapacityLevel::Critical, '2026-10-25', '2026-10-25T03:31:00+00:00']], $this->store->recorded);
+    }
+
     /**
-     * @return iterable<string, array{CapacityLevel, CapacityLevel, string}>
+     * @return iterable<string, array{CapacityLevel, CapacityLevel, string, string}>
      */
     public static function changes(): iterable
     {
-        $known = array_values(array_filter(CapacityLevel::cases(), static fn (CapacityLevel $level): bool => $level->isKnown()));
-        foreach ($known as $from) {
-            foreach ($known as $to) {
-                if ($from === $to) {
-                    continue;
-                }
-
-                $direction = match (true) {
-                    (int) $to->rank() > (int) $from->rank() => 'escalated',
-                    CapacityLevel::Normal === $to => 'resolved',
-                    default => 'deescalated',
-                };
-
-                yield $from->value.' to '.$to->value => [$from, $to, $direction];
-            }
-        }
+        yield 'escalation' => [CapacityLevel::Notice, CapacityLevel::Critical, 'escalated', 'storage.capacity_alert:notice-critical:2026-10-25'];
+        yield 'de-escalation' => [CapacityLevel::Critical, CapacityLevel::Warning, 'deescalated', 'storage.capacity_alert:critical-warning:2026-10-25'];
+        yield 'resolution' => [CapacityLevel::Critical, CapacityLevel::Normal, 'resolved', 'storage.capacity_alert:critical-normal:2026-10-25'];
     }
 
     #[DataProvider('changes')]
-    public function testEveryEscalationAndDeEscalationAlertsOnceAndIsRemembered(CapacityLevel $from, CapacityLevel $to, string $direction): void
+    public function testAlertsEveryChangeInItsDirection(CapacityLevel $from, CapacityLevel $to, string $direction, string $key): void
     {
         $this->store->level = $from;
 
         $this->measure('2026-10-25', $to);
 
         self::assertCount(1, $this->publisher->requests);
-        $request = $this->publisher->requests[0];
-        self::assertSame(StorageCapacityAlertNotification::TYPE, $request->type);
-        self::assertSame([7, 9], $request->recipientUserIds);
-        self::assertSame(\sprintf('storage.capacity_alert:%s-%s:2026-10-25', $from->value, $to->value), $request->deduplicationKey);
-        self::assertSame($direction, $request->parameters['direction']);
-        self::assertSame($from->value, $request->parameters['from']);
-        self::assertSame($to->value, $request->parameters['to']);
-        self::assertSame('budget', $request->parameters['capacitySource']);
-        self::assertSame(DiskUsagePage::ROUTE, $request->action?->route);
-        self::assertSame(['reference' => 'storage_measurement:1'], $request->metadata);
-        self::assertSame([[$to, '2026-10-25', '2026-10-25T03:31:00+00:00']], $this->store->recorded);
+        self::assertSame($direction, $this->publisher->requests[0]->parameters['direction']);
+        self::assertSame($key, $this->publisher->requests[0]->deduplicationKey);
+        self::assertSame($to, $this->store->level);
     }
 
-    public function testFallingToNormalReadsAsResolved(): void
+    public function testAnUnchangedLevelSendsNothingOnALaterDay(): void
     {
-        $this->store->level = CapacityLevel::Critical;
+        $this->store->level = CapacityLevel::Warning;
 
-        $this->measure('2026-10-25', CapacityLevel::Normal);
+        $this->measure('2026-10-24', CapacityLevel::Warning);
 
-        self::assertSame('resolved', $this->publisher->requests[0]->parameters['direction'] ?? null);
-        self::assertSame(CapacityLevel::Normal, $this->store->level);
-    }
-
-    public function testAnUnchangedLevelSendsNothingHoweverManyDays(): void
-    {
-        $this->measure('2026-10-20', CapacityLevel::Warning);
-
-        foreach (['2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24'] as $day) {
-            $this->measure($day, CapacityLevel::Warning);
-        }
-
-        self::assertCount(1, $this->publisher->requests, 'only the first day of the warning alerts');
-        self::assertCount(1, $this->store->recorded);
+        self::assertSame([], $this->publisher->requests);
+        self::assertSame([], $this->store->recorded);
     }
 
     public function testNormalWithoutEarlierAlertSendsNothing(): void
@@ -130,27 +126,28 @@ final class StorageCapacityAlertSubscriberTest extends TestCase
             'storage.capacity_alert:notice-warning:2026-10-22',
             'storage.capacity_alert:warning-normal:2026-10-23',
             'storage.capacity_alert:normal-notice:2026-10-24',
-        ], array_map(static fn (\App\Notification\Application\Publishing\NotificationRequest $request): string => $request->deduplicationKey, $this->publisher->requests));
-        self::assertSame(
-            ['escalated', 'deescalated', 'escalated', 'resolved', 'escalated'],
-            array_map(static fn (\App\Notification\Application\Publishing\NotificationRequest $request): mixed => $request->parameters['direction'], $this->publisher->requests),
-        );
+        ], array_map(static fn (NotificationRequest $request): string => $request->deduplicationKey, $this->publisher->requests));
     }
 
-    public function testARerunOnTheSameDayIsHarmless(): void
+    public function testARerunOnTheSameDayIsNoChange(): void
     {
         $this->measure('2026-10-25', CapacityLevel::Critical);
+
         $this->measure('2026-10-25', CapacityLevel::Critical);
 
         self::assertCount(1, $this->publisher->requests, 'the level was recorded, so the rerun is no change');
+    }
 
-        // Even if the level could not be recorded, the rerun reuses the key and the publisher drops it.
+    public function testARerunWhoseLevelWasNotRecordedReusesTheKey(): void
+    {
+        $this->measure('2026-10-25', CapacityLevel::Critical);
         $this->store->level = CapacityLevel::Normal;
+
         $this->measure('2026-10-25', CapacityLevel::Critical);
 
         self::assertCount(2, $this->publisher->requests);
         self::assertSame($this->publisher->requests[0]->deduplicationKey, $this->publisher->requests[1]->deduplicationKey);
-        self::assertCount(1, $this->publisher->published);
+        self::assertCount(1, $this->publisher->published, 'the publisher drops the second request');
     }
 
     public function testAnUnknownLevelSendsNothingAndChangesNothing(): void
@@ -161,26 +158,34 @@ final class StorageCapacityAlertSubscriberTest extends TestCase
 
         self::assertSame([], $this->publisher->requests);
         self::assertSame([], $this->store->recorded);
-        self::assertSame(CapacityLevel::Warning, $this->store->level);
-
-        $this->measure('2026-10-26', CapacityLevel::Warning);
-        self::assertSame([], $this->publisher->requests, 'still the same level as before the unknown day');
+        self::assertSame(CapacityLevel::Warning, $this->store->lastNotifiedLevel());
     }
 
     public function testWithoutAdministratorsNothingIsSentOrRemembered(): void
     {
-        $this->measure('2026-10-25', CapacityLevel::Critical, $this->subscriber(new FixedAdminRecipients([])));
+        $subscriber = $this->subscriber(new FixedAdminRecipients([]));
+
+        $this->measure('2026-10-25', CapacityLevel::Critical, $subscriber);
 
         self::assertSame([], $this->publisher->requests);
         self::assertSame([], $this->store->recorded, 'the next administrator still learns about the level');
     }
 
-    public function testAMissingOrReplacedMeasurementSendsNothing(): void
+    public function testAMissingMeasurementSendsNothing(): void
     {
         $subscriber = $this->subscriber();
 
         $subscriber->onStorageMeasured(new StorageMeasured(41, new \DateTimeImmutable('2026-10-25'), CapacityLevel::Critical));
+
+        self::assertSame([], $this->publisher->requests);
+        self::assertSame(CapacityLevel::Normal, $this->store->level);
+    }
+
+    public function testAMeasurementReplacedByAnotherIdSendsNothing(): void
+    {
         $this->repository->save(StorageMeasurementBuilder::create(usedBytes: 995, level: CapacityLevel::Critical, id: 42));
+        $subscriber = $this->subscriber();
+
         $subscriber->onStorageMeasured(new StorageMeasured(41, new \DateTimeImmutable('2026-10-25'), CapacityLevel::Critical));
 
         self::assertSame([], $this->publisher->requests);

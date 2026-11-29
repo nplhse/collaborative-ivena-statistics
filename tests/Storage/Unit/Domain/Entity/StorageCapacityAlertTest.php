@@ -24,10 +24,10 @@ final class StorageCapacityAlertTest extends TestCase
 
     public function testNeverRecordsAnUnknownLevel(): void
     {
-        $alert = new StorageCapacityAlert(CapacityLevel::Warning, new \DateTimeImmutable(), new \DateTimeImmutable());
+        $alert = new StorageCapacityAlert(CapacityLevel::Warning, new \DateTimeImmutable('2026-10-24 03:30'), new \DateTimeImmutable('2026-10-24 03:31'));
 
         $this->expectException(\InvalidArgumentException::class);
 
-        $alert->record(CapacityLevel::Unknown, new \DateTimeImmutable(), new \DateTimeImmutable());
+        $alert->record(CapacityLevel::Unknown, new \DateTimeImmutable('2026-10-25 03:30'), new \DateTimeImmutable('2026-10-25 03:31'));
     }
 }

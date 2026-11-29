@@ -48,7 +48,9 @@ final class StoragePathClassifierTest extends TestCase
     #[DataProvider('paths')]
     public function testClassifiesPaths(StorageLocation $location, string $path, StorageCategory $category, string $contributor): void
     {
-        $classification = new StoragePathClassifier()->classify($location, $path);
+        $classifier = new StoragePathClassifier();
+
+        $classification = $classifier->classify($location, $path);
 
         self::assertSame($category, $classification->category);
         self::assertSame($contributor, $classification->contributor);

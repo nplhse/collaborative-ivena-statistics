@@ -53,12 +53,25 @@ final class StorageSummaryBuilderTest extends TestCase
         self::assertSame(60.0, $summary->barUsedPercent());
     }
 
-    public function testMarksAMeasurementOlderThanTheMaximumAgeAsStale(): void
+    /**
+     * The measurement is from 2026-10-25 03:30 and may be 36 hours old.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function ages(): iterable
+    {
+        yield 'exactly at the maximum age' => ['2026-10-26 15:30', false];
+        yield 'one minute older' => ['2026-10-26 15:31', true];
+    }
+
+    #[DataProvider('ages')]
+    public function testMarksAMeasurementOlderThanTheMaximumAgeAsStale(string $now, bool $stale): void
     {
         $measurement = StorageViewFixtures::measurement();
 
-        self::assertFalse($this->builder('2026-10-26 15:30')->build($measurement)->stale);
-        self::assertTrue($this->builder('2026-10-26 15:31')->build($measurement)->stale);
+        $summary = $this->builder($now)->build($measurement);
+
+        self::assertSame($stale, $summary->stale);
     }
 
     public function testComparesTheFilesystemReferenceWithTheFilesystemUsage(): void
