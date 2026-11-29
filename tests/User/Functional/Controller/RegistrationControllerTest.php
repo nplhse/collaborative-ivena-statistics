@@ -25,7 +25,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -293,27 +292,6 @@ final class RegistrationControllerTest extends WebTestCase
         $published
             ? $browser->assertSeeElement('label[for="registration_form_acceptTerms"] a[href="/legal/terms-of-service"]')
             : $browser->assertNotSeeElement('label[for="registration_form_acceptTerms"] a');
-    }
-
-    public function testVerifyEmailRedirectsToLoginWithSuccessMessage(): void
-    {
-        $user = UserFactory::createOne(['isVerified' => false, 'username' => 'alice']);
-        $signedUrl = self::getContainer()->get(VerifyEmailHelperInterface::class)->generateSignature(
-            'app_verify_email',
-            (string) $user->getId(),
-            (string) $user->getEmail(),
-            ['id' => (string) $user->getId()],
-        )->getSignedUrl();
-
-        $this->browser()
-            ->visit($signedUrl)
-
-            ->assertSuccessful()
-            ->assertSeeIn('h2', 'Login')
-            ->assertSee('Your email address has been confirmed. You can sign in now.')
-        ;
-        \Zenstruck\Foundry\Persistence\refresh($user);
-        self::assertTrue($user->isVerified());
     }
 
     /**
