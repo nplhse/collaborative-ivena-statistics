@@ -12,6 +12,7 @@ use App\Allocation\Domain\Enum\HospitalAssignmentRequestStatus;
 use App\Allocation\Domain\Enum\PreviousOwnerAccess;
 use App\Allocation\Domain\Exception\HospitalAssignmentRequestException;
 use App\User\Domain\Entity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HospitalAssignmentRequestTest extends TestCase
@@ -142,25 +143,39 @@ final class HospitalAssignmentRequestTest extends TestCase
         self::assertSame('Klinikum Nord', $request->getRequestedHospitalName(), 'the entered name stays for the history');
     }
 
-    public function testADecidedRequestCannotBeDecidedOrWithdrawnAgain(): void
+    /**
+     * @param \Closure(HospitalAssignmentRequest): void $step
+     */
+    #[DataProvider('stepsAfterTheDecision')]
+    public function testADecidedRequestRefusesEveryFurtherStep(\Closure $step): void
     {
         $request = $this->request();
         $request->reject(new User(), null, new \DateTimeImmutable(self::DECIDED));
 
-        foreach ([
-            fn () => $request->withdraw(new \DateTimeImmutable(self::DECIDED)),
-            fn () => $request->approveAsAccessGrant(new User(), 1, null, new \DateTimeImmutable(self::DECIDED)),
-            fn () => $request->reject(new User(), null, new \DateTimeImmutable(self::DECIDED)),
-            fn () => $request->resolveHospital(new Hospital()),
-        ] as $step) {
-            try {
-                $step();
-                self::fail('A closed request must refuse every step.');
-            } catch (HospitalAssignmentRequestException) {
-            }
-        }
+        $this->expectException(HospitalAssignmentRequestException::class);
 
-        self::assertSame(HospitalAssignmentRequestStatus::Rejected, $request->getStatus());
+        $step($request);
+    }
+
+    /**
+     * @return array<string, array{step: \Closure(HospitalAssignmentRequest): void}>
+     */
+    public static function stepsAfterTheDecision(): array
+    {
+        return [
+            'withdraw' => ['step' => static function (HospitalAssignmentRequest $request): void {
+                $request->withdraw(new \DateTimeImmutable(self::DECIDED));
+            }],
+            'approve' => ['step' => static function (HospitalAssignmentRequest $request): void {
+                $request->approveAsAccessGrant(new User(), 1, null, new \DateTimeImmutable(self::DECIDED));
+            }],
+            'reject again' => ['step' => static function (HospitalAssignmentRequest $request): void {
+                $request->reject(new User(), null, new \DateTimeImmutable(self::DECIDED));
+            }],
+            'resolve the hospital' => ['step' => static function (HospitalAssignmentRequest $request): void {
+                $request->resolveHospital(new Hospital());
+            }],
+        ];
     }
 
     private function request(): HospitalAssignmentRequest

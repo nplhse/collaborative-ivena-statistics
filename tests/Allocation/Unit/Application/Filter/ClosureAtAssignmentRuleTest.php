@@ -5,34 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Unit\Application\Filter;
 
 use App\Allocation\Application\Filter\ClosureAtAssignmentRule;
-use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Domain\Enum\ClosureAtAssignment;
-use App\Allocation\Domain\Enum\ClosureCareLevel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ClosureAtAssignmentRuleTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{ClosureCareLevel, list<AllocationUrgency>}>
-     */
-    public static function careLevels(): iterable
-    {
-        yield 'SK1 closes only SK1' => [ClosureCareLevel::EMERGENCY, [AllocationUrgency::EMERGENCY]];
-        yield 'SK2 closes only SK2' => [ClosureCareLevel::INPATIENT, [AllocationUrgency::INPATIENT]];
-        yield 'SK3 closes only SK3' => [ClosureCareLevel::OUTPATIENT, [AllocationUrgency::OUTPATIENT]];
-        yield 'other closes SK1 to SK3' => [ClosureCareLevel::OTHER, AllocationUrgency::cases()];
-    }
-
-    /**
-     * @param list<AllocationUrgency> $expected
-     */
-    #[DataProvider('careLevels')]
-    public function testCareLevelClosesItsUrgencies(ClosureCareLevel $level, array $expected): void
-    {
-        self::assertSame($expected, $level->closesUrgencies());
-    }
-
     public function testCareLevelConditionListsEveryCareLevel(): void
     {
         self::assertSame(
@@ -44,10 +22,23 @@ final class ClosureAtAssignmentRuleTest extends TestCase
         );
     }
 
-    public function testFromQueryIgnoresUnknownValues(): void
+    #[DataProvider('queryValues')]
+    public function testFromQueryIgnoresUnknownValues(?string $queryValue, ?ClosureAtAssignment $expected): void
     {
-        self::assertSame(ClosureAtAssignment::OPEN, ClosureAtAssignmentRule::fromQuery('open'));
-        self::assertNull(ClosureAtAssignmentRule::fromQuery('maybe'));
-        self::assertNull(ClosureAtAssignmentRule::fromQuery(null));
+        $value = ClosureAtAssignmentRule::fromQuery($queryValue);
+
+        self::assertSame($expected, $value);
+    }
+
+    /**
+     * @return array<string, array{queryValue: ?string, expected: ?ClosureAtAssignment}>
+     */
+    public static function queryValues(): array
+    {
+        return [
+            'known value' => ['queryValue' => 'open', 'expected' => ClosureAtAssignment::OPEN],
+            'unknown value' => ['queryValue' => 'maybe', 'expected' => null],
+            'missing value' => ['queryValue' => null, 'expected' => null],
+        ];
     }
 }

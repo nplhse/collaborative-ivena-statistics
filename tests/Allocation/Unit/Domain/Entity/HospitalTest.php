@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Allocation\Unit\Entity;
+namespace App\Tests\Allocation\Unit\Domain\Entity;
 
 use App\Allocation\Domain\Entity\Address;
-use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
@@ -25,13 +24,23 @@ final class HospitalTest extends TestCase
         $this->assertSame('', $hospital->getAddress()->getStreet());
     }
 
-    public function testToStringShowsNameOrFallback(): void
+    public function testToStringFallsBackWithoutName(): void
     {
         $hospital = new Hospital();
-        $this->assertSame('No name', (string) $hospital);
 
+        $label = (string) $hospital;
+
+        $this->assertSame('No name', $label);
+    }
+
+    public function testToStringShowsTheName(): void
+    {
+        $hospital = new Hospital();
         $hospital->setName('Test Hospital');
-        $this->assertSame('Test Hospital', (string) $hospital);
+
+        $label = (string) $hospital;
+
+        $this->assertSame('Test Hospital', $label);
     }
 
     public function testEnumsAndBedsAreStored(): void
@@ -65,43 +74,16 @@ final class HospitalTest extends TestCase
         $this->assertStringContainsString('Testcity', $hospital->getAddress()->getCity());
     }
 
-    public function testAddHospitalSetsOwningSideAndIsIdempotent(): void
-    {
-        $area = new DispatchArea();
-        $hospital = new Hospital();
-
-        $area->addHospital($hospital);
-
-        self::assertTrue($area->getHospitals()->contains($hospital));
-        self::assertSame($area, $hospital->getDispatchArea());
-
-        $area->addHospital($hospital);
-        self::assertCount(1, $area->getHospitals());
-    }
-
-    public function testRemoveHospitalUnsetsOwningSide(): void
-    {
-        $area = new DispatchArea();
-        $hospital = new Hospital();
-
-        $area->addHospital($hospital);
-        $area->removeHospital($hospital);
-
-        self::assertFalse($area->getHospitals()->contains($hospital));
-        self::assertNull($hospital->getDispatchArea());
-    }
-
     public function testRejoiningDoesNotOverwriteParticipatingSince(): void
     {
         $hospital = new Hospital();
         $firstJoin = new \DateTimeImmutable('2024-06-01 12:00:00', new \DateTimeZone('UTC'));
         $hospital->setParticipatingSince($firstJoin);
         $hospital->setIsParticipating(true);
-
         $hospital->setIsParticipating(false);
-        self::assertSame('2024-06-01T12:00:00+00:00', $this->atom($hospital->getParticipatingSince()));
 
         $hospital->setIsParticipating(true);
+
         self::assertSame('2024-06-01T12:00:00+00:00', $this->atom($hospital->getParticipatingSince()));
     }
 

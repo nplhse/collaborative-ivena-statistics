@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Allocation\Unit\Export;
+namespace App\Tests\Allocation\Unit\Application\Export;
 
 use App\Allocation\Application\Export\OwnHospitalAllocationsExporter;
 use PHPUnit\Framework\TestCase;
