@@ -7,14 +7,15 @@ namespace App\Tests\Admin\Functional\Controller;
 use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\Domain\Enum\FeedbackStatus;
-use App\Feedback\Infrastructure\Repository\FeedbackRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -25,10 +26,12 @@ final class FeedbackQuarantineCrudControllerTest extends WebTestCase
     use ClockSensitiveTrait;
     use Factories;
 
+    private const string MARKUP = '<img src="https://tracker.example.test/p.gif"><script>alert(1)</script> visit https://spam.example.test';
+
     public function testOnlyAdminsCanOpenTheQuarantine(): void
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->create());
+        $client->loginUser(UserFactory::createOne(['username' => 'plain-user']));
 
         $client->request(Request::METHOD_GET, '/admin/feedback-quarantine');
 
@@ -44,57 +47,81 @@ final class FeedbackQuarantineCrudControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine');
 
         self::assertResponseIsSuccessful();
-        $text = $crawler->filter('body')->text();
-        self::assertStringContainsString('Feedback quarantine — 1 entry', $text);
-        self::assertStringContainsString('Quarantined spam text', $text);
-        self::assertStringContainsString('missing_page_context', $text);
-        self::assertStringNotContainsString('Normal feedback text', $text);
+        self::assertSelectorTextContains('h1', 'Feedback quarantine — 1 entry');
+        $table = $crawler->filter('table')->text();
+        self::assertSame(
+            ['Quarantined spam text', 'missing_page_context'],
+            array_values(array_filter(['Quarantined spam text', 'missing_page_context', 'Normal feedback text'], static fn (string $text): bool => str_contains($table, $text))),
+        );
     }
 
-    public function testQuarantinedContentIsRenderedAsPlainText(): void
+    public function testTheDetailShowsTheQuarantinedContentAsPlainText(): void
     {
         [$client] = $this->loggedInAdmin();
-        $id = $this->feedback('<img src="https://tracker.example.test/p.gif"><script>alert(1)</script> visit https://spam.example.test', quarantined: true);
+        $id = $this->feedback(self::MARKUP, quarantined: true);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine/'.$id);
 
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringNotContainsString('<img src="https://tracker.example.test', $html, 'no remote image is loaded');
-        self::assertStringNotContainsString('<script>alert(1)</script>', $html);
-        self::assertStringContainsString('&lt;img src=&quot;https://tracker.example.test/p.gif&quot;&gt;', $html);
-        self::assertCount(0, $crawler->filter('a[href*="spam.example.test"]'), 'links stay text');
-        self::assertCount(1, $crawler->filter('pre.ea-plain-text-pre'));
+        self::assertSame(
+            [false, false, true, 0, 1],
+            [
+                str_contains($html, '<img src="https://tracker.example.test'),
+                str_contains($html, '<script>alert(1)</script>'),
+                str_contains($html, '&lt;img src=&quot;https://tracker.example.test/p.gif&quot;&gt;'),
+                $crawler->filter('a[href*="spam.example.test"]')->count(),
+                $crawler->filter('pre.ea-plain-text-pre')->count(),
+            ],
+        );
+    }
 
-        $index = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine');
-        self::assertCount(0, $index->filter('table img'), 'the preview is escaped');
+    public function testTheListPreviewIsEscapedAndDropsLinks(): void
+    {
+        [$client] = $this->loggedInAdmin();
+        $this->feedback(self::MARKUP, quarantined: true);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('table img'));
         self::assertStringContainsString('&lt;img src=&quot;', (string) $client->getResponse()->getContent());
-        self::assertStringNotContainsString('spam.example.test', $index->filter('table')->text(), 'the preview drops links');
+        self::assertStringNotContainsString('spam.example.test', $crawler->filter('table')->text());
+    }
+
+    public function testTheReleaseConfirmationNamesTheEntryInsteadOfItsText(): void
+    {
+        [$client] = $this->loggedInAdmin();
+        self::mockTime('2026-11-10 07:30:00');
+        $id = $this->feedback('Legit question flagged by mistake', quarantined: true);
+
+        $form = $this->releaseForm($client, $id);
+
+        self::assertSame(
+            \sprintf('Release feedback #%d from 10.11.2026 07:30? It moves to the normal feedback list; no notification is sent.', $id),
+            $form->filter('[data-action-confirmation-message]')->attr('data-action-confirmation-message'),
+        );
     }
 
     public function testReleaseMovesTheEntryBackWithoutNotification(): void
     {
         [$client, $admin] = $this->loggedInAdmin();
-        self::mockTime('2026-11-10 07:30:00');
         $id = $this->feedback('Legit question flagged by mistake', quarantined: true);
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine/'.$id);
-        $form = $crawler->filter(\sprintf('form[action*="/admin/feedback-quarantine/%d/release"]', $id));
-        self::assertCount(1, $form, 'release is a POST form');
-        self::assertSame(
-            \sprintf('Release feedback #%d from 10.11.2026 07:30? It moves to the normal feedback list; no notification is sent.', $id),
-            $form->filter('[data-action-confirmation-message]')->attr('data-action-confirmation-message'),
-            'the confirmation names the entry, not its (possibly spam) text',
-        );
-        $client->request(Request::METHOD_POST, (string) $form->attr('action'));
+        $client->request(Request::METHOD_POST, (string) $this->releaseForm($client, $id)->attr('action'));
 
         self::assertResponseRedirects();
         $feedback = $this->reload($id);
-        self::assertFalse($feedback->isQuarantined());
-        self::assertSame([], $feedback->getClassificationReasons());
-        self::assertSame($admin->getId(), $feedback->getClassifiedBy()?->getId());
-        self::assertSame(FeedbackStatus::NEW, $feedback->getStatus());
-        self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM notification'), 'release sends no notification');
+        self::assertSame(
+            [false, [], $admin->getId(), FeedbackStatus::NEW, 0],
+            [
+                $feedback->isQuarantined(),
+                $feedback->getClassificationReasons(),
+                $feedback->getClassifiedBy()?->getId(),
+                $feedback->getStatus(),
+                (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM notification'),
+            ],
+        );
     }
 
     public function testReleaseWithoutValidTokenChangesNothing(): void
@@ -108,24 +135,28 @@ final class FeedbackQuarantineCrudControllerTest extends WebTestCase
         self::assertTrue($this->reload($id)->isQuarantined());
     }
 
-    public function testDeleteUsesTheTokenOfTheRenderedDialog(): void
+    public function testTheTokenOfTheRenderedDialogDeletesTheEntry(): void
     {
         [$client] = $this->loggedInAdmin();
         $id = $this->feedback('Spam to delete', quarantined: true);
-        $kept = $this->feedback('Spam with a forged token', quarantined: true);
+        $token = (string) $client->request(Request::METHOD_GET, '/admin/feedback-quarantine/'.$id)
+            ->filter('#action-confirmation-form input[name="token"]')->attr('value');
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine/'.$id);
-        $token = (string) $crawler->filter('#action-confirmation-form input[name="token"]')->attr('value');
         $client->request(Request::METHOD_POST, \sprintf('/admin/feedback-quarantine/%d/delete', $id), ['token' => $token]);
-        self::assertResponseRedirects();
 
-        $client->request(Request::METHOD_POST, \sprintf('/admin/feedback-quarantine/%d/delete', $kept), ['token' => 'forged']);
         self::assertResponseRedirects();
+        self::assertNull($this->find($id));
+    }
 
-        $repository = self::getContainer()->get(FeedbackRepository::class);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertNull($repository->find($id), 'the token rendered in the dialog deletes the entry');
-        self::assertNotNull($repository->find($kept), 'a forged token deletes nothing');
+    public function testAForgedDeleteTokenDeletesNothing(): void
+    {
+        [$client] = $this->loggedInAdmin();
+        $id = $this->feedback('Spam with a forged token', quarantined: true);
+
+        $client->request(Request::METHOD_POST, \sprintf('/admin/feedback-quarantine/%d/delete', $id), ['token' => 'forged']);
+
+        self::assertResponseRedirects();
+        self::assertNotNull($this->find($id));
     }
 
     public function testReleaseIsNotReachableByGet(): void
@@ -138,41 +169,65 @@ final class FeedbackQuarantineCrudControllerTest extends WebTestCase
         self::assertTrue($this->reload($id)->isQuarantined());
     }
 
-    public function testBatchReleaseAndBatchDelete(): void
+    public function testBatchReleaseMovesTheSelectedEntriesBack(): void
     {
         [$client] = $this->loggedInAdmin();
-        $releaseOne = $this->feedback('Release one', quarantined: true);
-        $releaseTwo = $this->feedback('Release two', quarantined: true);
-        $deleteOne = $this->feedback('Delete one', quarantined: true);
-        $deleteTwo = $this->feedback('Delete two', quarantined: true);
+        $one = $this->feedback('Release one', quarantined: true);
+        $two = $this->feedback('Release two', quarantined: true);
+        $kept = $this->feedback('Stays in quarantine', quarantined: true);
+
+        $this->batch($client, 'batchRelease', 'batch-release', [$one, $two]);
+
+        self::assertResponseRedirects();
+        self::assertSame(
+            [false, false, true],
+            [$this->reload($one)->isQuarantined(), $this->reload($two)->isQuarantined(), $this->reload($kept)->isQuarantined()],
+        );
+    }
+
+    public function testBatchDeleteRemovesTheSelectedQuarantinedEntriesButNeverNormalFeedback(): void
+    {
+        [$client] = $this->loggedInAdmin();
+        $one = $this->feedback('Delete one', quarantined: true);
+        $two = $this->feedback('Delete two', quarantined: true);
         $normal = $this->feedback('Normal entry', quarantined: false);
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine');
-        $releaseToken = (string) $crawler->filter('[data-action-name="batchRelease"]')->attr('data-action-csrf-token');
-        $deleteToken = (string) $crawler->filter('[data-action-name="batchDelete"]')->attr('data-action-csrf-token');
+        $this->batch($client, 'batchDelete', 'batch-delete', [$one, $two, $normal]);
 
-        $client->request(Request::METHOD_POST, '/admin/feedback-quarantine/batch-release', [
-            'batchActionName' => 'batchRelease',
-            'batchActionEntityIds' => [(string) $releaseOne, (string) $releaseTwo],
-            'batchActionCsrfToken' => $releaseToken,
-            'entityFqcn' => Feedback::class,
-        ]);
         self::assertResponseRedirects();
+        self::assertSame([$normal], array_values(array_filter([$one, $two, $normal], fn (int $id): bool => $this->find($id) instanceof Feedback)), 'only the normal entry is left');
+    }
 
-        $client->request(Request::METHOD_POST, '/admin/feedback-quarantine/batch-delete', [
-            'batchActionName' => 'batchDelete',
-            'batchActionEntityIds' => [(string) $deleteOne, (string) $deleteTwo, (string) $normal],
-            'batchActionCsrfToken' => $deleteToken,
-            'entityFqcn' => Feedback::class,
-        ]);
+    #[DataProvider('batchActions')]
+    public function testABatchActionWithAForgedTokenChangesNothing(string $action, string $path): void
+    {
+        [$client] = $this->loggedInAdmin();
+        $id = $this->feedback('Spam', quarantined: true);
+
+        $this->batch($client, $action, $path, [$id], 'forged');
+
         self::assertResponseRedirects();
+        self::assertTrue($this->reload($id)->isQuarantined());
+    }
 
-        $repository = self::getContainer()->get(FeedbackRepository::class);
-        self::assertFalse($this->reload($releaseOne)->isQuarantined());
-        self::assertFalse($this->reload($releaseTwo)->isQuarantined());
-        self::assertNull($repository->find($deleteOne));
-        self::assertNull($repository->find($deleteTwo));
-        self::assertNotNull($repository->find($normal), 'normal feedback is never deleted from the quarantine');
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function batchActions(): iterable
+    {
+        yield 'release' => ['batchRelease', 'batch-release'];
+        yield 'delete' => ['batchDelete', 'batch-delete'];
+    }
+
+    public function testTheQuarantineSendsANormalEntryToTheNormalView(): void
+    {
+        [$client] = $this->loggedInAdmin();
+        $id = $this->feedback('Normal feedback text', quarantined: false);
+
+        $client->request(Request::METHOD_GET, '/admin/feedback-quarantine/'.$id);
+
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/admin/feedback/'.$id, (string) $client->getResponse()->headers->get('Location'));
     }
 
     public function testNormalViewSendsQuarantinedEntriesToTheQuarantine(): void
@@ -186,35 +241,85 @@ final class FeedbackQuarantineCrudControllerTest extends WebTestCase
         self::assertStringContainsString('/admin/feedback-quarantine/'.$id, (string) $client->getResponse()->headers->get('Location'));
     }
 
-    public function testMissedSpamCanBeMovedIntoQuarantine(): void
+    public function testTheMoveConfirmationNamesTheEntry(): void
     {
-        [$client, $admin] = $this->loggedInAdmin();
+        [$client] = $this->loggedInAdmin();
         self::mockTime('2026-11-10 07:30:00');
         $id = $this->feedback('Spam that slipped through', quarantined: false);
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/feedback/'.$id);
-        $form = $crawler->filter(\sprintf('form[action*="/admin/feedback/%d/move-to-quarantine"]', $id));
-        self::assertCount(1, $form);
+        $form = $this->moveForm($client, $id);
+
         self::assertSame(
             \sprintf('Move feedback #%d from 10.11.2026 07:30 to the quarantine? It leaves the feedback list and the open count.', $id),
             $form->filter('[data-action-confirmation-message]')->attr('data-action-confirmation-message'),
         );
-        $client->request(Request::METHOD_POST, (string) $form->attr('action'));
+    }
+
+    public function testMissedSpamIsMovedIntoTheQuarantineAsAManualDecision(): void
+    {
+        [$client, $admin] = $this->loggedInAdmin();
+        $id = $this->feedback('Spam that slipped through', quarantined: false);
+
+        $client->request(Request::METHOD_POST, (string) $this->moveForm($client, $id)->attr('action'));
 
         self::assertResponseRedirects();
         $feedback = $this->reload($id);
-        self::assertTrue($feedback->isQuarantined());
-        self::assertSame(['manual'], $feedback->getClassificationReasons());
-        self::assertNull($feedback->getSpamScore());
-        self::assertSame($admin->getId(), $feedback->getClassifiedBy()?->getId());
+        self::assertSame(
+            [true, ['manual'], null, $admin->getId()],
+            [$feedback->isQuarantined(), $feedback->getClassificationReasons(), $feedback->getSpamScore(), $feedback->getClassifiedBy()?->getId()],
+        );
         self::assertNotNull($feedback->getQuarantineReportedAt(), 'a manual quarantine is not reported in the summary');
+    }
+
+    private function moveForm(KernelBrowser $client, int $id): Crawler
+    {
+        $form = $client->request(Request::METHOD_GET, '/admin/feedback/'.$id)
+            ->filter(\sprintf('form[action*="/admin/feedback/%d/move-to-quarantine"]', $id));
+        self::assertCount(1, $form);
+
+        return $form;
+    }
+
+    private function releaseForm(KernelBrowser $client, int $id): Crawler
+    {
+        $form = $client->request(Request::METHOD_GET, '/admin/feedback-quarantine/'.$id)
+            ->filter(\sprintf('form[action*="/admin/feedback-quarantine/%d/release"]', $id));
+        self::assertCount(1, $form, 'release is a POST form');
+
+        return $form;
+    }
+
+    /**
+     * Posts a batch action with the token the list renders for it, or with the given one.
+     *
+     * @param list<int> $ids
+     */
+    private function batch(KernelBrowser $client, string $action, string $path, array $ids, ?string $token = null): void
+    {
+        $token ??= (string) $client->request(Request::METHOD_GET, '/admin/feedback-quarantine')
+            ->filter(\sprintf('[data-action-name="%s"]', $action))->attr('data-action-csrf-token');
+
+        $client->request(Request::METHOD_POST, '/admin/feedback-quarantine/'.$path, [
+            'batchActionName' => $action,
+            'batchActionEntityIds' => array_map(strval(...), $ids),
+            'batchActionCsrfToken' => $token,
+            'entityFqcn' => Feedback::class,
+        ]);
+    }
+
+    private function find(int $id): ?Feedback
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+
+        return $entityManager->find(Feedback::class, $id);
     }
 
     /** @return array{KernelBrowser, User} */
     private function loggedInAdmin(): array
     {
         $client = self::createClient();
-        $admin = UserFactory::new()->asAdmin()->create();
+        $admin = UserFactory::new()->asAdmin()->create(['username' => 'quarantine-admin']);
         $client->loginUser($admin);
 
         return [$client, $admin];

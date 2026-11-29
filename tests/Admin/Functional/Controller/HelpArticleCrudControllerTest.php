@@ -7,10 +7,11 @@ namespace App\Tests\Admin\Functional\Controller;
 use App\Content\Domain\Entity\HelpFeedback;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Enum\PageType;
-use App\Content\Infrastructure\Factory\PageFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,81 +26,103 @@ final class HelpArticleCrudControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testHelpListShowsArticlesWithAnswersAndThePageListLeavesThemOut(): void
+    private KernelBrowser $client;
+
+    #[\Override]
+    protected function setUp(): void
     {
-        $client = self::createClient();
-        PageFactory::createOne(['title' => 'About', 'slug' => 'about', 'path' => '/about']);
-        $root = HelpPages::root();
-        $article = HelpPages::article($root, 'Rejected rows', '/help/rejected-rows', '<p>Text</p>');
+        $this->client = self::createClient();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'help-admin']));
+    }
+
+    public function testTheHelpListShowsEachArticleWithItsVotes(): void
+    {
+        $article = HelpPages::article(HelpPages::root(), 'Rejected rows', '/help/rejected-rows', '<p>Text</p>');
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         foreach ([true, true, false] as $helpful) {
             $entityManager->persist(new HelpFeedback($article, UserFactory::createOne(), $helpful, 'en', new \DateTimeImmutable('2026-11-21')));
         }
         $entityManager->flush();
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/help-article');
-        self::assertResponseIsSuccessful();
-        self::assertSame(['Rejected rows'], $crawler->filter('td[data-column="articleTitle"]')->each(static fn (Crawler $cell): string => trim($cell->text())));
-        self::assertSame('👍 2 · 👎 1', trim($crawler->filter('td[data-column="helpfulVotes"]')->text()));
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/help-article');
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/page');
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('Rejected rows', $crawler->filter('table')->text());
-        self::assertStringContainsString('Help', $crawler->filter('table')->text(), 'the help start page stays a page');
+        self::assertSame(
+            [['Rejected rows'], '👍 2 · 👎 1'],
+            [
+                $crawler->filter('td[data-column="articleTitle"]')->each(static fn (Crawler $cell): string => trim($cell->text())),
+                trim($crawler->filter('td[data-column="helpfulVotes"]')->text()),
+            ],
+        );
+    }
+
+    public function testThePageListLeavesTheArticlesOutButKeepsTheHelpStartPage(): void
+    {
+        HelpPages::article(HelpPages::root(), 'Rejected rows', '/help/rejected-rows', '<p>Text</p>');
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/page');
+
+        self::assertResponseIsSuccessful();
+        $table = $crawler->filter('table')->text();
+        self::assertSame(['Help'], array_values(array_filter(['Help', 'Rejected rows'], static fn (string $title): bool => str_contains($table, $title))));
     }
 
     public function testNewArticlesStartBelowTheHelpStartPage(): void
     {
-        $client = self::createClient();
         $root = HelpPages::root();
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/help-article/new');
-        self::assertResponseIsSuccessful();
-        $client->submit($crawler->filter('form[name="Page"]')->form([
-            'Page[helpKey]' => 'import.export',
-            'Page[sortOrder]' => '3',
-        ]));
+        $this->submitNewArticle(['Page[helpKey]' => 'import.export', 'Page[sortOrder]' => '3']);
+
         self::assertResponseRedirects();
-
-        $page = self::getContainer()->get(EntityManagerInterface::class)->getRepository(Page::class)->findOneBy(['helpKey' => 'import.export']);
-        self::assertInstanceOf(Page::class, $page);
-        self::assertSame(PageType::Help, $page->getType());
-        self::assertSame($root->getId(), $page->getParent()?->getId());
+        $page = $this->storedArticle('import.export');
+        self::assertSame([PageType::Help, $root->getId()], [$page->getType(), $page->getParent()?->getId()]);
     }
 
-    public function testTheIconIsCheckedWhenSaving(): void
+    #[DataProvider('invalidIcons')]
+    public function testAnInvalidIconIsRejected(string $icon, string $message): void
     {
-        $client = self::createClient();
         HelpPages::root();
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/help-article/new');
-        $client->submit($crawler->filter('form[name="Page"]')->form([
-            'Page[helpKey]' => 'import.unknown_icon',
-            'Page[icon]' => 'tabler:does-not-exist-anywhere',
-        ]));
+        $this->submitNewArticle(['Page[helpKey]' => 'import.icon', 'Page[icon]' => $icon]);
+
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('form[name="Page"]', 'The icon “tabler:does-not-exist-anywhere” does not exist.');
+        self::assertSelectorTextContains('form[name="Page"]', $message);
+    }
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/help-article/new');
-        $client->submit($crawler->filter('form[name="Page"]')->form([
-            'Page[helpKey]' => 'import.bad_format',
-            'Page[icon]' => 'upload',
-        ]));
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('form[name="Page"]', 'Enter an icon such as tabler:file-import.');
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function invalidIcons(): iterable
+    {
+        yield 'unknown icon' => ['tabler:does-not-exist-anywhere', 'The icon “tabler:does-not-exist-anywhere” does not exist.'];
+        yield 'without icon set' => ['upload', 'Enter an icon such as tabler:file-import.'];
+    }
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/help-article/new');
-        $client->submit($crawler->filter('form[name="Page"]')->form([
-            'Page[helpKey]' => 'import.with_icon',
-            'Page[icon]' => ' tabler:file-import ',
-        ]));
+    public function testAValidIconIsStoredTrimmed(): void
+    {
+        HelpPages::root();
+
+        $this->submitNewArticle(['Page[helpKey]' => 'import.with_icon', 'Page[icon]' => ' tabler:file-import ']);
+
         self::assertResponseRedirects();
+        self::assertSame('tabler:file-import', $this->storedArticle('import.with_icon')->getIcon());
+    }
 
-        $page = self::getContainer()->get(EntityManagerInterface::class)->getRepository(Page::class)->findOneBy(['helpKey' => 'import.with_icon']);
+    /**
+     * @param array<string, string> $values
+     */
+    private function submitNewArticle(array $values): void
+    {
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/help-article/new');
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->filter('form[name="Page"]')->form($values));
+    }
+
+    private function storedArticle(string $helpKey): Page
+    {
+        $page = self::getContainer()->get(EntityManagerInterface::class)->getRepository(Page::class)->findOneBy(['helpKey' => $helpKey]);
         self::assertInstanceOf(Page::class, $page);
-        self::assertSame('tabler:file-import', $page->getIcon());
+
+        return $page;
     }
 }

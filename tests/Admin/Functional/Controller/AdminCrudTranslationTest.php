@@ -189,9 +189,7 @@ final class AdminCrudTranslationTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $values = implode(' | ', $crawler->filter('.field-value')->each(static fn ($value): string => trim($value->text())));
-        foreach ($expected as $label) {
-            self::assertStringContainsString($label, $values, $slug);
-        }
+        self::assertSame($expected, array_values(array_filter($expected, static fn (string $label): bool => str_contains($values, $label))), $values);
     }
 
     /**
@@ -284,9 +282,7 @@ final class AdminCrudTranslationTest extends WebTestCase
     private function assertNoEnglishLabel(array $labels, string $page): void
     {
         self::assertNotSame([], $labels, $page.' shows labels');
-        foreach ($labels as $label) {
-            self::assertNotContains($label, self::ENGLISH_LABELS, $page.': '.implode(' | ', $labels));
-        }
+        self::assertSame([], array_values(array_intersect($labels, self::ENGLISH_LABELS)), $page.': '.implode(' | ', $labels));
     }
 
     private function germanAdmin(): KernelBrowser
@@ -294,7 +290,7 @@ final class AdminCrudTranslationTest extends WebTestCase
         // One request per test: loginUser() fills the token storage only for the next request, and the locale listener
         // reads the user from it before the firewall runs.
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'german-admin', 'locale' => 'de']));
 
         return $client;
     }
