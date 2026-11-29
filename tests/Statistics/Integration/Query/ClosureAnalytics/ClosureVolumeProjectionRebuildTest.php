@@ -363,6 +363,34 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNull($foreignOnly->share);
     }
 
+    /**
+     * #1013: with a derived export period, a covered day without allocations is a real zero in the reference. By hand:
+     * the allocation import covers May to July, so the June reference has the four May Tuesdays with one allocation at
+     * 10:xx and the four July Tuesdays with none: 4 / 8 = 0.5 expected at 10:00, 0 in every other hour of 2 June.
+     */
+    public function testDenominatorReferenceCountsCoveredDaysWithoutAllocationsAsZero(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'share-covered-zero');
+
+        $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
+        $this->rebuildClosureAnalysis();
+        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
+        $connection->update('import', [
+            'type' => 'Allocation',
+            'export_starts_at' => '2026-05-01 00:00:00',
+            'export_ends_at' => '2026-08-01 00:00:00',
+            'export_period_source' => 'derived',
+        ], ['id' => $seed['importId']]);
+
+        $burden = self::getContainer()->get(ClosureVolumeReadModel::class)
+            ->burden($this->criteria([$seed['hospitalId']]), ClosureVolumeStratum::Sk1);
+
+        self::assertEqualsWithDelta(0.5, $burden->expectedHospital ?? -1, 0.001);
+    }
+
     public function testDetailUsesDepartmentScopeWhileSpecialityReferenceIncludesSisterDepartment(): void
     {
         self::bootKernel();
