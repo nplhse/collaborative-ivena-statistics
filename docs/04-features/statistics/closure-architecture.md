@@ -369,8 +369,8 @@ and the first six hours after it. The end window is the last six hours before
 the actual `ends_at` and six hours after it. Inside one event the rate is
 observed divided by evaluable hours; a partial piece enters by its overlap.
 Missing values and quality `insufficient` or `incomplete` do not enter as zero.
-Events are then equally weighted: median as the typical course, the
-interquartile range as the spread, the mean only as a supplement. Below four
+Events are then equally weighted: the mean as the typical course and the
+interquartile range as the spread (#1020; a median of sparse counts is mostly 0). Below four
 contributing events the profile shows an empty state instead of an average
 line. A speciality series uses
 `scope = speciality`, including departments that are not closed. A group has
