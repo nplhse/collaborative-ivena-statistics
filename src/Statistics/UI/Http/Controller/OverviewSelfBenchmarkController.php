@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Overview\OverviewKpiPresentationFactory;
 use App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsPeriodResolver;
+use App\Statistics\Application\StatisticsScopeResolver;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,6 +26,8 @@ final class OverviewSelfBenchmarkController extends AbstractController
         private readonly OverviewSelfBenchmarkFrameFactory $selfBenchmarkFrameFactory,
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly OverviewKpiPresentationFactory $overviewKpiPresentationFactory,
+        private readonly StatisticsScopeResolver $statisticsScopeResolver,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -33,6 +38,10 @@ final class OverviewSelfBenchmarkController extends AbstractController
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         $context = $this->statisticsContextFactory->create($user, $filter);
+        if ($this->comparisonPrivacyGate->isWithheld($user, $this->statisticsScopeResolver->resolveCriteria($context), StatisticsPeriodResolver::resolve($filter))) {
+            return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-overview-self-benchmark']);
+        }
+
         $overviewPeriodViewModel = $this->overviewPeriodViewModelFactory->create($request, 'app_stats_dashboard', $filter);
         $selfBenchmarkFrame = $this->selfBenchmarkFrameFactory->build(
             $request,

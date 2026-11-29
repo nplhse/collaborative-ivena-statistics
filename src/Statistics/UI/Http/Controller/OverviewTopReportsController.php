@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Overview\OverviewTopReportsFactory;
 use App\Statistics\Application\StatisticsContextFactory;
@@ -25,6 +26,7 @@ final class OverviewTopReportsController extends AbstractController
         private readonly StatisticsScopeResolver $statisticsScopeResolver,
         private readonly ProjectionTimeSeriesQuery $timeSeriesQuery,
         private readonly OverviewTopReportsFactory $topReportsFactory,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -37,6 +39,10 @@ final class OverviewTopReportsController extends AbstractController
         $context = $this->statisticsContextFactory->create($user, $filter);
         $bounds = StatisticsPeriodResolver::resolve($filter);
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
+        if ($this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $bounds)) {
+            return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-overview-top-reports']);
+        }
+
         $scopedTotal = $this->timeSeriesQuery->countCreatedInPeriod(
             $bounds->from,
             $bounds->toExclusive,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller\Insights;
 
 use App\Allocation\Application\Explore\ExploreShowUrlResolver;
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\IndicationDashboard\IndicationDashboardService;
 use App\Statistics\Application\IndicationDashboard\IndicationSubjectResolver;
@@ -49,6 +50,7 @@ final class InsightsDashboardController extends AbstractController
         private readonly ExploreShowUrlResolver $exploreShowUrlResolver,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly TranslatorInterface $translator,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -94,6 +96,7 @@ final class InsightsDashboardController extends AbstractController
         $context = $this->statisticsContextFactory->create($user, $filter);
         $scope = $this->statisticsScopeResolver->resolveCriteria($context);
         $period = StatisticsPeriodResolver::resolve($filter);
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scope, $period, null, $subject->population);
 
         $result = $this->dashboardService->buildForInsight(
             $subject,
@@ -162,6 +165,7 @@ final class InsightsDashboardController extends AbstractController
             $chrome,
             [
                 'dashboard' => $result,
+                'comparisonWithheld' => $comparisonWithheld,
                 'chartPayload' => $this->chartPayloadFactory->create($result),
                 'dimensionKey' => $dimensionKey,
                 'provider' => $provider,

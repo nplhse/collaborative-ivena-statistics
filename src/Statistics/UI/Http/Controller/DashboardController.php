@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Statistics\Application\ClinicalFeaturesProvider;
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\HospitalSummaryProvider;
@@ -45,6 +46,7 @@ final class DashboardController extends AbstractController
         private readonly OverviewKpiPresentationFactory $overviewKpiPresentationFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -95,8 +97,10 @@ final class DashboardController extends AbstractController
 
         $context = $this->statisticsContextFactory->create($user, $filter);
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
+        $periodBounds = StatisticsPeriodResolver::resolve($filter);
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $periodBounds);
         $overviewMetrics = ($this->overviewDashboardMetricsQuery)(OverviewQueryCriteria::fromPeriodBounds(
-            StatisticsPeriodResolver::resolve($filter),
+            $periodBounds,
             $scopeCriteria->hospitalIds,
             $scopeCriteria->dispatchAreaId,
         ));
@@ -124,6 +128,7 @@ final class DashboardController extends AbstractController
             'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark'),
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map'),
             'executiveDashboard' => $executiveDashboard,
+            'comparisonWithheld' => $comparisonWithheld,
             'overviewPortalLinks' => $this->overviewPortalNavigationFactory->build(),
             'overviewKpiMetricLabelKeys' => $this->overviewKpiPresentationFactory->metricLabelKeys($filter),
             'hospitalSummaryWidgets' => $this->hospitalSummaryProvider->build($context, $overviewMetrics),

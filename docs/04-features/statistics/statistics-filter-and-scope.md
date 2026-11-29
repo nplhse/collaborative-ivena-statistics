@@ -78,6 +78,26 @@ The minimum of 3 hospitals is `ScopePrivacyPolicy::MIN_HOSPITALS`. With two hosp
 
 Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`.
 
+### Comparison rule after all filters (#1857)
+
+The scope minimum above is counted over all time without filters. Each cross-hospital result is checked again
+**after all filters and the period** (`ComparisonPrivacyGate`, rule in `ComparisonPrivacyRule`, input from
+`CasesPerHospitalQuery` on `allocation_stats_projection` with the page's scope, period, drawer and, for Insights,
+the subject's population). For a viewer who is not an administrator, a result is shown when:
+
+1. it contains only the viewer's own hospitals (hospitals with the Statistics permission), which have no minimum; or
+2. at least 3 hospitals contribute cases (`MIN_HOSPITALS`), at least 2 of them foreign (`MIN_FOREIGN_HOSPITALS`), and
+   after removing the viewer's own hospitals the largest remaining hospital holds at most 85 % of the remaining cases
+   (`MAX_FOREIGN_HOSPITAL_SHARE`).
+
+Otherwise the page renders the placeholder state (`comparisonWithheld`, [twig-components.md](../../03-development/twig-components.md#placeholder)):
+layout and titles stay, figures, chart payloads and lazy frames are not rendered. The rule does not change
+populations, numerators or denominators, only whether a result is shown. Administrators are exempt.
+
+Pages that apply it: Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report
+and the transport time profile. Comparison pages, top lists and closed-department assignments follow (#1857, step 2);
+scope choices over the last 12 months follow in step 3.
+
 The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
 
 ## Comparison scope

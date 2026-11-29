@@ -182,6 +182,7 @@ final class ReportsController extends AbstractController
             'app_stats_reports_show',
             [
                 'reportsPage' => $reportsPage,
+                'comparisonWithheld' => $buildResult->comparisonWithheld,
                 'statisticsHeadingPeriod' => $headingPeriod,
                 'statsShowFilterDrawer' => $showFilterDrawer,
                 'statsFilterDrawer' => $statsFilterDrawer,

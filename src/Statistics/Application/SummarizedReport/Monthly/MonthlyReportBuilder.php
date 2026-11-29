@@ -25,6 +25,7 @@ use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportClosedD
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportSegment;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportTopRow;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportView;
+use App\Statistics\Application\SummarizedReport\ReportPopulation;
 use App\Statistics\Application\TopDiagnosesQuery;
 use App\Statistics\Application\TopEntityQuery;
 use App\Statistics\Benchmarking\Application\BenchmarkCriteriaFactory;
@@ -92,12 +93,10 @@ final readonly class MonthlyReportBuilder
         $monthFilter = $this->filterForMonth($context->filter, $period['year'], $period['month']);
         $monthContext = new StatisticsContext($context->user, $monthFilter, drawerFilter: $context->drawerFilter);
 
-        $scopeCriteria = $this->scopeResolver->resolveCriteria($monthContext);
-        $bounds = StatisticsPeriodResolver::resolve($monthFilter);
-        // Every number of the report follows the filter drawer, numerators and denominators alike (#1039).
-        $drawerFilter = $context->drawerFilter instanceof StatisticsDrawerFilter && $context->drawerFilter->isActive()
-            ? $context->drawerFilter
-            : null;
+        $population = $this->population($context, $referenceDate, $year, $month);
+        $scopeCriteria = $population->scope;
+        $bounds = $population->period;
+        $drawerFilter = $population->drawer;
         $overviewMetrics = ($this->overviewMetricsQuery)(
             OverviewQueryCriteria::fromPeriodBounds(
                 $bounds,
@@ -497,6 +496,29 @@ final readonly class MonthlyReportBuilder
             StatisticsQueryKeys::YEAR => $year,
             StatisticsQueryKeys::MONTH => $month,
         ], static fn (mixed $value): bool => null !== $value && '' !== $value);
+    }
+
+    /**
+     * The month, scope and drawer every figure of the report counts over.
+     */
+    public function population(
+        StatisticsContext $context,
+        ?\DateTimeImmutable $referenceDate = null,
+        ?int $year = null,
+        ?int $month = null,
+    ): ReportPopulation {
+        $period = $this->periodResolver->resolve($referenceDate, $year, $month);
+        $monthFilter = $this->filterForMonth($context->filter, $period['year'], $period['month']);
+        $monthContext = new StatisticsContext($context->user, $monthFilter, drawerFilter: $context->drawerFilter);
+
+        return new ReportPopulation(
+            $this->scopeResolver->resolveCriteria($monthContext),
+            StatisticsPeriodResolver::resolve($monthFilter),
+            // Every number of the report follows the filter drawer, numerators and denominators alike (#1039).
+            $context->drawerFilter instanceof StatisticsDrawerFilter && $context->drawerFilter->isActive()
+                ? $context->drawerFilter
+                : null,
+        );
     }
 
     private function filterForMonth(StatisticsFilter $filter, int $year, int $month): StatisticsFilter

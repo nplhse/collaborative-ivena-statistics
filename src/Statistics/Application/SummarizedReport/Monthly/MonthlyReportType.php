@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\SummarizedReport\Monthly;
 
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\SummarizedReport\ReportBuildResult;
@@ -13,6 +14,7 @@ final readonly class MonthlyReportType implements ReportTypeInterface
 {
     public function __construct(
         private MonthlyReportBuilder $monthlyReportBuilder,
+        private ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -46,14 +48,14 @@ final readonly class MonthlyReportType implements ReportTypeInterface
         $year = isset($options['year']) ? filter_var($options['year'], FILTER_VALIDATE_INT) : null;
         $month = isset($options['month']) ? filter_var($options['month'], FILTER_VALIDATE_INT) : null;
 
+        $year = false !== $year ? $year : null;
+        $month = false !== $month ? $month : null;
+        $population = $this->monthlyReportBuilder->population($context, year: $year, month: $month);
+
         return new ReportBuildResult(
             '@Statistics/reports/types/monthly.html.twig',
-            $this->monthlyReportBuilder->build(
-                $context,
-                $locale,
-                year: false !== $year ? $year : null,
-                month: false !== $month ? $month : null,
-            ),
+            $this->monthlyReportBuilder->build($context, $locale, year: $year, month: $month),
+            $this->comparisonPrivacyGate->isWithheld($context->user, $population->scope, $population->period, $population->drawer),
         );
     }
 }

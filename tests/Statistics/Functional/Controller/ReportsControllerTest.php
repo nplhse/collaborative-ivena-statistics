@@ -263,7 +263,8 @@ final class ReportsControllerTest extends WebTestCase
             ['id' => $unknown->getId()],
         );
 
-        $this->loginAsRoleUser($client);
+        // The seed has one hospital; administrators are exempt from the comparison rule (#1857).
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/reports/transport_time_profile?scope=public&period=month&year=2025&month=6',
@@ -337,7 +338,8 @@ final class ReportsControllerTest extends WebTestCase
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)
             ->rebuildForImport($import->getId());
 
-        $this->loginAsRoleUser($client);
+        // The seed has one hospital; administrators are exempt from the comparison rule (#1857).
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/reports/monthly?scope=public&year=2026&month=3',
@@ -451,7 +453,8 @@ final class ReportsControllerTest extends WebTestCase
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)
             ->rebuildForImport($import->getId());
 
-        $this->loginAsRoleUser($client);
+        // The seed has one hospital; administrators are exempt from the comparison rule (#1857).
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
         $client->request(
             Request::METHOD_GET,
             '/statistics/reports/monthly?scope=public&year=2026&month=3',
