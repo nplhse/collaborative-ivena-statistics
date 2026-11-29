@@ -12,7 +12,6 @@ use App\Kpi\Application\DTO\KpiCardDto;
 use App\Kpi\Application\DTO\KpiChangeDto;
 use App\Kpi\Application\Service\KpiDashboardService;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
-use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -126,7 +125,14 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
         self::assertSame([10, 0, 270], \array_slice($chart->importedPerDay, 27));
         self::assertSame([0, 0, 30], \array_slice($chart->rejectedPerDay, 27));
         self::assertSame([0.0, null, 10.0], \array_slice($chart->rejectionRatePerDay, 27), 'no rows read on 18.11., no rate');
-        self::assertCount(365, self::getContainer()->get(KpiDashboardService::class)->getChart(365)->labels);
+    }
+
+    public function testChartOfAYearHasOneLabelPerDayWithTheYearEndingToday(): void
+    {
+        $chart = self::getContainer()->get(KpiDashboardService::class)->getChart(365);
+
+        self::assertCount(365, $chart->labels);
+        self::assertSame(['20.11.25', '19.11.26'], [$chart->labels[0], $chart->labels[364]], 'labels of a year show the year');
     }
 
     /**
@@ -141,7 +147,6 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
     {
         $state = StateFactory::createOne();
         $hospital = HospitalFactory::createOne([
-            'owner' => UserFactory::createOne(['email' => sprintf('kpi-cards-%s@example.test', bin2hex(random_bytes(4)))]),
             'state' => $state,
             'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state]),
             'isParticipating' => $participating,

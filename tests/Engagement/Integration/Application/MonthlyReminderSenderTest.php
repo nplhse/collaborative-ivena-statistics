@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Engagement\Integration\Application;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Engagement\Application\Dto\MonthlyReminderTrigger;
+use App\Engagement\Application\MonthlyReminderNotificationType;
 use App\Engagement\Application\MonthlyReminderSender;
 use App\Engagement\Domain\Entity\MonthlyReminderDispatch;
 use App\Engagement\Domain\Enum\MonthlyReminderDispatchStatus;
@@ -16,342 +15,238 @@ use App\Engagement\Infrastructure\Repository\MonthlyReminderDispatchRepository;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFactory;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\Tests\Support\Notification\NotificationPreferenceTestState;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Lock\LockFactory;
 
+/**
+ * Now is 01.07.2026 08:00 (Berlin, the kernel's time zone), so the reminder asks for the uploads of June (dispatch period 2026-06, reporting
+ * period 2026-05). Which hospitals can get a reminder at all is tested in MonthlyReminderEligibilityTest.
+ */
 final class MonthlyReminderSenderTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
     use MailerAssertionsTrait;
+
+    private const string NOW = '2026-07-01 08:00:00';
+
     private MonthlyReminderSender $sender;
 
+    private MonthlyReminderDispatchRepository $dispatches;
+
+    #[\Override]
     protected function setUp(): void
     {
         self::bootKernel();
+        self::mockTime(self::NOW);
         $this->sender = self::getContainer()->get(MonthlyReminderSender::class);
+        $this->dispatches = self::getContainer()->get(MonthlyReminderDispatchRepository::class);
     }
 
-    public function testSchedulerTriggerSkipsWhenUserOptedOut(): void
+    #[DataProvider('provideTriggers')]
+    public function testOwnersWhoSwitchedTheReminderOffGetNothing(MonthlyReminderTrigger $trigger): void
     {
-        $hospital = $this->createHospital(optedOut: true);
+        $owner = $this->createOwner();
+        $this->preferences()->switchOff($owner, MonthlyReminderNotificationType::TYPE);
+        $hospital = $this->createHospital($owner);
+
+        $errors = $this->sender->sendForHospital($hospital, $trigger);
+
+        self::assertSame(['monthly_reminder.error.opted_out'], $errors);
+        self::assertEmailCount(0);
+    }
+
+    /**
+     * @return iterable<string, array{MonthlyReminderTrigger}>
+     */
+    public static function provideTriggers(): iterable
+    {
+        yield 'scheduler' => [MonthlyReminderTrigger::Scheduler];
+        yield 'command line' => [MonthlyReminderTrigger::Cli];
+        yield 'administrator' => [MonthlyReminderTrigger::Admin];
+    }
+
+    public function testReturnsTheEligibilityErrorAndWritesNoDispatch(): void
+    {
+        $hospital = $this->createHospital($this->createOwner(), participating: false);
 
         $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
-        self::assertSame(['monthly_reminder.error.opted_out'], $errors);
-    }
-
-    public function testCliTriggerSkipsWhenUserOptedOut(): void
-    {
-        $hospital = $this->createHospital(optedOut: true);
-
-        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Cli);
-
-        self::assertSame(['monthly_reminder.error.opted_out'], $errors);
-    }
-
-    public function testAdminTriggerRespectsTheOwnersSettings(): void
-    {
-        $hospital = $this->createHospital(optedOut: true);
-
-        self::assertSame(['monthly_reminder.error.opted_out'], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin));
-        self::assertEmailCount(0);
+        self::assertSame(['monthly_reminder.error.not_participating'], $errors);
+        self::assertNull($this->dispatchOf($hospital, MonthlyReminderTrigger::Scheduler));
     }
 
     public function testAdminReminderToAnOwnerWithoutEmailIsOnlyAWebEntry(): void
     {
-        $owner = UserFactory::createOne(['email' => sprintf('web-only-%s@example.test', bin2hex(random_bytes(4))), 'isVerified' => true]);
-        self::getContainer()->get(Connection::class)->executeStatement(
-            "INSERT INTO user_notification_preference (user_id, scope, preference_key, channel, enabled) VALUES (?, 'type', 'engagement.monthly_reminder', 'email', false), (?, 'type', 'engagement.monthly_reminder', 'in_app', true)",
-            [$owner->getId(), $owner->getId()],
-        );
-        $hospital = $this->createHospital(optedOut: false, owner: $owner);
+        $owner = $this->createWebOnlyOwner();
+        $hospital = $this->createHospital($owner);
 
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin));
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin);
 
+        self::assertSame([], $errors);
         self::assertEmailCount(0);
-        self::assertSame(['engagement.monthly_reminder'], self::getContainer()->get(Connection::class)->fetchFirstColumn(
+        self::assertSame(['engagement.monthly_reminder'], $this->connection()->fetchFirstColumn(
             'SELECT type FROM notification WHERE recipient_id = ? AND in_app_visible = true',
             [$owner->getId()],
         ));
     }
 
-    public function testSkipsWhenHospitalIsNotParticipating(): void
+    public function testOwnersWhoOnlyKeepTheInAppEntryGetNoEmailAndTheDispatchIsCompleted(): void
     {
-        $hospital = $this->createHospital(optedOut: false, participating: false);
+        $hospital = $this->createHospital($this->createWebOnlyOwner());
 
-        self::assertSame(
-            ['monthly_reminder.error.not_participating'],
-            $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler),
-        );
-    }
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
-    public function testSkipsWhenHospitalHasNoOwner(): void
-    {
-        $creator = UserFactory::createOne([
-            'email' => sprintf('creator-%s@example.test', bin2hex(random_bytes(4))),
-            'isVerified' => true,
-        ]);
-        $state = StateFactory::createOne();
-        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'owner' => null,
-            'createdBy' => $creator,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-
-        self::assertSame(
-            ['monthly_reminder.error.no_owner'],
-            $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler),
-        );
-    }
-
-    public function testSkipsWhenOwnerEmailIsBlank(): void
-    {
-        $owner = UserFactory::createOne([
-            'email' => '   ',
-            'isVerified' => true,
-        ]);
-        $hospital = $this->createHospital(optedOut: false, owner: $owner);
-
-        self::assertSame(
-            ['monthly_reminder.error.no_email'],
-            $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler),
-        );
-    }
-
-    public function testSkipsWhenOwnerIsNotVerified(): void
-    {
-        $owner = UserFactory::createOne([
-            'email' => sprintf('unverified-%s@example.test', bin2hex(random_bytes(4))),
-            'isVerified' => false,
-        ]);
-        $hospital = $this->createHospital(optedOut: false, owner: $owner);
-
-        self::assertSame(
-            ['monthly_reminder.error.email_not_verified'],
-            $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler),
-        );
+        self::assertEmailCount(0);
+        self::assertSame(MonthlyReminderDispatchStatus::Sent, $this->dispatchOf($hospital, MonthlyReminderTrigger::Scheduler)?->getStatus(), 'nothing else would complete the dispatch');
     }
 
     public function testAdminTriggerReturnsErrorWhenManualLockIsAlreadyHeld(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
-        $hospitalId = (int) $hospital->getId();
-        $lock = self::getContainer()->get(LockFactory::class)->createLock(sprintf('reminder-manual-%d', $hospitalId));
-        self::assertTrue($lock->acquire());
+        $hospital = $this->createHospital($this->createOwner());
+        $lock = self::getContainer()->get(LockFactory::class)->createLock(sprintf('reminder-manual-%d', (int) $hospital->getId()));
+        $lock->acquire();
 
-        try {
-            self::assertSame(
-                ['monthly_reminder.error.already_sent_recently'],
-                $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin),
-            );
-        } finally {
-            $lock->release();
-        }
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin);
+
+        $lock->release();
+        self::assertSame(['monthly_reminder.error.already_sent_recently'], $errors);
     }
 
     public function testAdminTriggerReturnsErrorWhenAlreadySentRecently(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
-        $referenceDate = $this->frozenReferenceDate();
+        $hospital = $this->createHospital($this->createOwner());
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin);
+        self::mockTime('2026-07-01 08:04:59');
 
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Admin,
-            $referenceDate,
-        ));
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin);
 
-        self::assertSame(
-            ['monthly_reminder.error.already_sent_recently'],
-            $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, $referenceDate),
-        );
+        self::assertSame(['monthly_reminder.error.already_sent_recently'], $errors);
     }
 
-    public function testSchedulerSendPersistsDispatchLogForReportingPeriod(): void
+    public function testRepeatingAnAdminActionAfterTheGuardSendsNothingNew(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
-        $referenceDate = $this->frozenReferenceDate();
+        $hospital = $this->createHospital($this->createOwner());
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: 'b3c4a1f0-0000-4000-8000-000000000001');
+        self::mockTime('2026-07-01 08:10:00');
 
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Scheduler,
-            $referenceDate,
-        ));
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: 'b3c4a1f0-0000-4000-8000-000000000001');
 
-        $dispatchRepository = self::getContainer()->get(MonthlyReminderDispatchRepository::class);
-        self::assertTrue($dispatchRepository->existsForHospitalPeriodAndTrigger(
-            (int) $hospital->getId(),
-            '2026-06',
-            MonthlyReminderTrigger::Scheduler->value,
-        ));
+        self::assertSame([], $errors);
+        self::assertEmailCount(1, message: 'the same admin action (double click, retry) sends nothing new');
+    }
 
-        $dispatch = $dispatchRepository->findOneBy([
-            'hospital' => $hospital->getId(),
-            'reportingPeriod' => '2026-06',
-            'trigger' => MonthlyReminderTrigger::Scheduler->value,
-        ]);
+    public function testANewAdminActionAfterTheGuardSendsAnotherReminderOfTheSameType(): void
+    {
+        $hospital = $this->createHospital($this->createOwner());
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: 'b3c4a1f0-0000-4000-8000-000000000001');
+        self::mockTime('2026-07-01 08:10:00');
+
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: 'b3c4a1f0-0000-4000-8000-000000000002');
+
+        self::assertEmailCount(2);
+        self::assertSame(['engagement.monthly_reminder', 'engagement.monthly_reminder'], $this->connection()->fetchFirstColumn('SELECT type FROM notification ORDER BY id'), 'admin sends use the regular reminder type');
+    }
+
+    public function testSchedulerSendPersistsASentDispatchForTheUploadMonth(): void
+    {
+        $hospital = $this->createHospital($this->createOwner());
+
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
+
+        self::assertSame([], $errors);
+        $dispatch = $this->dispatchOf($hospital, MonthlyReminderTrigger::Scheduler);
         self::assertNotNull($dispatch);
-        self::assertSame('2026-06', $dispatch->getReportingPeriod());
-        self::assertSame(MonthlyReminderTrigger::Scheduler->value, $dispatch->getTrigger());
-        self::assertSame(MonthlyReminderDispatchStatus::Sent, $dispatch->getStatus());
-        self::assertNotNull($dispatch->getDeliveredAt());
+        self::assertSame(['2026-06', 'scheduler', MonthlyReminderDispatchStatus::Sent], [$dispatch->getReportingPeriod(), $dispatch->getTrigger(), $dispatch->getStatus()]);
+        self::assertSame('2026-07-01T08:00:00+02:00', $dispatch->getDeliveredAt()?->format('c'));
+    }
+
+    public function testAReferenceDateChoosesTheUploadMonth(): void
+    {
+        $hospital = $this->createHospital($this->createOwner());
+
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler, new \DateTimeImmutable('2026-03-02 08:00:00', new \DateTimeZone('Europe/Berlin')));
+
+        self::assertSame(['2026-02'], $this->connection()->fetchFirstColumn('SELECT reporting_period FROM monthly_reminder_dispatch'));
     }
 
     public function testSchedulerTriggerReturnsErrorWhenAlreadySentForPeriod(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
-        $referenceDate = $this->frozenReferenceDate();
+        $hospital = $this->createHospital($this->createOwner());
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Scheduler,
-            $referenceDate,
-        ));
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
-        self::assertSame(
-            ['monthly_reminder.error.already_sent_for_period'],
-            $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler, $referenceDate),
-        );
+        self::assertSame(['monthly_reminder.error.already_sent_for_period'], $errors);
     }
 
     public function testAdminTriggerCanResendDespiteExistingSchedulerDispatch(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
-        $referenceDate = $this->frozenReferenceDate();
+        $hospital = $this->createHospital($this->createOwner());
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Scheduler,
-            $referenceDate,
-        ));
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Admin,
-            $referenceDate,
-        ));
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin);
 
-        $dispatchRepository = self::getContainer()->get(MonthlyReminderDispatchRepository::class);
-        self::assertTrue($dispatchRepository->existsForHospitalPeriodAndTrigger(
-            (int) $hospital->getId(),
-            '2026-06',
-            MonthlyReminderTrigger::Scheduler->value,
-        ));
-        self::assertTrue($dispatchRepository->existsForHospitalPeriodAndTrigger(
-            (int) $hospital->getId(),
-            '2026-06',
-            MonthlyReminderTrigger::Admin->value,
-        ));
-    }
-
-    public function testAdminSendPersistsDispatchLogWithDeliveryStatus(): void
-    {
-        $hospital = $this->createHospital(optedOut: false);
-        $referenceDate = $this->frozenReferenceDate();
-
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Admin,
-            $referenceDate,
-        ));
-
-        $dispatch = self::getContainer()->get(MonthlyReminderDispatchRepository::class)->findForHospitalPeriodAndTrigger(
-            (int) $hospital->getId(),
-            '2026-06',
-            MonthlyReminderTrigger::Admin->value,
-        );
-        self::assertNotNull($dispatch);
-        self::assertSame(MonthlyReminderTrigger::Admin->value, $dispatch->getTrigger());
-        self::assertSame(MonthlyReminderDispatchStatus::Sent, $dispatch->getStatus());
-        self::assertNotNull($dispatch->getDeliveredAt());
+        self::assertSame([], $errors);
+        self::assertNotNull($this->dispatchOf($hospital, MonthlyReminderTrigger::Scheduler));
+        self::assertSame(MonthlyReminderDispatchStatus::Sent, $this->dispatchOf($hospital, MonthlyReminderTrigger::Admin)?->getStatus());
     }
 
     public function testSendWritesAnAuditEntryForTheReminder(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
+        $hospital = $this->createHospital($this->createOwner());
 
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Scheduler,
-            $this->frozenReferenceDate(),
-        ));
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
-        $dispatch = self::getContainer()->get(MonthlyReminderDispatchRepository::class)->findForHospitalPeriodAndTrigger(
-            (int) $hospital->getId(),
-            '2026-06',
-            MonthlyReminderTrigger::Scheduler->value,
-        );
+        $dispatch = $this->dispatchOf($hospital, MonthlyReminderTrigger::Scheduler);
         self::assertNotNull($dispatch);
-
         /** @var list<array{action: string, entity_class: string, entity_id: ?string, metadata: string}> $entries */
-        $entries = self::getContainer()->get(Connection::class)->fetchAllAssociative(
+        $entries = $this->connection()->fetchAllAssociative(
             'SELECT action, entity_class, entity_id, metadata FROM audit_log WHERE intent = :intent ORDER BY id',
             ['intent' => AuditEntry::INTENT_HOSPITAL_REMINDER_SENT],
         );
-
         self::assertNotEmpty($entries, 'an intent alone writes nothing; the audited dispatch must be saved inside it');
-        self::assertSame('create', $entries[0]['action']);
-        self::assertSame(MonthlyReminderDispatch::class, $entries[0]['entity_class']);
-        self::assertSame((string) $dispatch->getId(), $entries[0]['entity_id']);
-
+        self::assertSame(['create', MonthlyReminderDispatch::class, (string) $dispatch->getId()], [$entries[0]['action'], $entries[0]['entity_class'], $entries[0]['entity_id']]);
         /** @var array{intent_metadata: array<string, mixed>} $metadata */
         $metadata = json_decode($entries[0]['metadata'], true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame((int) $hospital->getId(), $metadata['intent_metadata']['hospital_id']);
-        self::assertSame('2026-05', $metadata['intent_metadata']['reporting_period']);
+        self::assertSame([(int) $hospital->getId(), '2026-05'], [$metadata['intent_metadata']['hospital_id'], $metadata['intent_metadata']['reporting_period']]);
     }
 
     public function testSchedulerRetryReusesFailedDispatchRecord(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
-        $dispatchRepository = self::getContainer()->get(MonthlyReminderDispatchRepository::class);
-        $referenceDate = $this->frozenReferenceDate();
-
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Scheduler,
-            $referenceDate,
-        ));
-
-        $dispatch = $dispatchRepository->findForHospitalPeriodAndTrigger(
-            (int) $hospital->getId(),
-            '2026-06',
-            MonthlyReminderTrigger::Scheduler->value,
-        );
+        $hospital = $this->createHospital($this->createOwner());
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
+        $dispatch = $this->dispatchOf($hospital, MonthlyReminderTrigger::Scheduler);
         self::assertNotNull($dispatch);
-        $dispatchId = (int) $dispatch->getId();
-
         $dispatch->markFailed('SMTP rate limit');
-        $dispatchRepository->save($dispatch);
+        $this->dispatches->save($dispatch);
 
-        self::assertSame([], $this->sender->sendForHospital(
-            $hospital,
-            MonthlyReminderTrigger::Scheduler,
-            $referenceDate,
-        ));
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
-        $retried = $dispatchRepository->find($dispatchId);
-        self::assertNotNull($retried);
-        self::assertSame(MonthlyReminderDispatchStatus::Sent, $retried->getStatus());
-        self::assertNull($retried->getFailureReason());
+        self::assertSame([], $errors);
+        $retried = $this->dispatches->find((int) $dispatch->getId());
+        self::assertSame([MonthlyReminderDispatchStatus::Sent, null], [$retried?->getStatus(), $retried?->getFailureReason()]);
     }
 
     public function testReminderGoesOutAsNotificationEmailAndCompletesTheDispatch(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
+        $hospital = $this->createHospital($this->createOwner());
 
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler, $this->frozenReferenceDate()));
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
 
         self::assertEmailCount(1);
-        $email = $this->findReminderEmail();
-        $dispatch = self::getContainer()->get(MonthlyReminderDispatchRepository::class)
-            ->findForHospitalPeriodAndTrigger((int) $hospital->getId(), '2026-06', MonthlyReminderTrigger::Scheduler->value);
+        $email = $this->reminderEmail();
+        $dispatch = $this->dispatchOf($hospital, MonthlyReminderTrigger::Scheduler);
         self::assertNotNull($dispatch);
         self::assertNotNull($email->getHeaders()->get(NotificationEmailFactory::DELIVERY_ID_HEADER));
         self::assertSame(MonthlyReminderDispatchStatus::Sent, $dispatch->getStatus(), 'the delivery events complete the dispatch');
-
-        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
+        $row = $this->connection()->fetchAssociative(
             'SELECT type, in_app_visible, scope_reference_id, parameters FROM notification WHERE recipient_id = ?',
             [$hospital->getOwner()?->getId()],
         );
@@ -365,137 +260,85 @@ final class MonthlyReminderSenderTest extends DatabaseKernelTestCase
         self::assertNull($email->getHeaders()->get('X-COIS-Monthly-Reminder-Dispatch-Id'), 'the email no longer carries the dispatch');
     }
 
-    public function testSendUsesOwnerGermanLocale(): void
+    #[DataProvider('provideLocales')]
+    public function testSendUsesTheOwnersLocale(string $locale, string $subject): void
     {
-        $owner = UserFactory::createOne([
-            'email' => sprintf('de-owner-%s@example.test', bin2hex(random_bytes(4))),
-            'isVerified' => true,
-            'locale' => 'de',
-        ]);
-        $hospital = $this->createHospital(optedOut: false, owner: $owner);
+        $hospital = $this->createHospital($this->createOwner(['locale' => $locale]));
 
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin));
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin);
 
         self::assertEmailCount(1);
-        $email = $this->findReminderEmail();
-        self::assertSame('de', $email->getLocale());
-        self::assertEmailSubjectContains($email, 'Monatsübersicht');
+        $email = $this->reminderEmail();
+        self::assertSame($locale, $email->getLocale());
+        self::assertEmailSubjectContains($email, $subject);
     }
 
-    public function testSendUsesOwnerEnglishLocaleWhenExplicit(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideLocales(): iterable
     {
-        $owner = UserFactory::createOne([
-            'email' => sprintf('en-owner-%s@example.test', bin2hex(random_bytes(4))),
-            'isVerified' => true,
-            'locale' => 'en',
-        ]);
-        $hospital = $this->createHospital(optedOut: false, owner: $owner);
-
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin));
-
-        self::assertEmailCount(1);
-        $email = $this->findReminderEmail();
-        self::assertSame('en', $email->getLocale());
-        self::assertEmailSubjectContains($email, 'Monthly overview');
-        self::assertEmailSubjectNotContains($email, 'Monatsübersicht');
-    }
-
-    public function testRepeatedAdminActionSendsOneEmailAndANewActionSendsAnother(): void
-    {
-        $hospital = $this->createHospital(optedOut: false);
-        $connection = self::getContainer()->get(Connection::class);
-        $releaseGuard = static fn () => $connection->executeStatement("UPDATE monthly_reminder_dispatch SET sent_at = sent_at - INTERVAL '10 minutes'");
-
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: 'b3c4a1f0-0000-4000-8000-000000000001'));
-        $releaseGuard();
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: 'b3c4a1f0-0000-4000-8000-000000000001'));
-        self::assertEmailCount(1, message: 'the same admin action (double click, retry) sends nothing new');
-
-        $releaseGuard();
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Admin, requestId: 'b3c4a1f0-0000-4000-8000-000000000002'));
-        self::assertEmailCount(2);
-        self::assertSame(['engagement.monthly_reminder', 'engagement.monthly_reminder'], $connection->fetchFirstColumn('SELECT type FROM notification ORDER BY id'), 'admin sends use the regular reminder type');
-    }
-
-    public function testOwnersWhoOnlyKeepTheInAppEntryGetNoEmail(): void
-    {
-        $owner = UserFactory::createOne(['email' => sprintf('inbox-%s@example.test', bin2hex(random_bytes(4))), 'isVerified' => true]);
-        $connection = self::getContainer()->get(Connection::class);
-        $connection->executeStatement(
-            "INSERT INTO user_notification_preference (user_id, scope, preference_key, channel, enabled) VALUES (?, 'type', 'engagement.monthly_reminder', 'email', false), (?, 'type', 'engagement.monthly_reminder', 'in_app', true)",
-            [$owner->getId(), $owner->getId()],
-        );
-        $hospital = $this->createHospital(optedOut: false, owner: $owner);
-
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler, $this->frozenReferenceDate()));
-
-        self::assertEmailCount(0);
-        self::assertSame(['engagement.monthly_reminder' => true], array_column(
-            $connection->fetchAllAssociative('SELECT type, in_app_visible FROM notification WHERE recipient_id = ?', [$owner->getId()]),
-            'in_app_visible',
-            'type',
-        ));
-        $dispatch = self::getContainer()->get(MonthlyReminderDispatchRepository::class)
-            ->findForHospitalPeriodAndTrigger((int) $hospital->getId(), '2026-06', MonthlyReminderTrigger::Scheduler->value);
-        self::assertSame(MonthlyReminderDispatchStatus::Sent, $dispatch?->getStatus(), 'nothing else would complete the dispatch');
+        yield 'German' => ['de', 'Monatsübersicht'];
+        yield 'English' => ['en', 'Monthly overview'];
     }
 
     public function testCliSendsAreAlwaysNewPublications(): void
     {
-        $hospital = $this->createHospital(optedOut: false);
+        $hospital = $this->createHospital($this->createOwner());
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Cli);
+        self::mockTime('2026-07-01 08:00:01'); // the publication key holds the send time
 
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Cli, $this->frozenReferenceDate()));
-        self::assertSame([], $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Cli, $this->frozenReferenceDate()));
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Cli);
 
+        self::assertSame([], $errors);
         self::assertEmailCount(2);
     }
 
-    private function frozenReferenceDate(): \DateTimeImmutable
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    private function createOwner(array $attributes = []): User
     {
-        return new \DateTimeImmutable('2026-07-01 08:00:00', new \DateTimeZone('Europe/Berlin'));
+        return UserFactory::createOne($attributes + ['email' => 'reminder-owner@example.test', 'isVerified' => true]);
     }
 
-    private function findReminderEmail(): TemplatedEmail
+    /**
+     * Email switched off, web entry switched on.
+     */
+    private function createWebOnlyOwner(): User
     {
-        foreach (self::getMailerMessages() as $message) {
-            if ($message instanceof TemplatedEmail) {
-                return $message;
-            }
-        }
+        $owner = $this->createOwner();
+        $this->preferences()->switchOff($owner, MonthlyReminderNotificationType::TYPE);
+        $this->preferences()->switchOn($owner, MonthlyReminderNotificationType::TYPE, 'in_app');
 
-        self::fail('Expected monthly reminder TemplatedEmail to be queued.');
+        return $owner;
     }
 
-    private function createHospital(
-        bool $optedOut,
-        bool $participating = true,
-        mixed $owner = 'default',
-    ): Hospital {
-        if ('default' === $owner) {
-            $owner = UserFactory::createOne([
-                'email' => sprintf('reminder-%s@example.test', bin2hex(random_bytes(4))),
-                'isVerified' => true,
-            ]);
-            if ($optedOut) {
-                $this->optOut($owner);
-            }
-        }
-
-        $state = StateFactory::createOne();
-        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
-
-        return HospitalFactory::createOne([
-            'owner' => $owner,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-            'isParticipating' => $participating,
-        ]);
+    private function createHospital(User $owner, bool $participating = true): Hospital
+    {
+        return HospitalFactory::createOne(['owner' => $owner, 'isParticipating' => $participating]);
     }
 
-    private function optOut(object $owner): void
+    private function dispatchOf(Hospital $hospital, MonthlyReminderTrigger $trigger): ?MonthlyReminderDispatch
     {
-        \assert($owner instanceof \App\User\Domain\Entity\User);
-        new \App\Tests\Support\Notification\NotificationPreferenceTestState(self::getContainer()->get(Connection::class))
-            ->switchOff($owner, \App\Engagement\Application\MonthlyReminderNotificationType::TYPE);
+        return $this->dispatches->findForHospitalPeriodAndTrigger((int) $hospital->getId(), '2026-06', $trigger->value);
+    }
+
+    private function reminderEmail(): TemplatedEmail
+    {
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+
+        return $email;
+    }
+
+    private function preferences(): NotificationPreferenceTestState
+    {
+        return new NotificationPreferenceTestState($this->connection());
+    }
+
+    private function connection(): Connection
+    {
+        return self::getContainer()->get(Connection::class);
     }
 }

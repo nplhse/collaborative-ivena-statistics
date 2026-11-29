@@ -4,116 +4,44 @@ declare(strict_types=1);
 
 namespace App\Tests\Kpi\Integration\Application\Service;
 
-use App\Allocation\Infrastructure\Factory\AssignmentFactory;
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
-use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\InfectionFactory;
-use App\Allocation\Infrastructure\Factory\OccasionFactory;
-use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
-use App\Allocation\Infrastructure\Factory\SpecialityFactory;
-use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Kpi\Application\DTO\KpiScheduledAggregationResult;
 use App\Kpi\Application\Service\KpiScheduledAggregationService;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
-use Doctrine\DBAL\Connection;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
-#[ResetDatabase]
-final class KpiScheduledAggregationServiceTest extends KernelTestCase
+/**
+ * The scheduled run aggregates yesterday and today (Berlin). What a day's rows contain is tested in
+ * KpiAggregationServiceTest. Now is 03.06.2026 00:30 in Berlin (02.06.2026 22:30 UTC), so the Berlin days are the
+ * 2nd and the 3rd, not the UTC days.
+ */
+final class KpiScheduledAggregationServiceTest extends DatabaseKernelTestCase
 {
-    use Factories;
+    use ClockSensitiveTrait;
 
-    public function testRunAggregatesYesterdayAndToday(): void
+    public function testAggregatesYesterdayAndTodayInBerlin(): void
     {
         self::bootKernel();
-        $connection = self::getContainer()->get(Connection::class);
-        $service = self::getContainer()->get(KpiScheduledAggregationService::class);
-
-        $seed = $this->seedReferenceGraph();
-        $user = $seed['user'];
-        $hospital = $seed['hospital'];
-        $tz = new \DateTimeZone('Europe/Berlin');
-        $yesterday = new \DateTimeImmutable('yesterday', $tz);
-        $today = new \DateTimeImmutable('today', $tz);
-
+        self::mockTime(new \DateTimeImmutable('2026-06-02 22:30:00', new \DateTimeZone('UTC')));
+        $user = UserFactory::createOne(['username' => 'kpi-scheduled']);
+        $hospital = HospitalFactory::createOne(['owner' => $user]);
         ImportFactory::createOne([
             'hospital' => $hospital,
             'createdBy' => $user,
-            'createdAt' => $yesterday->setTime(10, 0),
+            'createdAt' => new \DateTimeImmutable('2026-06-02 10:00:00', new \DateTimeZone('Europe/Berlin')),
             'status' => ImportStatus::COMPLETED,
-            'rowCount' => 50,
-            'rowsPassed' => 48,
-            'rowsRejected' => 2,
-        ]);
-        ImportFactory::createOne([
-            'hospital' => $hospital,
-            'createdBy' => $user,
-            'createdAt' => $today->setTime(11, 0),
-            'status' => ImportStatus::COMPLETED,
-            'rowCount' => 30,
-            'rowsPassed' => 30,
-            'rowsRejected' => 0,
         ]);
 
-        $result = $service->run();
+        $result = self::getContainer()->get(KpiScheduledAggregationService::class)->run();
 
-        self::assertSame(2, $result->daysProcessed);
-        self::assertSame(4, $result->totalRows);
-        self::assertSame(2, $result->daysWithData);
-        self::assertSame([
-            $yesterday->format('Y-m-d'),
-            $today->format('Y-m-d'),
-        ], $result->dates);
-
-        $yesterdayGlobal = $connection->fetchAssociative(
-            'SELECT imports_count, records_processed FROM kpi_daily WHERE date = :date AND hospital_id IS NULL',
-            ['date' => $yesterday->format('Y-m-d')],
-        );
-        self::assertIsArray($yesterdayGlobal);
-        self::assertSame(1, (int) $yesterdayGlobal['imports_count']);
-        self::assertSame(50, (int) $yesterdayGlobal['records_processed']);
-
-        $todayGlobal = $connection->fetchAssociative(
-            'SELECT imports_count, records_processed FROM kpi_daily WHERE date = :date AND hospital_id IS NULL',
-            ['date' => $today->format('Y-m-d')],
-        );
-        self::assertIsArray($todayGlobal);
-        self::assertSame(1, (int) $todayGlobal['imports_count']);
-        self::assertSame(30, (int) $todayGlobal['records_processed']);
-    }
-
-    /**
-     * @return array{user: object, hospital: object}
-     */
-    private function seedReferenceGraph(): array
-    {
-        $user = UserFactory::createOne(['username' => 'kpi-scheduled-'.bin2hex(random_bytes(4))]);
-        $state = StateFactory::createOne(['name' => 'KpiScheduledState']);
-        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'KpiScheduledDispatch', 'state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'name' => 'KpiScheduledHospital',
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-
-        SpecialityFactory::createOne(['name' => 'KpiScheduledSpeciality']);
-        DepartmentFactory::createOne(['name' => 'KpiScheduledDepartment']);
-        AssignmentFactory::createOne(['name' => 'KpiScheduledAssignment']);
-        OccasionFactory::createOne(['name' => 'KpiScheduledOccasion']);
-        SecondaryTransportFactory::createOne(['name' => 'KpiScheduledSecondary']);
-        InfectionFactory::createOne(['name' => 'KpiScheduledInfection']);
-        IndicationRawFactory::createOne(['name' => 'KpiScheduledRaw', 'code' => 800004]);
-        IndicationNormalizedFactory::createOne(['name' => 'KpiScheduledNormalized']);
-
-        return [
-            'user' => $user,
-            'hospital' => $hospital,
-        ];
+        self::assertEquals(new KpiScheduledAggregationResult(
+            dates: ['2026-06-02', '2026-06-03'],
+            daysProcessed: 2,
+            totalRows: 2,
+            daysWithData: 1,
+        ), $result);
     }
 }

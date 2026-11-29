@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engagement\Integration\Twig;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Twig\Environment;
@@ -13,7 +14,7 @@ final class MonthlyReminderClosedDepartmentTest extends KernelTestCase
     public function testGermanRecipientGetsGermanSeparators(): void
     {
         // 1234 closed-department allocations, 12,5 % share, +25,0 % against the previous month.
-        $html = $this->render('de', 25.0);
+        $html = $this->render('de', 1234, 25.0);
 
         self::assertStringContainsString('1.234', $html);
         self::assertStringContainsString('12,5%', $html);
@@ -22,25 +23,42 @@ final class MonthlyReminderClosedDepartmentTest extends KernelTestCase
 
     public function testEnglishRecipientGetsEnglishSeparators(): void
     {
-        $html = $this->render('en', -25.0);
+        $html = $this->render('en', 1234, -25.0);
 
         self::assertStringContainsString('1,234', $html);
         self::assertStringContainsString('12.5%', $html);
         self::assertStringContainsString('-25.0%', $html);
     }
 
-    public function testChangeThatRoundsToZeroIsNeutralWithoutSign(): void
+    #[DataProvider('provideChangesThatRoundToZero')]
+    public function testChangeThatRoundsToZeroIsNeutralWithoutSign(float $momPercent): void
     {
-        foreach ([0.0, 0.04, -0.04] as $value) {
-            $html = $this->render('de', $value);
+        $html = $this->render('de', 1234, $momPercent);
 
-            self::assertStringContainsString('<span style="color:#667382;">0,0%</span>', $html);
-            self::assertStringNotContainsString('+0,0', $html);
-            self::assertStringNotContainsString('-0,0', $html);
-        }
+        self::assertStringContainsString('<span style="color:#667382;">0,0%</span>', $html);
+        self::assertStringNotContainsString('+0,0', $html);
+        self::assertStringNotContainsString('-0,0', $html);
     }
 
-    private function render(string $locale, ?float $momPercent): string
+    /**
+     * @return iterable<string, array{float}>
+     */
+    public static function provideChangesThatRoundToZero(): iterable
+    {
+        yield 'zero' => [0.0];
+        yield 'just above zero' => [0.04];
+        yield 'just below zero' => [-0.04];
+    }
+
+    public function testMonthWithoutClosedDepartmentAllocationsSaysSo(): void
+    {
+        $html = $this->render('de', 0, null);
+
+        self::assertStringContainsString('Keine in diesem Monat.', $html);
+        self::assertStringNotContainsString('zum Vormonat', $html);
+    }
+
+    private function render(string $locale, int $count, ?float $momPercent): string
     {
         self::bootKernel();
         $container = self::getContainer();
@@ -51,7 +69,7 @@ final class MonthlyReminderClosedDepartmentTest extends KernelTestCase
 
         return $switcher->runWithLocale($locale, static fn (): string => $twig->render('@Engagement/email/_monthly_reminder_closed_department.html.twig', [
             'content' => [
-                'closedDepartmentCount' => 1234,
+                'closedDepartmentCount' => $count,
                 'closedDepartmentSharePercent' => 12.5,
                 'closedDepartmentMomPercent' => $momPercent,
                 'monthlyReportUrl' => 'https://example.test/statistics/reports/monthly',
