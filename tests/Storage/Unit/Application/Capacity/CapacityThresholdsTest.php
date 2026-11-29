@@ -38,12 +38,23 @@ final class CapacityThresholdsTest extends TestCase
         self::assertSame($expected, new CapacityThresholds()->levelFor($used, $capacity));
     }
 
-    public function testUsesConfiguredThresholds(): void
+    /**
+     * @return iterable<string, array{int, CapacityLevel}>
+     */
+    public static function usagesWithConfiguredThresholds(): iterable
+    {
+        yield 'notice from 50 %' => [55, CapacityLevel::Notice];
+        yield 'critical from 70 %' => [75, CapacityLevel::Critical];
+    }
+
+    #[DataProvider('usagesWithConfiguredThresholds')]
+    public function testUsesConfiguredThresholds(int $used, CapacityLevel $expected): void
     {
         $thresholds = new CapacityThresholds(50, 60, 70);
 
-        self::assertSame(CapacityLevel::Notice, $thresholds->levelFor(55, 100));
-        self::assertSame(CapacityLevel::Critical, $thresholds->levelFor(75, 100));
+        $level = $thresholds->levelFor($used, 100);
+
+        self::assertSame($expected, $level);
     }
 
     /**
