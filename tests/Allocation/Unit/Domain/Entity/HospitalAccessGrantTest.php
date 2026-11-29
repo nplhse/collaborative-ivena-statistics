@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Allocation\Unit\Entity;
+namespace App\Tests\Allocation\Unit\Domain\Entity;
 
 use App\Allocation\Domain\Entity\HospitalAccessGrant;
 use App\Allocation\Domain\Enum\HospitalPermission;

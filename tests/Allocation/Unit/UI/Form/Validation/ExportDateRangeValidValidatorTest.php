@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Allocation\Unit\Form\Validation;
+namespace App\Tests\Allocation\Unit\UI\Form\Validation;
 
 use App\Allocation\Application\Export\ExportDateTimeRangeResolver;
 use App\Allocation\UI\Form\Model\OwnHospitalAllocationsExportFormData;

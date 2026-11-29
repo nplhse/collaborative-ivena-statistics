@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Allocation\Unit\Entity;
+namespace App\Tests\Allocation\Unit\Domain\Entity;
 
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Hospital;
@@ -17,16 +17,25 @@ final class DispatchAreaTest extends TestCase
         $this->assertCount(0, $area->getHospitals());
     }
 
-    public function testToStringShowsNameOrFallback(): void
+    public function testToStringFallsBackWithoutName(): void
     {
         $area = new DispatchArea();
-        $this->assertSame('No name', (string) $area);
 
-        $area->setName('Test Area');
-        $this->assertSame('Test Area', (string) $area);
+        $label = (string) $area;
+
+        $this->assertSame('No name', $label);
     }
 
-    public function testAddHospitalSetsBothSidesAndIsIdempotent(): void
+    public function testToStringShowsTheName(): void
+    {
+        $area = new DispatchArea()->setName('Test Area');
+
+        $label = (string) $area;
+
+        $this->assertSame('Test Area', $label);
+    }
+
+    public function testAddHospitalSetsBothSides(): void
     {
         $area = new DispatchArea();
         $hospital = new Hospital();
@@ -35,8 +44,16 @@ final class DispatchAreaTest extends TestCase
 
         $this->assertSame($area, $hospital->getDispatchArea());
         $this->assertTrue($area->getHospitals()->contains($hospital));
+    }
+
+    public function testAddingTheSameHospitalTwiceKeepsOneEntry(): void
+    {
+        $area = new DispatchArea();
+        $hospital = new Hospital();
+        $area->addHospital($hospital);
 
         $area->addHospital($hospital);
+
         $this->assertCount(1, $area->getHospitals());
     }
 

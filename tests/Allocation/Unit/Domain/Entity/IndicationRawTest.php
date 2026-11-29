@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Allocation\Unit\Entity;
+namespace App\Tests\Allocation\Unit\Domain\Entity;
 
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
@@ -43,7 +43,7 @@ final class IndicationRawTest extends TestCase
 
         $raw->setTarget($normalized);
         $raw->setFirstMatchedBy($matcher);
-        $raw->setFirstMatchedAt(new \DateTimeImmutable());
+        $raw->setFirstMatchedAt(new \DateTimeImmutable('2026-01-15 09:00:00'));
 
         $raw->clearMatchAssignment();
 
