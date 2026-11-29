@@ -717,6 +717,14 @@
         <source>kpi.value.withheld</source>
         <target>not shown</target>
       </trans-unit>
+      <trans-unit id="lblChartCardWithheldEn" resname="label.chart_card.withheld">
+        <source>label.chart_card.withheld</source>
+        <target>Chart is not shown.</target>
+      </trans-unit>
+      <trans-unit id="lblDistributionWithheldEn" resname="label.distribution.withheld">
+        <source>label.distribution.withheld</source>
+        <target>Values are not shown.</target>
+      </trans-unit>
       <trans-unit id="lblDataTableWithheldEn" resname="label.data_table.withheld">
         <source>label.data_table.withheld</source>
         <target>Rows are not shown.</target>

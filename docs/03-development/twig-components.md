@@ -8,6 +8,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 |------|-----|
 | Page title, scope or period context, and primary actions | `PageHeader` |
 | A content section | `Card` |
+| A card with one chart that may be withheld | [`ChartCard`](#chartcard) |
 | A single key figure, optionally with a change | `KpiCard` |
 | An entity or catalog list (Explore, Import, Users) | `DataTable` |
 | A statistics ranking (Top Lists, Insights directories) | [`Statistics:RankingTable`](../04-features/statistics/ranking-table.md) |
@@ -766,14 +767,38 @@ Static grey shapes for content that is **withheld**, not loading: for example a 
 | `columns` | `4` | Columns of a table or heatmap (1–12) |
 | `size` | `lg` | `lg` or `sm`, the chart height class (`chart-lg`, `chart-sm`) the page uses for the real chart |
 
-`KpiCard` and `DataTable` have a `withheld` prop that uses it. Hand-built cards use it directly and must not render the chart payload or lazy frames behind it:
+`KpiCard`, `DataTable` and [`ChartCard`](#chartcard) have a `withheld` prop that uses it. Other hand-built content uses it directly and must not render values, payloads or lazy frames behind it. The statistics distribution cards (bars with counts) use the shared partial `@Statistics/_distribution_withheld.html.twig`, a list placeholder:
 
 ```twig
-{% if comparisonWithheld %}
-    <twig:Placeholder shape="chart" chart="line" />
+{% if comparisonWithheld|default(false) %}
+    {{ include('@Statistics/_distribution_withheld.html.twig') }}
 {% else %}
-    <div class="chart-lg" data-…-target="timeSeriesChart"></div>
+    … bars …
 {% endif %}
+```
+
+## ChartCard
+
+A `Card` with one chart (#1876). Normally it renders its content like a `Card`. With `withheld` the title (or `header` block) stays; the chart, the `actions` and `footer` blocks and all root attributes except `id`, `class` and `data-testid` (so `data-controller` and `*-value` payloads) are dropped, and a chart `Placeholder` takes the chart's place.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `title` | `null` | Card title; use the `header` block for a linked title |
+| `withheld` | `false` | Replace the chart with a placeholder |
+| `chart` | `bar` | Placeholder shape: `bar`, `line` or `heatmap` |
+| `size` | `lg` | Placeholder height: `lg` or `sm`, matching the chart size class in the content |
+| `rows` / `columns` | `6` / `12` | Bars or heatmap rows, heatmap columns |
+| `headerClass` / `bodyClass` | `py-2` / `null` | Passed to `Card` |
+
+Blocks: `header`, `actions`, `content` (default), `footer`. Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
+
+A page-level chart controller with one payload for several cards (for example `indication-dashboard-charts`) stays on its wrapper; the wrapper must leave out `data-controller` and the payload when the comparison is withheld, as `@Statistics/dashboard/_overview_content.html.twig` does:
+
+```twig
+<twig:ChartCard chart="line" :withheld="comparisonWithheld" data-testid="stats-overview-time-series">
+    <twig:block name="header">…linked title…</twig:block>
+    <div class="chart-lg" data-indication-dashboard-charts-target="timeSeriesChart"></div>
+</twig:ChartCard>
 ```
 
 ## Navigation:Primary, Navigation:Sidebar and Navigation:Footer
