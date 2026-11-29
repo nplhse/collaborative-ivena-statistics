@@ -1,0 +1,165 @@
+{# Set by the comparison rule (#1857); until then the benchmark always shows its figures. #}
+{% set comparisonWithheld = comparisonWithheld|default(false) %}
+{# Withheld: no controller and no payload, so the charts' data never reaches the page. #}
+<div data-testid="stats-benchmark"
+     {% if not comparisonWithheld %}
+     data-controller="benchmarking-charts"
+     data-benchmarking-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
+     data-benchmarking-charts-primary-label-value="{{ report.header.primaryScopeLabel|e('html_attr') }} ({{ report.header.primaryPeriodLabel|e('html_attr') }})"
+     data-benchmarking-charts-comparison-label-value="{{ report.header.comparisonScopeLabel|e('html_attr') }} ({{ report.header.comparisonPeriodLabel|e('html_attr') }})"
+     {% endif %}>
+
+    {{ include('@Statistics/benchmarking/_selection_card.html.twig') }}
+
+    {% if comparisonWithheld %}
+        {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+    {% endif %}
+
+    {% if not comparisonWithheld and report.hasInsufficientData %}
+        <twig:Alert type="warning" data-testid="stats-benchmark-insufficient-data">
+            {{ 'stats.benchmark.insufficient_data'|trans({}, 'statistics') }}
+        </twig:Alert>
+    {% endif %}
+
+    <div class="row g-3 align-items-start mt-1">
+        <div class="col-lg-8 d-flex flex-column gap-3">
+            {{ include('@Statistics/_kpi_compare_tiles.html.twig', {
+                metrics: report.kpiMetrics,
+                suppressRatios: report.suppressRatios,
+                sideAShortKey: 'stats.benchmark.primary.short',
+                sideBShortKey: 'stats.benchmark.comparison.short',
+                testIdPrefix: 'stats-benchmark-kpi',
+            }) }}
+
+            <twig:Card
+                title="{{ 'stats.benchmark.section.indication_mix'|trans({}, 'statistics') }}"
+                headerClass="py-2"
+                data-testid="stats-benchmark-indication-mix"
+            >
+                {% if comparisonWithheld %}
+                    <twig:Placeholder shape="table" :rows="5" :columns="4" data-testid="stats-benchmark-indication-mix-withheld" />
+                    <span class="visually-hidden">{{ 'label.data_table.withheld'|trans({}, 'shared') }}</span>
+                {% else %}
+                    {{ include('@Statistics/benchmarking/_indication_mix_table.html.twig') }}
+                {% endif %}
+            </twig:Card>
+
+            <twig:ChartCard
+                title="{{ 'stats.benchmark.section.case_distribution'|trans({}, 'statistics') }}"
+                chart="heatmap"
+                :rows="7"
+                :columns="12"
+                :withheld="comparisonWithheld"
+                headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
+                bodyClass="pt-2"
+                data-testid="stats-benchmark-case-distribution"
+            >
+                <twig:block name="actions">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'stats.benchmark.heatmap.mode.label'|trans({}, 'statistics') }}">
+                        <button type="button"
+                                class="btn active"
+                                data-benchmarking-charts-target="heatmapModeDayTime"
+                                data-action="benchmarking-charts#setHeatmapMode"
+                                data-benchmarking-charts-mode-param="dayTime">
+                            {{ 'stats.benchmark.heatmap.mode.day_time'|trans({}, 'statistics') }}
+                        </button>
+                        <button type="button"
+                                class="btn"
+                                data-benchmarking-charts-target="heatmapModeShift"
+                                data-action="benchmarking-charts#setHeatmapMode"
+                                data-benchmarking-charts-mode-param="shift">
+                            {{ 'stats.benchmark.heatmap.mode.shift'|trans({}, 'statistics') }}
+                        </button>
+                    </div>
+                </twig:block>
+                <div class="chart-lg" data-benchmarking-charts-target="caseDistributionHeatmap"></div>
+                <p class="text-secondary small mb-0 mt-2" data-testid="stats-benchmark-case-distribution-help">
+                    {{ 'stats.benchmark.case_distribution.help'|trans({}, 'statistics') }}
+                </p>
+            </twig:ChartCard>
+
+            <twig:ChartCard
+                title="{{ 'stats.benchmark.section.age_groups'|trans({}, 'statistics') }}"
+                :withheld="comparisonWithheld"
+                data-testid="stats-benchmark-demographics-age"
+            >
+                <div class="chart-md" data-benchmarking-charts-target="ageGroupsChart"></div>
+            </twig:ChartCard>
+        </div>
+
+        <div class="col-lg-4 d-flex flex-column gap-3">
+            {% if not comparisonWithheld %}
+                {{ include('@Statistics/benchmarking/_insights.html.twig') }}
+            {% endif %}
+
+            <twig:Card
+                title="{{ 'stats.benchmark.section.gender'|trans({}, 'statistics') }}"
+                headerClass="py-2"
+                data-testid="stats-benchmark-demographics-gender"
+            >
+                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {
+                        distribution: report.gender,
+                        barClassMap: {
+                            male: 'bg-primary',
+                            female: 'bg-pink',
+                            other: 'bg-purple',
+                        },
+                    }) }}
+            </twig:Card>
+
+            <twig:Card
+                title="{{ 'stats.benchmark.section.urgency'|trans({}, 'statistics') }}"
+                headerClass="py-2"
+                data-testid="stats-benchmark-urgency"
+            >
+                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {
+                        distribution: report.urgency,
+                        barClassMap: {
+                            1: 'bg-red',
+                            2: 'bg-yellow',
+                            3: 'bg-green',
+                        },
+                    }) }}
+            </twig:Card>
+
+            <twig:Card
+                title="{{ 'stats.benchmark.section.resources'|trans({}, 'statistics') }}"
+                headerClass="py-2"
+                data-testid="stats-benchmark-resources"
+            >
+                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {distribution: report.resourceProfile, labelPrefix: 'stats.benchmark.resource.'}) }}
+            </twig:Card>
+
+            <twig:Card
+                title="{{ 'stats.benchmark.section.clinical_features'|trans({}, 'statistics') }}"
+                headerClass="py-2"
+                data-testid="stats-benchmark-clinical-features"
+            >
+                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {distribution: report.clinicalFeatures}) }}
+            </twig:Card>
+
+            <twig:Card
+                title="{{ 'stats.benchmark.section.transport_type'|trans({}, 'statistics') }}"
+                headerClass="py-2"
+                data-testid="stats-benchmark-transport-type"
+            >
+                    {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {
+                        distribution: report.transportType,
+                        barClassMap: {
+                            1: 'bg-primary',
+                            2: 'bg-azure',
+                        },
+                    }) }}
+            </twig:Card>
+
+            <twig:ChartCard
+                title="{{ 'stats.benchmark.section.transport_times'|trans({}, 'statistics') }}"
+                size="sm"
+                :withheld="comparisonWithheld"
+                data-testid="stats-benchmark-transport-times"
+            >
+                <div class="chart-sm" data-benchmarking-charts-target="transportTimesChart"></div>
+            </twig:ChartCard>
+        </div>
+    </div>
+</div>

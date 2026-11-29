@@ -1,0 +1,16 @@
+{# Set by the comparison rule (#1857); until then the dashboard always shows its figures. #}
+{% set comparisonWithheld = comparisonWithheld|default(false) %}
+{% if comparisonWithheld %}
+    {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
+{% endif %}
+{# Withheld: no controller and no payload, so the charts' data never reaches the page. #}
+<div data-testid="stats-indication-dashboard"
+     {% if not comparisonWithheld %}
+     data-controller="indication-dashboard-charts"
+     data-indication-dashboard-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
+     data-indication-dashboard-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}"
+     {% endif %}>
+
+    {{ include('@Statistics/indication_dashboard/_summary_deck.html.twig') }}
+    {{ include('@Statistics/indication_dashboard/_dashboard_charts.html.twig') }}
+</div>

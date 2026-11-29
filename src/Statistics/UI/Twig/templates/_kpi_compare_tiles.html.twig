@@ -50,7 +50,10 @@
                             {{ labelKey|trans({}, 'statistics') }}
                         </div>
 
-                        {% if not withComparison %}
+                        {% if comparisonWithheld|default(false) %}
+                            <twig:Placeholder shape="kpi" data-testid="kpi-withheld" />
+                            <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
+                        {% elseif not withComparison %}
                             <div class="h2 mb-3">{{ primaryLabel }}</div>
                         {% elseif not suppressRatios %}
                             <div class="d-flex align-items-baseline gap-2 mb-3">
@@ -74,6 +77,7 @@
                             </div>
                         {% endif %}
 
+                        {% if not comparisonWithheld|default(false) %}
                         <div class="mt-auto d-flex justify-content-between flex-wrap gap-2 small min-w-0">
                             <span>
                                 <span class="badge bg-primary-lt me-1">{{ sideAShortKey|trans({}, 'statistics') }}</span>
@@ -86,6 +90,7 @@
                                 </span>
                             {% endif %}
                         </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
