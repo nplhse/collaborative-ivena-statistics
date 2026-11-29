@@ -498,7 +498,6 @@ export function profileAssignmentLineSeries(course) {
     return [
         { name: course.observedLabel ?? 'Beobachtet', type: 'line', data: course.observed ?? [] },
         { name: course.expectedLabel ?? 'Erwartet', type: 'line', data: course.expected ?? [] },
-        { name: course.meanLabel ?? 'Mittelwert', type: 'line', data: course.mean ?? [] },
     ];
 }
 
@@ -507,7 +506,7 @@ export function volumeAssignmentChartColors(barEntries) {
 }
 
 export function profileAssignmentChartColors(barEntries) {
-    return ['#1864ab', '#74c0fc', '#868e96', ...barEntries.map((entry) => entry.meta.color)];
+    return volumeAssignmentChartColors(barEntries);
 }
 
 export function assignmentStrokeWidth(lineCount, index) {

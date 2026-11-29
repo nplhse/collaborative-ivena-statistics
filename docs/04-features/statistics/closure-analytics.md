@@ -283,17 +283,25 @@ denominator. The wording avoids “Rate”; the unit is “Zuweisungen je Stunde
 Profile course charts use the same window: −6 h … +2 h around the start and
 −3 h … +5 h around the end (`ClosureProfileQuery::courseOffsets()`). The line at
 0 h is labelled “Beginn” or “Ende”, the x-axis says “Stunden relativ zum Beginn”
-or “… Ende”, and the values are medians in assignments per hour. The phase
-breakdown below keeps its ±6 hour windows.
+or “… Ende”, and the values are means in assignments per hour, every event
+weighted the same. A median of sparse counts is 0 in most hours and hid the
+volume (#1020). The phase breakdown below keeps its ±6 hour windows.
 
 Profile course charts mark closure relative to hour 0 (start- or end-aligned)
 with a share of contributing events still in closure per hour bucket. Optional
 background bars (SK1–SK3, shock room, cath lab) use the same toggles as event
 volume charts. Profile pages expose `assignmentPhaseBreakdown`: per-event totals
 and means across the profile’s events in ±6 hour windows and the same
-speciality/department population as the course analysis. Summed totals may count
-an allocation more than once when event windows overlap; the UI states that
-explicitly.
+speciality/department population as the course analysis. For a constellation
+that is the affected specialities, the “Fachgebiet (Diagramm-Logik)” population
+of the event page, so a profile with one event shows the event page's numbers.
+Allocation times and event bounds are both Berlin wall-clock values and are
+compared as they are (#1020). Summed totals may count an allocation more than
+once when event windows overlap; the UI states that explicitly.
+
+“Ganze Schließung” shows two deviations: the mean rate per hour with every event
+weighted the same, and the deduplicated total volume, in which long closures
+weigh more. They can have opposite signs; the page says so when they do.
 
 The timeline uses the Europe/Berlin calendar day, midnight to midnight, so a
 two-hour closure sits on a 24-hour axis. Closures that cross midnight are split

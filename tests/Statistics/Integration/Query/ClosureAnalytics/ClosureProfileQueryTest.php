@@ -21,6 +21,7 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
+use App\Statistics\ClosureAnalytics\Application\ClosureEventAssignmentPopulation;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCoursePoint;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileDepartment;
@@ -29,6 +30,7 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileView;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileTableQuery;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeMetricKind;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventAllocationQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\User\Domain\Factory\UserFactory;
@@ -250,14 +252,13 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $typical = $this->point($rated, 0);
         self::assertSame(4, $typical->eventCount);
         self::assertFalse($typical->lineSuppressed);
-        self::assertEqualsWithDelta(2.5, (float) $typical->observedMedian, 0.01);
         self::assertEqualsWithDelta(2.5, (float) $typical->observedMean, 0.01);
         self::assertSame(4, $rated->usableEventCount);
 
         $slice = $this->point($partialView, 0);
         self::assertSame(1, $slice->eventCount);
         self::assertTrue($slice->lineSuppressed);
-        self::assertEqualsWithDelta(3.0, (float) $slice->observedMedian, 0.01);
+        self::assertEqualsWithDelta(3.0, (float) $slice->observedMean, 0.01);
         self::assertTrue($slice->memberBoundary);
 
         self::assertTrue($overlap->phase->hoursReused);
@@ -276,6 +277,56 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertCount(9, $profiles->courseBarSeries($profileCriteria, true, 0)['sk1']);
         $phaseBreakdown = $profiles->assignmentPhaseBreakdown($profileCriteria);
         self::assertCount(\count(ClosureVolumeStratum::choices()), $phaseBreakdown);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: string, 3: list<string>, 4: array{int, int, int}}>
+     */
+    public static function oneEventPhases(): iterable
+    {
+        // Allocations 30 minutes on either side of each bound. Before #1020 the profile read created_at as UTC
+        // against the wall-clock bounds, which moved every allocation by the UTC offset into an earlier phase.
+        yield 'summer (UTC+2)' => ['2026-06-15 10:00:00', '2026-06-15 12:00:00', '2026-06', ['03:30', '09:30', '10:30', '11:30', '12:30', '13:30'], [1, 2, 2]];
+        yield 'winter (UTC+1)' => ['2026-01-15 10:00:00', '2026-01-15 12:00:00', '2026-01', ['09:30', '10:30', '11:30', '12:30', '18:30'], [1, 2, 1]];
+    }
+
+    /**
+     * @param list<string>         $times
+     * @param array{int, int, int} $expected before, during, after
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('oneEventPhases')]
+    public function testOneEventProfilePhaseBreakdownMatchesTheEventPage(string $start, string $end, string $month, array $times, array $expected): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        $eventId = $this->insertEvent($connection, $seed['hospitalId'], $start, $end);
+        $this->insertInterval($connection, $eventId, $seed, $seed['specialityA'], $seed['departmentA'], $start, $end, 'unit-phase');
+        $day = substr($start, 0, 10);
+        foreach ($times as $time) {
+            $this->insertAllocation($seed, $day.' '.$time.':00');
+        }
+
+        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
+        $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
+        $from = new \DateTimeImmutable($month.'-01');
+        $criteria = $this->criteria($seed['hospitalId'], $from->format('Y-m-d'), $from->modify('+1 month')->format('Y-m-d'))
+            ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
+        $profile = $profiles->assignmentPhaseBreakdown($criteria)[0];
+
+        $berlin = new \DateTimeZone('Europe/Berlin');
+        $event = self::getContainer()->get(ClosureEventAllocationQuery::class)->phaseBreakdown(
+            $eventId,
+            $seed['hospitalId'],
+            new \DateTimeImmutable($start, $berlin),
+            new \DateTimeImmutable($end, $berlin),
+            ClosureEventAssignmentPopulation::Speciality,
+        )[0];
+
+        self::assertSame(ClosureVolumeStratum::All, $profile->stratum);
+        self::assertSame(1, $profile->evaluableEvents);
+        self::assertSame($expected, [$event->before, $event->during, $event->after]);
+        self::assertSame($expected, [$profile->beforeTotal, $profile->duringTotal, $profile->afterTotal]);
     }
 
     public function testCombinedSeriesCountsAssignmentsOncePerEventSlice(): void
@@ -303,7 +354,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
             }
         }
         self::assertNotNull($combined);
-        self::assertEqualsWithDelta(4.0, (float) $this->pointFrom($combined->points, 0)->observedMedian, 0.01);
+        self::assertEqualsWithDelta(4.0, (float) $this->pointFrom($combined->points, 0)->observedMean, 0.01);
         self::assertSame(1, $view->eventCount);
     }
 
@@ -418,6 +469,27 @@ SQL, [
         $connection->insert('closure_analysis_care_level', [
             'analysis_interval_id' => $intervalId,
             'care_level' => 'emergency',
+        ]);
+    }
+
+    /**
+     * @param array{hospitalId: int, importId: int, specialityA: int, departmentA: int} $seed
+     */
+    private function insertAllocation(array $seed, string $createdAt): void
+    {
+        $hospital = HospitalFactory::find($seed['hospitalId']);
+        AllocationFactory::createOne([
+            'state' => $hospital->getState(),
+            'dispatchArea' => $hospital->getDispatchArea(),
+            'urgency' => AllocationUrgency::EMERGENCY,
+            'arrivalAt' => new \DateTimeImmutable($createdAt),
+            'departmentWasClosed' => false,
+            'import' => ImportFactory::find($seed['importId']),
+            'hospital' => $hospital,
+            'speciality' => SpecialityFactory::find($seed['specialityA']),
+            'department' => DepartmentFactory::find($seed['departmentA']),
+            'createdAt' => new \DateTimeImmutable($createdAt),
+            'indicationNormalized' => IndicationNormalizedFactory::random(),
         ]);
     }
 
