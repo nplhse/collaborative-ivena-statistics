@@ -7,15 +7,18 @@ namespace App\Statistics\DataQuality\Application;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Statistics\DataQuality\AllocationVolumeDataQualityCalculator;
 use App\Statistics\DataQuality\CoverageDataQualityCalculator;
+use App\Statistics\DataQuality\DataFreshnessCalculator;
 use App\Statistics\DataQuality\DataQualityExplanationBuilder;
 use App\Statistics\DataQuality\DataQualityLevel;
 use App\Statistics\DataQuality\DataQualityScoreCalculator;
 use App\Statistics\DataQuality\Dto\DataQualityDimensionResult;
 use App\Statistics\DataQuality\Dto\DataQualityReport;
 use App\Statistics\DataQuality\Infrastructure\Query\DataQualityHospitalAllocationCountsQuery;
+use App\Statistics\DataQuality\Infrastructure\Query\DataQualityHospitalLastDataDayQuery;
 use App\Statistics\DataQuality\Infrastructure\Query\DataQualityParticipantHospitalIdsQuery;
 use App\Statistics\DataQuality\RepresentativenessDataQualityCalculator;
 use App\Statistics\DataQuality\SubgroupSupportDataQualityCalculator;
+use Psr\Clock\ClockInterface;
 
 final readonly class DataQualityReportService
 {
@@ -30,6 +33,9 @@ final readonly class DataQualityReportService
         private AllocationVolumeDataQualityCalculator $allocationVolumeCalculator,
         private DataQualityScoreCalculator $scoreCalculator,
         private DataQualityExplanationBuilder $explanationBuilder,
+        private DataQualityHospitalLastDataDayQuery $lastDataDayQuery,
+        private DataFreshnessCalculator $freshnessCalculator,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -53,6 +59,14 @@ final readonly class DataQualityReportService
         );
         $hospitalNames = $this->hospitalRepository->findNamesByIds(array_keys($allocationCounts));
         $allocationVolume = $this->allocationVolumeCalculator->calculate($allocationCounts, $hospitalNames);
+
+        $lastDataDays = $this->lastDataDayQuery->fetch($criteria->period, $criteria->scope);
+        $freshness = $this->freshnessCalculator->calculate(
+            $lastDataDays,
+            $this->hospitalRepository->findNamesByIds(array_keys($lastDataDays)),
+            $criteria->period,
+            $this->clock->now(),
+        );
 
         $overallLevel = $this->scoreCalculator->calculateOverall(
             $coverage,
@@ -80,6 +94,7 @@ final readonly class DataQualityReportService
             $subgroupSupport,
             $allocationVolume,
             $this->buildDimensionSummaries($coverage, $representativeness, $subgroupSupport, $allocationVolume),
+            $freshness,
         );
     }
 

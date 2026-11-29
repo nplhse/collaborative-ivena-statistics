@@ -3133,6 +3133,34 @@
         <source>stats.data_quality.drawer.representativeness_title</source>
         <target>Details zur Repräsentativität</target>
       </trans-unit>
+      <trans-unit id="statsDqFresh0De" resname="stats.data_quality.freshness.label">
+        <source>stats.data_quality.freshness.label</source>
+        <target>Datenstand</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh1De" resname="stats.data_quality.freshness.summary_ok">
+        <source>stats.data_quality.freshness.summary_ok</source>
+        <target>Alle {total, plural, one {# Krankenhaus} other {# Krankenhäuser}} mit Daten im Zeitraum haben Daten bis zum {day}.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh2De" resname="stats.data_quality.freshness.summary_stale">
+        <source>stats.data_quality.freshness.summary_stale</source>
+        <target>{stale, plural, one {# von {total} Krankenhäusern mit Daten im Zeitraum hat} other {# von {total} Krankenhäusern mit Daten im Zeitraum haben}} keine Daten bis zum {day}. Zahlen für das Ende des Zeitraums können zu niedrig sein.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh3De" resname="stats.data_quality.drawer.freshness_title">
+        <source>stats.data_quality.drawer.freshness_title</source>
+        <target>Datenstand</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh4De" resname="stats.data_quality.freshness.help_finished">
+        <source>stats.data_quality.freshness.help_finished</source>
+        <target>Krankenhäuser mit Daten im Zeitraum, deren Daten vor dessen letztem Tag, dem {day}, enden. Ihre Uploads für das Ende des Zeitraums fehlen bisher.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh5De" resname="stats.data_quality.freshness.help_running">
+        <source>stats.data_quality.freshness.help_running</source>
+        <target>Der Zeitraum reicht bis heute. Krankenhäuser laden den Vormonat oft erst in den ersten Tagen des Folgemonats hoch, er darf also noch fehlen. Aufgeführt sind Krankenhäuser mit Daten im Zeitraum, deren Daten vor dem Ende des vorletzten Monats, dem {day}, enden.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh6De" resname="stats.data_quality.freshness.data_until">
+        <source>stats.data_quality.freshness.data_until</source>
+        <target>Daten bis {day}</target>
+      </trans-unit>
       <trans-unit id="De0ddf09f0" resname="stats.data_quality.drawer.title">
         <source>stats.data_quality.drawer.title</source>
         <target>Datenqualität</target>

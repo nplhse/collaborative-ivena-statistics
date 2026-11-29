@@ -3501,6 +3501,34 @@
         <source>stats.data_quality.level.high</source>
         <target>High</target>
       </trans-unit>
+      <trans-unit id="statsDqFresh0" resname="stats.data_quality.freshness.label">
+        <source>stats.data_quality.freshness.label</source>
+        <target>Data up to date</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh1" resname="stats.data_quality.freshness.summary_ok">
+        <source>stats.data_quality.freshness.summary_ok</source>
+        <target>All {total, plural, one {# hospital} other {# hospitals}} with data in the period {total, plural, one {has} other {have}} data up to {day}.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh2" resname="stats.data_quality.freshness.summary_stale">
+        <source>stats.data_quality.freshness.summary_stale</source>
+        <target>{stale, plural, one {# of {total} hospitals with data in the period has} other {# of {total} hospitals with data in the period have}} no data up to {day}. Figures for the end of the period may be too low.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh3" resname="stats.data_quality.drawer.freshness_title">
+        <source>stats.data_quality.drawer.freshness_title</source>
+        <target>Data up to date</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh4" resname="stats.data_quality.freshness.help_finished">
+        <source>stats.data_quality.freshness.help_finished</source>
+        <target>Hospitals with data in the period whose data stop before its last day, {day}. Their uploads for the end of the period are missing so far.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh5" resname="stats.data_quality.freshness.help_running">
+        <source>stats.data_quality.freshness.help_running</source>
+        <target>The period reaches today. Hospitals often upload the previous month in the first days of the next one, so it may still be missing. Listed are hospitals with data in the period whose data stop before the end of the month before last, {day}.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFresh6" resname="stats.data_quality.freshness.data_until">
+        <source>stats.data_quality.freshness.data_until</source>
+        <target>data up to {day}</target>
+      </trans-unit>
       <trans-unit id="statsEv05" resname="stats.data_quality.drawer.title">
         <source>stats.data_quality.drawer.title</source>
         <target>Data quality</target>

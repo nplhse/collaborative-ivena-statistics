@@ -22,6 +22,17 @@
                 <span class="badge {{ dataQualityReport.overallLevel.badgeClass }}">{{ dataQualityReport.overallLevel.labelKey|trans({}, 'statistics') }}</span>
             </div>
             <p class="text-secondary mb-0">{{ dataQualityReport.explanationKey|trans(dataQualityReport.explanationParameters, 'statistics') }}</p>
+            {% set freshness = dataQualityReport.freshness %}
+            {% if freshness.hospitalsWithData > 0 %}
+                <p class="small mb-0 mt-2" data-testid="stats-data-quality-freshness-summary">
+                    <span class="fw-semibold">{{ 'stats.data_quality.freshness.label'|trans({}, 'statistics') }}:</span>
+                    {% if freshness.staleHospitals is empty %}
+                        {{ 'stats.data_quality.freshness.summary_ok'|trans(({total: freshness.hospitalsWithData, day: freshness.referenceDay|date('d.m.Y')}), 'statistics') }}
+                    {% else %}
+                        <span class="text-warning">{{ 'stats.data_quality.freshness.summary_stale'|trans(({stale: freshness.staleHospitals|length, total: freshness.hospitalsWithData, day: freshness.referenceDay|date('d.m.Y')}), 'statistics') }}</span>
+                    {% endif %}
+                </p>
+            {% endif %}
         </div>
 
         <h3 class="h4 mb-3">{{ 'stats.data_quality.drawer.dimensions_title'|trans({}, 'statistics') }}</h3>
@@ -63,6 +74,40 @@
         </div>
 
         <div class="accordion data-quality-details-accordion mt-4" id="statsDataQualityDetailsAccordion">
+            {% if dataQualityReport.freshness.staleHospitals is not empty %}
+                <div class="accordion-item">
+                    <h3 class="accordion-header" id="statsDataQualityFreshnessHeading">
+                        <button class="accordion-button collapsed"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#statsDataQualityFreshnessPanel"
+                                aria-expanded="false"
+                                aria-controls="statsDataQualityFreshnessPanel">
+                            {{ 'stats.data_quality.drawer.freshness_title'|trans({}, 'statistics') }}
+                            <span class="badge bg-warning-lt ms-2">{{ dataQualityReport.freshness.staleHospitals|length }}</span>
+                        </button>
+                    </h3>
+                    <div id="statsDataQualityFreshnessPanel"
+                         class="accordion-collapse collapse"
+                         aria-labelledby="statsDataQualityFreshnessHeading"
+                         data-bs-parent="#statsDataQualityDetailsAccordion">
+                        <div class="accordion-body pt-2 pb-3">
+                            <p class="text-secondary small mb-3">
+                                {{ (dataQualityReport.freshness.runningPeriod ? 'stats.data_quality.freshness.help_running' : 'stats.data_quality.freshness.help_finished')|trans(({day: dataQualityReport.freshness.referenceDay|date('d.m.Y')}), 'statistics') }}
+                            </p>
+                            <ul class="list-unstyled small mb-0" data-testid="stats-data-quality-freshness-list">
+                                {% for hospital in dataQualityReport.freshness.staleHospitals %}
+                                    <li class="d-flex justify-content-between gap-3{% if not loop.last %} mb-1{% endif %}">
+                                        <span>{{ hospital.name }}</span>
+                                        <span class="text-secondary text-nowrap">{{ 'stats.data_quality.freshness.data_until'|trans(({day: hospital.lastDay|date('d.m.Y')}), 'statistics') }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
             <div class="accordion-item">
                 <h3 class="accordion-header" id="statsDataQualityRepresentativenessHeading">
                     <button class="accordion-button collapsed"
