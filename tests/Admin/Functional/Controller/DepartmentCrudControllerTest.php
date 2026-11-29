@@ -23,7 +23,7 @@ final class DepartmentCrudControllerTest extends WebTestCase
         $client = self::createClient();
         $admin = UserFactory::new()
             ->asAdmin()
-            ->create(['username' => 'department-admin-'.bin2hex(random_bytes(4))]);
+            ->create(['username' => 'department-admin']);
         $department = DepartmentFactory::createOne(['name' => 'Allgemeine Innere Medizin', 'createdBy' => $admin]);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->persist(new DepartmentAlias($department, 'Allgem. Innere Medizin', 'faulty_catalog', 'local-catalog'));

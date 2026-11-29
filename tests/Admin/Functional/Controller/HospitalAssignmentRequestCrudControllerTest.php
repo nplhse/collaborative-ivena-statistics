@@ -33,16 +33,18 @@ final class HospitalAssignmentRequestCrudControllerTest extends WebTestCase
     private KernelBrowser $client;
     private User $requester;
     private User $owner;
+    private User $admin;
     private Hospital $hospital;
 
     #[\Override]
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->requester = UserFactory::new()->asParticipant()->create(['username' => 'requester-'.bin2hex(random_bytes(3))]);
-        $this->owner = UserFactory::new()->asParticipant()->create(['username' => 'owner-'.bin2hex(random_bytes(3))]);
+        $this->requester = UserFactory::new()->asParticipant()->create(['username' => 'requester']);
+        $this->owner = UserFactory::new()->asParticipant()->create(['username' => 'hospital-owner']);
         $this->hospital = HospitalFactory::createOne(['owner' => $this->owner, 'name' => 'Klinikum Mitte']);
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        $this->admin = UserFactory::new()->asAdmin()->create(['username' => 'review-admin']);
+        $this->client->loginUser($this->admin);
     }
 
     public function testTheListShowsPendingRequestsAndTheMenuCountsThem(): void
@@ -65,24 +67,29 @@ final class HospitalAssignmentRequestCrudControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testTheDetailShowsWhetherTheRequesterConfirmedTheUploadAuthority(): void
+    public function testTheDetailShowsThatTheUploadAuthorityWasNotConfirmed(): void
     {
-        $without = $this->detail($this->request());
-        self::assertStringContainsString('Not confirmed in the request', $without->filter('[data-testid="assignment-request-upload-authority"]')->text());
+        $crawler = $this->detail($this->request());
 
-        $request = $this->request(HospitalFactory::createOne(['name' => 'Klinikum Ost']));
+        self::assertStringContainsString('Not confirmed in the request', $crawler->filter('[data-testid="assignment-request-upload-authority"]')->text());
+    }
+
+    public function testTheDetailShowsWhenTheRequesterConfirmedTheUploadAuthority(): void
+    {
+        $request = $this->request();
         $request->confirmUploadAuthority(new \DateTimeImmutable('2026-11-21 10:00'), null);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
-        $with = $this->detail($request);
-        self::assertStringContainsString('Confirmed in the request on 21.11.2026 10:00', $with->filter('[data-testid="assignment-request-upload-authority"]')->text());
+        $crawler = $this->detail($request);
+
+        self::assertStringContainsString('Confirmed in the request on 21.11.2026 10:00', $crawler->filter('[data-testid="assignment-request-upload-authority"]')->text());
     }
 
     public function testTheDetailShowsTheOwnerTheTransferWarningAndThePresetPermissions(): void
     {
         $crawler = $this->detail($this->request());
 
-        self::assertStringContainsString($this->owner->getUsername() ?? '', $crawler->filter('[data-testid="assignment-request-owner"]')->text());
+        self::assertStringContainsString('hospital-owner', $crawler->filter('[data-testid="assignment-request-owner"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="assignment-request-transfer-warning"]'));
         $checked = $crawler->filter('form[name="assignment_grant"] input[type="checkbox"]:checked')->each(static fn (Crawler $box): string => (string) $box->attr('value'));
         self::assertEqualsCanonicalizing(['1', '2', '4'], $checked, 'data submission: VIEW, STATISTICS, IMPORT');
@@ -138,29 +145,63 @@ final class HospitalAssignmentRequestCrudControllerTest extends WebTestCase
         self::assertSame('Please ask your ED lead.', $request->getDecisionMessage());
     }
 
-    public function testARequestByNameIsMatchedFirst(): void
+    public function testARequestByNameOffersNoApprovalBeforeTheHospitalIsMatched(): void
+    {
+        $crawler = $this->detail($this->request(null, 'Klinikum Mite'));
+
+        self::assertSame([0, 1], [
+            $crawler->filter('form[name="assignment_grant"]')->count(),
+            $crawler->filter('form[name="assignment_resolve"]')->count(),
+        ]);
+    }
+
+    public function testMatchingARequestByNameStoresTheHospital(): void
     {
         $request = $this->request(null, 'Klinikum Mite');
-        $crawler = $this->detail($request);
-        self::assertCount(0, $crawler->filter('form[name="assignment_grant"]'), 'no approval before the hospital is matched');
-
-        $form = $crawler->filter('form[name="assignment_resolve"]')->form();
+        $form = $this->detail($request)->filter('form[name="assignment_resolve"]')->form();
         $this->choice($form, 'assignment_resolve[hospital]')->select((string) $this->hospital->getId());
+
         $this->client->submit($form);
 
         self::assertSame($this->hospital->getId(), $this->reload($request)->getHospital()?->getId());
-        self::assertCount(1, $this->detail($request)->filter('form[name="assignment_grant"]'));
+    }
+
+    public function testAMatchedRequestByNameOffersTheApproval(): void
+    {
+        $request = $this->request(null, 'Klinikum Mite');
+        $request->resolveHospital($this->managed(Hospital::class, $this->hospital->getId()));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $crawler = $this->detail($request);
+
+        self::assertCount(1, $crawler->filter('form[name="assignment_grant"]'));
     }
 
     public function testADecidedRequestShowsTheDecisionInsteadOfForms(): void
     {
         $request = $this->request();
-        $this->client->submit($this->detail($request)->filter('form[name="assignment_reject"]')->form());
+        $request->reject($this->managed(User::class, $this->admin->getId()), null, new \DateTimeImmutable('2026-11-22 09:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         $crawler = $this->detail($request);
 
         self::assertCount(0, $crawler->filter('[data-testid="assignment-request-decisions"]'));
         self::assertStringContainsString('Rejected', $crawler->filter('[data-testid="assignment-request-decision"]')->text());
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private function managed(string $class, ?int $id): object
+    {
+        $entity = self::getContainer()->get(EntityManagerInterface::class)->find($class, $id);
+        self::assertInstanceOf($class, $entity);
+
+        return $entity;
     }
 
     private function request(?Hospital $hospital = null, ?string $name = null): HospitalAssignmentRequest
