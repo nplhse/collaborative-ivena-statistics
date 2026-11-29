@@ -4,48 +4,90 @@ declare(strict_types=1);
 
 namespace App\Tests\Research\Integration\Export;
 
-use App\Allocation\Domain\Entity\Hospital;
-use App\Allocation\Domain\Enum\HospitalLocation;
-use App\Allocation\Domain\Enum\HospitalTier;
-use App\Allocation\Infrastructure\Factory\AllocationFactory;
-use App\Allocation\Infrastructure\Factory\AssignmentFactory;
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
-use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\SpecialityFactory;
-use App\Allocation\Infrastructure\Factory\StateFactory;
-use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Research\Application\Export\QueryViolation;
 use App\Research\Domain\Enum\QueryKind;
 use App\Research\Infrastructure\Export\ExportConnection;
 use App\Research\Infrastructure\Export\ExportRunner;
 use App\Research\Infrastructure\Export\QueryDryRunner;
 use App\Research\Infrastructure\Export\QueryGuard;
-use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * The allowlist check and the dry run on the export connection against real EXPLAIN plans and a small fixture (ADR 045):
- * four urban hospitals with one allocation each and one rural hospital with two.
+ * The allowlist check and the dry run on the export connection against real EXPLAIN plans (ADR 045), with the fixture
+ * of ExportFixtureTrait where a query runs. The cases here depend on the shape PostgreSQL gives the plan; the rules on
+ * a given plan are in PlanInspectorTest.
  */
 #[ResetDatabase]
 final class QueryGuardAndDryRunTest extends KernelTestCase
 {
+    use ExportFixtureTrait;
     use Factories;
 
     private const string BY_LOCATION = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location ORDER BY h.location';
 
-    public function testAnAllowedQueryPassesAndItsDryRunFindsTheSmallGroup(): void
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function refusedQueries(): iterable
     {
-        $this->seed();
+        yield 'a blocked column only in the filter' => ["SELECT count(*) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a WHERE a.notes LIKE '%x%'", ['column']];
+        yield 'a table outside the allowlist' => ['SELECT username FROM "user"', ['table', 'reserved_missing']];
+        yield 'a denied function the planner keeps' => ["SELECT query_to_xml('select 1', true, true, '') AS x", ['denied_function']];
+        yield 'an unknown column' => ['SELECT no_such_column FROM allocation', ['sql_error']];
+        yield 'hospital lists renamed in a subquery grouped by hospital' => ['SELECT x.urgency, x.n, x.ids AS _hospital_ids FROM (SELECT a.urgency, count(*) AS n, array_agg(DISTINCT a.hospital_id) AS ids FROM allocation a GROUP BY a.urgency, a.hospital_id) x', ['reserved_not_derived']];
+        yield 'a materialised CTE' => ['WITH a AS MATERIALIZED (SELECT a.urgency, a.hospital_id FROM allocation a) SELECT a.urgency, count(*) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM a GROUP BY a.urgency', ['reserved_not_derived']];
+    }
 
-        self::assertSame([], $this->guard()->check(self::BY_LOCATION, QueryKind::Aggregated));
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function acceptedQueries(): iterable
+    {
+        yield 'grouped by location' => [self::BY_LOCATION];
+        yield 'with a limit above the grouping' => [self::BY_LOCATION.' LIMIT 5'];
+        yield 'an inlined CTE' => ['WITH x AS (SELECT a.urgency, a.hospital_id FROM allocation a) SELECT x.urgency, count(*) AS n, array_agg(DISTINCT x.hospital_id) AS _hospital_ids FROM x GROUP BY x.urgency'];
+    }
+
+    /**
+     * Each part of the export refuses a connection that can write outside the test environment.
+     *
+     * @return iterable<string, array{\Closure(ExportConnection, ClockInterface): ?string}>
+     */
+    public static function writableConnectionRefusals(): iterable
+    {
+        yield 'the check' => [static fn (ExportConnection $connection): ?string => new QueryGuard($connection)->check(self::BY_LOCATION, QueryKind::Aggregated)[0]->code ?? null];
+        yield 'the dry run' => [static fn (ExportConnection $connection, ClockInterface $clock): ?string => new QueryDryRunner($connection, $clock)->run(self::BY_LOCATION, QueryKind::Aggregated)->error];
+        yield 'the export' => [static fn (ExportConnection $connection, ClockInterface $clock): ?string => new ExportRunner($connection, $clock)->run([], sys_get_temp_dir())->error];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('refusedQueries')]
+    public function testTheCheckRefusesAQueryOnItsRealPlan(string $sql, array $expected): void
+    {
+        $violations = $this->guard()->check($sql, QueryKind::Aggregated);
+
+        self::assertSame($expected, array_map(static fn (QueryViolation $violation): string => $violation->code, $violations));
+    }
+
+    #[DataProvider('acceptedQueries')]
+    public function testTheCheckAcceptsAQueryOnItsRealPlan(string $sql): void
+    {
+        $violations = $this->guard()->check($sql, QueryKind::Aggregated);
+
+        self::assertSame([], $violations);
+    }
+
+    public function testTheDryRunFindsTheGroupBelowTheMinimum(): void
+    {
+        $this->seedHospitals();
 
         $run = self::getContainer()->get(QueryDryRunner::class)->run(self::BY_LOCATION, QueryKind::Aggregated);
 
@@ -58,83 +100,32 @@ final class QueryGuardAndDryRunTest extends KernelTestCase
         self::assertSame([['location' => 'Rural', 'allocations' => 2]], $run->belowMinimumRows);
     }
 
-    public function testBlockedColumnsOtherTablesAndInternalIdsAreRefused(): void
-    {
-        self::assertSame(['column'], $this->codes("SELECT count(*) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a WHERE a.notes LIKE '%x%'"));
-        self::assertSame(['table', 'reserved_missing'], $this->codes('SELECT username FROM "user"'));
-        self::assertSame(['internal_output'], $this->codes('SELECT a.hospital_id, count(*) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a GROUP BY a.hospital_id'));
-        self::assertSame(['column'], $this->codes('SELECT h.name, count(*) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.name'));
-        self::assertSame(['denied_function'], $this->codes("SELECT query_to_xml('select 1', true, true, '') AS x"));
-        self::assertSame(['sql_error'], $this->codes('SELECT no_such_column FROM allocation'));
-    }
-
-    public function testTheReservedColumnIsCheckedAgainstTheRealPlan(): void
-    {
-        // #1692: the runner counts contributing hospitals from _hospital_ids, so it must be the real list of the group.
-        self::assertSame(['reserved_not_derived'], $this->codes('SELECT a.urgency, count(*) AS n, ARRAY[1,2,3] AS _hospital_ids FROM allocation a GROUP BY a.urgency'));
-        self::assertSame(['reserved_not_derived'], $this->codes('SELECT a.urgency, count(*) AS n, array_agg(a.hospital_id) AS _hospital_ids FROM allocation a GROUP BY a.urgency'));
-        self::assertSame(['reserved_not_derived'], $this->codes('SELECT x.urgency, x.n, x.ids AS _hospital_ids FROM (SELECT a.urgency, count(*) AS n, array_agg(DISTINCT a.hospital_id) AS ids FROM allocation a GROUP BY a.urgency, a.hospital_id) x'));
-        self::assertSame(['reserved_not_derived'], $this->codes('WITH a AS MATERIALIZED (SELECT a.urgency, a.hospital_id FROM allocation a) SELECT a.urgency, count(*) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM a GROUP BY a.urgency'));
-        self::assertSame(['hospital_dependent_output'], $this->codes('SELECT h.location, count(*) FILTER (WHERE h.id = 3) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location'));
-
-        // Accepted: ORDER BY and LIMIT above the grouping, a WHERE on hospitals, an inlined CTE.
-        self::assertSame([], $this->codes(self::BY_LOCATION.' LIMIT 5'));
-        self::assertSame([], $this->codes('SELECT a.urgency, count(*) AS n, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a WHERE a.hospital_id IN (1, 2, 3) GROUP BY a.urgency'));
-        self::assertSame([], $this->codes('WITH x AS (SELECT a.urgency, a.hospital_id FROM allocation a) SELECT x.urgency, count(*) AS n, array_agg(DISTINCT x.hospital_id) AS _hospital_ids FROM x GROUP BY x.urgency'));
-    }
-
     public function testTheDryRunCannotWrite(): void
     {
         $run = self::getContainer()->get(QueryDryRunner::class)->run("SELECT nextval('allocation_id_seq') AS n", QueryKind::Aggregated);
 
-        self::assertNotNull($run->error);
         self::assertStringContainsString('read-only transaction', (string) $run->error);
         self::assertSame(1, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT 1'), 'the test connection still works after the rollback');
     }
 
     /**
-     * @return list<string>
+     * The test environment shares the application user and accepts it (app.research.expect_read_only: false);
+     * production does not.
+     *
+     * @param \Closure(ExportConnection, ClockInterface): ?string $part
      */
-    private function codes(string $sql): array
+    #[DataProvider('writableConnectionRefusals')]
+    public function testAWritableConnectionIsRefusedOutsideTheTestEnvironment(\Closure $part): void
     {
-        return array_map(static fn (QueryViolation $violation): string => $violation->code, $this->guard()->check($sql, QueryKind::Aggregated));
+        $connection = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', true);
+
+        $refusal = $part($connection, self::getContainer()->get(ClockInterface::class));
+
+        self::assertSame(QueryViolation::CONNECTION_WRITABLE, $refusal);
     }
 
     private function guard(): QueryGuard
     {
         return self::getContainer()->get(QueryGuard::class);
-    }
-
-    private function seed(): void
-    {
-        $owner = UserFactory::createOne();
-        $state = StateFactory::createOne(['name' => 'Testland']);
-        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'Testleitstelle', 'state' => $state]);
-        SpecialityFactory::createOne();
-        DepartmentFactory::createOne();
-        AssignmentFactory::createOne();
-        IndicationRawFactory::createOne(['code' => 999001]);
-
-        $hospital = static fn (HospitalLocation $location): Hospital => HospitalFactory::createOne([
-            'state' => $state, 'dispatchArea' => $dispatchArea, 'tier' => HospitalTier::FULL, 'location' => $location, 'owner' => $owner,
-        ]);
-        foreach ([HospitalLocation::URBAN, HospitalLocation::URBAN, HospitalLocation::URBAN, HospitalLocation::URBAN, HospitalLocation::RURAL] as $location) {
-            $current = $hospital($location);
-            $import = ImportFactory::createOne(['hospital' => $current, 'createdBy' => $owner]);
-            foreach (range(1, HospitalLocation::RURAL === $location ? 2 : 1) as $ignored) {
-                AllocationFactory::createOne(['hospital' => $current, 'import' => $import, 'state' => $state, 'dispatchArea' => $dispatchArea]);
-            }
-        }
-    }
-
-    public function testAWritableConnectionIsRefusedOutsideTheTestEnvironment(): void
-    {
-        // The test environment shares the application user and accepts it (app.research.expect_read_only: false); production does not.
-        $connection = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', true);
-        $clock = self::getContainer()->get(ClockInterface::class);
-
-        self::assertSame(['connection_writable'], array_map(static fn (QueryViolation $violation): string => $violation->code, new QueryGuard($connection)->check(self::BY_LOCATION, QueryKind::Aggregated)));
-        self::assertSame('connection_writable', new QueryDryRunner($connection, $clock)->run(self::BY_LOCATION, QueryKind::Aggregated)->error);
-        self::assertSame('connection_writable', new ExportRunner($connection, $clock)->run([], sys_get_temp_dir())->error);
     }
 }

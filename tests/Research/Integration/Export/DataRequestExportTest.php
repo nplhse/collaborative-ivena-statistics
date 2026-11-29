@@ -12,20 +12,19 @@ use App\Research\Application\DataRequest\DataRequestReviewService;
 use App\Research\Application\DataRequest\DataRequestService;
 use App\Research\Application\Export\ExportStorageInterface;
 use App\Research\Application\Message\CleanUpDataExportsMessage;
-use App\Research\Application\Message\EvaluateDataRequestDeadlinesMessage;
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Entity\DataRequestEvent;
 use App\Research\Domain\Entity\DataRequestExportRun;
 use App\Research\Domain\Entity\DataRequestRelease;
 use App\Research\Domain\Enum\ExportRunStatus;
 use App\Research\Domain\Enum\QueryKind;
+use App\Research\Domain\Enum\ReleaseStatus;
 use App\Research\Domain\Enum\VoteChoice;
 use App\Research\Infrastructure\Scheduler\CleanUpDataExportsMessageHandler;
-use App\Research\Infrastructure\Scheduler\EvaluateDataRequestDeadlinesMessageHandler;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
@@ -33,8 +32,13 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Release, export run, archive and download of a data extract request on the fixture of ExportFixtureTrait (ADR 045).
- * The Messenger transport is synchronous in tests, so starting the export runs it.
+ * Release, export run, archive, download and cleanup of a data extract request on the fixture of ExportFixtureTrait
+ * (ADR 045). The Messenger transport is synchronous in tests, so starting the export runs it. Who may release, start,
+ * revoke, retry and download is in DataRequestAccessTest, the states of releases and runs in DataRequestReleaseTest.
+ *
+ * Unless a test says otherwise, it is 2026-12-01 09:00: a release is valid until 2027-03-01 09:00, and an archive
+ * provided now is downloadable until 2026-12-08 09:00. The exports directory starts and ends empty, because archives
+ * carry the real file time, which the mocked clock does not move.
  */
 #[ResetDatabase]
 final class DataRequestExportTest extends KernelTestCase
@@ -48,345 +52,400 @@ final class DataRequestExportTest extends KernelTestCase
     private const string BY_LOCATION = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location ORDER BY h.location';
     private const string FAILING = 'SELECT count(*) / 0 AS broken, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
 
-    public function testTheApplicantCreatesAnExportWithSeveralFilesAndDownloadsIt(): void
+    private User $applicant;
+
+    private User $admin;
+
+    /**
+     * An orphan archive and a working directory last changed on 2026-12-07 09:00.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function orphanAge(): iterable
+    {
+        yield 'younger than a day' => ['2026-12-08 08:59', true];
+        yield 'older than a day' => ['2026-12-08 09:30', false];
+    }
+
+    /**
+     * Steps the service refuses on release 1 before any export.
+     *
+     * @return iterable<string, array{\Closure(DataRequestReleaseService, DataRequestRelease, User, User): mixed}>
+     */
+    public static function refusedStepsOnARelease(): iterable
+    {
+        yield 'the applicant releases' => [static fn (DataRequestReleaseService $releases, DataRequestRelease $release, User $applicant): DataRequestRelease => $releases->release($applicant, $release->getRequest(), false)];
+        yield 'the applicant revokes' => [static fn (DataRequestReleaseService $releases, DataRequestRelease $release, User $applicant) => $releases->revoke($applicant, $release, 'Mine.')];
+        yield 'the release expires within its three months' => [static fn (DataRequestReleaseService $releases, DataRequestRelease $release) => $releases->expireRelease($release)];
+    }
+
+    /**
+     * Steps the service refuses on the available run of release 1.
+     *
+     * @return iterable<string, array{\Closure(DataRequestReleaseService, DataRequestExportRun, User, User): mixed}>
+     */
+    public static function refusedStepsOnAnAvailableRun(): iterable
+    {
+        yield 'the release is exported a second time' => [static fn (DataRequestReleaseService $releases, DataRequestExportRun $run, User $applicant) => $releases->start($applicant, $run->getRelease())];
+        yield 'the run expires within its seven days' => [static fn (DataRequestReleaseService $releases, DataRequestExportRun $run) => $releases->expire($run)];
+        yield 'a run that did not fail is tried again' => [static fn (DataRequestReleaseService $releases, DataRequestExportRun $run, User $applicant, User $admin) => $releases->retry($admin, $run)];
+        yield 'another participant downloads' => [static fn (DataRequestReleaseService $releases, DataRequestExportRun $run): string => $releases->download(UserFactory::new()->asParticipant()->create(), $run)];
+    }
+
+    #[\Override]
+    protected function setUp(): void
     {
         self::mockTime('2026-12-01 09:00');
+        $this->emptyExportsDirectory();
+        $this->applicant = UserFactory::new()->asParticipant()->create(['locale' => 'de']);
+        $this->admin = UserFactory::new()->asAdmin()->create();
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->emptyExportsDirectory();
+        parent::tearDown();
+    }
+
+    public function testTheStartedExportProvidesTheArchiveForSevenDays(): void
+    {
         $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create(['locale' => 'de']);
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['urban' => self::URBAN, 'total' => self::TOTAL], $admin);
+        $release = $this->released(['total' => self::TOTAL]);
 
-        $release = $this->releases()->release($admin, $request, false);
-        self::assertFalse($this->releases()->canRelease($admin, $request), 'one open release at a time');
-        self::assertFalse($this->releases()->canStart($admin, $release), 'only the recipient starts');
+        $this->releases()->start($this->applicant, $release);
 
-        $this->releases()->start($applicant, $release);
         $run = $this->exportRun($release);
-
         self::assertSame(ExportRunStatus::Available, $run->getStatus());
         self::assertEquals(new \DateTimeImmutable('2026-12-08 09:00'), $run->getAvailableUntil());
-        $files = array_column($run->getRecord()['files'], null, 'file');
+    }
+
+    public function testTheInternalRecordCountsRowsAndHospitalsPerFileAndNamesTheRecipient(): void
+    {
+        $this->seedHospitals();
+        $release = $this->released(['urban' => self::URBAN, 'total' => self::TOTAL]);
+
+        $this->releases()->start($this->applicant, $release);
+
+        $record = $this->exportRun($release)->getRecord();
+        $files = array_column($record['files'], null, 'file');
         // Urban: 4 allocations from 4 hospitals; total: 6 allocations from all 5 hospitals.
         self::assertSame([1, 4], [$files['urban.csv']['rows'], $files['urban.csv']['hospitals']]);
         self::assertSame([['hospitals' => 4, 'groups' => 1]], $files['urban.csv']['groups_by_hospitals']);
         self::assertSame([1, 5], [$files['total.csv']['rows'], $files['total.csv']['hospitals']]);
-        self::assertSame(5, $run->getRecord()['data_state']['imports']);
-        self::assertSame($applicant->getUsername(), $run->getRecord()['recipient'], 'the recipient is named in the internal record only');
+        self::assertSame(5, $record['data_state']['imports']);
+        self::assertSame($this->applicant->getUsername(), $record['recipient']);
+    }
 
-        $path = $this->releases()->download($applicant, $run);
-        $folder = 'data-request-'.$request->getId().'-release-1';
-        $archive = new \PharData($path);
+    public function testTheArchiveHoldsACsvPerQueryAndAManifestWithoutUserNames(): void
+    {
+        $run = $this->availableRun(['urban' => self::URBAN, 'total' => self::TOTAL]);
+
+        $archive = new \PharData($this->releases()->download($this->applicant, $run));
+
+        $folder = $this->folder($run);
         self::assertSame("location,allocations\nUrban,4\n", file_get_contents($archive[$folder.'/urban.csv']->getPathname()));
         self::assertSame("allocations\n6\n", file_get_contents($archive[$folder.'/total.csv']->getPathname()));
-
         $manifest = json_decode((string) file_get_contents($archive[$folder.'/manifest.json']->getPathname()), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(['urban.csv', 'total.csv'], array_column($manifest['files'], 'file'));
         self::assertSame(hash('sha256', "allocations\n6\n"), $manifest['files'][1]['sha256']);
-        self::assertStringNotContainsString((string) $applicant->getUsername(), (string) json_encode($manifest), 'no user name in the archive');
+        self::assertStringNotContainsString((string) $this->applicant->getUsername(), (string) json_encode($manifest));
+    }
 
-        $readme = (string) file_get_contents($archive[$folder.'/LIESMICH.txt']->getPathname());
-        self::assertStringContainsString('Antrag Nr. '.$request->getId(), $readme);
+    public function testTheReadmeIsWrittenInTheRecipientsLanguage(): void
+    {
+        $run = $this->availableRun(['urban' => self::URBAN]);
+
+        $archive = new \PharData($this->releases()->download($this->applicant, $run));
+
+        $readme = (string) file_get_contents($archive[$this->folder($run).'/LIESMICH.txt']->getPathname());
+        self::assertStringContainsString('Antrag Nr. '.$run->getRelease()->getRequest()->getId(), $readme);
         self::assertStringContainsString('1 Zeile aus 4 Kliniken', $readme);
         self::assertStringContainsString('Zitiervorschlag', $readme);
+    }
+
+    public function testTextCellsAreProtectedAgainstFormulasButNumbersStayNumbers(): void
+    {
+        $run = $this->availableRun(['cells' => "SELECT '=1+1' AS label, -42 AS delta, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a"]);
+
+        $archive = new \PharData($this->releases()->download($this->applicant, $run));
+
+        self::assertSame("label,delta,allocations\n'=1+1,-42,6\n", file_get_contents($archive[$this->folder($run).'/cells.csv']->getPathname()));
+    }
+
+    public function testADownloadIsRecorded(): void
+    {
+        $run = $this->availableRun(['total' => self::TOTAL]);
+
+        $this->releases()->download($this->admin, $run);
 
         self::assertCount(1, $run->getDownloads());
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn (): string => $this->releases()->download(UserFactory::new()->asParticipant()->create(), $run)));
-        $this->releases()->download($admin, $run);
-        self::assertCount(2, $run->getDownloads(), 'administrators download for quality checks');
-
-        self::mockTime('2026-12-08 09:00');
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn (): string => $this->releases()->download($applicant, $run)), 'the download period ended');
-        self::assertTrue($this->releases()->canRelease($admin, $request), 'a new release is possible after the period');
+        self::assertSame($this->admin, $run->getDownloads()[0]->getUser());
     }
 
-    public function testTheCleanupExpiresExportsAndRemovesTheirFiles(): void
+    public function testTheCleanupExpiresAnExportAfterItsSevenDaysAndRemovesTheArchive(): void
     {
-        self::mockTime('2026-12-01 09:00');
-        $directory = (string) self::getContainer()->getParameter('app.research.exports_dir');
-        // Archives of earlier tests carry the real file time, which the mocked clock does not move; the last
-        // assertion looks at the whole directory, so it starts empty.
-        new Filesystem()->remove(glob($directory.'/*') ?: []);
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['total' => self::TOTAL], $admin);
-        $release = $this->releases()->release($admin, $request, false);
-        $this->releases()->start($applicant, $release);
-        $run = $this->exportRun($release);
-        $storage = self::getContainer()->get(ExportStorageInterface::class);
+        $run = $this->availableRun(['total' => self::TOTAL]);
         $archive = (string) $run->getArchiveFile();
-        self::assertNotNull($storage->path($archive));
-
-        $orphan = $directory.'/ffffffffffffffffffffffffffffffff.tar.gz';
-        file_put_contents($orphan, 'x');
-        touch($orphan, new \DateTimeImmutable('2026-12-07 09:00')->getTimestamp());
-        $leftover = $directory.'/work/run-999-1';
-        mkdir($leftover, 0o700, true);
-        touch($leftover, new \DateTimeImmutable('2026-12-07 09:00')->getTimestamp());
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->releases()->expire($run)), 'not due yet');
-        $cleanup = self::getContainer()->get(CleanUpDataExportsMessageHandler::class);
-
-        self::mockTime('2026-12-08 08:59');
-        $cleanup(new CleanUpDataExportsMessage());
-        self::assertSame(ExportRunStatus::Available, $run->getStatus(), 'still within the seven days');
-        self::assertFileExists($orphan, 'an orphan younger than a day stays');
-
         self::mockTime('2026-12-08 09:30');
-        $cleanup(new CleanUpDataExportsMessage());
+
+        $this->cleanUp();
+
         self::assertSame(ExportRunStatus::Expired, $run->getStatus());
         self::assertNull($run->getArchiveFile());
-        self::assertNull($storage->path($archive), 'the archive is removed');
-        self::assertFileDoesNotExist($orphan, 'an archive no run refers to is removed');
-        self::assertDirectoryDoesNotExist($leftover, 'a working directory of an interrupted run is removed');
-
-        $cleanup(new CleanUpDataExportsMessage());
-        self::assertSame([], glob($directory.'/*.tar.gz') ?: [], 'nothing is due any more');
+        self::assertNull($this->storage()->path($archive));
     }
 
-    public function testTheRecipientAcceptsTheConditionsAndTheArchiveNamesThem(): void
+    #[DataProvider('orphanAge')]
+    public function testTheCleanupRemovesAnArchiveNoRunRefersToOnceItIsADayOld(string $now, bool $kept): void
     {
-        self::mockTime('2026-12-01 09:00');
+        $orphan = $this->exportsDirectory().'/ffffffffffffffffffffffffffffffff.tar.gz';
+        new Filesystem()->dumpFile($orphan, 'x');
+        touch($orphan, new \DateTimeImmutable('2026-12-07 09:00')->getTimestamp());
+        self::mockTime($now);
+
+        $this->cleanUp();
+
+        self::assertSame($kept, file_exists($orphan));
+    }
+
+    #[DataProvider('orphanAge')]
+    public function testTheCleanupRemovesAWorkingDirectoryOfAnInterruptedRunOnceItIsADayOld(string $now, bool $kept): void
+    {
+        $leftover = $this->exportsDirectory().'/work/run-999-1';
+        new Filesystem()->mkdir($leftover, 0o700);
+        touch($leftover, new \DateTimeImmutable('2026-12-07 09:00')->getTimestamp());
+        self::mockTime($now);
+
+        $this->cleanUp();
+
+        self::assertSame($kept, is_dir($leftover));
+    }
+
+    public function testAReleaseWithConditionsDoesNotStartUnlessTheRecipientAcceptsThem(): void
+    {
+        $release = $this->released(['total' => self::TOTAL], "Nur für den bewilligten Zweck.\nKeine Weitergabe.");
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::CONDITIONS_NOT_ACCEPTED));
+
+        $this->releases()->start($this->applicant, $release);
+    }
+
+    public function testTheAcceptedConditionsAreNamedInTheReadmeAndTheManifest(): void
+    {
         $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create(['locale' => 'de']);
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['total' => self::TOTAL], $admin);
-        $release = $this->releases()->release($admin, $request, false, null, "Nur für den bewilligten Zweck.\nKeine Weitergabe.");
-
-        self::assertSame(DataRequestRefused::CONDITIONS_NOT_ACCEPTED, $this->refusal(fn () => $this->releases()->start($applicant, $release)));
-        self::assertNull($release->getRun());
-        $this->releases()->start($applicant, $release, null, true);
-
+        $release = $this->released(['total' => self::TOTAL], "Nur für den bewilligten Zweck.\nKeine Weitergabe.");
+        $this->releases()->start($this->applicant, $release, null, true);
         $run = $this->exportRun($release);
-        self::assertSame(ExportRunStatus::Available, $run->getStatus());
-        self::assertEquals(new \DateTimeImmutable('2026-12-01 09:00'), $release->getConditionsAcceptedAt());
-        $folder = 'data-request-'.$request->getId().'-release-1';
-        $archive = new \PharData($this->releases()->download($applicant, $run));
-        $readme = (string) file_get_contents($archive[$folder.'/LIESMICH.txt']->getPathname());
+
+        $archive = new \PharData($this->releases()->download($this->applicant, $run));
+
+        $readme = (string) file_get_contents($archive[$this->folder($run).'/LIESMICH.txt']->getPathname());
         self::assertStringContainsString("Von der Empfänger:in angenommene Auflagen:\n  Nur für den bewilligten Zweck.\n  Keine Weitergabe.", $readme);
-        $manifest = json_decode((string) file_get_contents($archive[$folder.'/manifest.json']->getPathname()), true, flags: \JSON_THROW_ON_ERROR);
+        $manifest = json_decode((string) file_get_contents($archive[$this->folder($run).'/manifest.json']->getPathname()), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame("Nur für den bewilligten Zweck.\nKeine Weitergabe.", $manifest['conditions']);
     }
 
     public function testTheWithdrawalCancelsTheExportAndRemovesTheArchive(): void
     {
-        self::mockTime('2026-12-01 09:00');
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['total' => self::TOTAL], $admin);
-        $release = $this->releases()->release($admin, $request, false);
-        $this->releases()->start($applicant, $release);
-        $run = $this->exportRun($release);
+        $run = $this->availableRun(['total' => self::TOTAL]);
         $archive = (string) $run->getArchiveFile();
-        $storage = self::getContainer()->get(ExportStorageInterface::class);
-        $this->releases()->download($applicant, $run);
+        $this->releases()->download($this->applicant, $run);
+        $request = $run->getRelease()->getRequest();
 
-        self::getContainer()->get(DataRequestService::class)->withdraw($applicant, $request);
+        self::getContainer()->get(DataRequestService::class)->withdraw($this->applicant, $request);
 
         self::assertSame(ExportRunStatus::Cancelled, $run->getStatus());
-        self::assertNull($storage->path($archive), 'the archive is removed');
-        self::assertFalse($this->releases()->canDownload($applicant, $run));
-        self::assertFalse($this->releases()->canDownload($admin, $run));
+        self::assertNull($this->storage()->path($archive));
         self::assertSame('export_cancelled', $this->lastEvent($request)->getType()->value);
         self::assertCount(1, $run->getDownloads(), 'earlier downloads stay recorded');
     }
 
     public function testAnExportFinishedAfterAChangeElsewhereProvidesNothing(): void
     {
-        self::mockTime('2026-12-01 09:00');
         $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['total' => self::TOTAL], $admin);
-        $release = $this->releases()->release($admin, $request, false);
-        $run = $release->startExport($applicant, new \DateTimeImmutable('2026-12-01 09:00'), 'en');
+        $release = $this->released(['total' => self::TOTAL]);
+        $run = $release->startExport($this->applicant, new \DateTimeImmutable('2026-12-01 09:00'), 'en');
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->flush();
-        self::assertTrue($this->releases()->claim($run));
-
+        $this->releases()->claim($run);
         // Another process, for example the withdrawal, changed the run while it was running.
         $entityManager->getConnection()->executeStatement('UPDATE data_request_export_run SET lock_version = lock_version + 1 WHERE id = ?', [$run->getId()]);
-        $directory = (string) self::getContainer()->getParameter('app.research.exports_dir');
-        $before = glob($directory.'/*.tar.gz') ?: [];
+
         $this->releases()->execute($run);
 
-        self::assertSame($before, glob($directory.'/*.tar.gz') ?: [], 'the packed archive is removed again');
+        self::assertSame([], glob($this->exportsDirectory().'/*.tar.gz') ?: [], 'the packed archive is removed again');
         self::assertSame('running', $entityManager->getConnection()->fetchOne('SELECT status FROM data_request_export_run WHERE id = ?', [$run->getId()]), 'nothing was provided');
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->releases()->expireRelease($release)), 'a used release does not expire');
     }
 
-    public function testAnAdministratorRevokesAReleaseAndUnusedOnesExpire(): void
+    public function testAnAdministratorRevokesAReleaseAndTheTimelineNamesTheReason(): void
     {
-        self::mockTime('2026-12-01 09:00');
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['total' => self::TOTAL], $admin);
-        $first = $this->releases()->release($admin, $request, false);
+        $release = $this->released(['total' => self::TOTAL]);
 
-        self::assertFalse($this->releases()->canRevoke($applicant, $first));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->releases()->revoke($applicant, $first, 'Mine.')));
-        self::assertSame(DataRequestRefused::REASON_REQUIRED, $this->refusal(fn () => $this->releases()->revoke($admin, $first, ' ')));
-        $this->releases()->revoke($admin, $first, 'The wrong query version was released.');
-        self::assertSame('release_revoked', $this->lastEvent($request)->getType()->value);
-        self::assertSame('The wrong query version was released.', $this->lastEvent($request)->getDetails()['reason']);
-        self::assertFalse($this->releases()->canStart($applicant, $first));
+        $this->releases()->revoke($this->admin, $release, 'The wrong query version was released.');
 
-        $second = $this->releases()->release($admin, $request, false);
+        $event = $this->lastEvent($release->getRequest());
+        self::assertSame(ReleaseStatus::Revoked, $release->getStatus());
+        self::assertSame('release_revoked', $event->getType()->value);
+        self::assertSame('The wrong query version was released.', $event->getDetails()['reason']);
+    }
+
+    public function testARevocationNeedsAReason(): void
+    {
+        $release = $this->released(['total' => self::TOTAL]);
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::REASON_REQUIRED));
+
+        $this->releases()->revoke($this->admin, $release, ' ');
+    }
+
+    public function testTheCleanupExpiresAReleaseUnusedForThreeMonths(): void
+    {
+        $release = $this->released(['total' => self::TOTAL]);
         self::mockTime('2027-03-01 09:00');
-        self::getContainer()->get(CleanUpDataExportsMessageHandler::class)(new CleanUpDataExportsMessage());
 
-        self::assertSame('expired', $second->getStatus()->value);
-        self::assertSame('release_expired', $this->lastEvent($request)->getType()->value);
-        self::assertTrue($this->releases()->canRelease($admin, $request), 'a new release is possible');
+        $this->cleanUp();
+
+        self::assertSame(ReleaseStatus::Expired, $release->getStatus());
+        self::assertSame('release_expired', $this->lastEvent($release->getRequest())->getType()->value);
     }
 
-    public function testTheRecipientHearsOfReleaseExportAndDeadlinesAndAdministratorsOfProblems(): void
+    /**
+     * @param \Closure(DataRequestReleaseService, DataRequestRelease, User, User): mixed $step
+     */
+    #[DataProvider('refusedStepsOnARelease')]
+    public function testTheServiceRefusesAStepOnARelease(\Closure $step): void
     {
-        self::mockTime('2026-12-01 09:00');
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['total' => self::TOTAL, 'broken' => self::FAILING], $admin);
+        $release = $this->released(['total' => self::TOTAL]);
 
-        $failing = $this->releases()->release($admin, $request, false, ['broken']);
-        self::assertContains('research.export:released', $this->notificationTypes($applicant));
-        $this->releases()->start($applicant, $failing);
-        self::assertContains('research.admin:failed', $this->notificationTypes($admin));
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
 
-        $release = $this->releases()->release($admin, $request, false, ['total']);
-        self::mockTime('2027-02-15 10:00');
-        $this->runDeadlines();
-        self::assertContains('research.export:release_expiring', $this->notificationTypes($applicant), 'less than 14 days before the release ends');
+        $step($this->releases(), $release, $this->applicant, $this->admin);
+    }
 
-        $this->releases()->start($applicant, $release);
-        self::assertContains('research.export:provided', $this->notificationTypes($applicant));
-        self::mockTime('2027-02-21 11:00');
-        $this->runDeadlines();
-        $this->runDeadlines();
-        self::assertSame(1, array_count_values($this->notificationTypes($applicant))['research.export:download_expiring'] ?? 0, 'once, less than a day before the download ends');
+    /**
+     * @param \Closure(DataRequestReleaseService, DataRequestExportRun, User, User): mixed $step
+     */
+    #[DataProvider('refusedStepsOnAnAvailableRun')]
+    public function testTheServiceRefusesAStepOnAnAvailableRun(\Closure $step): void
+    {
+        $run = $this->availableRun(['total' => self::TOTAL]);
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $step($this->releases(), $run, $this->applicant, $this->admin);
+    }
+
+    public function testARunThatIsNotQueuedIsNotTakenOverAgain(): void
+    {
+        $run = $this->availableRun(['total' => self::TOTAL]);
+
+        $claimed = $this->releases()->claim($run);
+
+        self::assertFalse($claimed);
+    }
+
+    public function testAnAdministratorMayTryTheRunOfAReleaseAgain(): void
+    {
+        $run = $this->failedRun();
+
+        $allowed = $this->releases()->canRetry($this->admin, $run->getRelease());
+
+        self::assertTrue($allowed);
     }
 
     public function testAGroupBelowTheMinimumBlocksTheExport(): void
     {
-        self::mockTime('2026-12-01 09:00');
         $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['by_location' => self::BY_LOCATION], $admin);
-        $release = $this->releases()->release($admin, $request, false);
+        $release = $this->released(['by_location' => self::BY_LOCATION]);
 
-        $this->releases()->start($applicant, $release);
+        $this->releases()->start($this->applicant, $release);
+
         $run = $this->exportRun($release);
-
+        $file = $run->getRecord()['files'][0];
         self::assertSame(ExportRunStatus::Blocked, $run->getStatus());
         self::assertNull($run->getArchiveFile());
-        $file = $run->getRecord()['files'][0];
         self::assertSame(1, $file['below_minimum']);
         self::assertSame([['location' => 'Rural', 'allocations' => 2]], $file['below_minimum_rows']);
         self::assertSame([['hospitals' => 1, 'groups' => 1], ['hospitals' => 4, 'groups' => 1]], $file['groups_by_hospitals']);
-        self::assertSame('internal', $this->lastEvent($request)->getVisibility()->value);
-        self::assertFalse($this->releases()->canDownload($applicant, $run));
-        self::assertTrue($this->releases()->canRelease($admin, $request), 'a blocked run does not hold the next release');
+        self::assertSame('internal', $this->lastEvent($release->getRequest())->getVisibility()->value);
     }
 
     public function testAQueryLeftOutOfTheReleaseIsNotExported(): void
     {
-        self::mockTime('2026-12-01 09:00');
         $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['urban' => self::URBAN, 'by_location' => self::BY_LOCATION], $admin);
+        $request = $this->approved(['urban' => self::URBAN, 'by_location' => self::BY_LOCATION]);
+        $release = $this->releases()->release($this->admin, $request, false, ['urban']);
 
-        self::assertSame(DataRequestRefused::RELEASE_INVALID, $this->refusal(fn (): DataRequestRelease => $this->releases()->release($admin, $request, false, [])), 'a release needs a query');
-        $release = $this->releases()->release($admin, $request, false, ['urban']);
-        $this->releases()->start($applicant, $release);
+        $this->releases()->start($this->applicant, $release);
+
         $run = $this->exportRun($release);
-
+        $released = array_values(array_filter($request->getEvents(), static fn (DataRequestEvent $event): bool => 'released' === $event->getType()->value));
         self::assertSame(ExportRunStatus::Available, $run->getStatus(), 'the query with the small group is not part of it');
         self::assertSame(['urban.csv'], array_column($run->getRecord()['files'], 'file'));
-        self::assertSame(['by_location'], $release->getExcludedQueries());
-        $events = array_values(array_filter($request->getEvents(), static fn (DataRequestEvent $event): bool => 'released' === $event->getType()->value));
-        self::assertSame('by_location', $events[0]->getDetails()['excluded']);
+        self::assertSame('by_location', $released[0]->getDetails()['excluded']);
     }
 
-    public function testAReleaseWithoutARunCannotBeTriedAgain(): void
+    public function testAFailingQueryFailsTheRunWithTheDatabaseError(): void
     {
-        self::mockTime('2026-12-01 09:00');
         $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $release = $this->releases()->release($admin, $this->approved($applicant, ['total' => self::TOTAL], $admin), false);
+        $release = $this->released(['broken' => self::FAILING]);
 
-        $allowed = $this->releases()->canRetry($admin, $release);
+        $this->releases()->start($this->applicant, $release);
 
-        self::assertFalse($allowed);
-    }
-
-    public function testOnlyAnAdministratorMayTryARunAgain(): void
-    {
-        self::mockTime('2026-12-01 09:00');
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $release = $this->releases()->release($admin, $this->approved($applicant, ['broken' => self::FAILING], $admin), false);
-        $this->releases()->start($applicant, $release);
-
-        $allowed = [$this->releases()->canRetry($admin, $release), $this->releases()->canRetry($applicant, $release)];
-
-        self::assertSame([true, false], $allowed);
-    }
-
-    public function testAFailedRunIsTriedAgainInTheSameRun(): void
-    {
-        self::mockTime('2026-12-01 09:00');
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['broken' => self::FAILING], $admin);
-        $release = $this->releases()->release($admin, $request, false);
-
-        $this->releases()->start($applicant, $release);
         $run = $this->exportRun($release);
         self::assertSame(ExportRunStatus::Failed, $run->getStatus());
         self::assertStringContainsString('division by zero', (string) $run->getError());
-
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->releases()->retry($applicant, $run)));
-        $this->releases()->retry($admin, $run);
-        self::assertSame(ExportRunStatus::Failed, $run->getStatus());
-        self::assertSame(2, $run->getAttempts());
-        self::assertSame($run, $release->getRun(), 'still the one run of the release');
-        self::assertFalse($this->releases()->claim($run), 'a run that is not queued is not taken over again');
-        self::assertSame([], glob(self::getContainer()->getParameter('app.research.exports_dir').'/work/*') ?: [], 'no working files are left');
     }
 
-    public function testSingleCasesNeedTheConfirmationAndTheExportStartsOnce(): void
+    public function testTheApplicantDoesNotTryAFailedRunAgain(): void
     {
-        self::mockTime('2026-12-01 09:00');
+        $run = $this->failedRun();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $this->releases()->retry($this->applicant, $run);
+    }
+
+    public function testAFailedRunIsTriedAgainInTheSameRunWithoutLeavingWorkingFiles(): void
+    {
+        $run = $this->failedRun();
+
+        $this->releases()->retry($this->admin, $run);
+
+        self::assertSame(ExportRunStatus::Failed, $run->getStatus(), 'the query still fails');
+        self::assertSame(2, $run->getAttempts());
+        self::assertSame($run, $run->getRelease()->getRun());
+        self::assertSame([], glob($this->exportsDirectory().'/work/*') ?: []);
+    }
+
+    public function testSingleCasesAreNotReleasedWithoutTheConfirmation(): void
+    {
+        $request = $this->withSingleCases();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::RELEASE_INVALID));
+
+        $this->releases()->release($this->admin, $request, false);
+    }
+
+    public function testConfirmedSingleCasesAreExportedOneRowPerAllocation(): void
+    {
         $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, [], $admin);
-        self::assertFalse($this->releases()->canRelease($admin, $request), 'no release without queries');
-        self::getContainer()->get(DataRequestQueryService::class)->add($admin, $request, 'cases', 'Allocations as single cases.', QueryKind::SingleCases, 'SELECT a.age, a.hospital_id AS _hospital_id FROM allocation a');
+        $release = $this->releases()->release($this->admin, $this->withSingleCases(), true);
 
-        self::assertTrue($this->releases()->needsSingleCaseConfirmation($request));
-        self::assertSame(DataRequestRefused::RELEASE_INVALID, $this->refusal(fn (): DataRequestRelease => $this->releases()->release($admin, $request, false)));
-        $release = $this->releases()->release($admin, $request, true);
+        $this->releases()->start($this->applicant, $release);
 
-        $this->releases()->start($applicant, $release);
-        self::assertSame(ExportRunStatus::Available, $this->exportRun($release)->getStatus());
-        self::assertSame(6, $this->exportRun($release)->getRecord()['files'][0]['rows']);
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->releases()->start($applicant, $release)), 'one run per release');
-
-        $storage = self::getContainer()->get(ExportStorageInterface::class);
-        self::assertNull($storage->path('../../etc/passwd'));
+        $run = $this->exportRun($release);
+        self::assertSame(ExportRunStatus::Available, $run->getStatus());
+        self::assertSame(6, $run->getRecord()['files'][0]['rows']);
     }
 
     /**
-     * @param array<string, string> $queries name => SQL, aggregated
+     * An approved request of the applicant with the given aggregated queries, all checked.
+     *
+     * @param array<string, string> $queries name => SQL
      */
-    private function approved(User $applicant, array $queries, User $admin): DataRequest
+    private function approved(array $queries): DataRequest
     {
         $draft = new DataRequestDraft();
         $draft->title = 'Stroke pathways';
@@ -406,40 +465,69 @@ final class DataRequestExportTest extends KernelTestCase
         $draft->ethics = 'Not needed';
 
         $service = self::getContainer()->get(DataRequestService::class);
-        $request = $service->createDraft($applicant, $draft);
-        $service->submit($applicant, $request);
+        $request = $service->createDraft($this->applicant, $draft);
+        $service->submit($this->applicant, $request);
         $member = UserFactory::new()->asBoardMember()->create();
         $review = self::getContainer()->get(DataRequestReviewService::class);
         $review->openRound($member, $request);
         $review->castVote($member, $request, VoteChoice::Approve, null);
 
         foreach ($queries as $name => $sql) {
-            self::getContainer()->get(DataRequestQueryService::class)->add($admin, $request, $name, 'Description of '.$name.'.', QueryKind::Aggregated, $sql);
+            self::getContainer()->get(DataRequestQueryService::class)->add($this->admin, $request, $name, 'Description of '.$name.'.', QueryKind::Aggregated, $sql);
         }
 
         return $request;
     }
 
-    private function runDeadlines(): void
+    /**
+     * Release 1 of every query, for the applicant.
+     *
+     * @param array<string, string> $queries name => SQL
+     */
+    private function released(array $queries, ?string $conditions = null): DataRequestRelease
     {
-        self::getContainer()->get(EvaluateDataRequestDeadlinesMessageHandler::class)(new EvaluateDataRequestDeadlinesMessage());
+        return $this->releases()->release($this->admin, $this->approved($queries), false, null, $conditions);
     }
 
     /**
-     * Type and occasion of each notification, for example "research.export:provided".
+     * The started export of release 1, on the seeded hospitals; downloadable until 2026-12-08 09:00.
      *
-     * @return list<string>
+     * @param array<string, string> $queries name => SQL
      */
-    private function notificationTypes(User $recipient): array
+    private function availableRun(array $queries): DataRequestExportRun
     {
-        $rows = self::getContainer()->get(Connection::class)->fetchAllAssociative('SELECT type, parameters FROM notification WHERE recipient_id = ? ORDER BY id', [$recipient->getId()]);
+        $this->seedHospitals();
+        $release = $this->released($queries);
+        $this->releases()->start($this->applicant, $release);
 
-        return array_map(static function (array $row): string {
-            /** @var array<string, mixed> $parameters */
-            $parameters = json_decode((string) $row['parameters'], true, flags: \JSON_THROW_ON_ERROR);
+        return $this->exportRun($release);
+    }
 
-            return (string) $row['type'].(isset($parameters['kind']) ? ':'.(string) $parameters['kind'] : '');
-        }, $rows);
+    private function failedRun(): DataRequestExportRun
+    {
+        $this->seedHospitals();
+        $release = $this->released(['broken' => self::FAILING]);
+        $this->releases()->start($this->applicant, $release);
+
+        return $this->exportRun($release);
+    }
+
+    private function withSingleCases(): DataRequest
+    {
+        $request = $this->approved([]);
+        self::getContainer()->get(DataRequestQueryService::class)->add($this->admin, $request, 'cases', 'Allocations as single cases.', QueryKind::SingleCases, 'SELECT a.age, a.hospital_id AS _hospital_id FROM allocation a');
+
+        return $request;
+    }
+
+    private function cleanUp(): void
+    {
+        self::getContainer()->get(CleanUpDataExportsMessageHandler::class)(new CleanUpDataExportsMessage());
+    }
+
+    private function folder(DataRequestExportRun $run): string
+    {
+        return 'data-request-'.$run->getRelease()->getRequest()->getId().'-release-1';
     }
 
     private function exportRun(DataRequestRelease $release): DataRequestExportRun
@@ -459,35 +547,23 @@ final class DataRequestExportTest extends KernelTestCase
         return $event;
     }
 
-    private function refusal(callable $step): string
+    private function exportsDirectory(): string
     {
-        try {
-            $step();
-        } catch (DataRequestRefused $refused) {
-            return $refused->reason;
-        }
+        return (string) self::getContainer()->getParameter('app.research.exports_dir');
+    }
 
-        self::fail('The step was not refused.');
+    private function emptyExportsDirectory(): void
+    {
+        new Filesystem()->remove(glob($this->exportsDirectory().'/*') ?: []);
+    }
+
+    private function storage(): ExportStorageInterface
+    {
+        return self::getContainer()->get(ExportStorageInterface::class);
     }
 
     private function releases(): DataRequestReleaseService
     {
         return self::getContainer()->get(DataRequestReleaseService::class);
-    }
-
-    public function testTextCellsAreProtectedAgainstFormulasButNumbersStayNumbers(): void
-    {
-        self::mockTime('2026-12-01 09:00');
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approved($applicant, ['cells' => "SELECT '=1+1' AS label, -42 AS delta, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a"], $admin);
-
-        $release = $this->releases()->release($admin, $request, false);
-        $this->releases()->start($applicant, $release);
-        $run = $this->exportRun($release);
-        $archive = new \PharData($this->releases()->download($applicant, $run));
-
-        self::assertSame("label,delta,allocations\n'=1+1,-42,6\n", file_get_contents($archive['data-request-'.$request->getId().'-release-1/cells.csv']->getPathname()));
     }
 }

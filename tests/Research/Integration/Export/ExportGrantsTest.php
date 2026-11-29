@@ -18,72 +18,71 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * The database itself limits the export role to the allowlist (#1636, ADR 049). A role created inside the test
  * transaction stands in for the hosting's read-only user; each probe runs as that role in a savepoint, so a refused
- * query does not abort the test transaction, and the rollback removes the role.
+ * query does not abort the test transaction, and the rollback removes the role. Which statements the grants consist
+ * of is in the unit ExportGrantsTest; the probes here are a few representative ones.
  */
 #[CoversClass(ExportGrants::class)]
 final class ExportGrantsTest extends KernelTestCase
 {
     /**
-     * @return iterable<string, array{string, bool}>
+     * @return iterable<string, array{string}>
      */
-    public static function probeProvider(): iterable
+    public static function refusedProbes(): iterable
     {
-        yield 'count of allocations' => ['SELECT count(*) FROM allocation', true];
-        yield 'released allocation columns' => ['SELECT a.urgency, a.hospital_id FROM allocation a JOIN hospital h ON h.id = a.hospital_id', true];
-        yield 'released hospital column' => ['SELECT h.location FROM hospital h', true];
-        yield 'blocked column' => ['SELECT notes FROM allocation', false];
-        yield 'blocked column only in WHERE' => ['SELECT count(*) FROM allocation WHERE case_id_hash IS NULL', false];
-        yield 'hospital name' => ['SELECT name FROM hospital', false];
-        yield 'review comment' => ['SELECT review_comment FROM indication_raw', false];
-        yield 'user reference' => ['SELECT reviewed_by_id FROM indication_raw', false];
-        yield 'user accounts' => ['SELECT count(*) FROM "user"', false];
-        yield 'audit log' => ['SELECT count(*) FROM audit_log', false];
-        yield 'imports' => ['SELECT count(*) FROM import', false];
+        yield 'a blocked column only in WHERE' => ['SELECT count(*) FROM allocation WHERE case_id_hash IS NULL'];
+        yield 'the hospital name' => ['SELECT name FROM hospital'];
+        yield 'a user reference' => ['SELECT reviewed_by_id FROM indication_raw'];
+        yield 'a table outside the allowlist' => ['SELECT count(*) FROM audit_log'];
     }
 
-    #[DataProvider('probeProvider')]
-    public function testTheExportRoleReadsOnlyTheReleasedColumns(string $sql, bool $readable): void
+    public function testTheExportRoleReadsTheReleasedColumns(): void
     {
         $role = $this->limitedRole();
 
-        $refused = $this->asRole($role, static function (Connection $connection) use ($sql): bool {
-            try {
-                $connection->fetchAllAssociative($sql);
+        $rows = $this->asRole($role, static fn (Connection $connection): array => $connection->fetchAllAssociative('SELECT a.urgency, a.hospital_id, h.location FROM allocation a JOIN hospital h ON h.id = a.hospital_id'));
 
-                return false;
-            } catch (DriverException $exception) {
-                return '42501' === $exception->getSQLState();
-            }
-        });
-
-        self::assertSame(!$readable, $refused);
+        self::assertSame([], $rows);
     }
 
-    /**
-     * @return iterable<string, array{bool, bool, string}>
-     */
-    public static function stateProvider(): iterable
+    #[DataProvider('refusedProbes')]
+    public function testTheExportRoleIsRefusedEverythingElse(string $sql): void
     {
-        yield 'blanket read access' => [true, false, ExportConnection::UNRESTRICTED];
-        yield 'column privileges' => [false, true, ExportConnection::READ_ONLY];
-        yield 'blanket read access, then column privileges' => [true, true, ExportConnection::READ_ONLY];
+        $role = $this->limitedRole();
+
+        $this->expectException(DriverException::class);
+        $this->expectExceptionMessage('SQLSTATE[42501]');
+
+        $this->asRole($role, static fn (Connection $connection): array => $connection->fetchAllAssociative($sql));
     }
 
-    #[DataProvider('stateProvider')]
-    public function testOnlyTheLimitedRoleCountsAsReadOnly(bool $blanket, bool $grants, string $expected): void
+    public function testBlanketReadAccessCountsAsUnrestricted(): void
     {
         $role = $this->role();
-        if ($blanket) {
-            $this->connection()->executeStatement(\sprintf('GRANT USAGE ON SCHEMA public TO %s', $role));
-            $this->connection()->executeStatement(\sprintf('GRANT SELECT ON ALL TABLES IN SCHEMA public TO %s', $role));
-        }
-        if ($grants) {
-            self::getContainer()->get(ExportGrants::class)->apply($role);
-        }
+        $this->grantBlanketReadAccess($role);
 
         $state = $this->asRole($role, ExportConnection::inspect(...));
 
-        self::assertSame($expected, $state);
+        self::assertSame(ExportConnection::UNRESTRICTED, $state);
+    }
+
+    public function testTheColumnPrivilegesCountAsReadOnly(): void
+    {
+        $role = $this->limitedRole();
+
+        $state = $this->asRole($role, ExportConnection::inspect(...));
+
+        self::assertSame(ExportConnection::READ_ONLY, $state);
+    }
+
+    public function testTheColumnPrivilegesReplaceBlanketReadAccess(): void
+    {
+        $role = $this->role();
+        $this->grantBlanketReadAccess($role);
+        self::getContainer()->get(ExportGrants::class)->apply($role);
+
+        $state = $this->asRole($role, ExportConnection::inspect(...));
+
+        self::assertSame(ExportConnection::READ_ONLY, $state);
     }
 
     public function testTheGuardNamesAColumnTheRoleMayNotRead(): void
@@ -97,22 +96,26 @@ final class ExportGrantsTest extends KernelTestCase
         self::assertSame([QueryViolation::COLUMN_NOT_GRANTED], array_map(static fn (QueryViolation $violation): string => $violation->code, $violations));
     }
 
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function refusedRoleProvider(): iterable
+    public function testItNeverLimitsTheApplicationUser(): void
     {
-        yield 'the application user' => ['current'];
-        yield 'an unknown role' => ['research_missing_role'];
-    }
+        $current = (string) $this->connection()->fetchOne('SELECT current_user');
 
-    #[DataProvider('refusedRoleProvider')]
-    public function testItNeverLimitsTheApplicationUserOrAnUnknownRole(string $role): void
-    {
-        $role = 'current' === $role ? (string) $this->connection()->fetchOne('SELECT current_user') : $role;
         $this->expectException(\RuntimeException::class);
 
-        self::getContainer()->get(ExportGrants::class)->plan($role);
+        self::getContainer()->get(ExportGrants::class)->plan($current);
+    }
+
+    public function testItNeverLimitsAnUnknownRole(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        self::getContainer()->get(ExportGrants::class)->plan('research_missing_role');
+    }
+
+    private function grantBlanketReadAccess(string $role): void
+    {
+        $this->connection()->executeStatement(\sprintf('GRANT USAGE ON SCHEMA public TO %s', $role));
+        $this->connection()->executeStatement(\sprintf('GRANT SELECT ON ALL TABLES IN SCHEMA public TO %s', $role));
     }
 
     private function connection(): Connection

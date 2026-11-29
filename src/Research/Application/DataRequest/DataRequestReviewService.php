@@ -52,9 +52,7 @@ final readonly class DataRequestReviewService
     /** Board members and administrators who may do the formal check: not the applicant, not excluded. */
     public function canCheck(User $actor, DataRequest $request): bool
     {
-        return ($this->isBoardMember($actor) || $this->isAdmin($actor))
-            && !$request->isRequestedBy($actor)
-            && !$request->isExcluded($actor);
+        return DataRequestAccess::canCheck($actor, $request);
     }
 
     /**

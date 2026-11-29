@@ -16,10 +16,8 @@ use App\Research\Domain\Entity\DataRequestExportRun;
 use App\Research\Domain\Entity\DataRequestQuery;
 use App\Research\Domain\Entity\DataRequestQueryVersion;
 use App\Research\Domain\Entity\DataRequestRelease;
-use App\Research\Domain\Enum\DataRequestStatus;
 use App\Research\Domain\Enum\ExportRunStatus;
 use App\Research\Domain\Enum\QueryKind;
-use App\Research\Domain\Enum\ReleaseStatus;
 use App\Research\Domain\Enum\TimelineEventType;
 use App\Research\Domain\Enum\Visibility;
 use App\Research\Domain\Exception\DataRequestException;
@@ -67,15 +65,7 @@ final readonly class DataRequestReleaseService
 
     public function canRelease(User $user, DataRequest $request): bool
     {
-        if (!$this->isAdmin($user) || DataRequestStatus::Approved !== $request->getStatus() || !$request->getRequester() instanceof User) {
-            return false;
-        }
-
-        $queries = $request->getQueries();
-        $now = $this->clock->now();
-
-        return array_any($queries, static fn (DataRequestQuery $query): bool => $query->getCurrentVersion()->passesCheck())
-            && array_all($request->getReleases(), static fn (DataRequestRelease $release): bool => !$release->isOpenAt($now));
+        return DataRequestAccess::canRelease($user, $request, $this->clock->now());
     }
 
     public function needsSingleCaseConfirmation(DataRequest $request): bool
@@ -153,7 +143,7 @@ final readonly class DataRequestReleaseService
 
     public function canRevoke(User $user, DataRequestRelease $release): bool
     {
-        return $this->isAdmin($user) && ReleaseStatus::Active === $release->getStatus();
+        return DataRequestAccess::canRevoke($user, $release);
     }
 
     /**
@@ -237,10 +227,9 @@ final readonly class DataRequestReleaseService
         }
     }
 
-    /** An administrator may try the run of a release again; whether it failed, retry() checks. */
     public function canRetry(User $user, DataRequestRelease $release): bool
     {
-        return $this->isAdmin($user) && $release->getRun() instanceof DataRequestExportRun;
+        return DataRequestAccess::canRetry($user, $release);
     }
 
     /**
@@ -340,7 +329,7 @@ final readonly class DataRequestReleaseService
 
     public function canDownload(User $user, DataRequestExportRun $run): bool
     {
-        return ($run->getRelease()->isFor($user) || $this->isAdmin($user)) && $run->isDownloadableAt($this->clock->now());
+        return DataRequestAccess::canDownload($user, $run, $this->clock->now());
     }
 
     /**
