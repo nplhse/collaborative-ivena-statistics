@@ -5,48 +5,38 @@ declare(strict_types=1);
 namespace App\Tests\Notification\Unit\Application\Inbox;
 
 use App\Notification\Application\Inbox\InboxCursor;
-use App\Notification\Application\Inbox\InboxEntry;
-use App\Notification\Domain\Enum\NotificationAccessScope;
+use App\Tests\Support\Notification\InboxEntries;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class InboxCursorTest extends TestCase
 {
-    public function testRoundTripsAndIsUrlSafe(): void
+    public function testEncodedCursorIsUrlSafe(): void
     {
         $cursor = new InboxCursor(new \DateTimeImmutable('2026-10-22 13:45:10'), 4711);
 
         $encoded = $cursor->encode();
-        $decoded = InboxCursor::tryDecode($encoded);
 
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]+$/', $encoded);
-        self::assertInstanceOf(InboxCursor::class, $decoded);
-        self::assertSame('2026-10-22 13:45:10', $decoded->createdAt->format('Y-m-d H:i:s'));
-        self::assertSame(4711, $decoded->id);
     }
 
-    public function testAfterUsesPositionOfEntry(): void
+    public function testDecodingAnEncodedCursorRestoresItsPosition(): void
     {
-        $entry = new InboxEntry(
-            id: 9,
-            translationDomain: 'notification',
-            titleKey: 't',
-            messageKey: 'm',
-            parameters: [],
-            actionRoute: null,
-            actionParameters: [],
-            accessScope: NotificationAccessScope::None,
-            scopeReferenceId: null,
-            requiredRole: null,
-            createdAt: new \DateTimeImmutable('2026-10-01 08:00:00'),
-            readAt: null,
-        );
+        $encoded = new InboxCursor(new \DateTimeImmutable('2026-10-22 13:45:10'), 4711)->encode();
+
+        $decoded = InboxCursor::tryDecode($encoded);
+
+        self::assertInstanceOf(InboxCursor::class, $decoded);
+        self::assertSame([4711, '2026-10-22 13:45:10'], [$decoded->id, $decoded->createdAt->format('Y-m-d H:i:s')]);
+    }
+
+    public function testAtTakesThePositionOfTheEntry(): void
+    {
+        $entry = InboxEntries::entry(9);
 
         $cursor = InboxCursor::at($entry);
 
-        self::assertSame(9, $cursor->id);
-        self::assertEquals($entry->createdAt, $cursor->createdAt);
-        self::assertFalse($entry->isRead());
+        self::assertSame([9, '2026-10-22 12:00:00'], [$cursor->id, $cursor->createdAt->format('Y-m-d H:i:s')]);
     }
 
     #[DataProvider('invalidCursors')]

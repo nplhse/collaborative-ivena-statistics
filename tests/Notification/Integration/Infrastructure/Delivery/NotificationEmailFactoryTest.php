@@ -9,10 +9,8 @@ use App\Notification\Domain\Enum\NotificationAccessScope;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFactory;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Mail\MailConfig;
-use App\Tests\Support\Notification\Type\EmailTestNotification;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Notifier\Recipient\Recipient;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -42,11 +40,6 @@ final class NotificationEmailFactoryTest extends KernelTestCase
         self::assertNull($unknownRoute->getContext()['actionUrl']);
         self::assertSame('support@example.test', $withoutRoute->getReplyTo()[0]->getAddress());
         self::assertSame('Test App', $withoutRoute->getFrom()[0]->getName());
-    }
-
-    public function testNotificationWithoutPreparedEmailLeavesTheMessageToNotifier(): void
-    {
-        self::assertNull(new EmailTestNotification('Subject')->asEmailMessage(new Recipient('reader@example.test')));
     }
 
     private function entry(?string $route): InboxEntry

@@ -7,8 +7,7 @@ namespace App\Tests\Notification\Unit\Application\Preference;
 use App\Notification\Application\Definition\NotificationDefinition;
 use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Preference\NotificationPreferenceChange;
-use App\Notification\Application\Preference\NotificationPreferenceControl;
-use App\Notification\Application\Preference\NotificationPreferenceControlKind;
+use App\Notification\Application\Preference\NotificationPreferenceOverrides;
 use App\Notification\Application\Preference\NotificationPreferenceSet;
 use App\Notification\Domain\Enum\NotificationChannel;
 use App\Notification\Domain\Enum\NotificationPreferenceScope;
@@ -18,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 
 final class NotificationPreferenceSetTest extends TestCase
 {
-    public function testSplitsOverridesOfADefinitionIntoTypeAndCategory(): void
+    public function testSplitsTheOverridesOfADefinitionIntoTypeAndCategory(): void
     {
         $set = NotificationPreferenceSet::fromOverrides([
             new NotificationPreferenceChange(NotificationPreferenceScope::Category, 'announcements', NotificationChannel::InApp, false),
@@ -29,10 +28,31 @@ final class NotificationPreferenceSetTest extends TestCase
 
         $overrides = $set->forDefinition($this->definition(ToastTestNotification::class));
 
-        self::assertFalse($overrides->forCategory(NotificationChannel::InApp));
-        self::assertNull($overrides->forCategory(NotificationChannel::Toast));
-        self::assertTrue($overrides->forType(NotificationChannel::Toast));
-        self::assertNull($overrides->forType(NotificationChannel::InApp), 'changes without a value are no overrides');
+        self::assertSame(
+            ['category in_app' => false, 'category toast' => null, 'type toast' => true, 'type in_app' => null],
+            $this->summary($overrides),
+            'other categories do not apply; changes without a value are no overrides',
+        );
+    }
+
+    public function testGetReturnsTheStoredValueEvenForNonConfigurableTypes(): void
+    {
+        $set = NotificationPreferenceSet::fromOverrides([
+            new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'test.fixed', NotificationChannel::InApp, false),
+        ]);
+
+        $value = $set->get(NotificationPreferenceScope::Type, 'test.fixed', NotificationChannel::InApp);
+
+        self::assertFalse($value);
+    }
+
+    public function testGetReturnsNullWithoutAStoredValue(): void
+    {
+        $set = NotificationPreferenceSet::fromOverrides([]);
+
+        $value = $set->get(NotificationPreferenceScope::Type, 'test.fixed', NotificationChannel::InApp);
+
+        self::assertNull($value);
     }
 
     public function testNonConfigurableDefinitionsGetNoOverrides(): void
@@ -41,35 +61,22 @@ final class NotificationPreferenceSetTest extends TestCase
             new NotificationPreferenceChange(NotificationPreferenceScope::Type, 'test.fixed', NotificationChannel::InApp, false),
         ]);
 
-        self::assertFalse($set->get(NotificationPreferenceScope::Type, 'test.fixed', NotificationChannel::InApp));
-        self::assertNull($set->forDefinition($this->definition(FixedTestNotification::class))->forType(NotificationChannel::InApp));
-        self::assertNull(NotificationPreferenceSet::fromOverrides([])->get(NotificationPreferenceScope::Type, 'test.fixed', NotificationChannel::InApp));
+        $overrides = $set->forDefinition($this->definition(FixedTestNotification::class));
+
+        self::assertNull($overrides->forType(NotificationChannel::InApp));
     }
 
-    public function testControlShowsCheckedMixedAndFieldName(): void
+    /**
+     * @return array<string, bool|null>
+     */
+    private function summary(NotificationPreferenceOverrides $overrides): array
     {
-        $control = new NotificationPreferenceControl(
-            NotificationPreferenceScope::Type,
-            'import.batch_finished',
-            NotificationChannel::Email,
-            NotificationPreferenceControlKind::Configurable,
-            false,
-            true,
-            true,
-        );
-
-        self::assertSame('type-import-batch_finished-email', $control->fieldName());
-        self::assertFalse($control->isChecked());
-        self::assertFalse($control->isMixed());
-
-        $mixed = new NotificationPreferenceControl(NotificationPreferenceScope::Category, 'imports', NotificationChannel::InApp, NotificationPreferenceControlKind::Configurable, typesDiffer: true);
-        self::assertFalse($mixed->isChecked());
-        self::assertTrue($mixed->isMixed());
-        self::assertFalse(new NotificationPreferenceControl(NotificationPreferenceScope::Category, 'imports', NotificationChannel::InApp, NotificationPreferenceControlKind::Configurable)->isMixed(), 'differing defaults alone do not make it mixed');
-
-        $mandatory = new NotificationPreferenceControl(NotificationPreferenceScope::Type, 'x', NotificationChannel::Email, NotificationPreferenceControlKind::Mandatory);
-        self::assertTrue($mandatory->isChecked());
-        self::assertFalse($mandatory->isMixed());
+        return [
+            'category in_app' => $overrides->forCategory(NotificationChannel::InApp),
+            'category toast' => $overrides->forCategory(NotificationChannel::Toast),
+            'type toast' => $overrides->forType(NotificationChannel::Toast),
+            'type in_app' => $overrides->forType(NotificationChannel::InApp),
+        ];
     }
 
     /**

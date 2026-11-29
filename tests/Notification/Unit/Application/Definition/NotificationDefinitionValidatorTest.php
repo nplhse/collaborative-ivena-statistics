@@ -14,32 +14,32 @@ use PHPUnit\Framework\TestCase;
 
 final class NotificationDefinitionValidatorTest extends TestCase
 {
-    public function testAcceptsValidDefinition(): void
-    {
-        $definition = $this->definition(defaultChannels: [NotificationChannel::InApp, NotificationChannel::Toast], availableChannels: [NotificationChannel::InApp, NotificationChannel::Email, NotificationChannel::Toast]);
+    private const array TOAST = [NotificationChannel::InApp, NotificationChannel::Toast];
 
-        self::assertSame([], new NotificationDefinitionValidator()->validate($definition));
-        self::assertSame([], new NotificationDefinitionValidator()->validate(self::definition(accessScope: NotificationAccessScope::Role, requiredRole: 'ROLE_ADMIN')));
+    #[DataProvider('validDefinitions')]
+    public function testAcceptsValidDefinition(NotificationDefinition $definition): void
+    {
+        $errors = new NotificationDefinitionValidator()->validate($definition);
+
+        self::assertSame([], $errors);
     }
 
-    public function testValidatesToastGroups(): void
+    /**
+     * @return iterable<string, array{NotificationDefinition}>
+     */
+    public static function validDefinitions(): iterable
     {
-        $toast = [NotificationChannel::InApp, NotificationChannel::Toast];
-        $validator = new NotificationDefinitionValidator();
-
-        self::assertSame([], $validator->validate(new NotificationDefinition('test.example', NotificationCategory::Imports, $toast, $toast, toastGroup: 'test.group', toastGroupRoute: 'app_import_index')));
-        self::assertStringContainsString(
-            'toastGroup must be a lowercase dotted identifier',
-            implode(' | ', $validator->validate(new NotificationDefinition('test.example', NotificationCategory::Imports, $toast, $toast, toastGroup: 'Group'))),
-        );
-        self::assertStringContainsString(
-            'a toastGroup needs the toast channel',
-            implode(' | ', $validator->validate(new NotificationDefinition('test.example', NotificationCategory::Imports, [NotificationChannel::InApp], [NotificationChannel::InApp], toastGroup: 'test.group'))),
-        );
-        self::assertStringContainsString(
-            'toastGroupRoute is only allowed with a toastGroup',
-            implode(' | ', $validator->validate(new NotificationDefinition('test.example', NotificationCategory::Imports, $toast, $toast, toastGroupRoute: 'app_import_index'))),
-        );
+        yield 'toast by default, email available' => [self::definition(
+            defaultChannels: self::TOAST,
+            availableChannels: [NotificationChannel::InApp, NotificationChannel::Email, NotificationChannel::Toast],
+        )];
+        yield 'role-scoped with a role' => [self::definition(accessScope: NotificationAccessScope::Role, requiredRole: 'ROLE_ADMIN')];
+        yield 'toast group with a route' => [self::definition(
+            defaultChannels: self::TOAST,
+            availableChannels: self::TOAST,
+            toastGroup: 'test.group',
+            toastGroupRoute: 'app_import_index',
+        )];
     }
 
     /**
@@ -58,10 +58,13 @@ final class NotificationDefinitionValidatorTest extends TestCase
         string $deduplicationTtl = 'P7D',
         NotificationAccessScope $accessScope = NotificationAccessScope::None,
         ?string $requiredRole = null,
+        ?string $toastGroup = null,
+        ?string $toastGroupRoute = null,
     ): void {
-        $errors = new NotificationDefinitionValidator()->validate($this->definition(type: $type, defaultChannels: $defaultChannels, availableChannels: $availableChannels, mandatoryChannels: $mandatoryChannels, configurable: $configurable, deduplicationTtl: $deduplicationTtl, accessScope: $accessScope, requiredRole: $requiredRole));
+        $definition = self::definition($type, $defaultChannels, $availableChannels, $mandatoryChannels, $configurable, $deduplicationTtl, $accessScope, $requiredRole, $toastGroup, $toastGroupRoute);
 
-        self::assertNotSame([], $errors);
+        $errors = new NotificationDefinitionValidator()->validate($definition);
+
         self::assertStringContainsString($expectedError, implode(' | ', $errors));
     }
 
@@ -75,7 +78,7 @@ final class NotificationDefinitionValidatorTest extends TestCase
         yield 'no available channel' => ['expectedError' => 'at least one channel', 'defaultChannels' => [], 'availableChannels' => []];
         yield 'default outside available' => [
             'expectedError' => 'defaultChannels contains "toast", which is not in availableChannels',
-            'defaultChannels' => [NotificationChannel::InApp, NotificationChannel::Toast],
+            'defaultChannels' => self::TOAST,
         ];
         yield 'mandatory outside available' => [
             'expectedError' => 'mandatoryChannels contains "email", which is not in availableChannels',
@@ -89,11 +92,11 @@ final class NotificationDefinitionValidatorTest extends TestCase
         yield 'toast default without in-app' => [
             'expectedError' => 'toast is a default channel without in_app',
             'defaultChannels' => [NotificationChannel::Toast],
-            'availableChannels' => [NotificationChannel::InApp, NotificationChannel::Toast],
+            'availableChannels' => self::TOAST,
         ];
         yield 'mandatory toast' => [
             'expectedError' => 'toast is best effort and cannot be mandatory',
-            'availableChannels' => [NotificationChannel::InApp, NotificationChannel::Toast],
+            'availableChannels' => self::TOAST,
             'mandatoryChannels' => [NotificationChannel::Toast],
         ];
         yield 'non-configurable without channels' => [
@@ -103,10 +106,23 @@ final class NotificationDefinitionValidatorTest extends TestCase
         ];
         yield 'ttl not iso 8601' => ['expectedError' => 'is not an ISO 8601 duration', 'deduplicationTtl' => '7 days'];
         yield 'ttl equal to reconciliation window' => ['expectedError' => 'must be longer than the reconciliation window', 'deduplicationTtl' => 'PT24H'];
+        yield 'ttl shorter than reconciliation window' => ['expectedError' => 'must be longer than the reconciliation window', 'deduplicationTtl' => 'PT1H'];
         yield 'role scope without role' => ['expectedError' => 'role-scoped type needs a requiredRole', 'accessScope' => NotificationAccessScope::Role];
         yield 'role scope with invalid role' => ['expectedError' => 'role-scoped type needs a requiredRole', 'accessScope' => NotificationAccessScope::Role, 'requiredRole' => 'admin'];
         yield 'role outside role scope' => ['expectedError' => 'requiredRole is only allowed for role-scoped types', 'requiredRole' => 'ROLE_ADMIN'];
-        yield 'ttl shorter than reconciliation window' => ['expectedError' => 'must be longer than the reconciliation window', 'deduplicationTtl' => 'PT1H'];
+        yield 'toast group not a dotted identifier' => [
+            'expectedError' => 'toastGroup must be a lowercase dotted identifier',
+            'defaultChannels' => self::TOAST,
+            'availableChannels' => self::TOAST,
+            'toastGroup' => 'Group',
+        ];
+        yield 'toast group without toast channel' => ['expectedError' => 'a toastGroup needs the toast channel', 'toastGroup' => 'test.group'];
+        yield 'toast group route without group' => [
+            'expectedError' => 'toastGroupRoute is only allowed with a toastGroup',
+            'defaultChannels' => self::TOAST,
+            'availableChannels' => self::TOAST,
+            'toastGroupRoute' => 'app_import_index',
+        ];
     }
 
     /**
@@ -114,7 +130,7 @@ final class NotificationDefinitionValidatorTest extends TestCase
      * @param list<NotificationChannel> $availableChannels
      * @param list<NotificationChannel> $mandatoryChannels
      */
-    private function definition(
+    private static function definition(
         string $type = 'test.example',
         array $defaultChannels = [NotificationChannel::InApp],
         array $availableChannels = [NotificationChannel::InApp],
@@ -123,6 +139,8 @@ final class NotificationDefinitionValidatorTest extends TestCase
         string $deduplicationTtl = 'P7D',
         NotificationAccessScope $accessScope = NotificationAccessScope::None,
         ?string $requiredRole = null,
+        ?string $toastGroup = null,
+        ?string $toastGroupRoute = null,
     ): NotificationDefinition {
         return new NotificationDefinition(
             type: $type,
@@ -134,6 +152,8 @@ final class NotificationDefinitionValidatorTest extends TestCase
             accessScope: $accessScope,
             deduplicationTtl: $deduplicationTtl,
             requiredRole: $requiredRole,
+            toastGroup: $toastGroup,
+            toastGroupRoute: $toastGroupRoute,
         );
     }
 }
