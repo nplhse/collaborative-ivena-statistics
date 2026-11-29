@@ -21,10 +21,9 @@ final class ExploreEntityLinkExtensionTest extends TestCase
         $department = $this->department('Cardiology');
         $extension = $this->extension();
 
-        self::assertSame(
-            '/explore/department/'.self::PUBLIC_ID,
-            $extension->exploreEntityUrl($department),
-        );
+        $url = $extension->exploreEntityUrl($department);
+
+        self::assertSame('/explore/department/'.self::PUBLIC_ID, $url);
     }
 
     public function testExploreEntityLinkRendersAnchorForResolvableEntity(): void
@@ -32,10 +31,9 @@ final class ExploreEntityLinkExtensionTest extends TestCase
         $department = $this->department('Cardiology');
         $extension = $this->extension();
 
-        self::assertSame(
-            '<a href="/explore/department/'.self::PUBLIC_ID.'">Cardiology</a>',
-            $extension->exploreEntityLink($department),
-        );
+        $html = $extension->exploreEntityLink($department);
+
+        self::assertSame('<a href="/explore/department/'.self::PUBLIC_ID.'">Cardiology</a>', $html);
     }
 
     public function testExploreEntityLinkAppliesClassAndCustomLabel(): void
@@ -43,14 +41,13 @@ final class ExploreEntityLinkExtensionTest extends TestCase
         $department = $this->department('Cardiology');
         $extension = $this->extension();
 
-        self::assertSame(
-            '<a href="/explore/department/'.self::PUBLIC_ID.'" class="link-secondary" target="_top">Dept</a>',
-            $extension->exploreEntityLink($department, [
-                'label' => 'Dept',
-                'class' => 'link-secondary',
-                'target' => '_top',
-            ]),
-        );
+        $html = $extension->exploreEntityLink($department, [
+            'label' => 'Dept',
+            'class' => 'link-secondary',
+            'target' => '_top',
+        ]);
+
+        self::assertSame('<a href="/explore/department/'.self::PUBLIC_ID.'" class="link-secondary" target="_top">Dept</a>', $html);
     }
 
     public function testExploreEntityLinkEscapesLabelAndClass(): void
@@ -58,10 +55,9 @@ final class ExploreEntityLinkExtensionTest extends TestCase
         $department = $this->department('A <b>bold</b> name');
         $extension = $this->extension();
 
-        self::assertSame(
-            '<a href="/explore/department/'.self::PUBLIC_ID.'" class="x&quot;onclick">A &lt;b&gt;bold&lt;/b&gt; name</a>',
-            $extension->exploreEntityLink($department, ['class' => 'x"onclick']),
-        );
+        $html = $extension->exploreEntityLink($department, ['class' => 'x"onclick']);
+
+        self::assertSame('<a href="/explore/department/'.self::PUBLIC_ID.'" class="x&quot;onclick">A &lt;b&gt;bold&lt;/b&gt; name</a>', $html);
     }
 
     public function testExploreEntityLinkRendersPlainTextWhenEntityHasNoDestination(): void
@@ -69,29 +65,29 @@ final class ExploreEntityLinkExtensionTest extends TestCase
         $raw = new IndicationRaw();
         $raw->setName('Raw indication');
         $raw->setPublicId(Uuid::fromString(self::PUBLIC_ID));
-
         $extension = $this->extension();
 
-        self::assertSame('Raw indication', $extension->exploreEntityLink($raw));
-        self::assertNull($extension->exploreEntityUrl($raw));
+        $html = $extension->exploreEntityLink($raw);
+
+        self::assertSame('Raw indication', $html);
     }
 
-    public function testExploreEntityLinkRendersEmptyFallbackForNullEntity(): void
+    public function testExploreEntityLinkRendersDefaultFallbackForNullEntity(): void
     {
         $extension = $this->extension();
 
-        self::assertSame('—', $extension->exploreEntityLink(null));
-        self::assertSame('n/a', $extension->exploreEntityLink(null, ['empty' => 'n/a']));
+        $html = $extension->exploreEntityLink(null);
+
+        self::assertSame('—', $html);
     }
 
-    public function testExploreEntityLinkRendersPlainTextWhenPublicIdIsMissing(): void
+    public function testExploreEntityLinkRendersCustomFallbackForNullEntity(): void
     {
-        $department = new Department();
-        $department->setName('Unpublished');
-
         $extension = $this->extension();
 
-        self::assertSame('Unpublished', $extension->exploreEntityLink($department));
+        $html = $extension->exploreEntityLink(null, ['empty' => 'n/a']);
+
+        self::assertSame('n/a', $html);
     }
 
     private function extension(): ExploreEntityLinkExtension

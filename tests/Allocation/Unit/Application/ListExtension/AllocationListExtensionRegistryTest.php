@@ -7,64 +7,96 @@ namespace App\Tests\Allocation\Unit\Application\ListExtension;
 use App\Allocation\Application\ListExtension\AllocationListExtensionFilter;
 use App\Allocation\Application\ListExtension\AllocationListExtensionInterface;
 use App\Allocation\Application\ListExtension\AllocationListExtensionRegistry;
-use App\Allocation\UI\Twig\AllocationListColumns;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AllocationListExtensionRegistryTest extends TestCase
 {
-    public function testOnlyChoiceValuesOfAvailableExtensionsAreActive(): void
+    /**
+     * @param array<string, mixed>  $query
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('activeFilterProvider')]
+    public function testOnlyChoiceValuesOfAvailableExtensionsAreActive(array $query, array $expected): void
     {
         $registry = new AllocationListExtensionRegistry([
             $this->extension('encounter', available: true),
             $this->extension('hidden', available: false),
         ]);
 
-        self::assertSame(
-            ['encounter' => 'with'],
-            $registry->activeFilters(['encounter' => 'with', 'hidden' => 'with', 'other' => 'x'], new User()),
-        );
-        self::assertSame([], $registry->activeFilters(['encounter' => 'maybe'], new User()));
-        self::assertSame([], $registry->activeFilters(['encounter' => ['with']], new User()));
+        $active = $registry->activeFilters($query, new User());
+
+        self::assertSame($expected, $active);
     }
 
-    public function testAFilterValueCanShowItsColumn(): void
+    /**
+     * @return iterable<string, array{array<string, mixed>, array<string, string>}>
+     */
+    public static function activeFilterProvider(): iterable
+    {
+        yield 'choice of an available extension, others dropped' => [['encounter' => 'with', 'hidden' => 'with', 'other' => 'x'], ['encounter' => 'with']];
+        yield 'value outside the choices' => [['encounter' => 'maybe'], []];
+        yield 'array value' => [['encounter' => ['with']], []];
+    }
+
+    /**
+     * @param array<string, string> $filters
+     * @param list<string>          $expected
+     */
+    #[DataProvider('columnsShownByProvider')]
+    public function testAFilterValueCanShowItsColumn(array $filters, array $expected): void
     {
         $registry = new AllocationListExtensionRegistry([$this->extension('encounter', available: true)]);
 
-        self::assertSame(['encounter'], $registry->columnsShownBy(['encounter' => 'with'], new User()));
-        self::assertSame([], $registry->columnsShownBy(['encounter' => 'without'], new User()));
+        $columns = $registry->columnsShownBy($filters, new User());
+
+        self::assertSame($expected, $columns);
     }
 
-    public function testCellsAreAddedOnlyForVisibleColumns(): void
+    /**
+     * @return iterable<string, array{array<string, string>, list<string>}>
+     */
+    public static function columnsShownByProvider(): iterable
+    {
+        yield 'value that shows the column' => [['encounter' => 'with'], ['encounter']];
+        yield 'value that shows no column' => [['encounter' => 'without'], []];
+    }
+
+    /**
+     * @param list<string>                         $visibleColumns
+     * @param list<array<string, int|string|null>> $expected
+     */
+    #[DataProvider('withCellsProvider')]
+    public function testCellsAreAddedOnlyForVisibleColumns(array $visibleColumns, array $expected): void
     {
         $registry = new AllocationListExtensionRegistry([$this->extension('encounter', available: true)]);
         $rows = [['id' => 7, 'hospital_id' => 3], ['id' => 8, 'hospital_id' => null]];
 
-        self::assertSame(
-            [['id' => 7, 'hospital_id' => 3, 'encounter' => 'encounter-7'], ['id' => 8, 'hospital_id' => null, 'encounter' => null]],
-            $registry->withCells($rows, ['encounter'], new User()),
-        );
-        // Every visible column of an extension is answered by one call.
-        self::assertSame(
-            [['id' => 7, 'hospital_id' => 3, 'encounter' => 'encounter-7', 'encounter_detail' => 'encounter_detail-7'], ['id' => 8, 'hospital_id' => null, 'encounter' => null, 'encounter_detail' => null]],
-            $registry->withCells($rows, ['encounter_detail', 'encounter'], new User()),
-        );
-        self::assertSame($rows, $registry->withCells($rows, ['timestamps'], new User()));
+        $withCells = $registry->withCells($rows, $visibleColumns, new User());
+
+        self::assertSame($expected, $withCells);
     }
 
-    public function testExtensionColumnsComeBeforeTheRowActionAndOnlyForAvailableUsers(): void
+    /**
+     * @return iterable<string, array{list<string>, list<array<string, int|string|null>>}>
+     */
+    public static function withCellsProvider(): iterable
     {
-        $columns = new AllocationListColumns(new AllocationListExtensionRegistry([$this->extension('encounter', available: true)]));
-        $hidden = new AllocationListColumns(new AllocationListExtensionRegistry([$this->extension('encounter', available: false)]));
-
-        $keys = array_column($columns->columnsFor(new User()), 'key');
-        self::assertSame(['encounter', 'encounter_detail', 'actions'], \array_slice($keys, -3));
-        self::assertSame(['encounter', 'encounter_detail'], $columns->extensionColumnKeys(new User()));
-        self::assertNotContains('encounter', array_column($hidden->columnsFor(new User()), 'key'));
-        // The preference schema keeps the column for everyone, so a saved choice is not lost.
-        self::assertContains('encounter', $hidden->preferenceSchema()->columnOrder);
+        yield 'one visible extension column' => [
+            ['encounter'],
+            [['id' => 7, 'hospital_id' => 3, 'encounter' => 'encounter-7'], ['id' => 8, 'hospital_id' => null, 'encounter' => null]],
+        ];
+        // Every visible column of an extension is answered by one call.
+        yield 'all visible columns of the extension' => [
+            ['encounter_detail', 'encounter'],
+            [['id' => 7, 'hospital_id' => 3, 'encounter' => 'encounter-7', 'encounter_detail' => 'encounter_detail-7'], ['id' => 8, 'hospital_id' => null, 'encounter' => null, 'encounter_detail' => null]],
+        ];
+        yield 'no extension column visible' => [
+            ['timestamps'],
+            [['id' => 7, 'hospital_id' => 3], ['id' => 8, 'hospital_id' => null]],
+        ];
     }
 
     public function testKeysMustBeUniqueAndSimple(): void

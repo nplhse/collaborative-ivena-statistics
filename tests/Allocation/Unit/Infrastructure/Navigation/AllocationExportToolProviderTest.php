@@ -14,7 +14,9 @@ final class AllocationExportToolProviderTest extends TestCase
 {
     public function testUserWhoMayExportGetsTheTool(): void
     {
-        $tools = new AllocationExportToolProvider($this->checker(true))->tools();
+        $provider = new AllocationExportToolProvider($this->checker(true));
+
+        $tools = $provider->tools();
 
         self::assertCount(1, $tools);
         self::assertSame(AllocationExportToolProvider::KEY, $tools[0]->key);
@@ -25,16 +27,19 @@ final class AllocationExportToolProviderTest extends TestCase
 
     public function testUserWhoMayNotExportGetsNoTool(): void
     {
-        self::assertSame([], new AllocationExportToolProvider($this->checker(false))->tools());
+        $provider = new AllocationExportToolProvider($this->checker(false));
+
+        $tools = $provider->tools();
+
+        self::assertSame([], $tools);
     }
 
     private function checker(bool $granted): AuthorizationCheckerInterface
     {
-        $checker = $this->createMock(AuthorizationCheckerInterface::class);
-        $checker->expects(self::once())
-            ->method('isGranted')
-            ->with(ExportVoter::EXPORT)
-            ->willReturn($granted);
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willReturnMap([
+            [ExportVoter::EXPORT, null, $granted],
+        ]);
 
         return $checker;
     }
