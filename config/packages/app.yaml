@@ -1,7 +1,70 @@
+# Settings an installation can override with an environment variable (#551). Each default below applies while
+# the variable is not set; set a variable in .env.local only to change it. Required variables without a default
+# (APP_SECRET, APP_HASH_KEY in production, DATABASE_URL, MAILER_DSN, APP_URL) are listed in
+# docs/06-reference/configuration.md, which describes every variable.
 parameters:
+    # Branding and content
     app.default.title: 'Collaborative IVENA statistics'
+    env(APP_TITLE): ''
+    # Language of a CMS page shown when it has no translation in the visitor's language; "de" where pages are
+    # written in German first.
     env(APP_CONTENT_DEFAULT_LOCALE): 'en'
     env(APP_UBERSPACE_CREDIT): 'true'
+    # Version of the terms of use; empty: nobody is asked at login.
+    env(APP_TERMS_VERSION): ''
+
+    # Mail (docs/05-operations/transactional-mail.md)
+    env(APP_URL): ''
+    env(MAILER_FROM): 'no-reply@localhost'
+    env(MAILER_REPLY_TO): ''
+    app.mailer_from: '%env(MAILER_FROM)%'
+    app.mailer_reply_to: '%env(MAILER_REPLY_TO)%'
+
+    # Queue
+    env(MESSENGER_TRANSPORT_DSN): 'doctrine://default?auto_setup=0'
+
+    # Keys. APP_HASH_KEY falls back to APP_SECRET (#1706, ADR 048); production sets it once and never changes it.
+    app.hash_key_fallback: '%env(APP_SECRET)%'
+    app.hash_key: '%env(default:app.hash_key_fallback:APP_HASH_KEY)%'
+    # Empty: two-factor authentication is not offered (ADR 040).
+    env(APP_TWO_FACTOR_KEY): ''
+    # Empty: geocoding and isochrone fetching are skipped.
+    env(OPENROUTESERVICE_API_KEY): ''
+    # Empty: data extract requests stay disabled (ADR 045).
+    env(RESEARCH_DATABASE_URL): ''
+
+    # Map background tiles. Empty URL: maps render without a basemap (switch for a demo without network).
+    env(MAP_TILE_URL): 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+    env(MAP_TILE_ATTRIBUTION): '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    env(MAP_TILE_MAX_ZOOM): '18'
+    app.map_tiles.url: '%env(trim:MAP_TILE_URL)%'
+    app.map_tiles.attribution: '%env(MAP_TILE_ATTRIBUTION)%'
+    app.map_tiles.max_zoom: '%env(int:MAP_TILE_MAX_ZOOM)%'
+
+    # Sentry (docs/05-operations/observability-sentry.md). Empty DSN: Sentry is off. Environment and release
+    # fall back to APP_ENV and the application version.
+    env(SENTRY_DSN): ''
+    env(SENTRY_ENVIRONMENT): ''
+    env(SENTRY_RELEASE): ''
+    env(SENTRY_TRACES_SAMPLE_RATE): '0.2'
+    env(SENTRY_ENABLE_LOGS): 'true'
+    env(SENTRY_CSP_REPORT_URI): ''
+    # eu, us or self_hosted; empty: derived from the DSN host.
+    env(SENTRY_DATA_LOCATION): ''
+
+    # Storage monitoring (ADR 017): budget in bytes (0: none, level unknown); capacity reference budget or
+    # filesystem (only on a dedicated server or VPS).
+    env(STORAGE_BUDGET_BYTES): '0'
+    env(STORAGE_CAPACITY_SOURCE): 'budget'
+    app.storage.budget_bytes: '%env(int:STORAGE_BUDGET_BYTES)%'
+    app.storage.capacity_source: '%env(STORAGE_CAPACITY_SOURCE)%'
+
+    # Backups (ADR 038). BACKUP_DIR is the default target of app:backup:create; on a Deployer host keep it outside
+    # the deploy path. BACKUP_PG_TOOLS: local (pg_dump on PATH) or docker (Docker Compose service "database").
+    app.backup.default_directory: '%kernel.project_dir%/var/backups'
+    app.backup.directory: '%env(default:app.backup.default_directory:BACKUP_DIR)%'
+    env(BACKUP_PG_TOOLS): 'local'
+    app.backup.pg_tools: '%env(BACKUP_PG_TOOLS)%'
 
 app:
     title: '%env(default:app.default.title:APP_TITLE)%'
@@ -10,10 +73,9 @@ app:
         title: 'Our Blog'
         description: 'Updates, Backgrounds and News about Collaborative IVENA Statistics.'
 
-    default_locale: 'en'
-
     content:
-        # Editorial/CMS fallback locale (independent of UI default_locale). Set APP_CONTENT_DEFAULT_LOCALE=de in production.
+        # Language of a CMS page shown when it has no published translation in the visitor's language. Independent
+        # of the interface language, which exists in full in English and German.
         default_locale: '%env(APP_CONTENT_DEFAULT_LOCALE)%'
 
     import:
@@ -54,6 +116,10 @@ app:
         # Days of a Board voting round on a data extract request, and the time an applicant has for a requested
         # revision (#1635, ADR 045).
         vote_period_days: 14
+
+    analytics:
+        # Days of detailed request rows of the access statistics; the daily aggregation keeps the totals.
+        raw_retention_days: 30
 
     closure_volume:
         reference_weeks_before: 4
@@ -216,6 +282,9 @@ when@demo:
 # The account lock is on, so its tests cover the enforced lock; the default (off) is covered by AccountLockTest (unit).
 when@test:
     app:
+        # The test environment exports through the application user, which can write (ExportConnectionTest).
+        research:
+            expect_read_only: false
         terms:
             version: ~
         security:

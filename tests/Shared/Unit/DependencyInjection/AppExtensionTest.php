@@ -18,7 +18,6 @@ final class AppExtensionTest extends TestCase
             [
                 'title' => 'Collaborative IVENA statistics',
                 'short_title' => 'COIS',
-                'default_locale' => 'en',
                 'blog' => [
                     'title' => 'Our Blog',
                     'description' => 'Blog Description',
@@ -53,7 +52,6 @@ final class AppExtensionTest extends TestCase
             [
                 'title' => 'Collaborative IVENA statistics',
                 'short_title' => 'COIS',
-                'default_locale' => 'en',
                 'registration' => [
                     'blocked_email_domains' => ['mailinator.com', '.ru'],
                 ],
@@ -74,7 +72,6 @@ final class AppExtensionTest extends TestCase
             [
                 'title' => 'Collaborative IVENA statistics',
                 'short_title' => 'COIS',
-                'default_locale' => 'en',
             ],
         ], $container);
 

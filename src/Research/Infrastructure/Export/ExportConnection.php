@@ -68,14 +68,14 @@ final readonly class ExportConnection
         private ManagerRegistry $registry,
         #[Autowire(env: 'default::RESEARCH_DATABASE_URL')]
         private ?string $url,
-        #[Autowire(env: 'default::RESEARCH_EXPECT_READ_ONLY')]
-        private ?string $expectReadOnly = null,
+        #[Autowire(param: 'app.research.expect_read_only')]
+        private bool $expectReadOnly = true,
     ) {
     }
 
     /**
      * Why checks, dry runs and exports must refuse this connection: its role could change data (#1690) or read more
-     * than the allowlist (#1636). Null when it may be used. RESEARCH_EXPECT_READ_ONLY=0 accepts any connection, for the
+     * than the allowlist (#1636). Null when it may be used. `app.research.expect_read_only: false` accepts any connection, for the
      * test environment, which shares the application user.
      *
      * @return QueryViolation::CONNECTION_WRITABLE|QueryViolation::CONNECTION_UNRESTRICTED|null
@@ -84,7 +84,7 @@ final readonly class ExportConnection
      */
     public function refusal(Connection $connection): ?string
     {
-        if (\in_array($this->expectReadOnly, ['0', 'false'], true)) {
+        if (!$this->expectReadOnly) {
             return null;
         }
 

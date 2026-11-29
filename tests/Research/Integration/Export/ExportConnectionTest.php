@@ -28,10 +28,10 @@ final class ExportConnectionTest extends KernelTestCase
         self::assertSame(ExportConnection::WRITABLE, self::getContainer()->get(ExportConnection::class)->state());
 
         $result = self::getContainer()->get(ExportConnectionHealthCheck::class)->check();
-        self::assertSame(HealthCheckStatus::Healthy, $result->status, 'RESEARCH_EXPECT_READ_ONLY=0 in the test environment');
+        self::assertSame(HealthCheckStatus::Healthy, $result->status, 'app.research.expect_read_only is off in the test environment');
         self::assertSame('writable', $result->value);
 
-        $production = new ExportConnectionHealthCheck(self::getContainer()->get(ExportConnection::class), null);
+        $production = new ExportConnectionHealthCheck(self::getContainer()->get(ExportConnection::class), true);
         self::assertSame(HealthCheckStatus::Degraded, $production->check()->status, 'in production a writable connection is degraded');
     }
 
@@ -90,7 +90,7 @@ final class ExportConnectionTest extends KernelTestCase
         $connection->executeStatement(\sprintf('CREATE ROLE %s NOLOGIN', $role));
         $connection->executeStatement(\sprintf('GRANT USAGE ON SCHEMA public TO %s', $role));
         $connection->executeStatement(\sprintf('GRANT SELECT ON audit_log TO %s', $role));
-        $production = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', null);
+        $production = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', true);
         $connection->executeStatement(\sprintf('SET LOCAL ROLE %s', $role));
 
         try {

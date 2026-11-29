@@ -210,7 +210,7 @@ the application user.
   every state except `read_only` on the queries of an approved request; Application Health reports it as
   `research_export` ([health check](../../05-operations/health-check.md#checks)). Checks, dry runs and exports refuse a
   connection that is not `read_only` (`connection_writable`, #1690; `connection_unrestricted`, #1636), unless
-  `RESEARCH_EXPECT_READ_ONLY=0`.
+  `app.research.expect_read_only` is off, which only the test environment does.
 - **Tests and CI:** the suite shares the application user, which counts as `writable`. `ExportConnectionTest` and
   `ExportGrantsTest` create a role inside the test transaction, switch to it with `SET LOCAL ROLE` and check that the
   limited role reads the released columns and nothing else, counts as `read_only`, and that blanket read access counts
