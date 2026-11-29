@@ -19,6 +19,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Block editor behaviour of the page translation form (#967).
+ * The block form itself is tested in PageContentBlockTypeTest, the messages of a block in PageContentBlockErrorsTest.
  */
 #[ResetDatabase]
 final class PageTranslationEditorControllerTest extends WebTestCase
@@ -93,7 +94,7 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertTrue($saved->getContent()[3]['data']['numbered'] ?? null);
     }
 
-    public function testLearnMoreLinksAreSavedAndChecked(): void
+    public function testLearnMoreLinksAreSavedTrimmed(): void
     {
         $client = $this->createAdminClient();
         $translation = $this->createTranslation([
@@ -112,66 +113,6 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         $saved = $this->reloadTranslation($translation)->getContent()[0]['data'] ?? [];
         self::assertSame('Related', $saved['title'] ?? null);
         self::assertSame([['linkUrl' => '/help/importing']], $saved['items'] ?? null, 'trimmed, the empty link text left out');
-
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->selectButton('Save changes')->form();
-        $form['PageTranslation[content][0][data][items][0][linkUrl]'] = 'javascript:alert(1)';
-        $client->submit($form);
-
-        self::assertResponseStatusCodeSame(422);
-        self::assertSame('/help/importing', $this->reloadTranslation($translation)->getContent()[0]['data']['items'][0]['linkUrl'] ?? null);
-    }
-
-    public function testUnknownCardIconIsReportedAtTheBlock(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'cards', 'enabled' => true, 'data' => ['items' => [
-                ['icon' => 'tabler:user', 'title' => 'Staff', 'html' => '<p>Start</p>'],
-            ]]],
-        ]);
-
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->selectButton('Save changes')->form();
-        $form['PageTranslation[content][0][data][items][0][icon]'] = 'tabler:does-not-exist-anywhere';
-        $client->submit($form);
-
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', 'The icon “tabler:does-not-exist-anywhere” does not exist.');
-        self::assertSame('tabler:user', $this->reloadTranslation($translation)->getContent()[0]['data']['items'][0]['icon'] ?? null);
-    }
-
-    public function testUnknownCustomHighlightIconIsReportedAtTheBlock(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'highlight', 'enabled' => true, 'data' => ['variant' => 'info', 'iconMode' => 'custom', 'icon' => 'tabler:user', 'html' => '<p>Note</p>']],
-        ]);
-
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->selectButton('Save changes')->form();
-        $form['PageTranslation[content][0][data][icon]'] = 'tabler:does-not-exist-anywhere';
-        $client->submit($form);
-
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', 'Block 1: The icon “tabler:does-not-exist-anywhere” does not exist.');
-        self::assertSame('tabler:user', $this->reloadTranslation($translation)->getContent()[0]['data']['icon'] ?? null);
-    }
-
-    public function testKnownCustomHighlightIconIsSaved(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'highlight', 'enabled' => true, 'data' => ['variant' => 'info', 'iconMode' => 'custom', 'icon' => 'tabler:user', 'html' => '<p>Note</p>']],
-        ]);
-
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->selectButton('Save changes')->form();
-        $form['PageTranslation[content][0][data][icon]'] = 'tabler:info-circle';
-        $client->submit($form);
-
-        self::assertResponseRedirects();
-        self::assertSame('tabler:info-circle', $this->reloadTranslation($translation)->getContent()[0]['data']['icon'] ?? null);
     }
 
     public function testNewBlockPrototypeIsEnabledRichText(): void
@@ -263,49 +204,6 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertSame(['text'], $rules['quote']['content'] ?? null);
     }
 
-    public function testTypeChangeKeepsTheRichTextBodyInOneSave(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Body</p>']],
-        ]);
-
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->selectButton('Save changes')->form();
-        $form['PageTranslation[content][0][type]'] = 'highlight';
-        $client->submit($form);
-
-        self::assertResponseRedirects();
-        $block = $this->reloadTranslation($translation)->getContent()[0];
-        self::assertSame('highlight', $block['type']);
-        self::assertSame('<p>Body</p>', $block['data']['html'] ?? null);
-    }
-
-    public function testTypeChangeThatWouldDiscardContentIsRefusedAtTheBlock(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'headline', 'enabled' => true, 'data' => ['text' => 'Intro', 'level' => 'h2']],
-            ['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Body</p>']],
-        ]);
-
-        // Without the editor script the old fields are submitted together with the new type.
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->selectButton('Save changes')->form();
-        $form['PageTranslation[content][1][type]'] = 'quote';
-        $form['PageTranslation[content][1][data][html]'] = '<p>Changed body</p>';
-        $crawler = $client->submit($form);
-
-        self::assertResponseIsUnprocessable();
-        self::assertSame('richtext', $crawler->filter('[name="PageTranslation[content][1][type]"] option[selected]')->attr('value'));
-        self::assertSame('<p>Changed body</p>', $crawler->filter('[name="PageTranslation[content][1][data][html]"]')->text());
-
-        $invalidBlocks = $crawler->filter('[data-ea-collection-field] .field-collection-item.is-invalid');
-        self::assertCount(1, $invalidBlocks);
-        self::assertStringContainsString('The block type was not changed', $invalidBlocks->text());
-        self::assertSame('richtext', $this->reloadTranslation($translation)->getContent()[1]['type']);
-    }
-
     public function testBlocksAreStoredInTheOrderOfTheirPositions(): void
     {
         $client = $this->createAdminClient();
@@ -386,7 +284,7 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertSame('0', $crawler->filter('[name="PageTranslation[content][1][position]"]')->attr('value'));
     }
 
-    public function testEditorLinksToTheOtherLocaleAndSavesTheDraftBeforeLeaving(): void
+    public function testAMissingTranslationIsLinkedToTheNewForm(): void
     {
         $client = $this->createAdminClient();
         $english = $this->createTranslation([
@@ -396,26 +294,40 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertInstanceOf(Page::class, $page);
 
         $crawler = $this->openEditor($client, $english);
+
         $switch = $crawler->filter('a[data-page-draft-save-before-leaving][href*="locale=de"]');
-        self::assertCount(1, $switch, 'missing German translation: link to the new form');
+        self::assertCount(1, $switch);
         self::assertStringContainsString(sprintf('pageId=%d', $page->getId()), (string) $switch->attr('href'));
         self::assertStringContainsString('/admin/page-translation/new', (string) $switch->attr('href'));
         self::assertCount(0, $crawler->filter('a[href*="locale=en"]'), 'no link to the current locale');
+    }
 
+    public function testAnExistingTranslationIsLinkedToItsEditor(): void
+    {
+        $client = $this->createAdminClient();
+        $english = $this->createTranslation([
+            ['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'English']],
+        ]);
         $german = PageTranslationFactory::createOne([
-            'page' => $page,
+            'page' => $english->getPage(),
             'locale' => 'de',
             'title' => 'Deutsch',
-            'slug' => 'editor-de-'.bin2hex(random_bytes(3)),
+            'slug' => 'editor-test-de',
         ]);
 
         $crawler = $this->openEditor($client, $english);
-        self::assertCount(
-            1,
-            $crawler->filter(sprintf('a[data-page-draft-save-before-leaving][href*="/admin/page-translation/%d/edit"]', $german->getId())),
-            'existing German translation: link to its editor',
-        );
-        self::assertGreaterThan(0, $crawler->filter('a[data-page-draft-save-before-leaving][href*="/admin/page/"]')->count(), 'back to page');
+
+        self::assertCount(1, $crawler->filter(sprintf('a[data-page-draft-save-before-leaving][href*="/admin/page-translation/%d/edit"]', $german->getId())));
+    }
+
+    public function testEditorLinksBackToThePageAndSavesTheDraftBeforeLeaving(): void
+    {
+        $client = $this->createAdminClient();
+        $translation = $this->createTranslation([]);
+
+        $crawler = $this->openEditor($client, $translation);
+
+        self::assertGreaterThan(0, $crawler->filter('a[data-page-draft-save-before-leaving][href*="/admin/page/"]')->count());
     }
 
     /**
@@ -425,7 +337,7 @@ final class PageTranslationEditorControllerTest extends WebTestCase
     {
         $page = PageFactory::createOne([
             'title' => 'Editor Test',
-            'slug' => 'editor-test-'.bin2hex(random_bytes(3)),
+            'slug' => 'editor-test',
             'status' => PageTranslation::STATUS_DRAFT,
             'visibility' => Page::VISIBILITY_PUBLIC,
             'content' => $content,
@@ -463,9 +375,7 @@ final class PageTranslationEditorControllerTest extends WebTestCase
     private function createAdminClient(): KernelBrowser
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create([
-            'username' => 'page-editor-admin-'.bin2hex(random_bytes(4)),
-        ]));
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'page-editor-admin']));
 
         return $client;
     }

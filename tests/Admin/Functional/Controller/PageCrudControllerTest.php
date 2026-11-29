@@ -9,8 +9,8 @@ use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PageTranslationFactory;
 use App\Shared\Application\Locale\SupportedLocales;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -21,22 +21,21 @@ final class PageCrudControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testAdminCanOpenPageIndexAndNewForm(): void
+    public function testAdminCanOpenThePageIndex(): void
     {
         $client = self::createClient();
+        $client->loginUser($this->createAdmin());
 
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-admin-'.bin2hex(random_bytes(4)),
-            ])
-        ;
-
-        $client->loginUser($admin);
         $client->request(Request::METHOD_GET, '/admin/page');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Pages');
+    }
+
+    public function testAdminCanOpenTheNewPageForm(): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->createAdmin());
 
         $client->request(Request::METHOD_GET, '/admin/page/new');
 
@@ -48,9 +47,7 @@ final class PageCrudControllerTest extends WebTestCase
     {
         $client = self::createClient();
 
-        $user = UserFactory::createOne([
-            'username' => 'page-regular-'.bin2hex(random_bytes(4)),
-        ]);
+        $user = UserFactory::createOne(['username' => 'page-regular']);
 
         $client->loginUser($user);
         $client->request(Request::METHOD_GET, '/admin/page');
@@ -58,15 +55,9 @@ final class PageCrudControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testAddTranslationLinkFromPageDetailOpensNewFormWithoutStaleEntityId(): void
+    public function testAddTranslationLinkOnThePageDetailCarriesThePageNotItsEntityId(): void
     {
         $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-add-tr-'.bin2hex(random_bytes(4)),
-            ])
-        ;
 
         // English exists via factory; German is missing → "New" link for de must not reuse the Page entityId.
         $page = PageFactory::createOne([
@@ -75,26 +66,32 @@ final class PageCrudControllerTest extends WebTestCase
             'path' => '/about-us-admin',
             'status' => PageTranslation::STATUS_PUBLISHED,
         ]);
+        $client->loginUser($this->createAdmin());
 
-        $client->loginUser($admin);
         $crawler = $client->request(Request::METHOD_GET, sprintf('/admin/page/%d', $page->getId()));
-        self::assertResponseIsSuccessful();
 
-        $links = $crawler->filter('a')->each(static fn ($node): string => (string) $node->attr('href'));
-        $newLinks = array_values(array_filter(
-            $links,
-            static fn (string $href): bool => str_contains($href, '/page-translation/new'),
-        ));
-        self::assertNotEmpty($newLinks, 'Expected a New translation link on page detail. Hrefs: '.implode(' | ', $links));
+        self::assertResponseIsSuccessful();
         // The row button showed EasyAdmin's "Add %entity_label_singular%" with the placeholder unresolved.
         self::assertSame('Add translation', trim($crawler->filter('table a.btn-success')->text()));
-
-        $href = $newLinks[0];
+        $href = (string) $crawler->filter('a[href*="/page-translation/new"]')->first()->attr('href');
         self::assertStringNotContainsString('/page-translation/'.(string) $page->getId(), $href);
         self::assertDoesNotMatchRegularExpression('#entityId='.(string) $page->getId().'(?:&|$)#', $href);
         self::assertMatchesRegularExpression('#(?:\?|&)pageId='.(string) $page->getId().'(?:&|$)#', $href);
+    }
 
-        $client->request(Request::METHOD_GET, $href);
+    public function testTheNewTranslationFormOpensForAPage(): void
+    {
+        $client = self::createClient();
+        $page = PageFactory::createOne([
+            'title' => 'About us',
+            'slug' => 'about-us-admin',
+            'path' => '/about-us-admin',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+        ]);
+        $client->loginUser($this->createAdmin());
+
+        $client->request(Request::METHOD_GET, sprintf('/admin/page-translation/new?pageId=%d&locale=de', $page->getId()));
+
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Create');
     }
@@ -102,12 +99,7 @@ final class PageCrudControllerTest extends WebTestCase
     public function testPageDetailShowsPublicLinksForPublishedTranslations(): void
     {
         $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-pub-links-'.bin2hex(random_bytes(4)),
-            ])
-        ;
+        $admin = $this->createAdmin();
 
         $page = PageFactory::new()->withoutDefaultTranslation()->create([
             'title' => 'Multilingual',
@@ -181,87 +173,10 @@ final class PageCrudControllerTest extends WebTestCase
         );
     }
 
-    public function testPageTranslationContentBlockOrderIsPersistedWhenSubmittedInReverseOrder(): void
-    {
-        $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-reorder-'.bin2hex(random_bytes(4)),
-            ])
-        ;
-
-        $page = PageFactory::createOne([
-            'title' => 'Reorder Test',
-            'slug' => 'reorder-test',
-            'status' => PageTranslation::STATUS_PUBLISHED,
-            'visibility' => Page::VISIBILITY_PUBLIC,
-            'content' => [
-                [
-                    'type' => 'headline',
-                    'enabled' => true,
-                    'data' => ['text' => 'First block', 'level' => 'h2'],
-                ],
-                [
-                    'type' => 'headline',
-                    'enabled' => true,
-                    'data' => ['text' => 'Second block', 'level' => 'h2'],
-                ],
-            ],
-        ]);
-
-        $translation = $page->translation('en');
-        self::assertInstanceOf(PageTranslation::class, $translation);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            sprintf('/admin/page-translation/%d/edit', $translation->getId()),
-        );
-
-        self::assertResponseIsSuccessful();
-
-        $saveButton = $crawler->selectButton('Save changes');
-        if (0 === $saveButton->count()) {
-            $saveButton = $crawler->selectButton('Save');
-        }
-
-        $form = $saveButton->form();
-        $form['PageTranslation[content][0][type]'] = 'headline';
-        $form['PageTranslation[content][0][enabled]'] = '1';
-        $form['PageTranslation[content][0][data][text]'] = 'Second block';
-        $form['PageTranslation[content][0][data][level]'] = 'h2';
-        $form['PageTranslation[content][1][type]'] = 'headline';
-        $form['PageTranslation[content][1][enabled]'] = '1';
-        $form['PageTranslation[content][1][data][text]'] = 'First block';
-        $form['PageTranslation[content][1][data][level]'] = 'h2';
-
-        $client->submit($form);
-        self::assertResponseRedirects();
-
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->clear();
-
-        $updatedPage = PageFactory::repository()->find($page->getId());
-        self::assertInstanceOf(Page::class, $updatedPage);
-        $updated = $updatedPage->translation('en');
-        self::assertInstanceOf(PageTranslation::class, $updated);
-
-        $content = $updated->getContent();
-        self::assertSame('Second block', $content[0]['data']['text'] ?? null);
-        self::assertSame('First block', $content[1]['data']['text'] ?? null);
-    }
-
     public function testTranslationDetailShowsRelatedPageAndSiblingLinks(): void
     {
         $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-tr-rel-'.bin2hex(random_bytes(4)),
-            ])
-        ;
+        $admin = $this->createAdmin();
 
         $page = PageFactory::new()->withoutDefaultTranslation()->create([
             'title' => 'Relations Page',
@@ -302,12 +217,7 @@ final class PageCrudControllerTest extends WebTestCase
     public function testPageIndexOmitsTimestampColumns(): void
     {
         $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-index-'.bin2hex(random_bytes(4)),
-            ])
-        ;
+        $admin = $this->createAdmin();
         PageFactory::createOne([
             'title' => 'Index Page',
             'slug' => 'index-page-admin',
@@ -324,16 +234,38 @@ final class PageCrudControllerTest extends WebTestCase
         self::assertStringNotContainsString('Updated', $headerText);
     }
 
-    public function testPageTranslationIndexOmitsSecondaryColumnsAndDetailSummarizesBlocks(): void
+    public function testPageTranslationIndexOmitsSecondaryColumns(): void
     {
         $client = self::createClient();
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create([
-                'username' => 'page-tr-index-'.bin2hex(random_bytes(4)),
-            ])
-        ;
-        $page = PageFactory::createOne([
+        $this->createBlocksPage();
+        $client->loginUser($this->createAdmin());
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/page-translation');
+
+        self::assertResponseIsSuccessful();
+        $headerText = implode(' | ', $crawler->filter('table thead th')->each(static fn ($node): string => trim($node->text())));
+        self::assertStringContainsString('Title', $headerText);
+        self::assertStringNotContainsString('Show table of contents', $headerText);
+        self::assertStringNotContainsString('Created', $headerText);
+    }
+
+    public function testPageTranslationDetailSummarizesTheBlocksWithoutFormFields(): void
+    {
+        $client = self::createClient();
+        $translation = $this->createBlocksPage()->translation('en');
+        self::assertInstanceOf(PageTranslation::class, $translation);
+        $client->loginUser($this->createAdmin());
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/admin/page-translation/%d', $translation->getId()));
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Headline', $crawler->text());
+        self::assertCount(0, $crawler->filter('[name^="PageTranslation[content]"]'));
+    }
+
+    private function createBlocksPage(): Page
+    {
+        return PageFactory::createOne([
             'title' => 'Blocks Page',
             'slug' => 'blocks-page-admin',
             'path' => '/blocks-page-admin',
@@ -346,21 +278,10 @@ final class PageCrudControllerTest extends WebTestCase
                 ],
             ],
         ]);
-        $translation = $page->translation('en');
-        self::assertInstanceOf(PageTranslation::class, $translation);
+    }
 
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, '/admin/page-translation');
-        self::assertResponseIsSuccessful();
-
-        $headerText = implode(' | ', $crawler->filter('table thead th')->each(static fn ($node): string => trim($node->text())));
-        self::assertStringContainsString('Title', $headerText);
-        self::assertStringNotContainsString('Show table of contents', $headerText);
-        self::assertStringNotContainsString('Created', $headerText);
-
-        $crawler = $client->request(Request::METHOD_GET, sprintf('/admin/page-translation/%d', $translation->getId()));
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Headline', $crawler->text());
-        self::assertCount(0, $crawler->filter('[name^="PageTranslation[content]"]'));
+    private function createAdmin(): User
+    {
+        return UserFactory::new()->asAdmin()->create(['username' => 'page-admin']);
     }
 }

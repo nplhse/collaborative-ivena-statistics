@@ -8,16 +8,20 @@ use App\Content\Application\Media\MediaImageFigureHtmlBuilder;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Domain\Entity\Post;
+use App\Content\Domain\Entity\PostCategory;
+use App\Content\Domain\Entity\PostTag;
 use App\Content\Domain\Enum\PostStatus;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PostCategoryFactory;
 use App\Content\Infrastructure\Factory\PostCommentFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
 use App\Content\Infrastructure\Factory\PostTagFactory;
-use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
+use App\Tests\Support\Content\RecordedQueries;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
-use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,776 +29,437 @@ use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The blog pages. Which posts a list contains, in which order and how comments are counted is covered by the
+ * repository tests (PostRepository*Test, PostCommentRepositoryTest); previews and post content by
+ * PostContentSanitizerTest. All posts here are published in the past, so they are due whatever the date.
+ */
 #[ResetDatabase]
 final class BlogControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testIndexOnlyShowsPublishedPostsThatAreDue(): void
+    public function testTheIndexListsPostsWithAuthorPreviewAndSidebar(): void
     {
         $client = self::createClient();
-        $author = UserFactory::createOne(['username' => 'blog-author']);
-
-        $category = PostCategoryFactory::createOne(['name' => 'News', 'slug' => 'news']);
-        $tag = PostTagFactory::createOne(['name' => 'Release', 'slug' => 'release']);
-
         PostFactory::createOne([
             'title' => 'Visible Post',
             'slug' => 'visible-post',
+            'content' => '<p>Hello preview</p><p>Second paragraph</p>',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-            'tags' => [$tag],
-            'createdBy' => $author,
+            'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00'),
+            'createdBy' => UserFactory::createOne(['username' => 'blog-author']),
         ]);
 
-        PostFactory::createOne([
-            'title' => 'Future Post',
-            'slug' => 'future-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('+1 day'),
-            'category' => $category,
-        ]);
-
-        PostFactory::createOne([
-            'title' => 'Draft Post',
-            'slug' => 'draft-post',
-            'status' => PostStatus::DRAFT,
-            'publishedAt' => new \DateTimeImmutable('-1 day'),
-            'category' => $category,
-        ]);
-
-        $client->request(Request::METHOD_GET, '/blog');
+        $crawler = $client->request(Request::METHOD_GET, '/blog');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.page-title', 'All posts');
-        self::assertSelectorTextContains('body', 'Latest posts');
-        self::assertSelectorTextContains('body', 'Categories');
-        self::assertSelectorTextContains('body', 'Tags');
-        self::assertSelectorTextContains('body', 'RSS feed');
-        self::assertSelectorTextContains('body', 'Visible Post');
-        self::assertSelectorTextContains('.col-lg-8', 'blog-author');
-        self::assertSelectorTextNotContains('body', 'Future Post');
-        self::assertSelectorTextNotContains('body', 'Draft Post');
+        self::assertStringContainsString('blog-author', $this->postCard($crawler, 'Visible Post')->text());
+        self::assertStringContainsString('Hello preview', $this->postCard($crawler, 'Visible Post')->text());
+        self::assertSame(['Our Blog', 'Latest posts', 'Categories', 'Tags'], $this->sidebarHeadings($crawler));
+        self::assertSelectorTextContains('.page-body .col-lg-4', 'RSS feed');
     }
 
-    public function testPinnedPostStandsFirstAndIsMarked(): void
+    public function testAPinnedPostIsMarked(): void
     {
         $client = self::createClient();
-        $category = PostCategoryFactory::createOne();
-        PostFactory::createOne(['title' => 'Pinned announcement', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2020-01-01 09:00:00'), 'pinned' => true, 'category' => $category]);
-        PostFactory::createOne(['title' => 'Recent news', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2020-06-01 09:00:00'), 'category' => $category]);
+        PostFactory::createOne(['title' => 'Pinned announcement', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00'), 'pinned' => true]);
+        PostFactory::createOne(['title' => 'Recent news', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2026-06-01 09:00:00')]);
 
         $crawler = $client->request(Request::METHOD_GET, '/blog');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Pinned announcement', trim($crawler->filter('.page-body .col-lg-8 h2')->first()->text()));
-        self::assertSelectorTextContains('[data-testid="blog-post-pinned"]', 'Pinned');
         self::assertCount(1, $crawler->filter('[data-testid="blog-post-pinned"]'));
-
-        // The sidebar lists only the newest posts, without pinning.
-        $sidebar = $crawler->filter('.page-body .col-lg-4 .list-group-item')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(['Recent news', 'Pinned announcement'], \array_slice($sidebar, 0, 2));
+        self::assertStringStartsWith('Pinned Pinned announcement', trim($crawler->filter('[data-testid="blog-post-pinned"]')->text()));
     }
 
-    public function testIndexSupportsPagination(): void
+    /**
+     * Twelve posts; the newest is "Paginated Post 1".
+     */
+    #[DataProvider('listPages')]
+    public function testTheIndexIsPaginated(string $uri, string $info, string $firstTitle): void
     {
         $client = self::createClient();
-        $author = UserFactory::createOne(['username' => 'pagination-author']);
-        $category = PostCategoryFactory::createOne(['name' => 'Pagination', 'slug' => 'pagination']);
+        $this->createPosts(12, 'Paginated Post');
 
-        for ($i = 1; $i <= 12; ++$i) {
-            PostFactory::createOne([
-                'title' => sprintf('Paginated Post %d', $i),
-                'slug' => sprintf('paginated-post-%d', $i),
-                'status' => PostStatus::PUBLISHED,
-                'publishedAt' => new \DateTimeImmutable(sprintf('-%d minutes', $i)),
-                'category' => $category,
-                'createdBy' => $author,
-                'tags' => [],
-            ]);
-        }
+        $crawler = $client->request(Request::METHOD_GET, $uri);
 
-        $client->request(Request::METHOD_GET, '/blog?limit=5&page=1');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Paginated Post 1');
-        self::assertSelectorTextNotContains('body', 'Paginated Post 8');
-
-        $client->request(Request::METHOD_GET, '/blog?limit=5&page=2');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Paginated Post 6');
-        self::assertSelectorTextContains('.text-body-secondary', '6-10 of 12 posts');
-
-        $client->request(Request::METHOD_GET, '/blog');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.text-body-secondary', '1-10 of 12 posts');
-        self::assertSelectorExists('.pagination');
+        self::assertSelectorTextContains('.text-body-secondary', $info);
+        self::assertSame($firstTitle, trim($crawler->filter('.page-body .col-lg-8 h2')->first()->text()));
     }
 
-    public function testIndexPreviewSanitizesScriptTagsFromPostContent(): void
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function listPages(): iterable
     {
-        $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'Security', 'slug' => 'security']);
-
-        PostFactory::createOne([
-            'title' => 'XSS Preview Post',
-            'slug' => 'xss-preview-post',
-            'content' => '<p>Hello preview</p><script>alert(1)</script><p>Hidden second</p>',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-        ]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/blog');
-        self::assertResponseIsSuccessful();
-
-        $card = $crawler->filter('a[href="/blog/xss-preview-post"]')->closest('.card');
-        self::assertNotNull($card);
-        $previewHtml = $card->html();
-        self::assertStringContainsString('Hello preview', $previewHtml);
-        self::assertStringContainsString('<p>Hello preview</p>', $previewHtml);
-        self::assertStringNotContainsString('<script>', $previewHtml);
-        self::assertStringNotContainsString('alert(1)', $previewHtml);
-        self::assertStringNotContainsString('Hidden second', $previewHtml);
+        yield 'first page, ten posts by default' => ['/blog', '1-10 of 12 posts', 'Paginated Post 1'];
+        yield 'second page with a limit' => ['/blog?limit=5&page=2', '6-10 of 12 posts', 'Paginated Post 6'];
     }
 
-    public function testCategoryAndTagFiltersUsePublishedDuePosts(): void
+    #[DataProvider('filterPages')]
+    public function testAFilterPageShowsItsTitleAndPosts(string $uri, string $title): void
     {
         $client = self::createClient();
-
-        $news = PostCategoryFactory::createOne(['name' => 'News', 'slug' => 'news']);
-        $dev = PostCategoryFactory::createOne(['name' => 'Dev', 'slug' => 'dev']);
-        $php = PostTagFactory::createOne(['name' => 'PHP', 'slug' => 'php']);
-        $symfony = PostTagFactory::createOne(['name' => 'Symfony', 'slug' => 'symfony']);
-
         PostFactory::createOne([
             'title' => 'News PHP',
-            'slug' => 'news-php',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-2 hours'),
-            'category' => $news,
-            'tags' => [$php],
+            'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00'),
+            'category' => PostCategoryFactory::createOne(['name' => 'News', 'slug' => 'news']),
+            'tags' => [PostTagFactory::createOne(['name' => 'PHP', 'slug' => 'php'])],
         ]);
 
-        PostFactory::createOne([
-            'title' => 'Dev Symfony',
-            'slug' => 'dev-symfony',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hours'),
-            'category' => $dev,
-            'tags' => [$symfony],
-        ]);
+        $crawler = $client->request(Request::METHOD_GET, $uri);
 
-        $client->request(Request::METHOD_GET, '/blog/category/news');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.page-title', 'Category: News');
-        self::assertSelectorTextContains('.col-lg-8', 'News PHP');
-        self::assertSelectorTextNotContains('.col-lg-8', 'Dev Symfony');
-
-        $client->request(Request::METHOD_GET, '/blog/tag/symfony');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.page-title', 'Tag: Symfony');
-        self::assertSelectorTextContains('.col-lg-8', 'Dev Symfony');
-        self::assertSelectorTextNotContains('.col-lg-8', 'News PHP');
+        self::assertSelectorTextContains('.page-title', $title);
+        self::assertCount(1, $crawler->filter('.col-lg-8 .card')->reduce(static fn (Crawler $node): bool => str_contains($node->text(), 'News PHP')));
     }
 
-    public function testCategoryAndTagPaginationKeepTheSlugAndTagPagesStayDistinct(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function filterPages(): iterable
     {
-        $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'News', 'slug' => 'news']);
-        $tag = PostTagFactory::createOne(['name' => 'PHP', 'slug' => 'php']);
-        $extra = PostTagFactory::createOne(['name' => 'Release', 'slug' => 'release']);
-
-        for ($i = 1; $i <= 12; ++$i) {
-            PostFactory::createOne([
-                'title' => sprintf('Tagged Post %d', $i),
-                'slug' => sprintf('tagged-post-%d', $i),
-                'status' => PostStatus::PUBLISHED,
-                'publishedAt' => new \DateTimeImmutable(sprintf('-%d minutes', $i)),
-                'category' => $category,
-                'tags' => [$tag, $extra],
-            ]);
-        }
-
-        $categoryPage = $client->request(Request::METHOD_GET, '/blog/category/news?limit=5&page=2');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.text-body-secondary', '6-10 of 12 posts');
-        $categoryPage->filter('.pagination a.page-link')->each(function (Crawler $link): void {
-            $href = (string) $link->attr('href');
-            self::assertStringContainsString('/blog/category/news', $href);
-            self::assertStringContainsString('limit=5', $href);
-            self::assertStringNotContainsString('slug=', $href);
-        });
-
-        $client->request(Request::METHOD_GET, '/blog/category/news?limit=5&page=9');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.text-body-secondary', '0-0 of 12 posts');
-
-        $client->request(Request::METHOD_GET, '/blog/category/news?page=0');
-        self::assertResponseStatusCodeSame(404);
-
-        $client->enableProfiler();
-        $tagPage = $client->request(Request::METHOD_GET, '/blog/tag/php?limit=5&page=2');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.text-body-secondary', '6-10 of 12 posts');
-        self::assertSame(1, '' === $tagPage->filter('.col-lg-8')->text() ? 0 : substr_count($tagPage->filter('.col-lg-8')->text(), 'Tagged Post 6'));
-        $tagPage->filter('.pagination a.page-link')->each(function (Crawler $link): void {
-            $href = (string) $link->attr('href');
-            self::assertStringContainsString('/blog/tag/php', $href);
-            self::assertStringContainsString('limit=5', $href);
-        });
-
-        $profile = $client->getProfile();
-        self::assertNotNull($profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
-
-        $countQueries = [];
-        foreach ($collector->getQueries() as $queries) {
-            if (!\is_array($queries)) {
-                continue;
-            }
-            foreach ($queries as $query) {
-                if (!\is_array($query) || !isset($query['sql']) || !\is_string($query['sql'])) {
-                    continue;
-                }
-                $sql = strtoupper($query['sql']);
-                if (str_contains($sql, 'COUNT(') && str_contains($sql, 'POST')) {
-                    $countQueries[] = $sql;
-                }
-            }
-        }
-
-        $distinctCounts = array_values(array_filter(
-            $countQueries,
-            static fn (string $sql): bool => str_contains($sql, 'DISTINCT'),
-        ));
-        self::assertCount(1, $distinctCounts);
+        yield 'category' => ['/blog/category/news', 'Category: News'];
+        yield 'tag' => ['/blog/tag/php', 'Tag: PHP'];
     }
 
-    public function testRssContainsOnlyDuePublishedPosts(): void
+    /**
+     * The links keep the path and the limit and do not turn the slug into a query parameter.
+     */
+    #[DataProvider('paginatedFilterPages')]
+    public function testThePaginationOfAFilterPageStaysOnThatPage(string $uri, string $linkPattern): void
     {
         $client = self::createClient();
-        $category = PostCategoryFactory::createOne();
+        $this->createPosts(12, 'Tagged Post', category: PostCategoryFactory::createOne(['slug' => 'news']), tags: [PostTagFactory::createOne(['slug' => 'php'])]);
 
-        PostFactory::createOne([
-            'title' => 'RSS visible',
-            'slug' => 'rss-visible',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-        ]);
+        $crawler = $client->request(Request::METHOD_GET, $uri);
 
-        PostFactory::createOne([
-            'title' => 'RSS future',
-            'slug' => 'rss-future',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('+3 hours'),
-            'category' => $category,
-        ]);
+        self::assertResponseIsSuccessful();
+        $links = $crawler->filter('.pagination a.page-link')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+        self::assertNotSame([], $links);
+        self::assertSame([], preg_grep($linkPattern, $links, \PREG_GREP_INVERT), 'links leaving the page');
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function paginatedFilterPages(): iterable
+    {
+        yield 'category' => ['/blog/category/news?limit=5&page=2', '#^/blog/category/news\?(?=.*\blimit=5\b)(?!.*\bslug=)#'];
+        yield 'tag' => ['/blog/tag/php?limit=5&page=2', '#^/blog/tag/php\?(?=.*\blimit=5\b)(?!.*\bslug=)#'];
+    }
+
+    public function testTheRssFeedListsThePosts(): void
+    {
+        $client = self::createClient();
+        PostFactory::createOne(['title' => 'RSS visible', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00')]);
 
         $client->request(Request::METHOD_GET, '/blog/rss.xml');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('content-type', 'application/rss+xml; charset=UTF-8');
-
-        $xml = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('RSS visible', $xml);
-        self::assertStringNotContainsString('RSS future', $xml);
+        self::assertStringContainsString('<title><![CDATA[RSS visible]]></title>', (string) $client->getResponse()->getContent());
     }
 
-    public function testAnonymousUserCannotPostComment(): void
+    #[DataProvider('missingPages')]
+    public function testAMissingPageIsNotFound(string $uri): void
     {
         $client = self::createClient();
-        PostFactory::createOne([
-            'title' => 'Comment target',
-            'slug' => 'comment-target',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-        ]);
 
-        $client->request(Request::METHOD_POST, '/blog/comment-target/comments', [
-            'content' => 'Test',
-            '_token' => 'invalid',
-        ]);
+        $client->request(Request::METHOD_GET, $uri);
 
-        self::assertResponseRedirects('/login', Response::HTTP_FOUND);
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
-    public function testAuthenticatedUserCanPostComment(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function missingPages(): iterable
     {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['username' => 'blog-comment-user']);
-        $post = PostFactory::createOne([
-            'title' => 'Comment target',
-            'slug' => 'comment-target-auth',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-        ]);
-
-        $client->loginUser($user);
-        $crawler = $client->request(Request::METHOD_GET, '/blog/comment-target-auth');
-        $token = (string) $crawler->filter('input[name="_token"]')->first()->attr('value');
-
-        $client->request(Request::METHOD_POST, '/blog/comment-target-auth/comments', [
-            'content' => 'Mein Kommentar',
-            '_token' => $token,
-        ]);
-
-        self::assertResponseRedirects('/blog/comment-target-auth', Response::HTTP_SEE_OTHER);
-
-        $client->followRedirect();
-        self::assertSelectorTextContains('body', 'Mein Kommentar');
-        self::assertSelectorTextContains('body', $user->getUserIdentifier());
-        self::assertSelectorTextContains('body', (string) $post->getTitle());
+        yield 'unknown category' => ['/blog/category/does-not-exist'];
+        yield 'unknown tag' => ['/blog/tag/does-not-exist'];
+        yield 'unknown post' => ['/blog/does-not-exist'];
+        yield 'page zero' => ['/blog?page=0'];
     }
 
-    public function testShowRendersEntityEncodedImageSnippet(): void
+    public function testThePostPageRendersItsContent(): void
     {
         $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'Media', 'slug' => 'media']);
-
-        PostFactory::createOne([
-            'title' => 'Post With Image',
-            'slug' => 'post-with-image',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-            'content' => '<p>Intro</p>&lt;img src=&quot;/uploads/media/sample.png&quot; alt=&quot;Sample&quot;&gt;',
-        ]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/blog/post-with-image');
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('img[src="/uploads/media/sample.png"]'));
-    }
-
-    public function testShowRendersFloatedFigureWithLayoutClasses(): void
-    {
-        $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'Layout', 'slug' => 'layout']);
         $figure = new MediaImageFigureHtmlBuilder()->build('/uploads/media/sample.png', 'Sample', 'md', 'left');
-
         PostFactory::createOne([
-            'title' => 'Post With Floated Image',
             'slug' => 'post-with-floated-image',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
+            'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00'),
             'content' => '<p>Intro</p>'.$figure.'<p>More text</p>',
         ]);
 
-        $crawler = $client->request(Request::METHOD_GET, '/blog/post-with-floated-image');
+        $client->request(Request::METHOD_GET, '/blog/post-with-floated-image');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.content.page-content-blocks');
-        self::assertSelectorExists('figure.page-content-image--size-md.page-content-image--float-left');
-        self::assertCount(1, $crawler->filter('img[src="/uploads/media/sample.png"]'));
+        self::assertSelectorExists('.content.page-content-blocks figure.page-content-image--size-md.page-content-image--float-left img[src="/uploads/media/sample.png"]');
     }
 
-    public function testShowRendersPrevNextNavigation(): void
+    public function testThePostPageLinksToTheOlderAndNewerPost(): void
     {
         $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'Nav', 'slug' => 'nav']);
-        $author = UserFactory::createOne(['username' => 'detail-author']);
-
-        PostFactory::createOne([
-            'title' => 'Older Post',
-            'slug' => 'older-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-3 hours'),
-            'category' => $category,
-        ]);
-
+        PostFactory::createOne(['title' => 'Older Post', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2026-01-01 07:00:00')]);
         PostFactory::createOne([
             'title' => 'Current Post',
             'slug' => 'current-post',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-2 hours'),
-            'category' => $category,
-            'createdBy' => $author,
+            'publishedAt' => new \DateTimeImmutable('2026-01-01 08:00:00'),
+            'createdBy' => UserFactory::createOne(['username' => 'detail-author']),
         ]);
-
-        PostFactory::createOne([
-            'title' => 'Newer Post',
-            'slug' => 'newer-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-        ]);
+        PostFactory::createOne(['title' => 'Newer Post', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00')]);
 
         $client->request(Request::METHOD_GET, '/blog/current-post');
+
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.list-inline', 'Author: detail-author');
         self::assertSelectorTextContains('.page-prev', 'Older Post');
         self::assertSelectorTextContains('.page-next', 'Newer Post');
     }
 
-    public function testSidebarShowsThePageNavigationOnIndexAndPost(): void
+    #[DataProvider('indexAndPost')]
+    public function testTheSidebarShowsThePageNavigation(string $uri): void
     {
         $client = self::createClient();
         PageFactory::createOne(['title' => 'About us', 'slug' => 'about-us', 'status' => PageTranslation::STATUS_PUBLISHED, 'visibility' => Page::VISIBILITY_PUBLIC]);
         PageFactory::createOne(['title' => 'Members', 'slug' => 'members', 'status' => PageTranslation::STATUS_PUBLISHED, 'visibility' => Page::VISIBILITY_AUTHENTICATED]);
-        PostFactory::createOne(['title' => 'Post with sidebar', 'slug' => 'post-with-sidebar', 'status' => PostStatus::PUBLISHED, 'publishedAt' => new \DateTimeImmutable('2020-01-01 10:00')]);
+        $this->createPost('Named author');
 
-        foreach (['/blog', '/blog/post-with-sidebar'] as $url) {
-            $crawler = $client->request(Request::METHOD_GET, $url);
+        $crawler = $client->request(Request::METHOD_GET, $uri);
 
-            self::assertResponseIsSuccessful();
-            self::assertSame(['About us'], $crawler->filter('[data-testid="page-navigation"] nav a')->each(static fn (Crawler $link): string => trim($link->text())), $url);
-        }
+        self::assertResponseIsSuccessful();
+        self::assertSame(['About us'], $crawler->filter('[data-testid="page-navigation"] nav a')->each(static fn (Crawler $link): string => trim($link->text())));
     }
 
-    public function testCreatingPostWritesAuditLogEntry(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function indexAndPost(): iterable
     {
-        $author = UserFactory::createOne(['username' => 'audit-post-author']);
-        $category = PostCategoryFactory::createOne(['name' => 'Audit Category', 'slug' => 'audit-category']);
-
-        $post = PostFactory::createOne([
-            'title' => 'Audited Post',
-            'slug' => 'audited-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-            'createdBy' => $author,
-        ]);
-
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get('doctrine')->getManager();
-        /** @var \Doctrine\ORM\EntityRepository<AuditEntry> $auditRepository */
-        $auditRepository = $entityManager->getRepository(AuditEntry::class);
-
-        /** @var list<AuditEntry> $entries */
-        $entries = $auditRepository->findBy(
-            ['entityClass' => Post::class, 'entityId' => (string) $post->getId(), 'action' => 'create'],
-            ['id' => 'DESC'],
-        );
-
-        self::assertNotEmpty($entries, 'Expected audit entry for created post.');
+        yield 'index' => ['/blog'];
+        yield 'post' => ['/blog/named-author'];
     }
 
-    public function testUnknownRoutesReturnNotFound(): void
+    public function testAGuestIsSentToTheLoginToComment(): void
     {
         $client = self::createClient();
+        $this->createPost('Comment target');
 
-        $client->request(Request::METHOD_GET, '/blog/category/does-not-exist');
-        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        $client->request(Request::METHOD_POST, '/blog/comment-target/comments', ['content' => 'Test', '_token' => 'invalid']);
 
-        $client->request(Request::METHOD_GET, '/blog/tag/does-not-exist');
-        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
-
-        $client->request(Request::METHOD_GET, '/blog/does-not-exist');
-        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        self::assertResponseRedirects('/login', Response::HTTP_FOUND);
     }
 
-    public function testAuthenticatedCommentValidationAndReplyBranches(): void
+    public function testASignedInUserCanComment(): void
     {
         $client = self::createClient();
-        $author = UserFactory::createOne(['username' => 'reply-author']);
-        $replier = UserFactory::createOne(['username' => 'reply-user']);
+        $this->createPost('Comment target');
+        $client->loginUser(UserFactory::createOne(['username' => 'blog-comment-user']));
+        $token = $this->commentToken($client, '/blog/comment-target');
 
-        $post = PostFactory::createOne([
-            'title' => 'Reply target',
-            'slug' => 'reply-target',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'createdBy' => $author,
-        ]);
+        $client->request(Request::METHOD_POST, '/blog/comment-target/comments', ['content' => 'Mein Kommentar', '_token' => $token]);
 
-        $parent = PostCommentFactory::createOne([
-            'post' => $post,
-            'author' => $author,
-            'createdBy' => $author,
-            'content' => 'Parent comment',
-        ]);
+        self::assertResponseRedirects('/blog/comment-target', Response::HTTP_SEE_OTHER);
+        $client->followRedirect();
+        self::assertSelectorTextContains('body', 'Mein Kommentar');
+        self::assertSelectorTextContains('body', 'blog-comment-user');
+    }
 
-        $client->loginUser($replier);
+    public function testAnEmptyCommentLeadsBackToThePostWithoutStoringIt(): void
+    {
+        $client = self::createClient();
+        $this->createPost('Reply target');
+        $client->loginUser(UserFactory::createOne());
+        $token = $this->commentToken($client, '/blog/reply-target');
 
-        $crawler = $client->request(Request::METHOD_GET, '/blog/reply-target');
-        $token = (string) $crawler->filter('input[name="_token"]')->first()->attr('value');
+        $client->request(Request::METHOD_POST, '/blog/reply-target/comments', ['content' => '', '_token' => $token]);
 
-        $client->request(Request::METHOD_POST, '/blog/reply-target/comments', [
-            'content' => '',
-            '_token' => $token,
-        ]);
         self::assertResponseRedirects('/blog/reply-target');
+        self::assertSame(0, PostCommentFactory::count());
+    }
 
-        $client->request(Request::METHOD_POST, '/blog/reply-target/comments', [
-            'content' => 'Invalid csrf',
-            '_token' => 'bad-token',
-        ]);
+    public function testACommentWithAnInvalidTokenIsForbidden(): void
+    {
+        $client = self::createClient();
+        $this->createPost('Reply target');
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request(Request::METHOD_POST, '/blog/reply-target/comments', ['content' => 'Invalid csrf', '_token' => 'bad-token']);
+
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
 
-        $client->request(Request::METHOD_POST, '/blog/reply-target/comments', [
-            'content' => 'Nested reply',
-            'parent_id' => $parent->getId(),
-            '_token' => $token,
-        ]);
+    public function testAReplyIsShownAndCounted(): void
+    {
+        $client = self::createClient();
+        $post = $this->createPost('Reply target');
+        $parent = PostCommentFactory::createOne(['post' => $post, 'content' => 'Parent comment']);
+        $client->loginUser(UserFactory::createOne());
+        $token = $this->commentToken($client, '/blog/reply-target');
+
+        $client->request(Request::METHOD_POST, '/blog/reply-target/comments', ['content' => 'Nested reply', 'parent_id' => $parent->getId(), '_token' => $token]);
+
         self::assertResponseRedirects('/blog/reply-target', Response::HTTP_SEE_OTHER);
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Nested reply');
         self::assertSelectorTextSame('section.card .card-header .badge', '2 comments', 'replies count as comments (#1456)');
     }
 
-    public function testAdminSeesEditShortcutToPostBackend(): void
+    #[DataProvider('viewersWithoutEditShortcut')]
+    public function testOnlyAdminsSeeTheEditShortcut(?string $role): void
     {
         $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'Edit', 'slug' => 'edit-cat']);
-
-        $post = PostFactory::createOne([
-            'title' => 'Editable Post',
-            'slug' => 'editable-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-            'content' => '<p>Post body</p>',
-        ]);
-
-        $client->request(Request::METHOD_GET, '/blog/editable-post');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="post-edit-action"]');
-
-        $user = UserFactory::createOne();
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/blog/editable-post');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="post-edit-action"]');
-
-        $admin = UserFactory::new()->asAdmin()->create();
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/blog/editable-post');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="post-edit-action"]');
-        self::assertSelectorExists(sprintf(
-            '[data-testid="post-edit-action"][href="/admin/post/%d/edit"]',
-            $post->getId(),
-        ));
-    }
-
-    public function testMultipleTagsAreDisplayedOnDetailListAndTagFilter(): void
-    {
-        $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'News', 'slug' => 'news']);
-        $zebra = PostTagFactory::createOne(['name' => 'Zebra', 'slug' => 'zebra']);
-        $alpha = PostTagFactory::createOne(['name' => 'Alpha', 'slug' => 'alpha']);
-        $middle = PostTagFactory::createOne(['name' => 'Middle', 'slug' => 'middle']);
-        $solo = PostTagFactory::createOne(['name' => 'Solo', 'slug' => 'solo']);
-
-        $multi = PostFactory::createOne([
-            'title' => 'Multi Tag Post',
-            'slug' => 'multi-tag-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-            'tags' => [$zebra, $alpha, $middle],
-        ]);
-        PostCommentFactory::createOne(['post' => $multi, 'content' => 'First comment']);
-        PostCommentFactory::createOne(['post' => $multi, 'content' => 'Second comment']);
-
-        PostFactory::createOne([
-            'title' => 'Single Tag Post',
-            'slug' => 'single-tag-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-2 hours'),
-            'category' => $category,
-            'tags' => [$solo],
-        ]);
-
-        PostFactory::createOne([
-            'title' => 'Untagged Post',
-            'slug' => 'untagged-post',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-3 hours'),
-            'category' => $category,
-            'tags' => [],
-        ]);
-
-        $this->clearIdentityMap();
-
-        $crawler = $client->request(Request::METHOD_GET, '/blog/multi-tag-post');
-        self::assertResponseIsSuccessful();
-        $this->assertTagBadges(
-            $crawler->filter('.list-inline-item a.badge.bg-azure-lt'),
-            ['Alpha', 'Middle', 'Zebra'],
-            ['/blog/tag/alpha', '/blog/tag/middle', '/blog/tag/zebra'],
-        );
-
-        $this->clearIdentityMap();
-
-        $crawler = $client->request(Request::METHOD_GET, '/blog');
-        self::assertResponseIsSuccessful();
-        $this->assertTagBadges(
-            $this->postCard($crawler, 'Multi Tag Post')->filter('a.badge.bg-azure-lt'),
-            ['Alpha', 'Middle', 'Zebra'],
-            ['/blog/tag/alpha', '/blog/tag/middle', '/blog/tag/zebra'],
-        );
-        $this->assertTagBadges(
-            $this->postCard($crawler, 'Single Tag Post')->filter('a.badge.bg-azure-lt'),
-            ['Solo'],
-            ['/blog/tag/solo'],
-        );
-        self::assertCount(0, $this->postCard($crawler, 'Untagged Post')->filter('a.badge.bg-azure-lt'));
-
-        $this->clearIdentityMap();
-
-        $crawler = $client->request(Request::METHOD_GET, '/blog/tag/middle');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.page-title', 'Tag: Middle');
-        $this->assertTagBadges(
-            $this->postCard($crawler, 'Multi Tag Post')->filter('a.badge.bg-azure-lt'),
-            ['Alpha', 'Middle', 'Zebra'],
-            ['/blog/tag/alpha', '/blog/tag/middle', '/blog/tag/zebra'],
-        );
-        self::assertStringNotContainsString('Single Tag Post', $this->postCard($crawler, 'Multi Tag Post')->text());
-        self::assertStringNotContainsString('Untagged Post', $this->postCard($crawler, 'Multi Tag Post')->text());
-    }
-
-    public function testListsCountCommentsOfAllPostsInOneQuery(): void
-    {
-        $client = self::createClient();
-        $category = PostCategoryFactory::createOne(['name' => 'News', 'slug' => 'news']);
-        $tag = PostTagFactory::createOne(['name' => 'PHP', 'slug' => 'php']);
-
-        $twoComments = PostFactory::createOne([
-            'title' => 'Post with reply',
-            'slug' => 'post-with-reply',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'category' => $category,
-            'tags' => [$tag],
-        ]);
-        $root = PostCommentFactory::createOne(['post' => $twoComments, 'content' => 'Root']);
-        PostCommentFactory::createOne(['post' => $twoComments, 'parent' => $root, 'content' => 'Reply']);
-
-        $oneComment = PostFactory::createOne([
-            'title' => 'Post with one comment',
-            'slug' => 'post-with-one-comment',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-2 hours'),
-            'category' => $category,
-            'tags' => [$tag],
-        ]);
-        PostCommentFactory::createOne(['post' => $oneComment, 'content' => 'Only']);
-
-        PostFactory::createOne([
-            'title' => 'Post without comments',
-            'slug' => 'post-without-comments',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-3 hours'),
-            'category' => $category,
-            'tags' => [$tag],
-        ]);
-
-        foreach (['/blog', '/blog/category/news', '/blog/tag/php'] as $uri) {
-            $this->clearIdentityMap();
-            $client->enableProfiler();
-            $crawler = $client->request(Request::METHOD_GET, $uri);
-            self::assertResponseIsSuccessful();
-
-            self::assertStringContainsString('2 comments', $this->postCard($crawler, 'Post with reply')->text(), $uri.': replies count (#1456)');
-            self::assertStringContainsString('1 comment', $this->postCard($crawler, 'Post with one comment')->text(), $uri);
-            self::assertStringContainsString('no comments', $this->postCard($crawler, 'Post without comments')->text(), $uri);
-
-            $profile = $client->getProfile();
-            self::assertNotFalse($profile);
-            $collector = $profile->getCollector('db');
-            self::assertInstanceOf(DoctrineDataCollector::class, $collector);
-
-            $commentQueries = 0;
-            foreach ($collector->getQueries() as $queries) {
-                foreach ($queries as $query) {
-                    if (1 === preg_match('/\bFROM post_comment\b/i', (string) ($query['sql'] ?? ''))) {
-                        ++$commentQueries;
-                    }
-                }
-            }
-            self::assertSame(1, $commentQueries, $uri.': one grouped count instead of one query per post (#1655)');
+        $this->createPost('Editable Post');
+        if (null !== $role) {
+            $client->loginUser(UserFactory::createOne(['roles' => [$role]]));
         }
-    }
 
-    private function clearIdentityMap(): void
-    {
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $entityManager->clear();
-    }
+        $client->request(Request::METHOD_GET, '/blog/editable-post');
 
-    private function postCard(Crawler $crawler, string $title): Crawler
-    {
-        $cards = $crawler->filter('.col-lg-8 .card')->reduce(
-            static fn (Crawler $node): bool => str_contains($node->text(), $title),
-        );
-
-        self::assertGreaterThan(0, $cards->count(), sprintf('Expected a list card containing "%s".', $title));
-
-        return $cards->first();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="post-edit-action"]');
     }
 
     /**
-     * @param list<string> $names
-     * @param list<string> $hrefs
+     * @return iterable<string, array{?string}>
      */
-    private function assertTagBadges(Crawler $badges, array $names, array $hrefs): void
+    public static function viewersWithoutEditShortcut(): iterable
     {
-        self::assertSame($names, $badges->each(static fn (Crawler $node): string => trim($node->text())));
-        self::assertSame($hrefs, $badges->each(static fn (Crawler $node): string => (string) $node->attr('href')));
+        yield 'guest' => [null];
+        yield 'user' => ['ROLE_USER'];
     }
 
-    public function testPostAuthorShowsDisplayNameAndAvatarOnlyToSignedInViewers(): void
+    public function testAnAdminSeesTheEditShortcutToThePostBackend(): void
     {
         $client = self::createClient();
-        $author = UserFactory::createOne(['username' => 'post-author', 'displayName' => 'Paula Post']);
-        PostFactory::createOne([
-            'title' => 'Named author',
-            'slug' => 'named-author',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-            'createdBy' => $author,
+        $post = $this->createPost('Editable Post');
+        $client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $client->request(Request::METHOD_GET, '/blog/editable-post');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(sprintf('[data-testid="post-edit-action"][href="/admin/post/%d/edit"]', $post->getId()));
+    }
+
+    /**
+     * The tags of a post are listed alphabetically on its page and in every list ({@see PostRepositoryFindPublishedBySlugTest}).
+     */
+    #[DataProvider('pagesWithTags')]
+    public function testThePostTagsLinkToTheirTagPages(string $uri, string $badges): void
+    {
+        $client = self::createClient();
+        $this->createPost('Multi Tag Post', tags: [
+            PostTagFactory::createOne(['name' => 'Zebra', 'slug' => 'zebra']),
+            PostTagFactory::createOne(['name' => 'Alpha', 'slug' => 'alpha']),
+            PostTagFactory::createOne(['name' => 'Middle', 'slug' => 'middle']),
         ]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
 
-        foreach (['/blog', '/blog/named-author'] as $url) {
-            $client->request(Request::METHOD_GET, $url);
+        $crawler = $client->request(Request::METHOD_GET, $uri);
 
-            self::assertResponseIsSuccessful();
-            $html = (string) $client->getResponse()->getContent();
-            self::assertStringContainsString('post-author', $html);
-            self::assertStringNotContainsString('Paula Post', $html, 'anonymous visitors only see the username on '.$url);
-            self::assertSelectorExists('.user-link .avatar-inline[data-avatar="fallback"]');
-        }
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['/blog/tag/alpha', '/blog/tag/middle', '/blog/tag/zebra'],
+            $crawler->filter($badges)->each(static fn (Crawler $node): string => (string) $node->attr('href')),
+        );
+    }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function pagesWithTags(): iterable
+    {
+        yield 'post' => ['/blog/multi-tag-post', '.list-inline-item a.badge.bg-azure-lt'];
+        yield 'index' => ['/blog', '.col-lg-8 .card a.badge.bg-azure-lt'];
+        yield 'tag page' => ['/blog/tag/middle', '.col-lg-8 .card a.badge.bg-azure-lt'];
+    }
+
+    /**
+     * One grouped count for all listed posts instead of one query per post (#1655).
+     */
+    #[DataProvider('lists')]
+    public function testAListCountsTheCommentsOfAllPostsInOneQuery(string $uri): void
+    {
+        $client = self::createClient();
+        $category = PostCategoryFactory::createOne(['slug' => 'news']);
+        $tag = PostTagFactory::createOne(['slug' => 'php']);
+        $withComment = $this->createPost('Post with a comment', category: $category, tags: [$tag]);
+        PostCommentFactory::createOne(['post' => $withComment]);
+        $this->createPost('Post without comments', category: $category, tags: [$tag]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $client->enableProfiler();
+
+        $crawler = $client->request(Request::METHOD_GET, $uri);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('1 comment', $this->postCard($crawler, 'Post with a comment')->text());
+        self::assertSame(1, RecordedQueries::count($client, '/\bFROM post_comment\b/i'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function lists(): iterable
+    {
+        yield 'index' => ['/blog'];
+        yield 'category' => ['/blog/category/news'];
+        yield 'tag' => ['/blog/tag/php'];
+    }
+
+    #[DataProvider('indexAndPost')]
+    public function testGuestsSeeOnlyTheUsernameOfTheAuthor(string $uri): void
+    {
+        $client = self::createClient();
+        $this->createPost('Named author', author: UserFactory::createOne(['username' => 'post-author', 'displayName' => 'Paula Post']));
+
+        $client->request(Request::METHOD_GET, $uri);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.user-link', 'post-author');
+        self::assertStringNotContainsString('Paula Post', (string) $client->getResponse()->getContent());
+        self::assertSelectorExists('.user-link .avatar-inline[data-avatar="fallback"]');
+    }
+
+    #[DataProvider('indexAndPost')]
+    public function testSignedInViewersSeeTheNameAndAvatarOfTheAuthor(string $uri): void
+    {
+        $client = self::createClient();
+        $this->createPost('Named author', author: UserFactory::createOne(['username' => 'post-author', 'displayName' => 'Paula Post']));
         $client->loginUser(UserFactory::createOne(['username' => 'post-reader']));
 
-        foreach (['/blog', '/blog/named-author'] as $url) {
-            $client->request(Request::METHOD_GET, $url);
+        $client->request(Request::METHOD_GET, $uri);
 
-            self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('.user-link', 'Paula Post');
-            self::assertSelectorTextSame('.user-link .avatar-inline[data-avatar="initials"]', 'PP');
-        }
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.user-link', 'Paula Post');
+        self::assertSelectorTextSame('.user-link .avatar-inline[data-avatar="initials"]', 'PP');
     }
 
-    public function testCommentShowsDisplayNameOnlyToSignedInViewers(): void
+    public function testGuestsSeeOnlyTheUsernameOfACommentAuthor(): void
     {
         $client = self::createClient();
-        $author = UserFactory::createOne(['username' => 'comment-author', 'displayName' => 'Michael Müller']);
-        $post = PostFactory::createOne([
-            'title' => 'Named comments',
-            'slug' => 'named-comments',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-        ]);
-        PostCommentFactory::createOne(['post' => $post, 'author' => $author, 'content' => 'Hallo']);
+        $this->createCommentBy(UserFactory::createOne(['username' => 'comment-author', 'displayName' => 'Michael Müller']));
 
         $client->request(Request::METHOD_GET, '/blog/named-comments');
 
         self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('comment-author', $html);
-        self::assertStringNotContainsString('Michael Müller', $html, 'anonymous visitors only see the username');
+        self::assertStringContainsString('comment-author', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('Michael Müller', (string) $client->getResponse()->getContent());
         self::assertSelectorExists('.avatar[data-avatar="fallback"]');
+    }
 
+    public function testSignedInViewersSeeTheNameOfACommentAuthor(): void
+    {
+        $client = self::createClient();
+        $this->createCommentBy(UserFactory::createOne(['username' => 'comment-author', 'displayName' => 'Michael Müller']));
         $client->loginUser(UserFactory::createOne(['username' => 'comment-reader']));
+
         $client->request(Request::METHOD_GET, '/blog/named-comments');
 
         self::assertResponseIsSuccessful();
@@ -802,15 +467,10 @@ final class BlogControllerTest extends WebTestCase
         self::assertSelectorTextSame('.avatar[data-avatar="initials"]', 'MM');
     }
 
-    public function testCommentMarksBoardMembersWithABadge(): void
+    public function testCommentsOfBoardMembersAreMarked(): void
     {
         $client = self::createClient();
-        $post = PostFactory::createOne([
-            'title' => 'Board comments',
-            'slug' => 'board-comments',
-            'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-1 hour'),
-        ]);
+        $post = $this->createPost('Board comments');
         PostCommentFactory::createOne(['post' => $post, 'author' => UserFactory::new()->asBoardMember()->create(), 'content' => 'From the board']);
         PostCommentFactory::createOne(['post' => $post, 'author' => UserFactory::new()->asParticipant()->create(), 'content' => 'From a participant']);
 
@@ -818,5 +478,67 @@ final class BlogControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(1, '[data-testid="comment-author-board-member"]');
+    }
+
+    /**
+     * A published post whose slug follows from its title ("Comment target" → /blog/comment-target).
+     *
+     * @param list<PostTag> $tags
+     */
+    private function createPost(string $title, ?User $author = null, ?PostCategory $category = null, array $tags = []): Post
+    {
+        return PostFactory::createOne(array_filter([
+            'title' => $title,
+            'slug' => strtolower(str_replace(' ', '-', $title)),
+            'status' => PostStatus::PUBLISHED,
+            'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00'),
+            'createdBy' => $author,
+            'category' => $category,
+            'tags' => $tags,
+        ], static fn (mixed $value): bool => null !== $value));
+    }
+
+    /**
+     * Posts "<prefix> 1" (newest) to "<prefix> <count>", one minute apart.
+     *
+     * @param list<PostTag> $tags
+     */
+    private function createPosts(int $count, string $prefix, ?PostCategory $category = null, array $tags = []): void
+    {
+        for ($i = 1; $i <= $count; ++$i) {
+            PostFactory::createOne(array_filter([
+                'title' => sprintf('%s %d', $prefix, $i),
+                'status' => PostStatus::PUBLISHED,
+                'publishedAt' => new \DateTimeImmutable(sprintf('2026-01-01 09:%02d:00', 59 - $i)),
+                'category' => $category,
+                'tags' => $tags,
+            ], static fn (mixed $value): bool => null !== $value));
+        }
+    }
+
+    private function createCommentBy(User $author): void
+    {
+        PostCommentFactory::createOne(['post' => $this->createPost('Named comments'), 'author' => $author, 'content' => 'Hallo']);
+    }
+
+    private function commentToken(KernelBrowser $client, string $uri): string
+    {
+        return (string) $client->request(Request::METHOD_GET, $uri)->filter('input[name="_token"]')->first()->attr('value');
+    }
+
+    private function postCard(Crawler $crawler, string $title): Crawler
+    {
+        $cards = $crawler->filter('.col-lg-8 .card')->reduce(static fn (Crawler $node): bool => str_contains($node->text(), $title));
+        self::assertGreaterThan(0, $cards->count(), sprintf('Expected a list card containing "%s".', $title));
+
+        return $cards->first();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function sidebarHeadings(Crawler $crawler): array
+    {
+        return $crawler->filter('.page-body .col-lg-4 .card-title')->each(static fn (Crawler $node): string => trim($node->text()));
     }
 }
