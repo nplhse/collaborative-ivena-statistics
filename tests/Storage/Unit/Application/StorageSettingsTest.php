@@ -25,7 +25,9 @@ final class StorageSettingsTest extends TestCase
 
     public function testTreatsAZeroBudgetAsNone(): void
     {
-        self::assertNull(new StorageSettings(80, 90, 99, 0, 'budget', 36)->budgetBytes);
+        $settings = new StorageSettings(80, 90, 99, 0, 'budget', 36);
+
+        self::assertNull($settings->budgetBytes);
     }
 
     /**

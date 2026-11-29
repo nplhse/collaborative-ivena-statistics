@@ -30,34 +30,66 @@ use Symfony\Component\ErrorHandler\BufferingLogger;
 
 final class StorageAnalyzerTest extends TestCase
 {
-    public function testCombinesFilesDatabaseAndBudget(): void
+    public function testAddsTheFilesAndTheDatabaseToTheTotal(): void
     {
-        $analysis = $this->analyzer(budget: 5000)->analyze();
-        $measurement = $analysis->measurement;
+        $analyzer = $this->analyzer(budget: 5000);
+
+        $analysis = $analyzer->analyze();
 
         self::assertTrue($analysis->isComplete());
-        self::assertSame(4000, $measurement->getUsedBytes());
-        self::assertSame(1000, $measurement->getDatabaseBytes());
+        self::assertSame(4000, $analysis->measurement->getUsedBytes(), '2500 + 500 files + 1000 database');
+        self::assertSame(1000, $analysis->measurement->getDatabaseBytes());
+        self::assertSame(12, $analysis->scannedEntries);
+        self::assertSame([], $analysis->failures);
+    }
+
+    public function testComparesTheTotalWithTheBudget(): void
+    {
+        $analyzer = $this->analyzer(budget: 5000);
+
+        $measurement = $analyzer->analyze()->measurement;
+
         self::assertSame(CapacitySource::Budget, $measurement->getCapacitySource());
         self::assertSame(5000, $measurement->getCapacityBytes());
         self::assertSame(5000, $measurement->getBudgetBytes());
-        self::assertSame(CapacityLevel::Notice, $measurement->getLevel());
+        self::assertSame(CapacityLevel::Notice, $measurement->getLevel(), '4000 of 5000 bytes are 80 %');
+    }
+
+    public function testRecordsTheFilesystemSpaceAndTheMode(): void
+    {
+        $analyzer = $this->analyzer(budget: 5000);
+
+        $measurement = $analyzer->analyze()->measurement;
+
         self::assertSame(100_000, $measurement->getFilesystemTotalBytes());
         self::assertSame(30_000, $measurement->getFilesystemFreeBytes());
         self::assertSame(MeasurementMode::Standalone, $measurement->getMode());
-        self::assertSame(12, $analysis->scannedEntries);
-        self::assertSame([], $analysis->failures);
-        self::assertSame('2026-10-26', $measurement->getMeasuredOn()->format('Y-m-d'), 'the day is the day in Berlin');
-        self::assertCount(3, $measurement->getItems());
-        self::assertEquals(
-            new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 1000),
-            $measurement->getItems()[2],
-        );
+    }
+
+    public function testTheMeasurementDayIsTheDayInBerlin(): void
+    {
+        $analyzer = $this->analyzer(budget: 5000);
+
+        $measurement = $analyzer->analyze()->measurement;
+
+        self::assertSame('2026-10-26', $measurement->getMeasuredOn()->format('Y-m-d'), '23:30 UTC is 00:30 in Berlin');
+    }
+
+    public function testAppendsTheDatabaseAsAnItem(): void
+    {
+        $analyzer = $this->analyzer(budget: 5000);
+
+        $items = $analyzer->analyze()->measurement->getItems();
+
+        self::assertCount(3, $items);
+        self::assertEquals(new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', 1000), $items[2]);
     }
 
     public function testComparesTheFilesystemUsageWhenConfigured(): void
     {
-        $measurement = $this->analyzer(budget: 5000, source: 'filesystem')->analyze()->measurement;
+        $analyzer = $this->analyzer(budget: 5000, source: 'filesystem');
+
+        $measurement = $analyzer->analyze()->measurement;
 
         self::assertSame(CapacitySource::Filesystem, $measurement->getCapacitySource());
         self::assertSame(100_000, $measurement->getCapacityBytes());
@@ -68,9 +100,11 @@ final class StorageAnalyzerTest extends TestCase
     public function testRecordsAFailedDatabaseWithoutTotal(): void
     {
         $logger = new BufferingLogger();
-        $analysis = $this->analyzer(budget: 5000, source: 'filesystem', databaseFails: true, logger: $logger)->analyze();
-        $measurement = $analysis->measurement;
+        $analyzer = $this->analyzer(budget: 5000, source: 'filesystem', databaseFails: true, logger: $logger);
 
+        $analysis = $analyzer->analyze();
+
+        $measurement = $analysis->measurement;
         self::assertFalse($analysis->isComplete());
         self::assertNull($measurement->getUsedBytes());
         self::assertNull($measurement->getDatabaseBytes());
@@ -83,7 +117,9 @@ final class StorageAnalyzerTest extends TestCase
     public function testAnIncompleteScanHasNoTotal(): void
     {
         $logger = new BufferingLogger();
-        $analysis = $this->analyzer(budget: 5000, complete: false, logger: $logger)->analyze();
+        $analyzer = $this->analyzer(budget: 5000, complete: false, logger: $logger);
+
+        $analysis = $analyzer->analyze();
 
         self::assertNull($analysis->measurement->getUsedBytes());
         self::assertSame(CapacityLevel::Unknown, $analysis->measurement->getLevel());
@@ -94,7 +130,9 @@ final class StorageAnalyzerTest extends TestCase
 
     public function testWithoutReferenceTheLevelIsUnknown(): void
     {
-        $measurement = $this->analyzer(budget: 0, filesystem: false)->analyze()->measurement;
+        $analyzer = $this->analyzer(budget: 0, filesystem: false);
+
+        $measurement = $analyzer->analyze()->measurement;
 
         self::assertSame(CapacitySource::None, $measurement->getCapacitySource());
         self::assertNull($measurement->getCapacityBytes());
@@ -127,6 +165,7 @@ final class StorageAnalyzerTest extends TestCase
 
         return new StorageAnalyzer(
             new class implements StorageLayoutDetectorInterface {
+                #[\Override]
                 public function detect(): StorageLayout
                 {
                     return StorageLayout::standalone('/app');
@@ -137,6 +176,7 @@ final class StorageAnalyzerTest extends TestCase
                 {
                 }
 
+                #[\Override]
                 public function scan(StorageLayout $layout): FileScan
                 {
                     return $this->scan;
@@ -147,6 +187,7 @@ final class StorageAnalyzerTest extends TestCase
                 {
                 }
 
+                #[\Override]
                 public function bytes(): int
                 {
                     if ($this->fails) {
@@ -161,6 +202,7 @@ final class StorageAnalyzerTest extends TestCase
                 {
                 }
 
+                #[\Override]
                 public function read(string $path): ?FilesystemSpace
                 {
                     return $this->available ? new FilesystemSpace(100_000, 30_000) : null;

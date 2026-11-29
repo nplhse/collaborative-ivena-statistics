@@ -14,16 +14,9 @@ use PHPUnit\Framework\TestCase;
 
 final class StorageMeasurementItemTest extends TestCase
 {
-    public function testRoundTripsThroughArray(): void
+    public function testWritesAnArray(): void
     {
-        $item = new StorageMeasurementItem(
-            location: StorageLocation::PreviousRelease,
-            category: StorageCategory::Media,
-            contributor: 'public_uploads_media',
-            bytes: 5_368_709_120,
-            locationDetail: '41',
-            flags: [MeasurementItemFlag::LeftoverInRelease],
-        );
+        $item = $this->leftoverMedia();
 
         $data = $item->toArray();
 
@@ -36,15 +29,25 @@ final class StorageMeasurementItemTest extends TestCase
             'status' => 'measured',
             'flags' => ['leftover_in_release'],
         ], $data);
-        self::assertEquals($item, StorageMeasurementItem::fromArray($data));
+    }
+
+    public function testReadsTheArrayItWrote(): void
+    {
+        $data = $this->leftoverMedia()->toArray();
+
+        $item = StorageMeasurementItem::fromArray($data);
+
+        self::assertEquals($this->leftoverMedia(), $item);
     }
 
     public function testFailedItemHasNoSize(): void
     {
         $item = new StorageMeasurementItem(StorageLocation::Database, StorageCategory::Database, 'database', null, MeasurementItemStatus::Failed);
 
-        self::assertNull($item->bytes);
-        self::assertSame('failed', $item->toArray()['status']);
+        $data = $item->toArray();
+
+        self::assertNull($data['bytes']);
+        self::assertSame('failed', $data['status']);
     }
 
     /**
@@ -99,7 +102,9 @@ final class StorageMeasurementItemTest extends TestCase
 
     public function testReadsAnArrayWithoutOptionalKeys(): void
     {
-        $item = StorageMeasurementItem::fromArray(['location' => 'project', 'category' => 'temporary', 'contributor' => 'var_cache', 'status' => 'unavailable']);
+        $data = ['location' => 'project', 'category' => 'temporary', 'contributor' => 'var_cache', 'status' => 'unavailable'];
+
+        $item = StorageMeasurementItem::fromArray($data);
 
         self::assertNull($item->bytes);
         self::assertNull($item->locationDetail);
@@ -112,5 +117,17 @@ final class StorageMeasurementItemTest extends TestCase
         $this->expectException(\ValueError::class);
 
         StorageMeasurementItem::fromArray(['location' => 'nowhere', 'category' => 'application', 'contributor' => 'vendor', 'bytes' => 12, 'status' => 'measured']);
+    }
+
+    private function leftoverMedia(): StorageMeasurementItem
+    {
+        return new StorageMeasurementItem(
+            location: StorageLocation::PreviousRelease,
+            category: StorageCategory::Media,
+            contributor: 'public_uploads_media',
+            bytes: 5_368_709_120,
+            locationDetail: '41',
+            flags: [MeasurementItemFlag::LeftoverInRelease],
+        );
     }
 }

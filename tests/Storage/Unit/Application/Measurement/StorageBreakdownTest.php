@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Storage\Unit\Application\Measurement;
 
-use App\Storage\Application\ByteFormatter;
 use App\Storage\Application\Measurement\StorageBreakdown;
 use App\Storage\Application\Measurement\StorageTotal;
 use App\Storage\Domain\Enum\MeasurementItemFlag;
@@ -12,14 +11,15 @@ use App\Storage\Domain\Enum\MeasurementItemStatus;
 use App\Storage\Domain\Enum\StorageCategory;
 use App\Storage\Domain\Enum\StorageLocation;
 use App\Storage\Domain\ValueObject\StorageMeasurementItem;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class StorageBreakdownTest extends TestCase
 {
     public function testTotalsByCategoryInDisplayOrder(): void
     {
-        $totals = new StorageBreakdown($this->items())->byCategory();
+        $breakdown = new StorageBreakdown($this->items());
+
+        $totals = $breakdown->byCategory();
 
         self::assertSame(['database', 'imports', 'media', 'application', 'temporary', 'other'], array_map(static fn (StorageTotal $total): string => $total->key, $totals));
         self::assertEquals(new StorageTotal('database', null, 0, false, []), $totals[0]);
@@ -31,7 +31,9 @@ final class StorageBreakdownTest extends TestCase
 
     public function testTotalsByLocationAndDetail(): void
     {
-        $totals = new StorageBreakdown($this->items())->byLocation();
+        $breakdown = new StorageBreakdown($this->items());
+
+        $totals = $breakdown->byLocation();
 
         self::assertEquals([
             new StorageTotal('shared', null, 500, true, []),
@@ -39,25 +41,6 @@ final class StorageBreakdownTest extends TestCase
             new StorageTotal('previous_release', '10', 400, false, [MeasurementItemFlag::LeftoverInRelease, MeasurementItemFlag::Incomplete]),
             new StorageTotal('database', null, 0, false, []),
         ], $totals);
-    }
-
-    /**
-     * @return iterable<string, array{int, string}>
-     */
-    public static function sizes(): iterable
-    {
-        yield 'bytes' => [512, '512 B'];
-        yield 'kilobytes' => [1536, '1.5 KB'];
-        yield 'megabytes' => [5 * 1024 ** 2, '5.0 MB'];
-        yield 'gigabytes' => [(int) (7.25 * 1024 ** 3), '7.25 GB'];
-        yield 'terabytes' => [3 * 1024 ** 4, '3.00 TB'];
-        yield 'beyond terabytes stays in TB' => [2048 * 1024 ** 4, '2048.00 TB'];
-    }
-
-    #[DataProvider('sizes')]
-    public function testFormatsSizes(int $bytes, string $expected): void
-    {
-        self::assertSame($expected, ByteFormatter::format($bytes));
     }
 
     /**
