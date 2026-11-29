@@ -7,28 +7,30 @@ namespace App\Tests\Research\Functional\Controller;
 use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
 use App\Allocation\Domain\Enum\HospitalAssignmentReason;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Research\Application\DataRequest\DataRequestDraft;
+use App\Research\Application\DataRequest\DataRequestService;
 use App\Research\Domain\Entity\DataRequest;
-use App\Research\Domain\Enum\DataRequestStatus;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Participants draft, submit and withdraw data extract requests, and see what others may see (#1635, ADR 045).
+ * The request pages of participants (#1635, ADR 045): who finds which request and which fields, the draft form and how
+ * a refused step is told. Saving and submitting a draft through the form is in RequestDataExtractStoryTest; the rules
+ * of the steps are in DataRequestServiceTest.
  */
 #[ResetDatabase]
 final class DataRequestControllerTest extends WebTestCase
 {
-    use ClockSensitiveTrait;
     use Factories;
 
     private const array VALUES = [
@@ -49,128 +51,135 @@ final class DataRequestControllerTest extends WebTestCase
         'ethics' => 'Ethics vote 2024-17',
     ];
 
-    public function testAParticipantSavesADraftThatOnlyTheySee(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pagesOfSomeoneElsesDraft(): iterable
     {
-        self::mockTime(new \DateTimeImmutable('2026-11-25 10:00:00'));
-        $client = $this->clientFor($applicant);
-
-        $this->saveDraft($client);
-
-        $request = $this->onlyRequest();
-        self::assertResponseRedirects('/requests/data/'.$request->getPublicIdString());
-        self::assertSame(DataRequestStatus::Draft, $request->getStatus());
-        self::assertSame('Stroke pathways in 2024', $request->getCurrentVersion()->getTitle());
-        self::assertTrue($request->isRequestedBy($applicant));
-
-        $crawler = $client->followRedirect();
-        self::assertSelectorNotExists('[data-testid="data-request-frozen-note"]');
-        self::assertSelectorExists('[data-testid="data-request-submit"]');
-        self::assertSelectorTextContains('#data-request-submit-modal', 'After submitting, the request can no longer be changed.');
-        self::assertStringContainsString('Dr. Secret Recipient', $crawler->filter('[data-testid="data-request-scope"]')->text());
-
-        $other = $this->clientFor($otherUser, $client);
-        $other->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
-        self::assertResponseStatusCodeSame(404);
-        $other->request(Request::METHOD_GET, '/requests/data');
-        self::assertSelectorNotExists('[data-testid="data-request-row"]');
+        yield 'the request page' => [''];
+        yield 'the edit form' => ['/edit'];
     }
 
-    public function testEnrichmentNeedsDetails(): void
+    #[DataProvider('pagesOfSomeoneElsesDraft')]
+    public function testOthersDoNotFindSomeoneElsesDraft(string $page): void
     {
-        $client = $this->clientFor($applicant);
+        $client = self::createClient();
+        $request = $this->draft(UserFactory::new()->asParticipant()->create());
+        $client->loginUser(UserFactory::new()->asParticipant()->create());
 
-        $this->saveDraft($client, ['enrichmentPlanned' => true]);
+        $client->request(Request::METHOD_GET, $this->url($request).$page);
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAPlannedEnrichmentWithoutDetailsIsNotSaved(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::new()->asParticipant()->create());
+        $form = $this->draftForm($client->request(Request::METHOD_GET, '/requests/data/new'));
+        $enrichment = $form['data_request[enrichmentPlanned]'];
+        self::assertInstanceOf(ChoiceFormField::class, $enrichment);
+        $enrichment->tick();
+
+        $client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame([], self::getContainer()->get(DataRequestRepository::class)->findAll());
     }
 
-    public function testASubmittedRequestShowsParticipantsOnlyTheVisibleFields(): void
+    public function testParticipantsSeeOnlyTheVisibleFieldsOfASubmittedRequest(): void
     {
-        self::mockTime(new \DateTimeImmutable('2026-11-25 10:00:00'));
-        $client = $this->clientFor($applicant);
-        $this->saveDraft($client);
-        $request = $this->onlyRequest();
+        $client = self::createClient();
+        $request = $this->submitted(UserFactory::new()->asParticipant()->create());
+        $client->loginUser(UserFactory::new()->asParticipant()->create());
 
-        $this->transition($client, $request, 'submit');
-        self::assertResponseRedirects('/requests/data/'.$request->getPublicIdString());
-        $request = $this->onlyRequest();
-        self::assertSame(DataRequestStatus::Submitted, $request->getStatus());
-        self::assertEquals(new \DateTimeImmutable('2026-11-25 10:00:00'), $request->getSubmittedAt());
-        self::assertTrue($request->getCurrentVersion()->isSubmitted());
+        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
 
-        $client->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
-        self::assertSelectorNotExists('[data-testid="data-request-edit"]', 'a submitted version cannot change');
-        self::assertSelectorTextContains('[data-testid="data-request-frozen-note"]', 'A submitted version can no longer be changed.');
-
-        $participant = $this->clientFor($viewer, $client);
-        $crawler = $participant->request(Request::METHOD_GET, '/requests/data');
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="data-request-row"]'));
-
-        $crawler = $participant->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
-        self::assertResponseIsSuccessful();
         $page = $crawler->filter('body')->text();
-        self::assertStringContainsString('Stroke pathways in 2024', $page);
+        self::assertResponseIsSuccessful();
         self::assertStringContainsString('Month and hospital group', $page);
-        foreach (['Dr. Secret Recipient', 'Prof. Responsible', 'Ethics vote 2024-17'] as $hidden) {
-            self::assertStringNotContainsString($hidden, $page);
-        }
+        self::assertStringNotContainsString('Dr. Secret Recipient', $page);
+        self::assertStringNotContainsString('Prof. Responsible', $page);
+        self::assertStringNotContainsString('Ethics vote 2024-17', $page);
         self::assertGreaterThan(0, $crawler->filter('[data-testid="data-request-hidden-field"]')->count());
         self::assertSelectorNotExists('[data-testid="data-request-withdraw"]');
     }
 
-    public function testBoardMembersSeeTheInternalDetailsOfSubmittedRequests(): void
+    public function testBoardMembersSeeTheInternalDetailsOfASubmittedRequest(): void
     {
-        $client = $this->clientFor($applicant);
-        $this->saveDraft($client);
-        $request = $this->onlyRequest();
+        $client = self::createClient();
+        $request = $this->submitted(UserFactory::new()->asParticipant()->create());
+        $client->loginUser(UserFactory::new()->asBoardMember()->create());
 
-        $board = $this->createClientForUser(UserFactory::new()->asBoardMember()->create(), $client);
-        $board->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
-        self::assertResponseStatusCodeSame(404, 'drafts stay with the applicant');
+        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
 
-        $this->clientFor($applicant, $client, $applicant);
-        $this->transition($client, $request, 'submit');
-
-        $board = $this->createClientForUser(UserFactory::new()->asBoardMember()->create(), $client);
-        $crawler = $board->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
         self::assertStringContainsString('Prof. Responsible', $crawler->filter('[data-testid="data-request-internal"]')->text());
         self::assertStringContainsString('Dr. Secret Recipient', $crawler->filter('[data-testid="data-request-scope"]')->text());
     }
 
-    public function testTheApplicantWithdrawsARequest(): void
+    /**
+     * Submitting someone else's request, and the own one with an invalid token.
+     *
+     * @return iterable<string, array{bool, string, int}>
+     */
+    public static function refusedSubmissions(): iterable
     {
-        self::mockTime(new \DateTimeImmutable('2026-11-25 10:00:00'));
-        $client = $this->clientFor($applicant);
-        $this->saveDraft($client);
-        $request = $this->onlyRequest();
-        $this->transition($client, $request, 'submit');
-
-        self::mockTime(new \DateTimeImmutable('2026-11-26 09:00:00'));
-        $this->transition($client, $request, 'withdraw');
-
-        $request = $this->onlyRequest();
-        self::assertSame(DataRequestStatus::Withdrawn, $request->getStatus());
-        self::assertEquals(new \DateTimeImmutable('2026-11-26 09:00:00'), $request->getClosedAt());
-
-        $client->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
-        self::assertSelectorNotExists('[data-testid="data-request-withdraw"]', 'a withdrawn request takes no further step');
-        self::assertSelectorNotExists('[data-testid="data-request-submit"]');
+        yield 'another participant' => [false, 'x', 404];
+        yield 'the applicant with an invalid token' => [true, 'wrong', 403];
     }
 
-    public function testOthersCannotSubmitOrEditARequest(): void
+    /**
+     * Saving and submitting through the forms is also part of RequestDataExtractStoryTest; here it proves the
+     * controllers on their own.
+     */
+    public function testTheNewDraftFormSavesTheDraftAndOpensIt(): void
     {
-        $client = $this->clientFor($applicant);
-        $this->saveDraft($client);
-        $request = $this->onlyRequest();
+        $client = self::createClient();
+        $client->loginUser(UserFactory::new()->asParticipant()->create());
+        $form = $this->draftForm($client->request(Request::METHOD_GET, '/requests/data/new'));
 
-        $other = $this->clientFor($otherUser, $client);
-        $other->request(Request::METHOD_POST, '/requests/data/'.$request->getPublicIdString().'/submit', ['_token' => 'x']);
-        self::assertResponseStatusCodeSame(404);
-        $other->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString().'/edit');
-        self::assertResponseStatusCodeSame(404);
-        self::assertSame(DataRequestStatus::Draft, $this->onlyRequest()->getStatus());
+        $client->submit($form);
+
+        self::assertResponseRedirects($this->url($this->onlyRequest()));
+    }
+
+    public function testTheSubmitFormSubmitsTheDraft(): void
+    {
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $request = $this->draft($applicant);
+        $client->loginUser($applicant);
+        $submit = $client->request(Request::METHOD_GET, $this->url($request))->filter('#data-request-submit-modal form')->form();
+
+        $client->submit($submit);
+
+        self::assertResponseRedirects($this->url($request));
+        self::assertTrue($this->onlyRequest()->wasSubmitted());
+    }
+
+    #[DataProvider('refusedSubmissions')]
+    public function testASubmissionIsRefused(bool $asApplicant, string $token, int $status): void
+    {
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $request = $this->draft($applicant);
+        $client->loginUser($asApplicant ? $applicant : UserFactory::new()->asParticipant()->create());
+
+        $client->request(Request::METHOD_POST, $this->url($request).'/submit', ['_token' => $token]);
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    public function testTheListShowsTheSubmittedRequestsOfOthers(): void
+    {
+        $client = self::createClient();
+        $this->submitted(UserFactory::new()->asParticipant()->create());
+        $client->loginUser(UserFactory::new()->asParticipant()->create());
+
+        $crawler = $client->request(Request::METHOD_GET, '/requests/data');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="data-request-row"]'));
     }
 
     public function testUsersWithoutTheParticipantRoleCannotOpenTheList(): void
@@ -185,8 +194,10 @@ final class DataRequestControllerTest extends WebTestCase
 
     public function testMyRequestsListsBothKindsOfRequests(): void
     {
-        $client = $this->clientFor($applicant);
-        $this->saveDraft($client);
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $this->draft($applicant);
+        $client->loginUser($applicant);
 
         $crawler = $client->request(Request::METHOD_GET, '/requests');
 
@@ -199,7 +210,9 @@ final class DataRequestControllerTest extends WebTestCase
 
     public function testMyRequestsListsHospitalAssignmentRequestsWithTheirStatus(): void
     {
-        $client = $this->clientFor($applicant);
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $client->loginUser($applicant);
         $hospital = HospitalFactory::createOne(['name' => 'Klinikum Süd']);
         $assignment = new HospitalAssignmentRequest($applicant, $hospital, null, HospitalAssignmentReason::DataSubmission, null, null, new \DateTimeImmutable('2026-11-20 09:00'));
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -214,76 +227,92 @@ final class DataRequestControllerTest extends WebTestCase
         self::assertStringContainsString('/hospitals/requests#request-'.$assignment->getPublicIdString(), (string) $entry->attr('href'));
     }
 
-    public function testTheApplicantEditsADraftButNotASubmittedVersion(): void
+    public function testTheApplicantChangesADraftThroughTheForm(): void
     {
-        $client = $this->clientFor($applicant);
-        $this->saveDraft($client);
-        $request = $this->onlyRequest();
-
-        $crawler = $client->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString().'/edit');
-        self::assertResponseIsSuccessful();
-        $form = $crawler->filter('[data-testid="data-request-save"]')->form();
-        self::assertSame('Stroke pathways in 2024', $form['data_request[title]']->getValue(), 'the form starts with the stored version');
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $request = $this->draft($applicant);
+        $client->loginUser($applicant);
+        $form = $client->request(Request::METHOD_GET, $this->url($request).'/edit')->filter('[data-testid="data-request-save"]')->form();
         $form['data_request[title]']->setValue('Stroke pathways in 2024 and 2025');
-        $form['data_request[periodTo]']->setValue('2025-12-31');
+
         $client->submit($form);
 
-        self::assertResponseRedirects('/requests/data/'.$request->getPublicIdString());
-        $version = $this->onlyRequest()->getCurrentVersion();
-        self::assertSame('Stroke pathways in 2024 and 2025', $version->getTitle());
-        self::assertEquals(new \DateTimeImmutable('2025-12-31'), $version->getPeriodTo());
-        self::assertSame(1, $version->getNumber(), 'a draft changes in place');
+        self::assertResponseRedirects($this->url($request));
+        self::assertSame('Stroke pathways in 2024 and 2025', $this->onlyRequest()->getCurrentVersion()->getTitle());
+    }
 
-        $this->transition($client, $request, 'submit');
-        $client->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString().'/edit');
-        self::assertResponseRedirects('/requests/data/'.$request->getPublicIdString());
+    public function testTheEditFormOfASubmittedVersionSendsTheApplicantBackWithAMessage(): void
+    {
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $request = $this->submitted($applicant);
+        $client->loginUser($applicant);
+
+        $client->request(Request::METHOD_GET, $this->url($request).'/edit');
+
+        self::assertResponseRedirects($this->url($request));
         $client->followRedirect();
         self::assertSelectorTextContains('.messages', 'This version can no longer be changed.');
     }
 
-    public function testARepeatedWithdrawalIsRefusedWithAMessage(): void
+    public function testARefusedStepIsExplainedOnTheRequestPage(): void
     {
-        $client = $this->clientFor($applicant);
-        $this->saveDraft($client);
-        $request = $this->onlyRequest();
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $request = $this->draft($applicant);
+        $client->loginUser($applicant);
+        $withdraw = $client->request(Request::METHOD_GET, $this->url($request))->filter('#data-request-withdraw-modal form')->form();
+        self::getContainer()->get(DataRequestService::class)->withdraw($applicant, $this->onlyRequest());
 
-        $crawler = $client->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
-        $withdraw = $crawler->filter('#data-request-withdraw-modal form')->form();
-        $client->submit($withdraw);
         $client->submit($withdraw);
 
-        self::assertResponseRedirects('/requests/data/'.$request->getPublicIdString());
+        self::assertResponseRedirects($this->url($request));
         $client->followRedirect();
         self::assertSelectorTextContains('.messages', 'This step is not possible in the current state of the request.');
-        self::assertSame(DataRequestStatus::Withdrawn, $this->onlyRequest()->getStatus());
     }
 
     /**
-     * @param array<string, string|bool> $overrides
+     * The new-request form filled with the values of a complete draft.
      */
-    private function saveDraft(KernelBrowser $client, array $overrides = []): void
+    private function draftForm(Crawler $crawler): Form
     {
-        $crawler = $client->request(Request::METHOD_GET, '/requests/data/new');
-        self::assertResponseIsSuccessful();
         $form = $crawler->filter('[data-testid="data-request-save"]')->form();
-        foreach ([...self::VALUES, ...$overrides] as $field => $value) {
-            $name = 'data_request['.$field.']';
-            if (\is_bool($value)) {
-                $checkbox = $form[$name];
-                self::assertInstanceOf(ChoiceFormField::class, $checkbox);
-                $value ? $checkbox->tick() : $checkbox->untick();
-            } else {
-                $form[$name]->setValue($value);
-            }
+        foreach (self::VALUES as $field => $value) {
+            $form['data_request['.$field.']']->setValue($value);
         }
-        $client->submit($form);
+
+        return $form;
     }
 
-    private function transition(KernelBrowser $client, DataRequest $request, string $transition): void
+    private function draft(User $applicant): DataRequest
     {
-        $crawler = $client->request(Request::METHOD_GET, '/requests/data/'.$request->getPublicIdString());
-        self::assertCount(1, $crawler->filter('[data-testid="data-request-'.$transition.'"]'), 'the page offers the step');
-        $client->submit($crawler->filter('#data-request-'.$transition.'-modal form')->form());
+        $draft = new DataRequestDraft();
+        $draft->title = self::VALUES['title'];
+        $draft->summary = self::VALUES['summary'];
+        $draft->institution = self::VALUES['institution'];
+        $draft->purpose = self::VALUES['purpose'];
+        $draft->periodFrom = new \DateTimeImmutable(self::VALUES['periodFrom']);
+        $draft->periodTo = new \DateTimeImmutable(self::VALUES['periodTo']);
+        $draft->population = self::VALUES['population'];
+        $draft->variables = self::VALUES['variables'];
+        $draft->granularity = self::VALUES['granularity'];
+        $draft->recipients = self::VALUES['recipients'];
+        $draft->description = self::VALUES['description'];
+        $draft->dataNeeds = self::VALUES['dataNeeds'];
+        $draft->responsiblePersons = self::VALUES['responsiblePersons'];
+        $draft->conflictsOfInterest = self::VALUES['conflictsOfInterest'];
+        $draft->ethics = self::VALUES['ethics'];
+
+        return self::getContainer()->get(DataRequestService::class)->createDraft($applicant, $draft);
+    }
+
+    private function submitted(User $applicant): DataRequest
+    {
+        $request = $this->draft($applicant);
+        self::getContainer()->get(DataRequestService::class)->submit($applicant, $request);
+
+        return $request;
     }
 
     private function onlyRequest(): DataRequest
@@ -295,24 +324,8 @@ final class DataRequestControllerTest extends WebTestCase
         return $requests[0];
     }
 
-    /**
-     * Logs in a new participant, or $user when given, on $client (or a new client).
-     *
-     * @param-out User $user
-     */
-    private function clientFor(?User &$user, ?KernelBrowser $client = null, ?User $existing = null): KernelBrowser
+    private function url(DataRequest $request): string
     {
-        $client ??= self::createClient();
-        $user = $existing ?? UserFactory::new()->asParticipant()->create();
-        $client->loginUser($user);
-
-        return $client;
-    }
-
-    private function createClientForUser(User $user, KernelBrowser $client): KernelBrowser
-    {
-        $client->loginUser($user);
-
-        return $client;
+        return '/requests/data/'.$request->getPublicIdString();
     }
 }

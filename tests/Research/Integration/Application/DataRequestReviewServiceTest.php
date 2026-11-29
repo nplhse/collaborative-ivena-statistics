@@ -8,23 +8,26 @@ use App\Research\Application\DataRequest\DataRequestDraft;
 use App\Research\Application\DataRequest\DataRequestRefused;
 use App\Research\Application\DataRequest\DataRequestReviewService;
 use App\Research\Application\DataRequest\DataRequestService;
-use App\Research\Application\Message\EvaluateDataRequestDeadlinesMessage;
 use App\Research\Domain\Entity\DataRequest;
+use App\Research\Domain\Entity\DataRequestComment;
 use App\Research\Domain\Enum\DataRequestStatus;
 use App\Research\Domain\Enum\RoundKind;
 use App\Research\Domain\Enum\RoundOutcome;
+use App\Research\Domain\Enum\Visibility;
 use App\Research\Domain\Enum\VoteChoice;
-use App\Research\Infrastructure\Scheduler\EvaluateDataRequestDeadlinesMessageHandler;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Formal check, voting rounds, exclusions, veto and deadlines of data extract requests (ADR 045), with a Board of
- * three members unless a test says otherwise. The vote period is 14 days.
+ * Formal check, voting rounds, exclusions, veto and deadlines of data extract requests through the state machine
+ * (ADR 045), with a Board of three members. The vote period is 14 days; unless a test says otherwise, the round opens
+ * on 2026-12-01 09:00 and ends on 2026-12-15 09:00. Who may check is in DataRequestAccessTest, the voting rules in
+ * RoundEvaluatorTest; here one outcome per transition proves the wiring.
  */
 #[ResetDatabase]
 final class DataRequestReviewServiceTest extends KernelTestCase
@@ -39,6 +42,42 @@ final class DataRequestReviewServiceTest extends KernelTestCase
 
     private User $admin;
 
+    /**
+     * Steps refused on a request in review.
+     *
+     * @return iterable<string, array{\Closure(DataRequestReviewService, DataRequest, User, list<User>): void, string}>
+     */
+    public static function refusedStepsInReview(): iterable
+    {
+        yield 'a return after the formal check' => [static function (DataRequestReviewService $review, DataRequest $request, User $admin): void {
+            $review->returnRequest($admin, $request, 'Too late for a return.');
+        }, DataRequestRefused::TRANSITION_BLOCKED];
+        yield 'a vote of an administrator' => [static function (DataRequestReviewService $review, DataRequest $request, User $admin): void {
+            $review->castVote($admin, $request, VoteChoice::Approve, null);
+        }, DataRequestRefused::NOT_ELIGIBLE];
+        yield 'a veto without a reason' => [static function (DataRequestReviewService $review, DataRequest $request, User $admin, array $board): void {
+            $review->castVote($board[0], $request, VoteChoice::Veto, '');
+        }, DataRequestRefused::REASON_REQUIRED];
+        yield 'an exclusion of someone who is not a Board member' => [static function (DataRequestReviewService $review, DataRequest $request, User $admin): void {
+            $review->declareExclusion($admin, $request, UserFactory::new()->asParticipant()->create(), 'Not a Board member.');
+        }, DataRequestRefused::NOT_ALLOWED];
+        yield 'a member declaring an exclusion for another member' => [static function (DataRequestReviewService $review, DataRequest $request, User $admin, array $board): void {
+            $review->declareExclusion($board[1], $request, $board[2], 'Not mine to declare.');
+        }, DataRequestRefused::NOT_ALLOWED];
+        yield 'resolving a request that is not stalled' => [static function (DataRequestReviewService $review, DataRequest $request, User $admin): void {
+            $review->resolveStall($admin, $request, DataRequestReviewService::RESOLVE_RESTART, null);
+        }, DataRequestRefused::NOT_ALLOWED];
+    }
+
+    /**
+     * @return iterable<string, array{VoteChoice, string, Visibility}>
+     */
+    public static function voteReasons(): iterable
+    {
+        yield 'the reason of an approval is internal' => [VoteChoice::Approve, 'Looks sound.', Visibility::Internal];
+        yield 'the reason of a revision is private, so the applicant reads what to change' => [VoteChoice::Revision, 'Coarser age groups.', Visibility::Private];
+    }
+
     #[\Override]
     protected function setUp(): void
     {
@@ -52,180 +91,294 @@ final class DataRequestReviewServiceTest extends KernelTestCase
         $this->admin = UserFactory::new()->asAdmin()->create();
     }
 
-    public function testTheFormalCheckOpensARoundForEveryBoardMemberButTheApplicant(): void
+    public function testTheFormalCheckOpensTheFirstRoundForFourteenDays(): void
     {
-        // A Board member who applies is not eligible in their own request.
-        $boardApplicant = UserFactory::new()->asBoardMember()->create();
-        $request = $this->submitted($boardApplicant);
+        $request = $this->submitted();
 
         $round = $this->review()->openRound($this->board[0], $request);
 
         self::assertSame(DataRequestStatus::InReview, $request->getStatus());
         self::assertSame(RoundKind::Initial, $round->getKind());
-        self::assertSame(3, $round->getEligibleCount());
-        self::assertSame(2, $round->getQuorum());
-        self::assertFalse($round->isEligible($boardApplicant));
         self::assertEquals(new \DateTimeImmutable('2026-12-15 09:00:00'), $round->getDeadline());
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn (): \App\Research\Domain\Entity\DataRequestRound => $this->review()->openRound($this->applicant, $request)));
     }
 
-    public function testOnlyBoardMembersAndAdministratorsDoTheFormalCheck(): void
+    public function testABoardMemberWhoAppliesIsNotEligibleInTheirOwnRequest(): void
+    {
+        $boardApplicant = UserFactory::new()->asBoardMember()->create();
+        $request = $this->submitted($boardApplicant);
+
+        $round = $this->review()->openRound($this->board[0], $request);
+
+        self::assertSame(3, $round->getEligibleCount());
+        self::assertFalse($round->isEligible($boardApplicant));
+    }
+
+    public function testTheApplicantDoesNotOpenTheRound(): void
     {
         $request = $this->submitted();
 
-        self::assertFalse($this->review()->canCheck(UserFactory::new()->asParticipant()->create(), $request));
-        self::assertFalse($this->review()->canCheck($this->applicant, $request));
-        self::assertTrue($this->review()->canCheck($this->board[1], $request));
-        self::assertTrue($this->review()->canCheck($this->admin, $request));
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $this->review()->openRound($this->applicant, $request);
     }
 
-    public function testAReturnedRequestGoesBackToTheFormalCheckWithANewVersion(): void
+    public function testNoRoundOpensWithoutEligibleMembers(): void
+    {
+        $this->board[0]->setRoles(['ROLE_USER']);
+        $this->board[1]->setRoles(['ROLE_USER']);
+        $this->board[2]->setRoles(['ROLE_USER']);
+        self::getContainer()->get('doctrine')->getManager()->flush();
+        $request = $this->submitted();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NO_ELIGIBLE_MEMBERS));
+
+        $this->review()->openRound($this->admin, $request);
+    }
+
+    public function testAReturnNeedsAMessage(): void
     {
         $request = $this->submitted();
 
-        self::assertSame(DataRequestRefused::REASON_REQUIRED, $this->refusal(fn () => $this->review()->returnRequest($this->admin, $request, ' ')));
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::REASON_REQUIRED));
+
+        $this->review()->returnRequest($this->admin, $request, ' ');
+    }
+
+    public function testTheFormalCheckReturnsTheRequestWithAMessage(): void
+    {
+        $request = $this->submitted();
+
         $this->review()->returnRequest($this->admin, $request, 'Please name the variables.');
+
         self::assertSame(DataRequestStatus::Returned, $request->getStatus());
         self::assertSame('Please name the variables.', $request->getHandbackMessage());
+    }
 
+    public function testTheNextVersionOfAReturnedRequestGoesToTheFormalCheckAgain(): void
+    {
+        $request = $this->submitted();
+        $this->review()->returnRequest($this->admin, $request, 'Please name the variables.');
         $this->applicantService()->updateDraft($this->applicant, $request, $this->draft('Second version'));
-        self::assertSame(2, $request->getCurrentVersion()->getNumber());
+
         $this->applicantService()->submit($this->applicant, $request);
 
         self::assertSame(DataRequestStatus::Submitted, $request->getStatus());
         self::assertNull($request->getHandbackMessage());
-        self::assertSame([], $request->getRounds(), 'a returned request has no round yet');
+        self::assertSame([], $request->getRounds());
     }
 
-    public function testTheRoundEndsOnceEveryoneVoted(): void
+    public function testAMemberChangesTheirVoteWhileTheRoundIsOpen(): void
     {
         $request = $this->inReview();
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Reject, null);
 
         $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
-        $this->review()->castVote($this->board[1], $request, VoteChoice::Reject, null);
-        // A member may change the vote while the round is open.
+
+        self::assertSame(VoteChoice::Approve, $request->getOpenRound()?->voteOf($this->board[0])?->getChoice());
+    }
+
+    public function testTheRoundEndsOnceEveryoneVotedAndApprovesTheVersion(): void
+    {
+        $request = $this->inReview();
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
         $this->review()->castVote($this->board[1], $request, VoteChoice::Approve, null);
-        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
-
         self::mockTime(new \DateTimeImmutable('2026-12-02 10:00:00'));
-        $this->review()->castVote($this->board[2], $request, VoteChoice::Reject, null);
 
-        // AAR: 2 of 3 approve.
+        $this->review()->castVote($this->board[2], $request, VoteChoice::Approve, null);
+
         self::assertSame(DataRequestStatus::Approved, $request->getStatus());
         self::assertSame(RoundOutcome::Approved, $request->getLastRound()?->getOutcome());
         self::assertSame($request->getCurrentVersion(), $request->getApprovedVersion());
         self::assertEquals(new \DateTimeImmutable('2026-12-02 10:00:00'), $request->getClosedAt());
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->review()->declareExclusion($this->board[0], $request, $this->board[0], 'Too late.')), 'no exclusions once decided');
     }
 
-    public function testOnlyEligibleMembersVoteAndAVetoNeedsAReason(): void
+    /**
+     * @param \Closure(DataRequestReviewService, DataRequest, User, list<User>): void $step
+     */
+    #[DataProvider('refusedStepsInReview')]
+    public function testTheServiceRefusesStepsThatDoNotFitARequestInReview(\Closure $step, string $reason): void
     {
         $request = $this->inReview();
 
-        self::assertSame(DataRequestRefused::NOT_ELIGIBLE, $this->refusal(fn () => $this->review()->castVote($this->admin, $request, VoteChoice::Approve, null)));
-        self::assertSame(DataRequestRefused::REASON_REQUIRED, $this->refusal(fn () => $this->review()->castVote($this->board[0], $request, VoteChoice::Veto, '')));
+        $this->expectExceptionObject(new DataRequestRefused($reason));
+
+        $step($this->review(), $request, $this->admin, $this->board);
     }
 
-    public function testAVetoStopsTheRequestUntilAnAdministratorResolvesIt(): void
+    public function testNoExclusionOnceTheRequestIsDecided(): void
+    {
+        $request = $this->approved();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $this->review()->declareExclusion($this->board[0], $request, $this->board[0], 'Too late.');
+    }
+
+    #[DataProvider('voteReasons')]
+    public function testAVoteReasonIsACommentOnTheVote(VoteChoice $choice, string $reason, Visibility $visibility): void
     {
         $request = $this->inReview();
+
+        $this->review()->castVote($this->board[0], $request, $choice, $reason);
+
+        $comment = $this->onlyComment($request);
+        self::assertSame($reason, $comment->getBody());
+        self::assertSame($visibility, $comment->getVisibility());
+        self::assertSame($this->board[0], $comment->getAuthor());
+        self::assertSame($choice, $comment->getVote()?->getChoice());
+    }
+
+    public function testAVoteWithoutAReasonAddsNoComment(): void
+    {
+        $request = $this->inReview();
+
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
+
+        self::assertSame([], $request->getTopLevelComments());
+    }
+
+    public function testAVetoStallsTheRequest(): void
+    {
+        $request = $this->inReview();
+
         $this->review()->castVote($this->board[0], $request, VoteChoice::Veto, 'The ethics vote is missing.');
 
         self::assertSame(DataRequestStatus::Stalled, $request->getStatus());
         self::assertSame(RoundOutcome::Vetoed, $request->getLastRound()?->getOutcome());
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->review()->resolveStall($this->board[1], $request, DataRequestReviewService::RESOLVE_RESTART, null)));
+    }
 
+    public function testOnlyAnAdministratorResolvesAVeto(): void
+    {
+        $request = $this->vetoed();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $this->review()->resolveStall($this->board[1], $request, DataRequestReviewService::RESOLVE_RESTART, null);
+    }
+
+    public function testAnUnknownResolutionIsRefused(): void
+    {
+        $request = $this->vetoed();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $this->review()->resolveStall($this->admin, $request, 'archive', null);
+    }
+
+    public function testARestartOpensANewRoundWithoutVotes(): void
+    {
+        $request = $this->vetoed();
         self::mockTime(new \DateTimeImmutable('2026-12-03 09:00:00'));
+
         $this->review()->resolveStall($this->admin, $request, DataRequestReviewService::RESOLVE_RESTART, null);
 
-        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
         $round = $request->getOpenRound();
-        self::assertNotNull($round);
-        self::assertSame(2, $round->getNumber());
+        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
+        self::assertSame(2, $round?->getNumber());
         self::assertSame(RoundKind::Restart, $round->getKind());
-        self::assertSame([], $round->getVotes(), 'a restart starts without votes');
+        self::assertSame([], $round->getVotes());
         self::assertEquals(new \DateTimeImmutable('2026-12-17 09:00:00'), $round->getDeadline());
     }
 
-    public function testAnAdministratorClosesOrSendsBackAVetoedRequest(): void
+    public function testAnAdministratorClosesAVetoedRequest(): void
     {
-        $closed = $this->inReview();
-        $this->review()->castVote($this->board[0], $closed, VoteChoice::Veto, 'Out of scope.');
-        $this->review()->resolveStall($this->admin, $closed, DataRequestReviewService::RESOLVE_CLOSE, 'The Board will not deal with it.');
-        self::assertSame(DataRequestStatus::Rejected, $closed->getStatus());
+        $request = $this->vetoed();
 
-        $revised = $this->inReview();
-        $this->review()->castVote($this->board[0], $revised, VoteChoice::Veto, 'Clarify the recipients.');
-        self::assertSame(DataRequestRefused::REASON_REQUIRED, $this->refusal(fn () => $this->review()->resolveStall($this->admin, $revised, DataRequestReviewService::RESOLVE_REVISION, '')));
-        $this->review()->resolveStall($this->admin, $revised, DataRequestReviewService::RESOLVE_REVISION, 'Please name the recipients.');
-        self::assertSame(DataRequestStatus::RevisionRequested, $revised->getStatus());
-        self::assertEquals(new \DateTimeImmutable('2026-12-15 09:00:00'), $revised->getRevisionDeadline());
+        $this->review()->resolveStall($this->admin, $request, DataRequestReviewService::RESOLVE_CLOSE, 'The Board will not deal with it.');
+
+        self::assertSame(DataRequestStatus::Rejected, $request->getStatus());
     }
 
-    public function testARevisionCarriesApprovalsOverAndWaitsForTheDeadline(): void
+    public function testSendingAVetoedRequestBackNeedsAMessage(): void
     {
-        $request = $this->inReview();
-        // ANN: 1 of 3 approve, 3 of 3 with revisions → revision requested.
-        $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, 'Fine.');
-        $this->review()->castVote($this->board[1], $request, VoteChoice::Revision, 'Coarser age groups.');
-        $this->review()->castVote($this->board[2], $request, VoteChoice::Revision, null);
+        $request = $this->vetoed();
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::REASON_REQUIRED));
+
+        $this->review()->resolveStall($this->admin, $request, DataRequestReviewService::RESOLVE_REVISION, '');
+    }
+
+    public function testAnAdministratorAsksForARevisionOfAVetoedRequest(): void
+    {
+        $request = $this->vetoed();
+
+        $this->review()->resolveStall($this->admin, $request, DataRequestReviewService::RESOLVE_REVISION, 'Please name the recipients.');
+
         self::assertSame(DataRequestStatus::RevisionRequested, $request->getStatus());
         self::assertEquals(new \DateTimeImmutable('2026-12-15 09:00:00'), $request->getRevisionDeadline());
+    }
 
+    public function testTheBoardAsksForARevisionForFourteenDays(): void
+    {
+        $request = $this->inReview();
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Revision, null);
+        $this->review()->castVote($this->board[1], $request, VoteChoice::Revision, null);
+
+        $this->review()->castVote($this->board[2], $request, VoteChoice::Revision, null);
+
+        self::assertSame(DataRequestStatus::RevisionRequested, $request->getStatus());
+        self::assertEquals(new \DateTimeImmutable('2026-12-15 09:00:00'), $request->getRevisionDeadline());
+    }
+
+    public function testTheRevisedVersionOpensARoundWithTheApprovalsCarriedOver(): void
+    {
+        $request = $this->revisionRequested();
         self::mockTime(new \DateTimeImmutable('2026-12-10 09:00:00'));
         $this->applicantService()->updateDraft($this->applicant, $request, $this->draft('With age groups'));
+
         $this->applicantService()->submit($this->applicant, $request);
 
         $round = $request->getOpenRound();
-        self::assertNotNull($round);
         self::assertSame(DataRequestStatus::InReview, $request->getStatus());
-        self::assertSame(RoundKind::AfterRevision, $round->getKind());
+        self::assertSame(RoundKind::AfterRevision, $round?->getKind());
         self::assertSame(2, $round->getVersion()->getNumber());
         self::assertEquals(new \DateTimeImmutable('2026-12-24 09:00:00'), $round->getDeadline());
         self::assertCount(1, $round->getVotes(), 'only the approval carries over');
         self::assertTrue($round->voteOf($this->board[0])?->isCarriedOver());
-
-        // Everyone voted, but a round after a revision waits for its deadline.
-        $this->review()->castVote($this->board[1], $request, VoteChoice::Approve, null);
-        $this->review()->castVote($this->board[2], $request, VoteChoice::Approve, null);
-        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
-
-        self::mockTime(new \DateTimeImmutable('2026-12-24 09:15:00'));
-        $this->runScheduler();
-
-        self::assertSame(DataRequestStatus::Approved, $request->getStatus());
-        self::assertSame(2, $request->getApprovedVersion()?->getNumber());
     }
 
-    public function testTheQuorumIsMissedWhenTooFewVoteByTheDeadline(): void
+    public function testADueRoundWithTooFewVotesMissesTheQuorum(): void
     {
         $request = $this->inReview();
         $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
-
-        self::mockTime(new \DateTimeImmutable('2026-12-15 08:59:00'));
-        $this->runScheduler();
-        self::assertSame(DataRequestStatus::InReview, $request->getStatus(), 'not due yet');
-
         self::mockTime(new \DateTimeImmutable('2026-12-15 09:00:00'));
-        $this->runScheduler();
-        // 1 of 3 voted, quorum 2.
+
+        $this->review()->closeDueRound($request);
+
         self::assertSame(DataRequestStatus::Rejected, $request->getStatus());
         self::assertSame(RoundOutcome::QuorumMissed, $request->getLastRound()?->getOutcome());
     }
 
-    public function testARevisionThatIsNotSubmittedInTimeExpires(): void
+    public function testARoundBeforeItsDeadlineIsNotClosed(): void
     {
         $request = $this->inReview();
-        foreach ($this->board as $member) {
-            $this->review()->castVote($member, $request, VoteChoice::Revision, null);
-        }
-        self::assertSame(DataRequestStatus::RevisionRequested, $request->getStatus());
+        self::mockTime(new \DateTimeImmutable('2026-12-15 08:59:00'));
 
+        $closed = $this->review()->closeDueRound($request);
+
+        self::assertFalse($closed);
+        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
+    }
+
+    public function testARevisionThatIsNotSubmittedInTimeExpires(): void
+    {
+        $request = $this->revisionRequested();
         self::mockTime(new \DateTimeImmutable('2026-12-15 09:00:00'));
-        $this->runScheduler();
 
+        $expired = $this->review()->expireRevision($request);
+
+        self::assertTrue($expired);
         self::assertSame(DataRequestStatus::Expired, $request->getStatus());
         self::assertEquals(new \DateTimeImmutable('2026-12-15 09:00:00'), $request->getClosedAt());
+    }
+
+    public function testARequestWithoutARevisionDoesNotExpire(): void
+    {
+        $request = $this->inReview();
+
+        $expired = $this->review()->expireRevision($request);
+
+        self::assertFalse($expired);
     }
 
     public function testAnExcludedMemberLeavesTheRoundWithTheirVote(): void
@@ -236,23 +389,45 @@ final class DataRequestReviewServiceTest extends KernelTestCase
 
         $this->review()->declareExclusion($this->board[0], $request, $this->board[0], 'I advise the applicant.');
 
-        // Two eligible members are left, and only one of them (an approval) has voted: the round stays open.
         $round = $request->getLastRound();
-        self::assertNotNull($round);
         self::assertTrue($request->isExcluded($this->board[0]));
-        self::assertSame(2, $round->getEligibleCount());
+        self::assertSame(2, $round?->getEligibleCount());
         self::assertNull($round->voteOf($this->board[0]));
-        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
-        self::assertSame(DataRequestRefused::NOT_ELIGIBLE, $this->refusal(fn () => $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null)));
-        self::assertFalse($this->review()->canCheck($this->board[0], $request));
-
-        // An administrator excludes the member who has not voted; the one remaining approval completes the round.
-        $this->review()->declareExclusion($this->admin, $request, $this->board[2], 'Same department as the applicant.');
-        self::assertSame(DataRequestStatus::Approved, $request->getStatus());
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->review()->declareExclusion($this->board[1], $request, $this->board[2], 'Not mine to declare.')));
+        self::assertSame(DataRequestStatus::InReview, $request->getStatus(), 'one of the two members left has voted');
     }
 
-    public function testAWithdrawalEndsTheOpenRound(): void
+    public function testAnExcludedMemberDoesNotVote(): void
+    {
+        $request = $this->inReview();
+        $this->review()->declareExclusion($this->board[0], $request, $this->board[0], 'I advise the applicant.');
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ELIGIBLE));
+
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
+    }
+
+    public function testAMemberIsExcludedOnlyOnce(): void
+    {
+        $request = $this->inReview();
+        $this->review()->declareExclusion($this->admin, $request, $this->board[0], 'Advises the applicant.');
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::ALREADY_EXCLUDED));
+
+        $this->review()->declareExclusion($this->admin, $request, $this->board[0], 'Again.');
+    }
+
+    public function testAnExclusionThatLeavesOnlyApprovalsCompletesTheRound(): void
+    {
+        $request = $this->inReview();
+        $this->review()->castVote($this->board[1], $request, VoteChoice::Approve, null);
+        $this->review()->declareExclusion($this->board[0], $request, $this->board[0], 'I advise the applicant.');
+
+        $this->review()->declareExclusion($this->admin, $request, $this->board[2], 'Same department as the applicant.');
+
+        self::assertSame(DataRequestStatus::Approved, $request->getStatus());
+    }
+
+    public function testAWithdrawalCancelsTheOpenRound(): void
     {
         $request = $this->inReview();
 
@@ -260,57 +435,24 @@ final class DataRequestReviewServiceTest extends KernelTestCase
 
         self::assertSame(DataRequestStatus::Withdrawn, $request->getStatus());
         self::assertSame(RoundOutcome::Cancelled, $request->getLastRound()?->getOutcome());
-        self::assertSame(DataRequestRefused::NO_OPEN_ROUND, $this->refusal(fn () => $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null)));
     }
 
-    public function testNoRoundOpensWithoutEligibleMembers(): void
-    {
-        foreach ($this->board as $member) {
-            $member->setRoles(['ROLE_USER']);
-        }
-        self::getContainer()->get('doctrine')->getManager()->flush();
-        $request = $this->submitted();
-
-        self::assertSame(DataRequestRefused::NO_ELIGIBLE_MEMBERS, $this->refusal(fn (): \App\Research\Domain\Entity\DataRequestRound => $this->review()->openRound($this->admin, $request)));
-        self::assertSame(DataRequestStatus::Submitted, $request->getStatus());
-    }
-
-    public function testRefusedStepsLeaveTheRequestAsItWas(): void
+    public function testNoVoteAfterTheWithdrawal(): void
     {
         $request = $this->inReview();
-        $participant = UserFactory::new()->asParticipant()->create();
+        $this->applicantService()->withdraw($this->applicant, $request);
 
-        self::assertSame(DataRequestRefused::TRANSITION_BLOCKED, $this->refusal(fn () => $this->review()->returnRequest($this->admin, $request, 'Too late for a return.')));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->review()->declareExclusion($this->admin, $request, $participant, 'Not a Board member.')));
-        $this->review()->declareExclusion($this->admin, $request, $this->board[0], 'Advises the applicant.');
-        self::assertSame(DataRequestRefused::ALREADY_EXCLUDED, $this->refusal(fn () => $this->review()->declareExclusion($this->admin, $request, $this->board[0], 'Again.')));
-        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NO_OPEN_ROUND));
 
-        $this->review()->castVote($this->board[1], $request, VoteChoice::Veto, 'Stop.');
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->review()->resolveStall($this->admin, $request, 'archive', null)));
-        self::assertSame(DataRequestStatus::Stalled, $request->getStatus());
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
     }
 
-    public function testTheSchedulerLeavesRequestsThatAreNotDueAlone(): void
+    private function onlyComment(DataRequest $request): DataRequestComment
     {
-        $request = $this->inReview();
+        $comments = $request->getTopLevelComments();
+        self::assertCount(1, $comments);
 
-        self::assertFalse($this->review()->closeDueRound($request), 'the deadline is two weeks away');
-        self::assertFalse($this->review()->expireRevision($request), 'no revision was asked for');
-        self::assertSame(DataRequestStatus::InReview, $request->getStatus());
-    }
-
-    private function runScheduler(): void
-    {
-        self::getContainer()->get(EvaluateDataRequestDeadlinesMessageHandler::class)(new EvaluateDataRequestDeadlinesMessage());
-    }
-
-    private function inReview(): DataRequest
-    {
-        $request = $this->submitted();
-        $this->review()->openRound($this->board[0], $request);
-
-        return $request;
+        return $comments[0];
     }
 
     private function submitted(?User $applicant = null): DataRequest
@@ -322,18 +464,41 @@ final class DataRequestReviewServiceTest extends KernelTestCase
         return $request;
     }
 
-    /**
-     * @param callable(): mixed $step
-     */
-    private function refusal(callable $step): string
+    private function inReview(): DataRequest
     {
-        try {
-            $step();
-        } catch (DataRequestRefused $refused) {
-            return $refused->reason;
-        }
+        $request = $this->submitted();
+        $this->review()->openRound($this->board[0], $request);
 
-        self::fail('The step was not refused.');
+        return $request;
+    }
+
+    private function approved(): DataRequest
+    {
+        $request = $this->inReview();
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
+        $this->review()->castVote($this->board[1], $request, VoteChoice::Approve, null);
+        $this->review()->castVote($this->board[2], $request, VoteChoice::Approve, null);
+
+        return $request;
+    }
+
+    private function vetoed(): DataRequest
+    {
+        $request = $this->inReview();
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Veto, 'Out of scope.');
+
+        return $request;
+    }
+
+    /** Member 1 approved, members 2 and 3 asked for a revision; the revision is due on 2026-12-15 09:00. */
+    private function revisionRequested(): DataRequest
+    {
+        $request = $this->inReview();
+        $this->review()->castVote($this->board[0], $request, VoteChoice::Approve, null);
+        $this->review()->castVote($this->board[1], $request, VoteChoice::Revision, null);
+        $this->review()->castVote($this->board[2], $request, VoteChoice::Revision, null);
+
+        return $request;
     }
 
     private function draft(string $title): DataRequestDraft

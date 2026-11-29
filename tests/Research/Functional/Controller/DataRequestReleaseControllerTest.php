@@ -10,19 +10,25 @@ use App\Research\Application\DataRequest\DataRequestReleaseService;
 use App\Research\Application\DataRequest\DataRequestReviewService;
 use App\Research\Application\DataRequest\DataRequestService;
 use App\Research\Domain\Entity\DataRequest;
+use App\Research\Domain\Entity\DataRequestExportRun;
 use App\Research\Domain\Enum\QueryKind;
+use App\Research\Domain\Enum\ReleaseStatus;
 use App\Research\Domain\Enum\VoteChoice;
+use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\Tests\Research\Integration\Export\ExportFixtureTrait;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Release, export and download on the request page (#1635, ADR 045).
+ * Release, export and download on the request page (#1635, ADR 045). Releasing, accepting the conditions, starting and
+ * downloading as such are in RequestDataExtractStoryTest, the export itself in DataRequestExportTest.
  */
 #[ResetDatabase]
 final class DataRequestReleaseControllerTest extends WebTestCase
@@ -33,97 +39,118 @@ final class DataRequestReleaseControllerTest extends WebTestCase
     private const string TOTAL = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
     private const string BY_LOCATION = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location';
 
-    public function testAnAdministratorReleasesAndTheApplicantDownloadsTheExport(): void
+    #[\Override]
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove(glob(self::getContainer()->getParameter('app.research.exports_dir').'/*') ?: []);
+        parent::tearDown();
+    }
+
+    /**
+     * Posts refused on an approved request without a release.
+     *
+     * @return iterable<string, array{bool, string, string, int}>
+     */
+    public static function refusedPosts(): iterable
+    {
+        yield 'the applicant releases' => [false, '/releases', 'x', 403];
+        yield 'an administrator with an invalid token' => [true, '/releases', 'wrong', 403];
+        yield 'starting a release that does not exist' => [true, '/releases/1/start', 'x', 404];
+    }
+
+    #[DataProvider('refusedPosts')]
+    public function testAReleasePostIsRefused(bool $asAdmin, string $path, string $token, int $status): void
     {
         $client = self::createClient();
-        $this->seedHospitals();
         $applicant = UserFactory::new()->asParticipant()->create();
         $admin = UserFactory::new()->asAdmin()->create();
         $request = $this->approvedWithQuery($applicant, $admin);
+        $client->loginUser($asAdmin ? $admin : $applicant);
 
+        $client->request(Request::METHOD_POST, $this->url($request).$path, ['_token' => $token]);
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    public function testTheReleaseFormLeavesOutAnUntickedQueryAndKeepsTheConditions(): void
+    {
+        $client = self::createClient();
+        $admin = UserFactory::new()->asAdmin()->create();
+        $request = $this->approvedWithQuery(UserFactory::new()->asParticipant()->create(), $admin);
         $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSelectorExists('[data-testid="data-request-export-connection"][data-state="writable"]', 'the test connection uses the application user');
-        self::assertSelectorTextContains('[data-testid="data-request-release-queries"]', '1 group below the minimum');
-        $form = $crawler->filter('[data-testid="data-request-release-submit"]')->form();
+        $form = $client->request(Request::METHOD_GET, $this->url($request))->filter('[data-testid="data-request-release-submit"]')->form();
         $form['queries'][1]->untick();
-        self::assertStringContainsString('pseudonymised', $form['conditions']->getValue(), 'pre-filled with the usual rules');
         $form['conditions']->setValue('Only for the approved purpose.');
-        $client->submit($form);
-        self::assertResponseRedirects($this->url($request).'#release');
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSelectorTextContains('[data-testid="data-request-release-excluded"]', 'by_location.csv');
-        self::assertSelectorNotExists('[data-testid="data-request-release-form"]', 'one open release at a time');
-        self::assertSelectorNotExists('[data-testid="data-request-export-start"]', 'only the recipient starts the export');
 
+        $client->submit($form);
+
+        self::assertResponseRedirects($this->url($request).'#release');
+        $release = $this->reload($request)->findRelease(1);
+        self::assertSame(['by_location'], $release?->getExcludedQueries());
+        self::assertSame('Only for the approved purpose.', $release->getConditions());
+    }
+
+    public function testTheExportDoesNotStartWithoutAcceptingTheConditions(): void
+    {
+        $client = self::createClient();
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $admin = UserFactory::new()->asAdmin()->create();
+        $request = $this->approvedWithQuery($applicant, $admin);
+        $this->releases()->release($admin, $request, false, null, 'Only for the approved purpose.');
         $client->loginUser($applicant);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSelectorTextContains('[data-testid="data-request-event"][data-event="released"]', 'left out: by_location');
-        $start = $crawler->filter('[data-testid="data-request-export-start"]')->form();
+        $start = $client->request(Request::METHOD_GET, $this->url($request))->filter('[data-testid="data-request-export-start"]')->form();
         $accept = $start['accept_conditions'];
         self::assertInstanceOf(ChoiceFormField::class, $accept);
         $accept->untick();
-        $client->submit($start);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSelectorExists('[data-testid="data-request-export-start"]', 'nothing starts without accepting the conditions');
-        $start = $crawler->filter('[data-testid="data-request-export-start"]')->form();
-        $accept = $start['accept_conditions'];
-        self::assertInstanceOf(ChoiceFormField::class, $accept);
-        $accept->tick();
-        $client->submit($start);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSelectorExists('[data-testid="data-request-export-status"][data-status="available"]');
-        self::assertSelectorTextContains('[data-testid="data-request-release-conditions-text"]', 'Only for the approved purpose.');
-        self::assertSelectorExists('[data-testid="data-request-release-conditions-accepted"]');
-        self::assertSelectorNotExists('[data-testid="data-request-export-record"]', 'the internal record is for administrators');
-        self::assertSelectorNotExists('[data-testid="data-request-export-connection"]');
 
-        $client->request(Request::METHOD_GET, (string) $crawler->filter('[data-testid="data-request-export-download"]')->attr('href'));
+        $client->submit($start);
+
+        self::assertResponseRedirects($this->url($request).'#release');
+        self::assertNull($this->reload($request)->findRelease(1)?->getRun());
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): User, int}>
+     */
+    public static function refusedDownloads(): iterable
+    {
+        yield 'the Board sees the release but does not download' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), 403];
+        yield 'other participants do not see the release' => [static fn (): User => UserFactory::new()->asParticipant()->create(), 404];
+    }
+
+    /** Downloading is also part of RequestDataExtractStoryTest; here it proves the response headers. */
+    public function testTheRecipientDownloadsTheArchive(): void
+    {
+        $client = self::createClient();
+        [$request, $applicant] = $this->exportedFor();
+        $client->loginUser($applicant);
+
+        $client->request(Request::METHOD_GET, $this->url($request).'/releases/1/download');
+
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'application/gzip');
         self::assertStringContainsString('data-request-'.$request->getId().'-release-1.tar.gz', (string) $client->getResponse()->headers->get('Content-Disposition'));
-
-        $client->loginUser(UserFactory::new()->asBoardMember()->create());
-        $client->request(Request::METHOD_GET, $this->url($request).'/releases/1/download');
-        self::assertResponseStatusCodeSame(403, 'the Board sees the release but does not download');
-
-        $client->loginUser(UserFactory::new()->asParticipant()->create());
-        $client->request(Request::METHOD_GET, $this->url($request).'/releases/1/download');
-        self::assertResponseStatusCodeSame(404, 'other participants do not see the release');
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSelectorTextContains('[data-testid="data-request-export-file"][data-file="total.csv"]', 'total.csv 1 5 5');
-        self::assertSelectorExists('[data-testid="data-request-export-downloads"]');
     }
 
-    public function testReleasingAndStartingNeedTheRightAndAValidToken(): void
+    /**
+     * @param \Closure(): User $reader
+     */
+    #[DataProvider('refusedDownloads')]
+    public function testTheDownloadIsRefused(\Closure $reader, int $status): void
     {
         $client = self::createClient();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approvedWithQuery($applicant, $admin);
+        $request = $this->exported();
+        $client->loginUser($reader());
 
-        $client->loginUser($applicant);
-        $client->request(Request::METHOD_POST, $this->url($request).'/releases', ['_token' => 'x']);
-        self::assertResponseStatusCodeSame(403);
+        $client->request(Request::METHOD_GET, $this->url($request).'/releases/1/download');
 
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_POST, $this->url($request).'/releases', ['_token' => 'wrong']);
-        self::assertResponseStatusCodeSame(403);
-        $client->request(Request::METHOD_POST, $this->url($request).'/releases/1/start', ['_token' => 'x']);
-        self::assertResponseStatusCodeSame(404, 'no such release');
+        self::assertResponseStatusCodeSame($status);
     }
 
-    public function testOnlyAnAdministratorTriesARunAgain(): void
+    public function testTheApplicantDoesNotTryTheRunAgain(): void
     {
         $client = self::createClient();
-        $this->seedHospitals();
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->approvedWithQuery($applicant, $admin);
-        $releases = self::getContainer()->get(DataRequestReleaseService::class);
-        $releases->start($applicant, $releases->release($admin, $request, false));
+        [$request, $applicant] = $this->exportedFor();
         $client->loginUser($applicant);
 
         $client->request(Request::METHOD_POST, $this->url($request).'/releases/1/retry', ['_token' => 'x']);
@@ -131,27 +158,75 @@ final class DataRequestReleaseControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testAnAdministratorRevokesARelease(): void
+    public function testAdministratorsSeeTheConnectionAndTheRecordOfTheExport(): void
     {
         $client = self::createClient();
+        $request = $this->exported();
+        $client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $client->request(Request::METHOD_GET, $this->url($request));
+
+        self::assertSelectorExists('[data-testid="data-request-export-connection"][data-state="writable"]', 'the test connection uses the application user');
+        self::assertSelectorTextContains('[data-testid="data-request-export-file"][data-file="total.csv"]', 'total.csv 1 5 5');
+        self::assertSelectorExists('[data-testid="data-request-export-downloads"]');
+    }
+
+    public function testAnAdministratorRevokesAReleaseThroughTheForm(): void
+    {
+        $client = self::createClient();
+        $admin = UserFactory::new()->asAdmin()->create();
+        $request = $this->approvedWithQuery(UserFactory::new()->asParticipant()->create(), $admin);
+        $this->releases()->release($admin, $request, false);
+        $client->loginUser($admin);
+        $form = $client->request(Request::METHOD_GET, $this->url($request))->filter('[data-testid="data-request-release-revoke"]')->form();
+        $form['reason']->setValue('Released too early.');
+
+        $client->submit($form);
+
+        self::assertResponseRedirects($this->url($request).'#release');
+        $release = $this->reload($request)->findRelease(1);
+        self::assertSame(ReleaseStatus::Revoked, $release?->getStatus());
+        self::assertSame('Released too early.', $release->getRevocationReason());
+    }
+
+    /**
+     * Release 1 of the query "total", exported on the seeded hospitals and downloaded once by the applicant.
+     */
+    private function exported(): DataRequest
+    {
+        return $this->exportedFor()[0];
+    }
+
+    /**
+     * @return array{DataRequest, User}
+     */
+    private function exportedFor(): array
+    {
+        $this->seedHospitals();
         $applicant = UserFactory::new()->asParticipant()->create();
         $admin = UserFactory::new()->asAdmin()->create();
         $request = $this->approvedWithQuery($applicant, $admin);
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        $client->submit($crawler->filter('[data-testid="data-request-release-submit"]')->form());
+        $release = $this->releases()->release($admin, $request, false, ['total']);
+        $this->releases()->start($applicant, $release);
+        $run = $release->getRun();
+        self::assertInstanceOf(DataRequestExportRun::class, $run);
+        $this->releases()->download($applicant, $run);
 
-        $crawler = $client->request(Request::METHOD_GET, $this->url($request));
-        $form = $crawler->filter('[data-testid="data-request-release-revoke"]')->form();
-        $form['reason']->setValue('Released too early.');
-        $client->submit($form);
+        return [$request, $applicant];
+    }
 
-        $client->loginUser($applicant);
-        $client->request(Request::METHOD_GET, $this->url($request));
-        self::assertSelectorExists('[data-testid="data-request-release-status"][data-status="revoked"]');
-        self::assertSelectorTextContains('[data-testid="data-request-release-ended"]', 'Released too early.');
-        self::assertSelectorNotExists('[data-testid="data-request-export-start"]');
-        self::assertSelectorNotExists('[data-testid="data-request-release-revoke-form"]', 'only administrators revoke');
+    private function reload(DataRequest $request): DataRequest
+    {
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        $reloaded = self::getContainer()->get(DataRequestRepository::class)->findOneByPublicId($request->getPublicIdString());
+        self::assertInstanceOf(DataRequest::class, $reloaded);
+
+        return $reloaded;
+    }
+
+    private function releases(): DataRequestReleaseService
+    {
+        return self::getContainer()->get(DataRequestReleaseService::class);
     }
 
     private function approvedWithQuery(User $applicant, User $admin): DataRequest
@@ -180,13 +255,9 @@ final class DataRequestReleaseControllerTest extends WebTestCase
         $review = self::getContainer()->get(DataRequestReviewService::class);
         $review->openRound($member, $request);
         $review->castVote($member, $request, VoteChoice::Approve, null);
-        self::getContainer()->get(DataRequestQueryService::class)->add($admin, $request, 'total', 'All allocations.', QueryKind::Aggregated, self::TOTAL);
         $queries = self::getContainer()->get(DataRequestQueryService::class);
+        $queries->add($admin, $request, 'total', 'All allocations.', QueryKind::Aggregated, self::TOTAL);
         $queries->add($admin, $request, 'by_location', 'Allocations per location.', QueryKind::Aggregated, self::BY_LOCATION);
-        $by = $request->findQuery('by_location');
-        if (null !== $by) {
-            $queries->dryRun($admin, $by);
-        }
 
         return $request;
     }

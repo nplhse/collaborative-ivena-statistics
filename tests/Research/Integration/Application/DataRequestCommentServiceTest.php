@@ -17,13 +17,16 @@ use App\Research\Domain\Enum\Visibility;
 use App\Research\Domain\Enum\VoteChoice;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Who reads and writes which timeline entries of a data extract request (ADR 045).
+ * Posting on the timeline of a data extract request (ADR 045): the level checks of DataRequestAccess applied to a post,
+ * replies narrowed to their comment, and the timeline of real recorded events per reader. Who reads and writes which
+ * level is in DataRequestAccessTest.
  */
 #[ResetDatabase]
 final class DataRequestCommentServiceTest extends KernelTestCase
@@ -31,104 +34,99 @@ final class DataRequestCommentServiceTest extends KernelTestCase
     use ClockSensitiveTrait;
     use Factories;
 
-    public function testWhoReadsAndWritesWhichLevel(): void
+    /**
+     * Posts of the applicant that are refused.
+     *
+     * @return iterable<string, array{string, Visibility, ?int, string}>
+     */
+    public static function refusedPosts(): iterable
     {
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $member = UserFactory::new()->asBoardMember()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $participant = UserFactory::new()->asParticipant()->create();
-        $draft = $this->service()->createDraft($applicant, $this->draft());
-        self::assertSame([], $this->comments()->writableLevels($applicant, $draft), 'no discussion on a draft');
-
-        $request = $this->submitted($applicant);
-        $all = [Visibility::Internal, Visibility::Private, Visibility::Public];
-
-        self::assertSame($all, $this->comments()->readableLevels($member, $request));
-        self::assertSame($all, $this->comments()->writableLevels($member, $request));
-        self::assertSame($all, $this->comments()->readableLevels($admin, $request), 'administrators see everything');
-        self::assertSame($all, $this->comments()->writableLevels($admin, $request));
-        self::assertSame([Visibility::Private, Visibility::Public], $this->comments()->readableLevels($applicant, $request));
-        self::assertSame([Visibility::Private, Visibility::Public], $this->comments()->writableLevels($applicant, $request));
-        self::assertSame([Visibility::Public], $this->comments()->readableLevels($participant, $request));
-        self::assertSame([], $this->comments()->writableLevels($participant, $request), 'other participants only read');
+        yield 'a level the applicant does not write' => ['Board only?', Visibility::Internal, null, DataRequestRefused::NOT_ALLOWED];
+        yield 'an empty comment' => ['   ', Visibility::Public, null, DataRequestRefused::COMMENT_INVALID];
+        yield 'a comment over 5000 characters' => [str_repeat('x', 5001), Visibility::Public, null, DataRequestRefused::COMMENT_INVALID];
+        yield 'a reply to an unknown comment' => ['Reply', Visibility::Public, 999999, DataRequestRefused::NOT_ALLOWED];
     }
 
-    public function testAReplyNeverReachesMoreReadersThanItsComment(): void
+    /**
+     * The timeline after a submission, an opened round, a public comment of the applicant and a vote for a revision
+     * with its reason.
+     *
+     * @return iterable<string, array{list<Visibility>, list<string>}>
+     */
+    public static function timelines(): iterable
     {
-        self::mockTime(new \DateTimeImmutable('2026-12-01 09:00:00'));
+        yield 'the Board reads every entry' => [[Visibility::Internal, Visibility::Private, Visibility::Public], ['submitted', 'round_opened', 'comment', 'voted', 'comment', 'round_closed']];
+        yield 'the applicant reads the reason for the revision, not the vote' => [[Visibility::Private, Visibility::Public], ['submitted', 'round_opened', 'comment', 'comment', 'round_closed']];
+        yield 'everyone else reads the public entries' => [[Visibility::Public], ['submitted', 'round_opened', 'comment', 'round_closed']];
+    }
+
+    public function testACommentIsPostedOnTheCurrentVersion(): void
+    {
         $applicant = UserFactory::new()->asParticipant()->create();
-        [$member, $other] = [UserFactory::new()->asBoardMember()->create(), UserFactory::new()->asBoardMember()->create()];
         $request = $this->submitted($applicant);
 
-        $this->comments()->post($member, $request, 'Board only: the period seems long.', Visibility::Internal, null);
+        $this->comments()->post($applicant, $request, 'Happy to answer questions.', Visibility::Public, null);
+
+        $comment = $this->only($request);
+        self::assertSame('Happy to answer questions.', $comment->getBody());
+        self::assertSame($applicant, $comment->getAuthor());
+        self::assertSame(Visibility::Public, $comment->getVisibility());
+        self::assertSame(1, $comment->getVersion()->getNumber());
+    }
+
+    #[DataProvider('refusedPosts')]
+    public function testThePostIsRefused(string $body, Visibility $visibility, ?int $parentId, string $reason): void
+    {
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $request = $this->submitted($applicant);
+
+        $this->expectExceptionObject(new DataRequestRefused($reason));
+
+        $this->comments()->post($applicant, $request, $body, $visibility, $parentId);
+    }
+
+    public function testAReplyToAnInternalCommentStaysInternal(): void
+    {
+        $request = $this->submitted(UserFactory::new()->asParticipant()->create());
+        $this->comments()->post(UserFactory::new()->asBoardMember()->create(), $request, 'Board only: the period seems long.', Visibility::Internal, null);
         $internal = $this->only($request);
-        self::assertSame(1, $internal->getVersion()->getNumber());
 
-        // The form sent "public"; the reply to an internal comment stays internal.
-        $this->comments()->post($other, $request, 'Agreed.', Visibility::Public, $internal->getId());
+        // The form sent "public".
+        $this->comments()->post(UserFactory::new()->asBoardMember()->create(), $request, 'Agreed.', Visibility::Public, $internal->getId());
+
         self::assertSame(Visibility::Internal, $internal->getChildren()[0]->getVisibility());
-
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->comments()->post($applicant, $request, 'Can I see this?', Visibility::Private, $internal->getId())));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->comments()->post($applicant, $request, 'Board only?', Visibility::Internal, null)));
     }
 
-    public function testTheApplicantAndTheBoardTalkPrivately(): void
+    public function testTheApplicantDoesNotReplyToACommentTheyCannotRead(): void
+    {
+        $applicant = UserFactory::new()->asParticipant()->create();
+        $request = $this->submitted($applicant);
+        $this->comments()->post(UserFactory::new()->asBoardMember()->create(), $request, 'Board only: the period seems long.', Visibility::Internal, null);
+
+        $this->expectExceptionObject(new DataRequestRefused(DataRequestRefused::NOT_ALLOWED));
+
+        $this->comments()->post($applicant, $request, 'Can I see this?', Visibility::Private, $this->only($request)->getId());
+    }
+
+    public function testABoardMemberRepliesInternallyToAPrivateComment(): void
     {
         $applicant = UserFactory::new()->asParticipant()->create();
         $member = UserFactory::new()->asBoardMember()->create();
         $request = $this->submitted($applicant);
-
         $this->comments()->post($member, $request, 'Which hospitals exactly?', Visibility::Private, null);
         $private = $this->only($request);
-        $this->comments()->post($applicant, $request, 'All participating ones.', Visibility::Private, $private->getId());
+
         $this->comments()->post($member, $request, 'Board note on it.', Visibility::Internal, $private->getId());
 
-        self::assertSame([Visibility::Private, Visibility::Internal], array_map(static fn (DataRequestComment $reply): Visibility => $reply->getVisibility(), $private->getChildren()));
+        self::assertSame(Visibility::Internal, $private->getChildren()[0]->getVisibility());
     }
 
-    public function testAnExcludedMemberReadsOnlyPublicEntries(): void
-    {
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $member = UserFactory::new()->asBoardMember()->create();
-        $admin = UserFactory::new()->asAdmin()->create();
-        $request = $this->submitted($applicant);
-
-        $this->review()->declareExclusion($admin, $request, $member, 'Co-author.');
-
-        self::assertSame([Visibility::Public], $this->comments()->readableLevels($member, $request));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->comments()->post($member, $request, 'Internal?', Visibility::Internal, null)));
-    }
-
-    public function testEmptyCommentsAndUnknownParentsAreRefused(): void
-    {
-        $applicant = UserFactory::new()->asParticipant()->create();
-        $request = $this->submitted($applicant);
-
-        self::assertSame(DataRequestRefused::COMMENT_INVALID, $this->refusal(fn () => $this->comments()->post($applicant, $request, '   ', Visibility::Public, null)));
-        self::assertSame(DataRequestRefused::COMMENT_INVALID, $this->refusal(fn () => $this->comments()->post($applicant, $request, str_repeat('x', 5001), Visibility::Public, null)));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->comments()->post($applicant, $request, 'Reply', Visibility::Public, 999999)));
-        self::assertSame(DataRequestRefused::NOT_ALLOWED, $this->refusal(fn () => $this->comments()->post(UserFactory::new()->asParticipant()->create(), $request, 'Hello', Visibility::Public, null)));
-    }
-
-    public function testAVoteReasonIsAlwaysACommentInternalOrPrivateForARevision(): void
-    {
-        $applicant = UserFactory::new()->asParticipant()->create();
-        [$a, $b, $c] = [UserFactory::new()->asBoardMember()->create(), UserFactory::new()->asBoardMember()->create(), UserFactory::new()->asBoardMember()->create()];
-        $request = $this->submitted($applicant);
-        $this->review()->openRound($a, $request);
-
-        $this->review()->castVote($a, $request, VoteChoice::Approve, 'Looks sound.');
-        $this->review()->castVote($b, $request, VoteChoice::Revision, 'Coarser age groups.');
-        $this->review()->castVote($c, $request, VoteChoice::Approve, null);
-
-        $comments = $request->getTopLevelComments();
-        self::assertSame(['Looks sound.', 'Coarser age groups.'], array_map(static fn (DataRequestComment $comment): string => $comment->getBody(), $comments));
-        self::assertSame([Visibility::Internal, Visibility::Private], array_map(static fn (DataRequestComment $comment): Visibility => $comment->getVisibility(), $comments));
-        self::assertSame(VoteChoice::Revision, $comments[1]->getVote()?->getChoice());
-        self::assertSame($b, $comments[1]->getAuthor());
-    }
-
-    public function testTheTimelineMixesEventsAndCommentsPerReader(): void
+    /**
+     * @param list<Visibility> $readable
+     * @param list<string>     $expected
+     */
+    #[DataProvider('timelines')]
+    public function testTheTimelineMixesEventsAndCommentsForTheReader(array $readable, array $expected): void
     {
         $applicant = UserFactory::new()->asParticipant()->create();
         $member = UserFactory::new()->asBoardMember()->create();
@@ -141,14 +139,9 @@ final class DataRequestCommentServiceTest extends KernelTestCase
         self::mockTime(new \DateTimeImmutable('2026-12-01 12:00:00'));
         $this->review()->castVote($member, $request, VoteChoice::Revision, 'Please add age groups.');
 
-        $board = DataRequestTimeline::build($request, $this->comments()->readableLevels($member, $request));
-        $applicantView = DataRequestTimeline::build($request, $this->comments()->readableLevels($applicant, $request));
-        $public = DataRequestTimeline::build($request, [Visibility::Public]);
+        $timeline = DataRequestTimeline::build($request, $readable);
 
-        // Board: submitted, vote opened, comment, voted (internal), reason (private), round ended (revision requested).
-        self::assertSame(['submitted', 'round_opened', 'comment', 'voted', 'comment', 'round_closed'], $this->kinds($board));
-        self::assertSame(['submitted', 'round_opened', 'comment', 'comment', 'round_closed'], $this->kinds($applicantView), 'the applicant reads the reason for the revision, not the vote');
-        self::assertSame(['submitted', 'round_opened', 'comment', 'round_closed'], $this->kinds($public));
+        self::assertSame($expected, $this->kinds($timeline));
     }
 
     /**
@@ -167,20 +160,6 @@ final class DataRequestCommentServiceTest extends KernelTestCase
         self::assertCount(1, $comments);
 
         return $comments[0];
-    }
-
-    /**
-     * @param callable(): mixed $step
-     */
-    private function refusal(callable $step): string
-    {
-        try {
-            $step();
-        } catch (DataRequestRefused $refused) {
-            return $refused->reason;
-        }
-
-        self::fail('The step was not refused.');
     }
 
     private function submitted(User $applicant): DataRequest

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Research\UI\Http\Controller\DataRequest;
 
+use App\Research\Application\DataRequest\DataRequestAccess;
 use App\Research\Application\DataRequest\DataRequestCommentService;
 use App\Research\Application\DataRequest\DataRequestReleaseService;
 use App\Research\Application\DataRequest\DataRequestTimeline;
@@ -60,7 +61,7 @@ final class ShowDataRequestController extends AbstractController
             'timeline' => DataRequestTimeline::build($dataRequest, $readable),
             'readableLevels' => $readable,
             'writableLevels' => $this->writable($dataRequest),
-            'boardMembers' => $this->isGranted(DataRequestVoter::RECORD_EXCLUSION, $dataRequest) ? $this->excludableMembers($dataRequest) : [],
+            'boardMembers' => $this->isGranted(DataRequestVoter::RECORD_EXCLUSION, $dataRequest) ? DataRequestAccess::excludableMembers($dataRequest, $this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER])) : [],
             'canRelease' => $this->isGranted(DataRequestVoter::RELEASE, $dataRequest),
             'needsSingleCaseConfirmation' => $this->releases->needsSingleCaseConfirmation($dataRequest),
             'releases' => $this->releaseActions($dataRequest),
@@ -69,19 +70,6 @@ final class ShowDataRequestController extends AbstractController
                 : null,
             'exportConnectionState' => $this->isGranted(DataRequestVoter::MANAGE_QUERIES, $dataRequest) ? $this->exportConnection->state() : null,
         ]);
-    }
-
-    /**
-     * Board members an administrator may record an exclusion for: not the applicant, not excluded yet.
-     *
-     * @return list<User>
-     */
-    private function excludableMembers(DataRequest $dataRequest): array
-    {
-        return array_values(array_filter(
-            $this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER]),
-            static fn (User $member): bool => !$dataRequest->isRequestedBy($member) && !$dataRequest->isExcluded($member),
-        ));
     }
 
     /**

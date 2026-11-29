@@ -7,8 +7,6 @@ namespace App\Tests\Research\Integration\Export;
 use App\Research\Application\Export\QueryViolation;
 use App\Research\Infrastructure\Export\ExportConnection;
 use App\Research\Infrastructure\Export\ExportGrants;
-use App\Research\Infrastructure\Health\ExportConnectionHealthCheck;
-use App\Shared\Application\Health\HealthCheckStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\Persistence\AbstractManagerRegistry;
@@ -25,22 +23,37 @@ final class ExportConnectionTest extends KernelTestCase
 {
     public function testTheApplicationUserCountsAsWritable(): void
     {
-        self::assertSame(ExportConnection::WRITABLE, self::getContainer()->get(ExportConnection::class)->state());
+        $connection = self::getContainer()->get(ExportConnection::class);
 
-        $result = self::getContainer()->get(ExportConnectionHealthCheck::class)->check();
-        self::assertSame(HealthCheckStatus::Healthy, $result->status, 'app.research.expect_read_only is off in the test environment');
-        self::assertSame('writable', $result->value);
+        $state = $connection->state();
 
-        $production = new ExportConnectionHealthCheck(self::getContainer()->get(ExportConnection::class), true);
-        self::assertSame(HealthCheckStatus::Degraded, $production->check()->status, 'in production a writable connection is degraded');
+        self::assertSame(ExportConnection::WRITABLE, $state);
     }
 
-    public function testAMissingOrFailingConnectionIsReported(): void
+    public function testAnEmptyUrlDisablesTheExport(): void
     {
-        $registry = self::getContainer()->get(ManagerRegistry::class);
-        self::assertSame(ExportConnection::DISABLED, new ExportConnection($registry, '')->state());
-        self::assertNull(new ExportConnection($registry, null)->get());
+        $connection = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), '');
 
+        $state = $connection->state();
+
+        self::assertSame(ExportConnection::DISABLED, $state);
+    }
+
+    public function testWithoutAUrlThereIsNoConnection(): void
+    {
+        $connection = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), null);
+
+        $dbal = $connection->get();
+
+        self::assertNull($dbal);
+    }
+
+    /**
+     * The registry is the one double of a Doctrine type in these tests: the export connection takes the registry, and
+     * a server that does not answer cannot be configured otherwise.
+     */
+    public function testAServerThatDoesNotAnswerIsReported(): void
+    {
         $failing = DriverManager::getConnection(['driver' => 'pdo_pgsql', 'host' => '127.0.0.1', 'port' => 1, 'user' => 'nobody', 'dbname' => 'nothing']);
         $unreachable = new ExportConnection(new class($failing) extends AbstractManagerRegistry {
             public function __construct(private readonly Connection $failing)
@@ -59,46 +72,77 @@ final class ExportConnectionTest extends KernelTestCase
             {
             }
         }, 'postgresql://nobody@127.0.0.1:1/nothing');
-        self::assertSame(ExportConnection::UNREACHABLE, $unreachable->state());
+
+        $state = $unreachable->state();
+
+        self::assertSame(ExportConnection::UNREACHABLE, $state);
     }
 
     public function testARoleThatOnlyReadsCountsAsReadOnly(): void
     {
-        $connection = self::getContainer()->get(Connection::class);
-        $role = 'research_ro_'.bin2hex(random_bytes(4));
-        $connection->executeStatement(\sprintf('CREATE ROLE %s NOLOGIN', $role));
+        $role = $this->role();
         self::getContainer()->get(ExportGrants::class)->apply($role);
-        $connection->executeStatement(\sprintf('SET LOCAL ROLE %s', $role));
 
-        try {
-            self::assertSame(ExportConnection::READ_ONLY, ExportConnection::inspect($connection));
-            self::assertSame(0, (int) $connection->fetchOne('SELECT count(*) FROM allocation'), 'it reads');
+        $state = $this->asRole($role, ExportConnection::inspect(...));
 
-            $connection->executeStatement('RESET ROLE');
-            $connection->executeStatement(\sprintf('GRANT INSERT ON allocation TO %s', $role));
-            $connection->executeStatement(\sprintf('SET LOCAL ROLE %s', $role));
-            self::assertSame(ExportConnection::WRITABLE, ExportConnection::inspect($connection), 'one writable table is enough');
-        } finally {
-            $connection->executeStatement('RESET ROLE');
-        }
+        self::assertSame(ExportConnection::READ_ONLY, $state);
+    }
+
+    public function testOneWritableTableMakesTheRoleWritable(): void
+    {
+        $role = $this->role();
+        self::getContainer()->get(ExportGrants::class)->apply($role);
+        $this->connection()->executeStatement(\sprintf('GRANT INSERT ON allocation TO %s', $role));
+
+        $state = $this->asRole($role, ExportConnection::inspect(...));
+
+        self::assertSame(ExportConnection::WRITABLE, $state);
     }
 
     public function testARoleThatReadsMoreThanTheAllowlistIsRefusedOutsideTheTestEnvironment(): void
     {
-        $connection = self::getContainer()->get(Connection::class);
-        $role = 'research_ro_'.bin2hex(random_bytes(4));
-        $connection->executeStatement(\sprintf('CREATE ROLE %s NOLOGIN', $role));
-        $connection->executeStatement(\sprintf('GRANT USAGE ON SCHEMA public TO %s', $role));
-        $connection->executeStatement(\sprintf('GRANT SELECT ON audit_log TO %s', $role));
+        $role = $this->role();
+        $this->connection()->executeStatement(\sprintf('GRANT USAGE ON SCHEMA public TO %s', $role));
+        $this->connection()->executeStatement(\sprintf('GRANT SELECT ON audit_log TO %s', $role));
         $production = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', true);
-        $connection->executeStatement(\sprintf('SET LOCAL ROLE %s', $role));
 
-        try {
-            $refusal = $production->refusal($connection);
-        } finally {
-            $connection->executeStatement('RESET ROLE');
-        }
+        $refusal = $this->asRole($role, $production->refusal(...));
 
         self::assertSame(QueryViolation::CONNECTION_UNRESTRICTED, $refusal);
+    }
+
+    private function connection(): Connection
+    {
+        return self::getContainer()->get(Connection::class);
+    }
+
+    private function role(): string
+    {
+        $role = 'research_ro_'.bin2hex(random_bytes(4));
+        $this->connection()->executeStatement(\sprintf('CREATE ROLE %s NOLOGIN', $role));
+
+        return $role;
+    }
+
+    /**
+     * Runs $work as $role in a savepoint that is always rolled back, which also ends the role switch.
+     *
+     * @template T
+     *
+     * @param callable(Connection): T $work
+     *
+     * @return T
+     */
+    private function asRole(string $role, callable $work): mixed
+    {
+        $connection = $this->connection();
+        $connection->beginTransaction();
+        try {
+            $connection->executeStatement(\sprintf('SET LOCAL ROLE %s', $role));
+
+            return $work($connection);
+        } finally {
+            $connection->rollBack();
+        }
     }
 }
