@@ -38,7 +38,8 @@ final class TopListsExportControllerTest extends WebTestCase
 
     public function testExportReturnsStreamedCsvForCurrentRanking(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $this->seedTopListExportData();
 
         $csv = $this->exportCsv($client, '/statistics/top-lists/top_diagnoses/export.csv?scope=public&period=last_12_months');
@@ -62,7 +63,8 @@ final class TopListsExportControllerTest extends WebTestCase
 
     public function testExportRespectsRankingLimitIncludingAll(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $this->seedTopListExportData();
 
         $top10 = $this->csvLines($this->exportCsv(
@@ -83,7 +85,8 @@ final class TopListsExportControllerTest extends WebTestCase
 
     public function testExportRespectsPeriodAndUrgencyFilter(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $this->seedTopListExportData();
 
         $year2024 = $this->csvLines($this->exportCsv(
@@ -105,7 +108,8 @@ final class TopListsExportControllerTest extends WebTestCase
 
     public function testComparisonExportMergesBothSides(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $this->seedTopListExportData();
 
         $csv = $this->exportCsv(
@@ -129,7 +133,8 @@ final class TopListsExportControllerTest extends WebTestCase
     public function testExportUsesGermanColumnLabels(): void
     {
         $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER'], 'locale' => 'de']);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'locale' => 'de']);
         $client->loginUser($user);
         $this->seedTopListExportData();
 
@@ -151,7 +156,8 @@ final class TopListsExportControllerTest extends WebTestCase
     public function testComparisonExportUsesGermanColumnLabels(): void
     {
         $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER'], 'locale' => 'de']);
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'locale' => 'de']);
         $client->loginUser($user);
         $this->seedTopListExportData();
 

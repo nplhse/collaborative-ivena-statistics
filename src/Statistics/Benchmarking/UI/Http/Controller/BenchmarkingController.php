@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Benchmarking\UI\Http\Controller;
 
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\ComparisonScopeResolver;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsContextFactory;
@@ -48,6 +49,7 @@ final class BenchmarkingController extends AbstractController
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly BenchmarkSelectionFormDataFactory $benchmarkSelectionFormDataFactory,
+        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
@@ -84,6 +86,10 @@ final class BenchmarkingController extends AbstractController
         );
         $criteria = $this->benchmarkCriteriaFactory->create($context, $comparisonFilter);
         $report = $this->benchmarkReportService->build($criteria, $context->drawerFilter);
+        // #1857: each side must pass the comparison rule, otherwise the whole comparison is withheld. The rule is
+        // checked on the cases the drawer keeps (#1041), so a filter cannot reveal a single hospital.
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $criteria->primaryScope, $criteria->primaryPeriod, $context->drawerFilter)
+            || $this->comparisonPrivacyGate->isWithheld($user, $criteria->comparisonScope, $criteria->comparisonPeriod, $context->drawerFilter);
 
         $selection = $this->benchmarkSelectionViewModelFactory->create(
             $request,
@@ -112,6 +118,7 @@ final class BenchmarkingController extends AbstractController
         return $this->render('@Statistics/benchmarking/index.html.twig', [
             'dataQualityReport' => $dataQualityReport,
             'report' => $report,
+            'comparisonWithheld' => $comparisonWithheld,
             'chartPayload' => $this->benchmarkChartPayloadFactory->create($report),
             'selection' => $selection,
             'benchmarkSelectionFormData' => $this->benchmarkSelectionFormDataFactory->fromFilters($filter, $comparisonFilter),

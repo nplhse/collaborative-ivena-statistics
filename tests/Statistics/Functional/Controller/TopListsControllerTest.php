@@ -36,7 +36,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testIndexListsAvailableTopLists(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/top-lists?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
@@ -91,7 +92,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testLegacyReportQueryRedirectsToDetailRoute(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists?scope=public&period=last_12_months&report=top_diagnoses',
@@ -106,7 +108,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testUnknownTopListReturnsNotFound(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $client->request(Request::METHOD_GET, '/statistics/top-lists/not_a_real_list?scope=public');
 
         $this->assertResponseStatusCodeSame(404);
@@ -114,7 +117,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testReportsPageIsDisplayedWithTable(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-report-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -196,7 +200,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testTopDepartmentsReportIsDisplayedWithTable(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-report-dept-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -242,7 +247,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testPaginationLinksIncludeReportPathParameter(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-top-lists-pagination']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -287,7 +293,8 @@ final class TopListsControllerTest extends WebTestCase
         string $expectedColumnLabel,
         string $expectedValue,
     ): void {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-report-all-new-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -345,7 +352,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testSecondaryDiagnosesExcludeMissingValuesFromCountsAndShares(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-secondary-null-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -390,7 +398,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testInfectionsExcludeMissingValuesFromCountsAndShares(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-infection-null-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -435,7 +444,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testSecondaryTransportsExcludeMissingValuesFromCountsAndShares(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-secondary-transport-null-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -480,7 +490,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testSecondaryTransportsRowsLinkToCatalogWithoutScopeAndPeriod(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-secondary-transport-catalog-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -521,7 +532,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testSecondaryTransportsCompareModeRendersWorkspace(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-secondary-transport-compare-test']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -558,7 +570,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testLimitParameterTenIsAccepted(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=10',
@@ -571,7 +584,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testLimitParameterHundredAndAllAreAccepted(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=100',
@@ -593,7 +607,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testCompareModeRendersSelectionCardAndComparisonTable(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-top-lists-compare']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -691,7 +706,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testCompareDiagnosisRowsLinkToCatalogWithoutScopeAndPeriod(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-top-lists-compare-links']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -731,7 +747,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testInvalidLimitFallsBackToTwentyFive(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=invalid',
@@ -743,7 +760,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testPageSizeParameterIsAccepted(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=10&per_page=50',
@@ -759,7 +777,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testInvalidPageSizeFallsBackToTwentyFive(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&per_page=invalid',
@@ -771,7 +790,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testReportsPageAcceptsScopeAndPeriodParameters(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=all',
@@ -798,7 +818,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testReportsShowsPeriodNavigationWithYearPeriod(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=year&year=2021',
@@ -814,7 +835,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testReportsLast12MonthsHidesPeriodNavigation(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months',
@@ -827,7 +849,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testReportsFilterDrawerRendersAccordionAndTrigger(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&gender=2&age_group=30_39&page=2',
@@ -870,7 +893,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testReportsFilterDrawerShowsResetWithoutActiveFilters(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $client->request(
             Request::METHOD_GET,
             '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months',
@@ -883,7 +907,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testReportsDrawerUrgencyFilterNarrowsTableResults(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
 
         UserFactory::createOne(['username' => 'stats-report-urgency-filter']);
         StateFactory::createOne(['name' => 'Hessen']);
@@ -927,7 +952,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testCompareSwapExchangesSidesAndKeepsCompareMode(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $this->seedCompareDiagnosisFixtures('stats-top-lists-compare-swap');
 
         $crawler = $client->request(
@@ -958,7 +984,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testCompareContinueWithAKeepsPrimaryAndLeavesCompare(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $this->seedCompareDiagnosisFixtures('stats-top-lists-compare-continue-a');
 
         $crawler = $client->request(
@@ -983,7 +1010,8 @@ final class TopListsControllerTest extends WebTestCase
 
     public function testCompareContinueWithBPromotesComparisonAndLeavesCompare(): void
     {
-        $client = $this->createClientAsRoleUser();
+        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
+        $client = $this->createClientAsAdministrator();
         $this->seedCompareDiagnosisFixtures('stats-top-lists-compare-continue-b');
 
         $crawler = $client->request(

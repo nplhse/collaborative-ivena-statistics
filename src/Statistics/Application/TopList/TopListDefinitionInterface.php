@@ -44,6 +44,12 @@ interface TopListDefinitionInterface
     public function tableLabelColumnTranslationKey(): string;
 
     /**
+     * Projection column that must be set for a case to count (lists over a joined entity such as infections), so the
+     * comparison rule checks the same cases as the list (#1857); null when every case in scope counts.
+     */
+    public function requiredProjectionColumn(): ?string;
+
+    /**
      * @return list<TopListLimit>
      */
     public function allowedLimits(): array;

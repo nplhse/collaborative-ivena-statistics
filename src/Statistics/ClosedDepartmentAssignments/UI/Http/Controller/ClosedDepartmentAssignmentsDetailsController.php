@@ -8,6 +8,7 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
+use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
@@ -25,6 +26,7 @@ final class ClosedDepartmentAssignmentsDetailsController extends AbstractControl
         private readonly ClosedDepartmentAssignmentsCriteriaFactory $criteriaFactory,
         private readonly ClosedDepartmentChartPayloadFactory $chartPayloadFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private readonly ClosedDepartmentComparisonCheck $comparisonCheck,
     ) {
     }
 
@@ -35,6 +37,10 @@ final class ClosedDepartmentAssignmentsDetailsController extends AbstractControl
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         $criteria = $this->criteriaFactory->create($user, $filter, $this->isGranted('ROLE_PARTICIPANT'));
+        if ($this->comparisonCheck->isWithheld($user, $criteria)) {
+            // #1857: a withheld result renders an empty frame, also when the frame URL is called directly.
+            return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-closed-department-details']);
+        }
         $result = $this->dashboardService->buildDetails($criteria);
 
         return $this->render('@Statistics/closed_department_assignments/_details_frame.html.twig', [

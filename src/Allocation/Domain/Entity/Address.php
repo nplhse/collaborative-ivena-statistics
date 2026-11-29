@@ -85,4 +85,17 @@ class Address
 
         return $this;
     }
+
+    /**
+     * One line for compact views: "street, postal code city · country"; empty parts and separators are left out.
+     */
+    public function singleLine(): string
+    {
+        $local = implode(', ', array_filter(
+            [$this->street, trim($this->postalCode.' '.$this->city)],
+            static fn (string $part): bool => '' !== $part,
+        ));
+
+        return implode(' · ', array_filter([$local, $this->country], static fn (string $part): bool => '' !== $part));
+    }
 }
