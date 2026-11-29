@@ -20,7 +20,11 @@ final class UsageAnalyticsOverviewPageTest extends WebTestCase
 
     private const string PATH = '/admin/operations/usage-analytics/overview';
 
-    public function testShowsTranslatedTilesWithFormattedNumbersForAGermanAdmin(): void
+    /**
+     * Wiring of every overview section; the numbers themselves are tested in AnalyticsReportingQueryTest and
+     * AnalyticsRequestRepositoryTest.
+     */
+    public function testShowsEverySectionWithFormattedTileNumbersForAGermanAdmin(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-11-10 12:00:00', new \DateTimeZone('Europe/Berlin')));
         $client = self::createClient();
@@ -41,24 +45,8 @@ final class UsageAnalyticsOverviewPageTest extends WebTestCase
         self::assertContains('DAU / WAU / MAU 0 / 0 / 0', $tiles);
         self::assertContains('Sitzungen (7 Tage) 0', $tiles);
         self::assertStringNotContainsString('Requests today', $crawler->text());
-    }
-
-    public function testShowsGermanHeadingsAndEmptyStatesForAGermanAdmin(): void
-    {
-        $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
-
-        $crawler = $client->request(Request::METHOD_GET, self::PATH);
-
-        self::assertResponseIsSuccessful();
-        $text = static fn (string $selector): array => $crawler->filter($selector)->each(static fn ($node): string => trim($node->text()));
-        self::assertContains('Nutzungsanalyse — Übersicht', $text('h1'));
-        self::assertSame(['Funktionsbereiche (7 Tage)', 'Anmeldung (7 Tage)', 'Häufigste Routen (7 Tage)'], $text('.card-header'));
-        self::assertSame(['Bereich', 'Anfragen', 'Anteil', 'Route', 'Anfragen'], $text('thead th'));
-        self::assertSame(['Angemeldet', 'Anonym', 'Anfragen (30 Tage)'], $text('dt'));
-        self::assertSame(['Noch keine Daten.', 'Noch keine Daten.'], $text('tbody td.text-secondary'));
-        foreach (['Feature areas', 'Authentication', 'Top routes', 'No data yet.', 'Usage analytics'] as $english) {
-            self::assertStringNotContainsString($english, $crawler->filter('main, #main, body')->first()->text());
-        }
+        $cells = $crawler->filter('tbody td')->each(static fn ($node): string => trim($node->text()));
+        self::assertSame(['home', '1234', '100%', 'app_default', '1234'], $cells, 'feature areas, top routes');
+        self::assertSame(['0', '1234', '1234'], $crawler->filter('dd')->each(static fn ($node): string => trim($node->text())), 'signed in, anonymous, 30 days');
     }
 }

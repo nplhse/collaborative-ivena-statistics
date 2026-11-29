@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Analytics\Functional\Command;
 
-use App\Analytics\Domain\AnalyticsCalendar;
 use App\Analytics\Domain\Entity\AnalyticsRequest;
 use App\Analytics\Domain\Enum\BrowserFamily;
 use App\Analytics\Domain\Enum\DeviceType;
@@ -12,50 +11,51 @@ use App\Analytics\Domain\Enum\FeatureArea;
 use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 use App\Analytics\UI\Console\Command\AnalyticsClassifyAccessesCommand;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
-use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Console\Tester\CommandTester;
 
+/**
+ * Option and output of the command; the classification itself is tested in AnalyticsAccessBackfillServiceTest.
+ */
 final class AnalyticsClassifyAccessesCommandTest extends DatabaseKernelTestCase
 {
-    public function testPreviewsByDefaultAndClassifiesWithApply(): void
+    #[DataProvider('provideModes')]
+    public function testReportsTheClassifiedRequests(bool $apply, string $message): void
     {
         self::bootKernel();
-        $repository = self::getContainer()->get(AnalyticsRequestRepository::class);
-        foreach ([200, 404] as $status) {
-            $repository->save(new AnalyticsRequest(
-                occurredAt: AnalyticsCalendar::daysAgo(2)->setTime(9, 0),
-                routeName: 'app_page_show',
-                featureArea: FeatureArea::Pages,
-                httpStatus: $status,
-                isAuthenticated: false,
-                userRole: null,
-                analyticsUserKey: null,
-                visitorKey: null,
-                sessionKey: null,
-                browserFamily: BrowserFamily::Firefox,
-                deviceType: DeviceType::Desktop,
-            ));
-        }
-
+        $this->saveRequest(200);
+        $this->saveRequest(404);
         $tester = new CommandTester(self::getContainer()->get(AnalyticsClassifyAccessesCommand::class));
 
-        $tester->execute([]);
-        $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('Would classify 2 unclassified request(s); 1 of them count as accesses.', $this->display($tester));
-        self::assertSame(2, (int) self::getContainer()->get(Connection::class)->fetchOne(
-            'SELECT COUNT(*) FROM analytics_request WHERE counted_access IS NULL',
-        ));
+        $tester->execute(['--apply' => $apply]);
 
-        $tester->execute(['--apply' => true]);
         $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('Classified 2 unclassified request(s); 1 of them count as accesses.', $this->display($tester));
-        self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne(
-            'SELECT COUNT(*) FROM analytics_request WHERE counted_access IS NULL',
-        ));
+        self::assertStringContainsString($message, (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
     }
 
-    private function display(CommandTester $tester): string
+    /**
+     * @return iterable<string, array{0: bool, 1: string}>
+     */
+    public static function provideModes(): iterable
     {
-        return (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        yield 'preview by default' => [false, 'Would classify 2 unclassified request(s); 1 of them count as accesses.'];
+        yield 'apply' => [true, 'Classified 2 unclassified request(s); 1 of them count as accesses.'];
+    }
+
+    private function saveRequest(int $status): void
+    {
+        self::getContainer()->get(AnalyticsRequestRepository::class)->save(new AnalyticsRequest(
+            occurredAt: new \DateTimeImmutable('2026-11-17 09:00:00', new \DateTimeZone('Europe/Berlin')),
+            routeName: 'app_page_show',
+            featureArea: FeatureArea::Pages,
+            httpStatus: $status,
+            isAuthenticated: false,
+            userRole: null,
+            analyticsUserKey: null,
+            visitorKey: null,
+            sessionKey: null,
+            browserFamily: BrowserFamily::Firefox,
+            deviceType: DeviceType::Desktop,
+        ));
     }
 }

@@ -64,5 +64,20 @@ final class UserAgentNormalizerTest extends TestCase
             BrowserFamily::Other,
             DeviceType::Bot,
         ];
+        yield 'ipad' => [
+            'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+            BrowserFamily::Safari,
+            DeviceType::Tablet,
+        ];
+        yield 'android tablet without mobile token' => [
+            'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            BrowserFamily::Chrome,
+            DeviceType::Tablet,
+        ];
+        yield 'chromium' => [
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/120.0.0.0 Chrome/120.0.0.0 Safari/537.36',
+            BrowserFamily::Other,
+            DeviceType::Desktop,
+        ];
     }
 }
