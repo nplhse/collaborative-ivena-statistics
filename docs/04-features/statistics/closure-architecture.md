@@ -77,7 +77,11 @@ completes (`export_period_source = derived`, ADR 015):
   (`export_period_source = manual`); derivation never overwrites it
 
 The derivation is conservative: an under-estimated period only marks more data
-as missing. `app:import:derive-export-periods` backfills existing imports. The
+as missing. Quiet days at the edge of a monthly export still look like missing
+data, so `ClosureCoverage` bridges a gap between two imports of the same type when
+it contains a month start and lasts at most three calendar days
+(`ClosureCoverage::MONTH_EDGE_GAP_DAYS`, #1019). The open end after the last import
+is never bridged, and a longer or mid-month gap stays a gap. `app:import:derive-export-periods` backfills existing imports. The
 volume rebuild reads the union of allocation export periods as coverage, so a
 covered hour without allocations counts as zero and an uncovered hour as
 missing. While a hospital has a completed import without a derived period, the

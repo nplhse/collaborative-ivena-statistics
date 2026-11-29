@@ -130,8 +130,9 @@ down: ## Stop the docker hub
 logs: ## Show live logs
 	@$(DOCKER) compose logs --tail=0 --follow
 
-db-readonly-role: ## Create or update the read-only role app_ro for the export connection (data extract requests)
+db-readonly-role: ## Create the read-only role app_ro for the export connection and limit it to the allowlist (data extract requests)
 	@$(DOCKER) compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < docker/db/init/10-research-readonly.sql
+	@$(CONSOLE) app:research:grant-export-access
 
 ## —— Symfony 🎵 ———————————————————————————————————————————————————————————————
 compile: ## Execute some tasks before deployment

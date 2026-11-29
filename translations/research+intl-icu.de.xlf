@@ -517,6 +517,14 @@
         <source>data_request.query.violation.connection_writable</source>
         <target>Die Exportverbindung könnte Daten ändern. Bitte RESEARCH_DATABASE_URL auf den Benutzer mit reinem Lesezugriff setzen, bevor Abfragen geprüft oder ausgeführt werden.</target>
       </trans-unit>
+      <trans-unit id="RscB128AFF9" resname="data_request.query.violation.connection_unrestricted">
+        <source>data_request.query.violation.connection_unrestricted</source>
+        <target>Die Exportverbindung kann mehr lesen als den freigegebenen Datenbestand. Bitte bin/console app:research:grant-export-access ausführen, bevor Abfragen geprüft oder ausgeführt werden.</target>
+      </trans-unit>
+      <trans-unit id="Rsc0BB34DF4" resname="data_request.query.violation.column_not_granted">
+        <source>data_request.query.violation.column_not_granted</source>
+        <target>Die Abfrage liest eine Tabelle oder Spalte, die für Exporte nicht freigegeben ist: {message}</target>
+      </trans-unit>
       <trans-unit id="RscDAD8ABAE" resname="data_request.query.violation.unicode_escape">
         <source>data_request.query.violation.unicode_escape</source>
         <target>Unicode-Escapes (U&amp;"…", U&amp;'…') sind in Exportabfragen nicht erlaubt.</target>
@@ -1276,6 +1284,10 @@
       <trans-unit id="Rsc52BEB519" resname="data_request.export.connection.writable">
         <source>data_request.export.connection.writable</source>
         <target>Die Exportverbindung könnte Daten ändern. Setzen Sie RESEARCH_DATABASE_URL auf den Nur-lesen-Nutzer des Hostings.</target>
+      </trans-unit>
+      <trans-unit id="RscA5C95F2B" resname="data_request.export.connection.unrestricted">
+        <source>data_request.export.connection.unrestricted</source>
+        <target>Die Exportverbindung kann mehr lesen als den freigegebenen Datenbestand. Führen Sie bin/console app:research:grant-export-access aus.</target>
       </trans-unit>
       <trans-unit id="RscBF21F670" resname="data_request.export.connection.unreachable">
         <source>data_request.export.connection.unreachable</source>

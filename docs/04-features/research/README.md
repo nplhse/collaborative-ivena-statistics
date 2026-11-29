@@ -188,21 +188,33 @@ Uberspace `<account>_ro` with the password from `~/.pgpass`. In the test environ
 and DAMA shares the test transaction with it (`connection_keys` in `dama_doctrine_test_bundle.yaml`), so the tests run as
 the application user.
 
+- **Column privileges** (#1636, [ADR 049](../../02-architecture/decisions/049-column-privileges-for-the-export-role.md)):
+  `bin/console app:research:grant-export-access` limits the role of `RESEARCH_DATABASE_URL` to the allowlist. It runs
+  as the application user, which owns the tables, revokes every privilege of the role on them, and grants `USAGE` on
+  `public` and `SELECT` on the columns of the allowlisted tables minus the blocked ones (`ExportAllowlist`). The
+  internal-only hospital IDs are granted, because joins and counts need them; the `EXPLAIN` check keeps them out of the
+  result. A query that touches anything else, even only in a filter, fails with "permission denied", which the check
+  reports as `column_not_granted`. Deployer runs the command after the migrations, so columns of later migrations stay
+  closed until the allowlist names them. A restore drops the privileges (`--no-acl`); run the command afterwards.
+  `--dry-run` shows the statements. The command refuses the application user itself, so it never runs in the test
+  environment. PostGIS' `spatial_ref_sys` belongs to another user, is readable by everyone and holds no application
+  data; it stays as it is.
 - **Local development:** the role `app_ro` stands in for the hosting's `_ro` user. `docker/db/init/10-research-readonly.sql`
-  creates it on a fresh database volume (mounted into `docker-entrypoint-initdb.d`); for an existing volume run
-  `make db-readonly-role`. It reads every table of `public`, also those of later migrations (default privileges), and
-  writes nothing. Then set
+  creates it on a fresh database volume (mounted into `docker-entrypoint-initdb.d`) and lets it connect; for an existing
+  volume, or after the migrations of a fresh one, run `make db-readonly-role`, which also runs the command above. Set
   `RESEARCH_DATABASE_URL="postgresql://app_ro:password@127.0.0.1:5432/app?serverVersion=18&charset=utf8"` in
-  `.env.local`.
+  `.env.local` first, so the command knows the role.
 - **State** (`ExportConnection::state()`): `disabled` without the variable, `unreachable` when the connection fails,
-  `writable` when its role is a superuser, may create objects in `public` or change any of its tables, else
-  `read_only`. Administrators see every state except `read_only` on the queries of an approved request; Application
-  Health reports it as `research_export` ([health check](../../05-operations/health-check.md#checks)). Checks, dry runs
-  and exports refuse a connection that is not `read_only` (`connection_writable`, #1690), unless
+  `writable` when its role is a superuser, may create objects in `public` or change any of its tables, `unrestricted`
+  when it can read a relation outside the allowlist or a blocked column (#1636), else `read_only`. Administrators see
+  every state except `read_only` on the queries of an approved request; Application Health reports it as
+  `research_export` ([health check](../../05-operations/health-check.md#checks)). Checks, dry runs and exports refuse a
+  connection that is not `read_only` (`connection_writable`, #1690; `connection_unrestricted`, #1636), unless
   `app.research.expect_read_only` is off, which only the test environment does.
-- **Tests and CI:** the suite shares the application user, which counts as `writable`. `ExportConnectionTest` creates a
-  role inside the test transaction, switches to it with `SET LOCAL ROLE` and checks that a read-only role counts as
-  `read_only` and one writable table makes it `writable`; the rollback removes the role. CI needs no extra setup.
+- **Tests and CI:** the suite shares the application user, which counts as `writable`. `ExportConnectionTest` and
+  `ExportGrantsTest` create a role inside the test transaction, switch to it with `SET LOCAL ROLE` and check that the
+  limited role reads the released columns and nothing else, counts as `read_only`, and that blanket read access counts
+  as `unrestricted` and one writable table as `writable`; the rollback removes the role. CI needs no extra setup.
 
 ## Release and export run
 

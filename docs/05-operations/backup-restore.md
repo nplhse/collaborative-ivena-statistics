@@ -125,8 +125,9 @@ How it behaves:
 - **Media variants** are derived and not part of a backup; the restore replaces `var/media` with the backed-up
   originals.
 
-Afterwards: run the migrations if the command asks for it, `php bin/console cache:clear`, start the Messenger
-worker, and check the application (see [Restore runbook](#restore-runbook)).
+Afterwards: run the migrations if the command asks for it, `php bin/console cache:clear`,
+`php bin/console app:research:grant-export-access` (the restore drops privileges, so the export role reads nothing
+until then, #1636), start the Messenger worker, and check the application (see [Restore runbook](#restore-runbook)).
 
 ### Backups from before v0.3
 
@@ -365,10 +366,12 @@ this host). Check `pull.log` from time to time, or after a failed run, which `la
    php bin/console doctrine:migrations:migrate --env=prod
    ```
 
-5. Clear cache and restart the worker:
+5. Clear cache, grant the export role of data extract requests its columns again (the restore runs with `--no-acl`,
+   [data extract requests](../04-features/research/README.md#export-connection)) and restart the worker:
 
    ```bash
    php bin/console cache:clear --env=prod
+   php bin/console app:research:grant-export-access --env=prod
    systemctl --user start messenger
    ```
 

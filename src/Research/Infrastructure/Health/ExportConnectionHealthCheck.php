@@ -13,9 +13,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Export connection of data extract requests in Application Health (ADR 045), one query. Without
  * RESEARCH_DATABASE_URL exports are simply off (`disabled`, healthy). Degraded when the connection fails
- * (`unreachable`) or its role could change data (`writable`): the export would then not run as the hosting's read-only
- * user. Not public. `app.research.expect_read_only: false` accepts a writable connection, for the test environment,
- * which shares the application user.
+ * (`unreachable`), its role could change data (`writable`) or read more than the allowlist (`unrestricted`, #1636): the
+ * export would then not run as the limited read-only user. Not public. `app.research.expect_read_only: false` accepts both, for
+ * the test environment, which shares the application user.
  *
  * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
@@ -37,6 +37,7 @@ final readonly class ExportConnectionHealthCheck implements HealthCheckContribut
         $healthy = [ExportConnection::DISABLED, ExportConnection::READ_ONLY];
         if (!$this->expectReadOnly) {
             $healthy[] = ExportConnection::WRITABLE;
+            $healthy[] = ExportConnection::UNRESTRICTED;
         }
 
         $status = \in_array($state, $healthy, true) ? HealthCheckStatus::Healthy : HealthCheckStatus::Degraded;

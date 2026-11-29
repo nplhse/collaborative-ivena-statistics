@@ -23,6 +23,8 @@ final readonly class QueryViolation
     public const string SQL_ERROR = 'sql_error';
     public const string CONNECTION_MISSING = 'connection_missing';
     public const string CONNECTION_WRITABLE = 'connection_writable';
+    public const string CONNECTION_UNRESTRICTED = 'connection_unrestricted';
+    public const string COLUMN_NOT_GRANTED = 'column_not_granted';
     public const string UNICODE_ESCAPE = 'unicode_escape';
 
     /**

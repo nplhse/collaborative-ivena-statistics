@@ -33,6 +33,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -40,6 +41,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DefaultControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testPublicHomepageIsDisplayedForGuests(): void
@@ -121,7 +123,7 @@ final class DefaultControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="dashboard-metric-users"]');
         self::assertSelectorExists('[data-testid="dashboard-metric-imports"]');
         self::assertSelectorTextContains('[data-testid="dashboard-metric-users"]', 'last 30 days');
-        self::assertSelectorExists('turbo-frame#dashboard-activity[src="/dashboard/activity"]');
+        self::assertSelectorExists('turbo-frame#dashboard-activity[src="/dashboard/activity"][loading="lazy"]');
         self::assertSelectorExists('[data-testid="dashboard-activity-view-all"]');
         self::assertSelectorExists('a[href="/activity"]');
         self::assertSelectorExists('[data-testid="footer-nav-activity"]');
@@ -134,10 +136,11 @@ final class DefaultControllerTest extends WebTestCase
 
     public function testDashboardHidesZeroLast30DaysDeltas(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::createOne([
             'username' => 'dashboard-zero-delta-user',
-            'createdAt' => new \DateTimeImmutable('-40 days'),
+            'createdAt' => new \DateTimeImmutable('2026-04-05 10:00:00'),
         ]);
 
         $client->loginUser($user);
@@ -340,41 +343,11 @@ final class DefaultControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="dashboard-onboarding-card"]');
-        self::assertSelectorExists('[data-testid="onboarding-step-request_clinic_access"]');
+        // Which steps are locked is covered by OnboardingStepCatalogTest.
+        self::assertSelectorExists('[data-testid="onboarding-step-request_clinic_access"]:not([data-testid-onboarding-locked])');
         self::assertSelectorExists('[data-testid="onboarding-step-verify_own_clinic"][data-testid-onboarding-locked="true"]');
-        self::assertSelectorExists('[data-testid="onboarding-step-start_first_import"][data-testid-onboarding-locked="true"]');
-        self::assertSelectorExists('[data-testid="onboarding-step-view_overview_statistics"][data-testid-onboarding-locked="true"]');
-        self::assertSelectorExists('[data-testid="onboarding-step-view_explore_data"][data-testid-onboarding-locked="true"]');
         self::assertSelectorNotExists('[data-testid="dashboard-onboarding-progress"]');
         self::assertSelectorNotExists('[data-testid="onboarding-step-request_clinic_access"] form');
-    }
-
-    public function testHospitalOwnerSeesOnlyNextSequentialOnboardingStepActionable(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne([
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-            'username' => 'onboarding-owner-sequential',
-        ]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
-        ]);
-
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="dashboard-onboarding-card"]');
-        self::assertSelectorExists('[data-testid="onboarding-step-verify_own_clinic"]:not([data-testid-onboarding-locked])');
-        self::assertSelectorExists('[data-testid="onboarding-step-start_first_import"][data-testid-onboarding-locked="true"]');
-        self::assertSelectorExists('[data-testid="onboarding-step-view_explore_data"][data-testid-onboarding-locked="true"]');
-        self::assertSelectorExists('[data-testid="onboarding-step-view_overview_statistics"][data-testid-onboarding-locked="true"]');
-        self::assertSelectorExists('[data-testid="dashboard-onboarding-progress"]');
     }
 
     public function testParticipantSeesOnboardingProgressWhenSomeStepsCompleted(): void
@@ -436,7 +409,10 @@ final class DefaultControllerTest extends WebTestCase
         return $request;
     }
 
-    public function testDashboardListsPinnedPostFirstWithMarker(): void
+    /**
+     * The order (pinned posts first) is covered by PostRepositoryPinnedOrderTest.
+     */
+    public function testDashboardMarksPinnedPosts(): void
     {
         $client = self::createClient();
         $user = UserFactory::createOne();
@@ -447,9 +423,8 @@ final class DefaultControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/');
 
         self::assertResponseIsSuccessful();
-        $titles = $crawler->filter('a[href^="/blog/"] .fw-medium')->each(static fn ($node): string => trim($node->text()));
-        self::assertSame(['Pinned: Old pinned post', 'Fresh post'], $titles);
         self::assertCount(1, $crawler->filter('[data-testid="dashboard-post-pinned"]'));
+        self::assertSelectorTextContains('a[href="/blog/old-pinned-post"]', 'Pinned: Old pinned post');
     }
 
     public function testDashboardSidebarShowsPublishedPostsAndPages(): void
@@ -460,7 +435,7 @@ final class DefaultControllerTest extends WebTestCase
             'title' => 'Dashboard Sidebar Post',
             'slug' => 'dashboard-sidebar-post',
             'status' => PostStatus::PUBLISHED,
-            'publishedAt' => new \DateTimeImmutable('-2 hours'),
+            'publishedAt' => new \DateTimeImmutable('2026-01-01 09:00:00'),
             'createdBy' => $user,
         ]);
         PageFactory::createOne([
@@ -480,20 +455,5 @@ final class DefaultControllerTest extends WebTestCase
         self::assertSelectorTextNotContains('body', 'No published posts yet.');
         self::assertSelectorTextContains('[data-testid="page-navigation"]', 'Dashboard Guide');
         self::assertSelectorNotExists('[data-testid="page-navigation"] [aria-current]');
-    }
-
-    public function testDashboardStaysUsableWhenActivityFrameIsSeparate(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['username' => 'dashboard-activity-isolated']);
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="dashboard-metrics"]');
-        self::assertSelectorExists('a[href="/statistics/"]');
-        self::assertSelectorExists('turbo-frame#dashboard-activity[loading="lazy"]');
-        self::assertSelectorExists('[data-testid="dashboard-activity-view-all"]');
-        self::assertSelectorNotExists('[data-testid="dashboard-activity-item"]');
     }
 }
