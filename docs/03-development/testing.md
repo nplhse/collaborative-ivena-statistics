@@ -58,7 +58,7 @@ CI runners vary by ±20–25 % in every job, and a single test by up to a factor
 - **Per change:** run the touched test classes locally, serially, before and after, with `XDEBUG_MODE=off APP_DEBUG=0` (after `APP_DEBUG=0 bin/console cache:clear --env=test`).
 - **For the suite:** use the CI time only as the median over at least five runs on `develop`, together with the test count of the day.
 - Find slow tests with `php bin/report-slowest-tests 25` after a run, or from the JUnit file of a CI run. Profile a single test with `XDEBUG_MODE=profile`.
-- Xdebug in `develop` mode skews timings and, without debug, breaks EasyAdmin association forms.
+- Xdebug in `develop` mode skews timings. Use Xdebug 3.4.7 or newer: older versions break Doctrine's lazy ghosts (see [CI reference](#ci-reference)).
 
 ## Run locally
 
@@ -253,7 +253,7 @@ Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with 
   - Doctrine profiling is switched on explicitly in `when@test` (`profiling: true`), because the query-count tests read the profiler's `db` collector and Doctrine would otherwise tie it to `kernel.debug`.
   - Container deprecations are checked by `make lint-container` in the Linters workflow (`--no-debug`); runtime deprecations (`trigger_deprecation()`) reach PHPUnit with or without debug. The tests never enabled the `DebugClassLoader`.
   - A non-debug container is not rebuilt when a file changes. CI builds it fresh. Locally, `make test*` keeps the debug kernel; to run like CI, clear the cache first: `APP_DEBUG=0 bin/console cache:clear --env=test`, then `APP_DEBUG=0 make test-database`.
-  - With Xdebug in `develop` mode, entities that Doctrine loads as lazy ghosts can lose their identifier for Doctrine's reflection, and EasyAdmin edit forms then reject associations ("The selected choice is invalid"). Run the tests with `XDEBUG_MODE=off` (or PCOV) when you see this; CI does not load Xdebug.
+  - Locally, use Xdebug 3.4.7 or newer (#1840). Before that version, Xdebug in any mode but `off` breaks the PHP 8.4 lazy ghosts Doctrine loads entities as: when an exception is thrown while a ghost is an argument on the stack, the initialised entity later reads as empty through `(array) $entity`, which is how Doctrine reads field values ([Xdebug #2375](https://bugs.xdebug.org/view.php?id=2375), [#2359](https://bugs.xdebug.org/view.php?id=2359)). Depending on test order this shows up as an `UPDATE` that sets every column to `NULL`, or as entities without an identifier, so EasyAdmin edit forms reject associations ("The selected choice is invalid"). Check with `php -v`; CI does not load Xdebug.
 - **Coverage job** (after both succeed): one Codecov upload with both clovers, no flags (full project coverage)
 - **Prod kernel smoke**: `composer install --no-dev` (with Composer scripts, so `cache:clear` boots the prod kernel), `lint:container`, `asset-map:compile`, `bin/check-prod-csp` and `bin/check-prod-without-database` in `APP_ENV=prod`
 - CI writes only the clover report; the HTML and text reports come from `make coverage`
