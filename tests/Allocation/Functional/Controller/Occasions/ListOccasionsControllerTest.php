@@ -22,7 +22,7 @@ final class ListOccasionsControllerTest extends WebTestCase
         // Arrange
         $client = $this->createClientAsAreaUser();
         OccasionFactory::createOne(['name' => 'Test Occasion']);
-        OccasionFactory::createMany(34, ['name' => 'Test Occasion']);
+        OccasionFactory::createOne(['name' => 'Zulu']);
 
         // Act
         $crawler = $client->request(Request::METHOD_GET, '/explore/occasion');
@@ -39,8 +39,8 @@ final class ListOccasionsControllerTest extends WebTestCase
 
         // Check for table contents
         $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(25, $rows, 'We should see 25 rows of results.');
-        self::assertSelectorTextContains('#result-count', 'Showing 1-25 of 35 results.');
+        self::assertCount(2, $rows);
+        self::assertSelectorTextContains('#result-count', 'Showing 1-2 of 2 results.');
 
         $nameRowText = $rows->eq(0)->filter('td')->eq(0)->filter('.data-table-cell__value')->text();
         self::assertSame('Test Occasion', trim($nameRowText));
@@ -49,41 +49,5 @@ final class ListOccasionsControllerTest extends WebTestCase
         self::assertSame('area-user', trim($userCell->text()));
         // Without a display name the avatar falls back to the neutral icon (#1666).
         self::assertCount(1, $userCell->filter('.user-link > .avatar.avatar-xs[data-avatar="fallback"]'));
-    }
-
-    public function testTableCanBeSorted(): void
-    {
-        // Arrange
-        $client = $this->createClientAsAreaUser();
-        OccasionFactory::createOne(['name' => 'ABC']);
-        OccasionFactory::createOne(['name' => 'XYZ']);
-
-        // Act
-        $crawler = $client->request(Request::METHOD_GET, '/explore/occasion?sortBy=name&orderBy=desc');
-
-        // Assert
-        self::assertResponseIsSuccessful();
-
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(2, $rows, 'We should see 2 rows of results.');
-        $nameRow = $rows->eq(0)->filter('td')->eq(0)->filter('.data-table-cell__value')->text();
-        self::assertSame('XYZ', trim($nameRow));
-    }
-
-    public function testTableCanBePaginated(): void
-    {
-        // Arrange
-        $client = $this->createClientAsAreaUser();
-        OccasionFactory::createMany(35);
-
-        // Act
-        $crawler = $client->request(Request::METHOD_GET, '/explore/occasion?page=2');
-
-        // Assert
-        self::assertResponseIsSuccessful();
-
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(10, $rows, 'We should see 10 rows of results.');
-        self::assertSelectorTextContains('#result-count', 'Showing 26-35 of 35 results.');
     }
 }

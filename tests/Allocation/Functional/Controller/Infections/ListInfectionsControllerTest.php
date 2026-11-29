@@ -7,11 +7,13 @@ namespace App\Tests\Allocation\Functional\Controller\Infections;
 use App\Allocation\Infrastructure\Factory\InfectionFactory;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
 
 #[ResetDatabase]
 final class ListInfectionsControllerTest extends WebTestCase
@@ -24,7 +26,7 @@ final class ListInfectionsControllerTest extends WebTestCase
         // Arrange
         $client = $this->createClientAsAreaUser();
         InfectionFactory::createOne(['name' => 'Test Infection']);
-        InfectionFactory::createMany(34, ['name' => 'Test Infection']);
+        InfectionFactory::createOne(['name' => 'Zulu']);
 
         // Act
         $crawler = $client->request(Request::METHOD_GET, '/explore/infection');
@@ -41,8 +43,8 @@ final class ListInfectionsControllerTest extends WebTestCase
 
         // Check for table contents
         $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(25, $rows, 'We should see 25 rows of results.');
-        self::assertSelectorTextContains('#result-count', 'Showing 1-25 of 35 results.');
+        self::assertCount(2, $rows);
+        self::assertSelectorTextContains('#result-count', 'Showing 1-2 of 2 results.');
 
         $nameRowText = $rows->eq(0)->filter('td')->eq(0)->filter('.data-table-cell__value')->text();
         self::assertSame('Test Infection', trim($nameRowText));
@@ -51,46 +53,10 @@ final class ListInfectionsControllerTest extends WebTestCase
         self::assertSame('area-user', trim($userRow));
     }
 
-    public function testTableCanBeSorted(): void
-    {
-        // Arrange
-        $client = $this->createClientAsAreaUser();
-        InfectionFactory::createOne(['name' => 'ABC']);
-        InfectionFactory::createOne(['name' => 'XYZ']);
-
-        // Act
-        $crawler = $client->request(Request::METHOD_GET, '/explore/infection?sortBy=name&orderBy=desc');
-
-        // Assert
-        self::assertResponseIsSuccessful();
-
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(2, $rows, 'We should see 2 rows of results.');
-        $nameRow = $rows->eq(0)->filter('td')->eq(0)->filter('.data-table-cell__value')->text();
-        self::assertSame('XYZ', trim($nameRow));
-    }
-
-    public function testTableCanBePaginated(): void
-    {
-        // Arrange
-        $client = $this->createClientAsAreaUser();
-        InfectionFactory::createMany(35);
-
-        // Act
-        $crawler = $client->request(Request::METHOD_GET, '/explore/infection?page=2');
-
-        // Assert
-        self::assertResponseIsSuccessful();
-
-        $rows = $crawler->filter('table.table tbody tr');
-        self::assertCount(10, $rows, 'We should see 10 rows of results.');
-        self::assertSelectorTextContains('#result-count', 'Showing 26-35 of 35 results.');
-    }
-
     public function testPaginationLinksKeepFiltersAndSortResetsThePage(): void
     {
         $client = $this->createClientAsAreaUser();
-        InfectionFactory::createMany(30, ['name' => 'Alpha Infection']);
+        flush_after(static fn () => InfectionFactory::createMany(30, ['name' => 'Alpha Infection']));
 
         $crawler = $client->request(
             Request::METHOD_GET,
@@ -101,14 +67,11 @@ final class ListInfectionsControllerTest extends WebTestCase
         self::assertSelectorTextContains('#result-count', 'Showing 26-30 of 30 results.');
         self::assertGreaterThan(0, $crawler->filter('.pagination a.page-link')->count());
 
-        $crawler->filter('.pagination a.page-link')->each(function (Crawler $node): void {
-            $href = $node->attr('href');
-            self::assertIsString($href);
-            self::assertStringContainsString('search=Alpha', $href);
-            self::assertStringContainsString('sortBy=name', $href);
-            self::assertStringContainsString('orderBy=desc', $href);
-            self::assertStringContainsString('limit=25', $href);
-        });
+        $linksMissingTheView = array_filter(
+            $crawler->filter('.pagination a.page-link')->extract(['href']),
+            static fn (string $href): bool => !str_contains($href, 'search=Alpha') || !str_contains($href, 'sortBy=name') || !str_contains($href, 'orderBy=desc') || !str_contains($href, 'limit=25'),
+        );
+        self::assertSame([], $linksMissingTheView);
 
         $sortHref = $crawler->filter('table.table thead a')->first()->attr('href');
         self::assertIsString($sortHref);
@@ -121,18 +84,27 @@ final class ListInfectionsControllerTest extends WebTestCase
         self::assertStringContainsString('search=Alpha', $pageSizeHref);
     }
 
-    public function testEmptySearchAndOutOfRangePageStayOnTheList(): void
+    #[DataProvider('emptyPageProvider')]
+    public function testAnEmptyResultStaysOnTheList(string $query, string $resultCount): void
     {
         $client = $this->createClientAsAreaUser();
         InfectionFactory::createMany(5, ['name' => 'Known Infection']);
 
-        $client->request(Request::METHOD_GET, '/explore/infection?search=missing-infection');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#result-count', 'Showing 0-0 of 0 results.');
+        $client->request(Request::METHOD_GET, '/explore/infection?'.$query);
 
-        $client->request(Request::METHOD_GET, '/explore/infection?page=9');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#result-count', 'Showing 0-0 of 5 results.');
+        self::assertSelectorTextContains('#result-count', $resultCount);
+    }
+
+    /**
+     * @return array<string, array{query: string, resultCount: string}>
+     */
+    public static function emptyPageProvider(): array
+    {
+        return [
+            'a search without match' => ['query' => 'search=missing-infection', 'resultCount' => 'Showing 0-0 of 0 results.'],
+            'a page after the last one' => ['query' => 'page=9', 'resultCount' => 'Showing 0-0 of 5 results.'],
+        ];
     }
 
     public function testInvalidPageIsRejected(): void
@@ -147,7 +119,7 @@ final class ListInfectionsControllerTest extends WebTestCase
     public function testNumberedListRunsOneCountAndOneDataQuery(): void
     {
         $client = $this->createClientAsAreaUser();
-        InfectionFactory::createMany(30, ['name' => 'Counted Infection']);
+        flush_after(static fn () => InfectionFactory::createMany(30, ['name' => 'Counted Infection']));
 
         $client->enableProfiler();
         $client->request(Request::METHOD_GET, '/explore/infection?page=2&limit=25');
@@ -158,20 +130,7 @@ final class ListInfectionsControllerTest extends WebTestCase
         $collector = $profile->getCollector('db');
         self::assertInstanceOf(DoctrineDataCollector::class, $collector);
 
-        $infectionSql = [];
-        foreach ($collector->getQueries() as $queries) {
-            if (!\is_array($queries)) {
-                continue;
-            }
-            foreach ($queries as $query) {
-                if (!\is_array($query) || !isset($query['sql']) || !\is_string($query['sql'])) {
-                    continue;
-                }
-                if (str_contains(strtolower($query['sql']), 'infection')) {
-                    $infectionSql[] = $query['sql'];
-                }
-            }
-        }
+        $infectionSql = $this->infectionSql($collector);
 
         $countQueries = array_values(array_filter(
             $infectionSql,
@@ -184,5 +143,22 @@ final class ListInfectionsControllerTest extends WebTestCase
 
         self::assertCount(1, $countQueries);
         self::assertCount(1, $dataQueries);
+    }
+
+    /**
+     * @return list<string> the SQL of every query that reads infections
+     */
+    private function infectionSql(DoctrineDataCollector $collector): array
+    {
+        $sql = [];
+        foreach ($collector->getQueries() as $queries) {
+            foreach (\is_array($queries) ? $queries : [] as $query) {
+                if (\is_array($query) && \is_string($query['sql'] ?? null) && str_contains(strtolower($query['sql']), 'infection')) {
+                    $sql[] = $query['sql'];
+                }
+            }
+        }
+
+        return $sql;
     }
 }

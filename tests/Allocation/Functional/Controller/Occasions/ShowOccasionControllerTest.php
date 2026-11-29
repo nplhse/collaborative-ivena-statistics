@@ -68,17 +68,15 @@ final class ShowOccasionControllerTest extends WebTestCase
         IndicationRawFactory::createOne(['name' => 'Year Indication']);
         IndicationNormalizedFactory::createOne(['name' => 'Year Indication']);
 
-        for ($i = 0; $i < 5; ++$i) {
-            AllocationFactory::createOne([
-                'hospital' => $hospital,
-                'import' => $import,
-                'state' => $state,
-                'dispatchArea' => $dispatchArea,
-                'occasion' => $occasion,
-                'createdAt' => new \DateTimeImmutable('2024-06-15 10:00:00'),
-                'arrivalAt' => new \DateTimeImmutable('2024-06-15 10:20:00'),
-            ]);
-        }
+        AllocationFactory::createMany(5, [
+            'hospital' => $hospital,
+            'import' => $import,
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'occasion' => $occasion,
+            'createdAt' => new \DateTimeImmutable('2024-06-15 10:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2024-06-15 10:20:00'),
+        ]);
 
         $importId = $import->getId();
         self::assertNotNull($importId);
