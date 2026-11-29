@@ -1,6 +1,5 @@
 <?php
 
-// tests/Integration/Repository/HospitalRepositoryQueryTest.php
 declare(strict_types=1);
 
 namespace App\Tests\Allocation\Integration\Repository;
@@ -23,6 +22,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class HospitalRepositoryQueryTest extends KernelTestCase
 {
     use Factories;
+
     private HospitalRepository $repo;
 
     #[\Override]
@@ -37,40 +37,36 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
     {
         $admin = UserFactory::createOne([
             'roles' => ['ROLE_ADMIN'],
-            'username' => 'admin-'.bin2hex(random_bytes(6)),
+            'username' => 'admin',
         ]);
 
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
         HospitalFactory::createMany(3);
 
-        $qb = $this->repo->getQueryBuilderForAccessibleHospitals($admin);
-        $result = $qb->getQuery()->getResult();
+        $result = $this->repo->getQueryBuilderForAccessibleHospitals($admin)->getQuery()->getResult();
 
-        self::assertGreaterThanOrEqual(3, \count($result));
-        self::assertContainsOnlyInstancesOf(Hospital::class, $result);
+        self::assertCount(3, $result);
     }
 
     public function testRegularUsersSeeOnlyOwnedHospitals(): void
     {
-        $owner = UserFactory::createOne(['username' => 'owner-'.bin2hex(random_bytes(6))]);
-        $other = UserFactory::createOne(['username' => 'other-'.bin2hex(random_bytes(6))]);
+        $owner = UserFactory::createOne(['username' => 'owner']);
+        $other = UserFactory::createOne(['username' => 'other']);
 
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
 
         $owned1 = HospitalFactory::createOne(['owner' => $owner]);
         $owned2 = HospitalFactory::createOne(['owner' => $owner]);
-        $foreign = HospitalFactory::createOne(['owner' => $other]);
+        HospitalFactory::createOne(['owner' => $other]);
 
         $qb = $this->repo->getQueryBuilderForAccessibleHospitals($owner);
         /** @var Hospital[] $result */
         $result = $qb->getQuery()->getResult();
 
         $ids = array_map(static fn (Hospital $h): ?int => $h->getId(), $result);
-        self::assertContains($owned1->getId(), $ids);
-        self::assertContains($owned2->getId(), $ids);
-        self::assertNotContains($foreign->getId(), $ids);
+        self::assertEqualsCanonicalizing([$owned1->getId(), $owned2->getId()], $ids);
     }
 
     public function testFindNamesByIdsReturnsIdToNameMap(): void
@@ -95,7 +91,7 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
     {
         $admin = UserFactory::createOne([
             'roles' => ['ROLE_ADMIN'],
-            'username' => 'admin-'.bin2hex(random_bytes(6)),
+            'username' => 'admin',
         ]);
 
         StateFactory::createOne();
@@ -108,14 +104,13 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
         $summaries = $this->repo->findAccessibleParticipatingHospitalSummaries($admin);
         $ids = array_column($summaries, 'id');
 
-        self::assertContains((int) $participating->getId(), $ids);
-        self::assertCount(1, $summaries);
+        self::assertSame([(int) $participating->getId()], $ids);
     }
 
     public function testOwnerSeesOnlyOwnedParticipatingHospitalsInParticipatingSummaries(): void
     {
-        $owner = UserFactory::createOne(['username' => 'owner-'.bin2hex(random_bytes(6))]);
-        $other = UserFactory::createOne(['username' => 'other-'.bin2hex(random_bytes(6))]);
+        $owner = UserFactory::createOne(['username' => 'owner']);
+        $other = UserFactory::createOne(['username' => 'other']);
 
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
@@ -134,9 +129,9 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
 
     public function testGrantedUserSeesHospitalWithMatchingPermission(): void
     {
-        $owner = UserFactory::createOne(['username' => 'owner-'.bin2hex(random_bytes(6))]);
-        $grantee = UserFactory::createOne(['username' => 'grantee-'.bin2hex(random_bytes(6)), 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $other = UserFactory::createOne(['username' => 'other-'.bin2hex(random_bytes(6))]);
+        $owner = UserFactory::createOne(['username' => 'owner']);
+        $grantee = UserFactory::createOne(['username' => 'grantee', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $other = UserFactory::createOne(['username' => 'other']);
 
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
@@ -158,13 +153,12 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
 
         $ids = array_map(static fn (Hospital $hospital): ?int => $hospital->getId(), $result);
 
-        self::assertContains($grantedHospital->getId(), $ids);
-        self::assertCount(1, $ids);
+        self::assertSame([$grantedHospital->getId()], $ids);
     }
 
     public function testFindParticipatingWithOwnerReturnsOnlyParticipatingHospitalsWithOwner(): void
     {
-        $owner = UserFactory::createOne(['username' => 'reminder-owner-'.bin2hex(random_bytes(6))]);
+        $owner = UserFactory::createOne(['username' => 'reminder-owner']);
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
 
@@ -184,12 +178,7 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
         $result = $this->repo->findParticipatingWithOwner();
         $ids = array_map(static fn (Hospital $hospital): ?int => $hospital->getId(), $result);
 
-        self::assertContains($eligible->getId(), $ids);
-        self::assertContainsOnlyInstancesOf(Hospital::class, $result);
-        foreach ($result as $hospital) {
-            self::assertTrue($hospital->isParticipating());
-            self::assertNotNull($hospital->getOwner());
-        }
+        self::assertSame([$eligible->getId()], $ids, 'not participating and ownerless hospitals are left out');
     }
 
     public function testFindByDispatchAreaReturnsHospitalsOfThatAreaIncludingNonParticipating(): void
@@ -219,10 +208,7 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
         $result = $this->repo->findByDispatchArea($frankfurt);
         $ids = array_map(static fn (Hospital $hospital): ?int => $hospital->getId(), $result);
 
-        self::assertContains($inArea->getId(), $ids);
-        self::assertContains($nonParticipating->getId(), $ids);
-        self::assertCount(2, $result);
-        self::assertContainsOnlyInstancesOf(Hospital::class, $result);
+        self::assertEqualsCanonicalizing([$inArea->getId(), $nonParticipating->getId()], $ids);
     }
 
     public function testFindIdNameMapSkipsAHospitalWithoutAName(): void

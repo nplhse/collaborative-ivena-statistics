@@ -491,7 +491,7 @@ final class IndicationRawCorruptionMergeServiceTest extends KernelTestCase
             'indicationNormalized' => null,
             'createdAt' => new \DateTimeImmutable('2025-06-01 08:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2025-06-01 08:30:00'),
-            'mciId' => 'mci-quote-'.bin2hex(random_bytes(4)),
+            'mciId' => 'mci-quote-1',
             'mciTitle' => 'Quote leftover MCI',
         ]);
 

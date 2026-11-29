@@ -19,12 +19,14 @@ use App\Allocation\Infrastructure\Repository\AllocationRepository;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AllocationRepositoryMonthAggregationTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     private AllocationRepository $repository;
@@ -36,50 +38,35 @@ final class AllocationRepositoryMonthAggregationTest extends KernelTestCase
         $this->repository = self::getContainer()->get(AllocationRepository::class);
     }
 
-    public function testCountByMonthLast12MonthsAggregatesInWindowOnly(): void
+    public function testCountByMonthLast12MonthsStartsAtTheFirstDayElevenMonthsBack(): void
     {
-        $from = new \DateTimeImmutable('first day of this month')
-            ->modify('-11 months')
-            ->setTime(0, 0, 0);
-
-        $monthA = $from->modify('+10 days');
-        $monthB = $from->modify('+1 month +10 days');
-        $outOfWindow = $from->modify('-1 day');
-
+        // On 2026-07-15 the window starts on 2025-08-01 00:00.
+        self::mockTime('2026-07-15 10:00:00');
         $import = $this->seedAllocationGraph();
-
-        AllocationFactory::createOne(['createdAt' => $monthA, 'import' => $import]);
-        AllocationFactory::createOne(['createdAt' => $monthA->modify('+2 days'), 'import' => $import]);
-        AllocationFactory::createOne(['createdAt' => $monthB, 'import' => $import]);
-        AllocationFactory::createOne(['createdAt' => $outOfWindow, 'import' => $import]);
+        foreach (['2025-07-31 23:59:59', '2025-08-01 00:00:00', '2025-08-12 09:00:00', '2025-09-11 09:00:00'] as $createdAt) {
+            AllocationFactory::createOne(['createdAt' => new \DateTimeImmutable($createdAt), 'import' => $import]);
+        }
 
         $rows = $this->repository->countByMonthLast12Months();
 
         self::assertSame([
-            ['year' => (int) $monthA->format('Y'), 'month' => (int) $monthA->format('n'), 'count' => 2],
-            ['year' => (int) $monthB->format('Y'), 'month' => (int) $monthB->format('n'), 'count' => 1],
+            ['year' => 2025, 'month' => 8, 'count' => 2],
+            ['year' => 2025, 'month' => 9, 'count' => 1],
         ], $rows);
     }
 
     public function testCountByMonthLast12MonthsForHospitalsFiltersByHospital(): void
     {
-        $from = new \DateTimeImmutable('first day of this month')
-            ->modify('-11 months')
-            ->setTime(0, 0, 0);
-        $inWindow = $from->modify('+10 days');
-
+        self::mockTime('2026-07-15 10:00:00');
         $import = $this->seedAllocationGraph();
         $hospitalA = HospitalFactory::createOne();
         $hospitalB = HospitalFactory::createOne();
-
-        AllocationFactory::createOne(['createdAt' => $inWindow, 'hospital' => $hospitalA, 'import' => $import]);
-        AllocationFactory::createOne(['createdAt' => $inWindow, 'hospital' => $hospitalB, 'import' => $import]);
+        AllocationFactory::createOne(['createdAt' => new \DateTimeImmutable('2026-03-10 09:00:00'), 'hospital' => $hospitalA, 'import' => $import]);
+        AllocationFactory::createOne(['createdAt' => new \DateTimeImmutable('2026-03-10 09:00:00'), 'hospital' => $hospitalB, 'import' => $import]);
 
         $rows = $this->repository->countByMonthLast12MonthsForHospitals([(int) $hospitalA->getId()]);
 
-        self::assertSame([
-            ['year' => (int) $inWindow->format('Y'), 'month' => (int) $inWindow->format('n'), 'count' => 1],
-        ], $rows);
+        self::assertSame([['year' => 2026, 'month' => 3, 'count' => 1]], $rows);
     }
 
     public function testCountByMonthLast12MonthsForHospitalsReturnsEmptyForNoIds(): void

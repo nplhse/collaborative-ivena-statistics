@@ -54,12 +54,8 @@ final class ListAllocationsOptionalColumnsTest extends KernelTestCase
 
         $rows = $this->query->getPaginator(new AllocationQueryParametersDTO(), $this->administrator(), ['speciality', 'occasion'])->getItems();
 
-        self::assertCount(2, $rows);
-        foreach ($rows as $row) {
-            self::assertSame('Chirurgie', $row['speciality']);
-            self::assertArrayNotHasKey('department', $row);
-            self::assertArrayNotHasKey('assignment', $row);
-        }
+        self::assertSame(['Chirurgie', 'Chirurgie'], array_column($rows, 'speciality'));
+        self::assertSame([], [...array_column($rows, 'department'), ...array_column($rows, 'assignment')], 'columns that were not requested are left out');
         self::assertEqualsCanonicalizing(['Verkehrsunfall', null], array_column($rows, 'occasion'));
     }
 
