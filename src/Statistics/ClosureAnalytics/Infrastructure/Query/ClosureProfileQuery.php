@@ -305,8 +305,8 @@ candidates AS (
     FROM allocation a
     INNER JOIN window_bounds wb ON TRUE
     WHERE a.hospital_id IN (SELECT DISTINCT hospital_id FROM profile_events)
-      AND (a.created_at AT TIME ZONE 'Europe/Berlin') >= wb.min_created
-      AND (a.created_at AT TIME ZONE 'Europe/Berlin') < wb.max_created
+      AND a.created_at >= wb.min_created
+      AND a.created_at < wb.max_created
       {$candidatePopulationSql}
 ),
 per_event AS (
@@ -314,8 +314,8 @@ per_event AS (
            {$this->sqlJoin($perEventSelects)}
     FROM profile_events pe
     INNER JOIN candidates a ON a.hospital_id = pe.hospital_id
-       AND (a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.starts_at - ({$hours} * INTERVAL '1 hour')
-       AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.ends_at + ({$hours} * INTERVAL '1 hour')
+       AND a.created_at >= pe.starts_at - ({$hours} * INTERVAL '1 hour')
+       AND a.created_at < pe.ends_at + ({$hours} * INTERVAL '1 hour')
        {$populationSql}
     GROUP BY pe.event_id
 )
@@ -1270,11 +1270,9 @@ rates AS (
 SELECT r.series_id,
        r.hour_offset,
        COUNT(*)::int AS event_count,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY r.observed_rate) AS observed_median,
        percentile_cont(0.25) WITHIN GROUP (ORDER BY r.observed_rate) AS observed_q1,
        percentile_cont(0.75) WITHIN GROUP (ORDER BY r.observed_rate) AS observed_q3,
        AVG(r.observed_rate) AS observed_mean,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY r.expected_rate) AS expected_median,
        AVG(r.expected_rate) AS expected_mean,
        SUM(r.reliable_overlap) / NULLIF(SUM(r.usable_overlap), 0) AS reliable_share,
        COALESCE(s.name, '') AS series_name
@@ -1314,11 +1312,9 @@ SQL, $params, $types);
                 $points[] = new ClosureProfileCoursePoint(
                     $offset,
                     $eventCount,
-                    \is_array($row) ? $this->nullableFloat($row['observed_median']) : null,
                     \is_array($row) ? $this->nullableFloat($row['observed_q1']) : null,
                     \is_array($row) ? $this->nullableFloat($row['observed_q3']) : null,
                     \is_array($row) ? $this->nullableFloat($row['observed_mean']) : null,
-                    \is_array($row) ? $this->nullableFloat($row['expected_median']) : null,
                     \is_array($row) ? $this->nullableFloat($row['expected_mean']) : null,
                     \is_array($row) ? (float) ($row['reliable_share'] ?? 0) : 0.0,
                     $influenced[$offset] ?? false,
@@ -1492,8 +1488,6 @@ per_event AS (
     GROUP BY event_id
 )
 SELECT COUNT(*)::int AS contributing,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY observed_rate) AS observed_median,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY expected_rate) AS expected_median,
        AVG(observed_rate) AS observed_mean,
        AVG(expected_rate) AS expected_mean
 FROM per_event
@@ -1545,8 +1539,6 @@ SQL, $params, $types);
 
         return new ClosureProfilePhaseTotals(
             $contributing,
-            false === $rates ? null : $this->nullableFloat($rates['observed_median']),
-            false === $rates ? null : $this->nullableFloat($rates['expected_median']),
             false === $rates ? null : $this->nullableFloat($rates['observed_mean']),
             false === $rates ? null : $this->nullableFloat($rates['expected_mean']),
             false === $volume ? null : $this->nullableFloat($volume['observed_area']),
@@ -1613,10 +1605,10 @@ SQL, $params, $types);
     {
         $parts = [];
         if (isset($params['period_from'])) {
-            $parts[] = "(a.created_at AT TIME ZONE 'Europe/Berlin') >= :period_from";
+            $parts[] = 'a.created_at >= :period_from';
         }
         if (isset($params['period_to'])) {
-            $parts[] = "(a.created_at AT TIME ZONE 'Europe/Berlin') < :period_to";
+            $parts[] = 'a.created_at < :period_to';
         }
 
         return [] === $parts ? 'TRUE' : implode(' AND ', $parts);
@@ -1711,7 +1703,7 @@ SQL, $params, $types);
 
     private function emptyPhase(): ClosureProfilePhaseTotals
     {
-        return new ClosureProfilePhaseTotals(0, null, null, null, null, null, null, false, true);
+        return new ClosureProfilePhaseTotals(0, null, null, null, null, false, true);
     }
 
     private function asBool(mixed $value): bool
@@ -1974,12 +1966,16 @@ SQL,
         };
     }
 
+    /**
+     * `allocation.created_at` and the event bounds are both Berlin wall-clock timestamps without a zone, so they are
+     * compared as they are, like on the event page. Converting only one side shifted the phases by the UTC offset (#1020).
+     */
     private function eventPhaseSql(string $phase, int $hours): string
     {
         return match ($phase) {
-            'before' => "(a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.starts_at - ({$hours} * INTERVAL '1 hour') AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.starts_at",
-            'during' => "(a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.starts_at AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.ends_at",
-            'after' => "(a.created_at AT TIME ZONE 'Europe/Berlin') >= pe.ends_at AND (a.created_at AT TIME ZONE 'Europe/Berlin') < pe.ends_at + ({$hours} * INTERVAL '1 hour')",
+            'before' => "a.created_at >= pe.starts_at - ({$hours} * INTERVAL '1 hour') AND a.created_at < pe.starts_at",
+            'during' => 'a.created_at >= pe.starts_at AND a.created_at < pe.ends_at',
+            'after' => "a.created_at >= pe.ends_at AND a.created_at < pe.ends_at + ({$hours} * INTERVAL '1 hour')",
             default => 'FALSE',
         };
     }

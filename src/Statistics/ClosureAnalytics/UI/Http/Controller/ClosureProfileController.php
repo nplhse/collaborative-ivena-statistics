@@ -323,13 +323,13 @@ final class ClosureProfileController extends AbstractController
         $categories = [];
         $observed = [];
         $expected = [];
-        $mean = [];
         $points = [];
         foreach ($series->points as $point) {
             $categories[] = sprintf('%+d h', $point->offset);
-            $observed[] = $point->lineSuppressed ? null : $point->observedMedian;
-            $expected[] = $point->lineSuppressed ? null : $point->expectedMedian;
-            $mean[] = $point->lineSuppressed ? null : $point->observedMean;
+            // Means, not medians: at department level most event-hours have no allocation, so the median of the
+            // observed counts is 0 and hides the volume (#1020). Every event still weighs the same.
+            $observed[] = $point->lineSuppressed ? null : $point->observedMean;
+            $expected[] = $point->lineSuppressed ? null : $point->expectedMean;
             $points[] = [
                 'offset' => $point->offset,
                 'events' => $point->eventCount,
@@ -363,11 +363,9 @@ final class ClosureProfileController extends AbstractController
             'categories' => $categories,
             'observed' => $observed,
             'expected' => $expected,
-            'mean' => $mean,
             'points' => $points,
             'observedLabel' => $this->translator->trans('stats.closure.profile.course.observed_rate', domain: 'statistics'),
             'expectedLabel' => $this->translator->trans('stats.closure.profile.course.expected_rate', domain: 'statistics'),
-            'meanLabel' => $this->translator->trans('stats.closure.profile.duration_mean', domain: 'statistics'),
             'eventsLabel' => $this->translator->trans('stats.closure.profile.course.contributing', domain: 'statistics'),
             'spreadLabel' => $this->translator->trans('stats.closure.profile.duration_iqr', domain: 'statistics'),
             'qualityLabel' => $this->translator->trans('stats.closure.profile.course.quality', domain: 'statistics'),

@@ -61,7 +61,7 @@
                 {% if profile.phase.lineSuppressed %}
                     <div class="h3 mb-0">—</div>
                 {% else %}
-                    <div class="h3 mb-0" data-testid="closure-profile-phase-rate">{{ profile.phase.observedRate is null ? '—' : profile.phase.observedRate|number_format(2, ',', '.') }}</div>
+                    <div class="h3 mb-0" data-testid="closure-profile-phase-rate">{{ profile.phase.observedMean is null ? '—' : profile.phase.observedMean|number_format(2, ',', '.') }}</div>
                     <div class="text-muted small">
                         {{ 'stats.closure.profile.phase.deviation'|trans({}, 'statistics') }}
                         {{ profile.phase.rateDeviation is null ? '—' : profile.phase.rateDeviation|number_format(2, ',', '.') }}
@@ -77,5 +77,8 @@
                 </div>
             </div>
         </div>
+        {% if not profile.phase.lineSuppressed and profile.phase.deviationsDisagree %}
+            <p class="text-muted small mt-2 mb-0" data-testid="closure-profile-phase-signs">{{ 'stats.closure.profile.phase.opposite_signs'|trans({}, 'statistics') }}</p>
+        {% endif %}
     </div>
 </twig:Card>
