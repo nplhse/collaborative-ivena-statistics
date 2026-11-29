@@ -47,7 +47,7 @@ final class JobRunRecorderTest extends KernelTestCase
 
     public function testOnlyRunningRowsOfTheSameJobAreAbandoned(): void
     {
-        $recorder = $this->recorder(new MockClock());
+        $recorder = $this->recorder(new MockClock('2026-11-27 10:00:00'));
         $recorder->start('dead', 'test_job', 'console');
         $recorder->start('other-job', 'other_job', 'console');
         $recorder->start('current', 'test_job', 'console');
@@ -61,7 +61,7 @@ final class JobRunRecorderTest extends KernelTestCase
 
     public function testJobsWithoutALockOnlyAbandonRowsOfTheSameImport(): void
     {
-        $recorder = $this->recorder(new MockClock());
+        $recorder = $this->recorder(new MockClock('2026-11-27 10:00:00'));
         $this->connection()->insert('job_run', ['id' => 'import-40', 'job' => 'test_job', 'triggered_by' => 'messenger', 'status' => 'running', 'import_id' => 40, 'started_at' => '2026-10-25 16:00:00+00:00']);
         $this->connection()->insert('job_run', ['id' => 'import-41', 'job' => 'test_job', 'triggered_by' => 'messenger', 'status' => 'running', 'import_id' => 41, 'started_at' => '2026-10-25 16:00:00+00:00']);
 
@@ -84,7 +84,7 @@ final class JobRunRecorderTest extends KernelTestCase
                 $this->records[] = [(string) $message, $context];
             }
         };
-        $recorder = new JobRunRecorder($this->connection(), new MockClock(), $logger);
+        $recorder = new JobRunRecorder($this->connection(), new MockClock('2026-11-27 10:00:00'), $logger);
 
         $recorder->start('run-1', 'test_job', 'console');
         // The primary key is taken, so the second insert fails.

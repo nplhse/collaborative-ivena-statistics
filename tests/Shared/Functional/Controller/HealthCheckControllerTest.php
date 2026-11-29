@@ -10,61 +10,45 @@ use App\Tests\Support\Storage\StorageMeasurementBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+/**
+ * Wiring of GET /health: public, slim payload, 503 when a check is unhealthy. How the storage check rates a
+ * measurement (fresh, stale, missing, critical) is unit-tested in `StorageHealthCheckTest` (Storage), the
+ * aggregation of the checks in `HealthCheckServiceTest` and `HealthCheckReportTest`.
+ */
 #[ResetDatabase]
 final class HealthCheckControllerTest extends WebTestCase
 {
-    public function testHealthEndpointIsPublicAndReturnsSlimJson(): void
+    use ClockSensitiveTrait;
+
+    private const string NOW = '2026-11-27 10:00:00';
+
+    public function testTheEndpointIsPublicAndShowsOnlyTheStatusAndThePublicChecks(): void
     {
         $client = self::createClient();
-        $this->store(StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('-1 hour')));
+        self::mockTime(self::NOW);
+        $this->store(StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('2026-11-27 09:00:00')));
 
         $payload = $this->requestHealth($client);
 
         self::assertResponseIsSuccessful();
-        self::assertArrayHasKey('status', $payload);
-        self::assertArrayHasKey('checks', $payload);
-        self::assertArrayNotHasKey('version', $payload);
-        self::assertSame(['database' => 'ok', 'storage' => 'ok'], $payload['checks']);
-        self::assertArrayNotHasKey('messenger_failed', $payload['checks']);
-        self::assertContains($payload['status'], ['healthy', 'degraded']);
+        self::assertSame(['status' => 'healthy', 'checks' => ['database' => 'ok', 'storage' => 'ok']], $payload);
     }
 
-    public function testCriticalStorageMakesTheEndpointUnhealthyWithoutShowingSizes(): void
+    public function testAnUnhealthyCheckAnswersWith503WithoutShowingSizes(): void
     {
         $client = self::createClient();
-        $this->store(StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('-1 hour'), CapacityLevel::Critical, usedBytes: 10 * 1024 ** 3 - 1));
+        self::mockTime(self::NOW);
+        $this->store(StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('2026-11-27 09:00:00'), CapacityLevel::Critical, usedBytes: 10 * 1024 ** 3 - 1));
 
         $payload = $this->requestHealth($client);
 
         self::assertResponseStatusCodeSame(503);
         self::assertSame(['status' => 'unhealthy', 'checks' => ['database' => 'ok', 'storage' => 'critical']], $payload);
         self::assertStringNotContainsString('GB', (string) $client->getResponse()->getContent());
-    }
-
-    public function testStaleStorageMeasurementDegradesTheEndpoint(): void
-    {
-        $client = self::createClient();
-        $this->store(StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('-3 days')));
-
-        $payload = $this->requestHealth($client);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('degraded', $payload['status']);
-        self::assertSame('stale', $payload['checks']['storage']);
-    }
-
-    public function testMissingStorageMeasurementDegradesTheEndpoint(): void
-    {
-        $client = self::createClient();
-
-        $payload = $this->requestHealth($client);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame('degraded', $payload['status']);
-        self::assertSame('unavailable', $payload['checks']['storage']);
     }
 
     /**

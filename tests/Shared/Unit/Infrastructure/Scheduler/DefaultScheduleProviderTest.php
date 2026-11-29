@@ -43,7 +43,7 @@ final class DefaultScheduleProviderTest extends TestCase
                 name: 'default',
                 id: 'test-'.(string) $trigger,
                 trigger: $trigger,
-                triggeredAt: new \DateTimeImmutable(),
+                triggeredAt: new \DateTimeImmutable('2026-11-27 10:00:00'),
             )));
             self::assertCount(1, $messages);
             $byCron[(string) $trigger] = $messages[0];
