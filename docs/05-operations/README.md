@@ -19,7 +19,7 @@ The project recommends [Uberspace](https://uberspace.de/) for hosting, and these
 | [observability-sentry.md](observability-sentry.md) | Guide | Sentry integration and monitoring |
 | [content-security-policy.md](content-security-policy.md) | Guide | CSP report-only, Sentry triage, beta checklist |
 | [health-check.md](health-check.md) | Reference | `GET /health` endpoint |
-| [troubleshooting.md](troubleshooting.md) | Guide | Symptom → cause → fix |
+| [troubleshooting.md](troubleshooting.md) | Guide | Symptom → cause → fix; recovering statistics data (rebuild, view refresh, rejects) |
 | [audit-log.md](audit-log.md) | Reference | Audit log fields, producers, request correlation, access |
 | [audit-log-maintenance.md](audit-log-maintenance.md) | Guide | Audit log maintenance; purge import-generated Assessment entries |
 | [admin-entity-coverage.md](admin-entity-coverage.md) | Reference | EasyAdmin entity matrix; user disable vs delete |
