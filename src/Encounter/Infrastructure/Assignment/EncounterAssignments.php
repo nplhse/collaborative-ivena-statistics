@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Encounter\Infrastructure\Assignment;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Contract\Assignment\AssignmentCandidate;
+use App\Encounter\Application\Assignment\AssignmentClassifier;
 use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\AssignmentResult;
-use App\Encounter\Contract\Assignment\CandidateReason;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Entity\EncounterPendingAssignment;
@@ -24,10 +23,8 @@ use Psr\Clock\ClockInterface;
  * - by allocation: the encounter the allocation is effectively assigned to (`encounter.allocation_id`, #1300);
  * - by case pseudonym: every encounter with the pseudonym.
  *
- * The allocation is the primary anchor. It decides when the pseudonym finds nothing or agrees with it;
- * a pseudonym pointing elsewhere is a contradiction. Without allocation, exactly one pseudonym match
- * decides; several are ambiguous. There is no time rule yet (open question in ADR 037), so the request's
- * time is only kept with pending records.
+ * AssignmentClassifier applies the rule to them. There is no time rule yet (open question in ADR 037), so the
+ * request's time is only kept with pending records.
  *
  * @psalm-suppress UnusedClass Wired as EncounterAssignmentsInterface in config/services.yaml.
  */
@@ -46,23 +43,7 @@ final readonly class EncounterAssignments implements EncounterAssignmentsInterfa
         $byAllocation = null === $request->allocationId ? null : $this->linkedEncounter($request);
         $byCaseKey = null === $request->caseKey ? [] : $this->encountersWithCaseKey($request, $request->caseKey);
 
-        if (null !== $byAllocation) {
-            $allocationCandidate = new AssignmentCandidate($byAllocation, CandidateReason::Allocation);
-            if ([] === $byCaseKey || \in_array($byAllocation, $byCaseKey, true)) {
-                return AssignmentResult::assigned($allocationCandidate);
-            }
-
-            return AssignmentResult::contradictory([
-                $allocationCandidate,
-                ...array_map(static fn (int $id): AssignmentCandidate => new AssignmentCandidate($id, CandidateReason::CaseKey), $byCaseKey),
-            ]);
-        }
-
-        return match (\count($byCaseKey)) {
-            0 => AssignmentResult::noCandidate(),
-            1 => AssignmentResult::assigned(new AssignmentCandidate($byCaseKey[0], CandidateReason::CaseKey)),
-            default => AssignmentResult::ambiguous(array_map(static fn (int $id): AssignmentCandidate => new AssignmentCandidate($id, CandidateReason::CaseKey), $byCaseKey)),
-        };
+        return AssignmentClassifier::classify($byAllocation, $byCaseKey);
     }
 
     #[\Override]

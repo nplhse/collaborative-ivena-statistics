@@ -8,7 +8,6 @@ use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Assignment\AssignmentDecisionOutcome;
 use App\Encounter\Application\Assignment\AssignmentState;
-use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Contract\AssignmentDeciderInterface;
 use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Contract\Assignment\AssignmentRequest;
@@ -31,6 +30,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -38,7 +38,8 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * The two manual decisions on an assignment conflict (#1307) at service level, with a stay of the test bundle
  * whose case matches visits B and C. Every decision re-checks the conflict and decides nothing when it
- * changed after the reviewer loaded the page.
+ * changed after the reviewer loaded the page. What the conflict list reads afterwards is covered by
+ * AssignmentConflictQueryTest.
  */
 #[ResetDatabase]
 final class AssignmentDeciderTest extends KernelTestCase
@@ -106,42 +107,59 @@ final class AssignmentDeciderTest extends KernelTestCase
         self::assertSame($this->ids('B', 'C'), $this->candidateIds($row['seen_candidates']));
         self::assertNotNull($row['decided_at']);
         self::assertSame(['deferred'], array_column($this->decisions(), 'action'));
-
-        $reader = $this->reader();
-        self::assertSame([], $reader->conflictsOf($this->hospitalId(), 10));
-        self::assertSame(0, $reader->countOf($this->hospitalId()));
-        $deferred = $reader->deferredOf($this->hospitalId(), 10);
-        self::assertCount(1, $deferred);
-        self::assertSame([(string) $this->stayId, $this->reviewer->getUsername(), AssignmentKind::Ambiguous], [$deferred[0]->recordId, $deferred[0]->decidedBy, $deferred[0]->kind]);
-        self::assertSame(1, $reader->countDeferredOf($this->hospitalId()));
     }
 
-    public function testANewCandidateAfterTheFormWasLoadedPreventsBothDecisions(): void
+    /**
+     * @return iterable<string, array{'assign'|'defer'}>
+     */
+    public static function decisionActions(): iterable
+    {
+        yield 'assign' => ['assign'];
+        yield 'defer' => ['defer'];
+    }
+
+    /**
+     * @param 'assign'|'defer' $decision
+     */
+    #[DataProvider('decisionActions')]
+    public function testANewCandidateAfterTheFormWasLoadedPreventsTheDecision(string $decision): void
     {
         $seen = $this->seen(AssignmentKind::Ambiguous, 'B', 'C');
         $this->encounters['F'] = $this->encounter('F', 'BC');
 
-        self::assertSame(AssignmentDecisionOutcome::Changed, $this->decider()->assign($this->hospitalId(), $this->pendingId, $seen, $this->encounters['B'], $this->reviewer));
-        self::assertSame(AssignmentDecisionOutcome::Changed, $this->decider()->defer($this->hospitalId(), $this->pendingId, $seen, $this->reviewer));
+        $outcome = $this->decide($decision, $seen, 'B');
 
+        self::assertSame(AssignmentDecisionOutcome::Changed, $outcome);
         self::assertNull($this->stayEncounter());
         $row = $this->pendingRow();
         self::assertSame(['open', 'ambiguous'], [$row['status'], $row['kind']]);
         self::assertSame($this->ids('B', 'C', 'F'), $this->candidateIds($row['candidates']), 'The record shows the fresh conflict.');
         self::assertSame([], $this->decisions());
-
-        $fresh = $this->seen(AssignmentKind::Ambiguous, 'B', 'C', 'F');
-        self::assertSame(AssignmentDecisionOutcome::Decided, $this->decider()->assign($this->hospitalId(), $this->pendingId, $fresh, $this->encounters['F'], $this->reviewer), 'The fresh state can be decided.');
     }
 
-    public function testACandidateThatDisappearsLeavesTheConflictUndecided(): void
+    public function testTheFreshStateAfterANewCandidateCanBeDecided(): void
+    {
+        $this->encounters['F'] = $this->encounter('F', 'BC');
+        // The refused decision stores the fresh conflict that the reviewer then sees.
+        self::assertSame(AssignmentDecisionOutcome::Changed, $this->decide('defer', $this->seen(AssignmentKind::Ambiguous, 'B', 'C'), 'B'));
+
+        $outcome = $this->decider()->assign($this->hospitalId(), $this->pendingId, $this->seen(AssignmentKind::Ambiguous, 'B', 'C', 'F'), $this->encounters['F'], $this->reviewer);
+
+        self::assertSame(AssignmentDecisionOutcome::Decided, $outcome, 'The fresh state can be decided.');
+    }
+
+    /**
+     * @param 'assign'|'defer' $decision
+     */
+    #[DataProvider('decisionActions')]
+    public function testACandidateThatDisappearsLeavesTheConflictUndecided(string $decision): void
     {
         $seen = $this->seen(AssignmentKind::Ambiguous, 'B', 'C');
         $this->changeCase('C', 'other');
 
-        self::assertSame(AssignmentDecisionOutcome::UniqueCandidate, $this->decider()->assign($this->hospitalId(), $this->pendingId, $seen, $this->encounters['B'], $this->reviewer));
-        self::assertSame(AssignmentDecisionOutcome::UniqueCandidate, $this->decider()->defer($this->hospitalId(), $this->pendingId, $seen, $this->reviewer));
+        $outcome = $this->decide($decision, $seen, 'B');
 
+        self::assertSame(AssignmentDecisionOutcome::UniqueCandidate, $outcome);
         self::assertNull($this->stayEncounter(), 'A unique candidate is not attached by a manual action; the targeted retry does that.');
         $row = $this->pendingRow();
         self::assertSame(['open', 'ambiguous'], [$row['status'], $row['kind']]);
@@ -159,7 +177,6 @@ final class AssignmentDeciderTest extends KernelTestCase
 
         $row = $this->pendingRow();
         self::assertSame(['open', 'no_candidate', []], [$row['status'], $row['kind'], $this->candidateIds($row['candidates'])]);
-        self::assertSame([], $this->reader()->conflictsOf($this->hospitalId(), 10), 'A record without candidate is no conflict.');
     }
 
     public function testAKindChangeWithTheSameCandidatesIsAChange(): void
@@ -180,18 +197,39 @@ final class AssignmentDeciderTest extends KernelTestCase
         self::assertSame($this->ids('B', 'C'), $this->candidateIds($row['candidates']));
     }
 
-    public function testOnlyOpenConflictsCanBeDecided(): void
+    public function testARecordWithoutCandidateIsNoConflictToDecide(): void
     {
         [, $withoutCandidate] = $this->pendingStay('4', 'none');
+
+        $outcome = $this->decider()->defer($this->hospitalId(), $withoutCandidate, $this->seen(AssignmentKind::Ambiguous, 'B', 'C'), $this->reviewer);
+
+        self::assertSame(AssignmentDecisionOutcome::NotOpen, $outcome, 'A record without candidate is open but no conflict.');
+    }
+
+    public function testADeferredRecordIsClosed(): void
+    {
         $seen = $this->seen(AssignmentKind::Ambiguous, 'B', 'C');
-
-        self::assertSame(AssignmentDecisionOutcome::NotOpen, $this->decider()->defer($this->hospitalId(), $withoutCandidate, $seen, $this->reviewer), 'A record without candidate is open but no conflict.');
         self::assertSame(AssignmentDecisionOutcome::Decided, $this->decider()->defer($this->hospitalId(), $this->pendingId, $seen, $this->reviewer));
-        self::assertSame(AssignmentDecisionOutcome::NotOpen, $this->decider()->assign($this->hospitalId(), $this->pendingId, $seen, $this->encounters['B'], $this->reviewer), 'A deferred record is closed.');
-        self::assertSame(AssignmentDecisionOutcome::NotOpen, $this->decider()->defer($this->hospitalId(), 999_999, $seen, $this->reviewer));
 
+        $outcome = $this->decider()->assign($this->hospitalId(), $this->pendingId, $seen, $this->encounters['B'], $this->reviewer);
+
+        self::assertSame(AssignmentDecisionOutcome::NotOpen, $outcome, 'A deferred record is closed.');
+    }
+
+    public function testAnUnknownRecordCannotBeDecided(): void
+    {
+        $outcome = $this->decider()->defer($this->hospitalId(), 999_999, $this->seen(AssignmentKind::Ambiguous, 'B', 'C'), $this->reviewer);
+
+        self::assertSame(AssignmentDecisionOutcome::NotOpen, $outcome);
+    }
+
+    public function testAConflictBelongsToItsHospital(): void
+    {
         $other = $this->encounterHospital();
-        self::assertSame(AssignmentDecisionOutcome::NotOpen, $this->decider()->assign((int) $other->getId(), $this->pendingId, $seen, $this->encounters['B'], $this->reviewer), 'A conflict belongs to its hospital.');
+
+        $outcome = $this->decider()->assign((int) $other->getId(), $this->pendingId, $this->seen(AssignmentKind::Ambiguous, 'B', 'C'), $this->encounters['B'], $this->reviewer);
+
+        self::assertSame(AssignmentDecisionOutcome::NotOpen, $outcome, 'A conflict belongs to its hospital.');
         self::assertNull($this->stayEncounter());
     }
 
@@ -231,6 +269,17 @@ final class AssignmentDeciderTest extends KernelTestCase
         self::assertSame(1, $this->pendingCount());
         self::assertSame([], $this->decisions());
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter WHERE id = ?', [$this->encounters['B']]), 'The deletion was rolled back with the decision.');
+    }
+
+    /**
+     * @param 'assign'|'defer' $decision
+     */
+    private function decide(string $decision, AssignmentState $seen, string $chosen): AssignmentDecisionOutcome
+    {
+        return match ($decision) {
+            'assign' => $this->decider()->assign($this->hospitalId(), $this->pendingId, $seen, $this->encounters[$chosen], $this->reviewer),
+            'defer' => $this->decider()->defer($this->hospitalId(), $this->pendingId, $seen, $this->reviewer),
+        };
     }
 
     private function encounter(string $label, string $case): int
@@ -369,14 +418,6 @@ final class AssignmentDeciderTest extends KernelTestCase
         self::assertInstanceOf(AssignmentDeciderInterface::class, $decider);
 
         return $decider;
-    }
-
-    private function reader(): AssignmentConflictReaderInterface
-    {
-        $reader = self::getContainer()->get(AssignmentConflictReaderInterface::class);
-        self::assertInstanceOf(AssignmentConflictReaderInterface::class, $reader);
-
-        return $reader;
     }
 
     private function connection(): Connection
