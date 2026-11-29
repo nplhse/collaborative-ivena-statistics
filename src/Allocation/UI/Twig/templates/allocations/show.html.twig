@@ -180,11 +180,7 @@
                                         {{ badges.render('hospital_size', destinationHospital.size.value, destinationHospital.beds) }}
                                     {% endif %}
                                 </div>
-                                {% set destinationAddress = destinationHospital.address %}
-                                {% set destinationAddressLine = [
-                                    [destinationAddress.street, (destinationAddress.postalCode ~ ' ' ~ destinationAddress.city)|trim]|filter(part => part is not empty)|join(', '),
-                                    destinationAddress.country,
-                                ]|filter(part => part is not empty)|join(' · ') %}
+                                {% set destinationAddressLine = destinationHospital.address.singleLine %}
                                 {% if destinationAddressLine is not empty %}
                                     <div class="text-secondary small mt-2 d-flex align-items-start gap-2" data-testid="allocation-destination-address">
                                         <twig:ux:icon name="tabler:map-pin" class="w-3 h-3 mt-1" />
