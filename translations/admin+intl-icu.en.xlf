@@ -1417,6 +1417,10 @@
         <source>admin.job_run.job.statistics_mv_consistency</source>
         <target>Statistics view consistency</target>
       </trans-unit>
+      <trans-unit id="admJobRunJobImportCycleCheck" resname="admin.job_run.job.import_cycle_check">
+        <source>admin.job_run.job.import_cycle_check</source>
+        <target>Import upload cycle check</target>
+      </trans-unit>
       <trans-unit id="admJobRunJobMessengerQueueSample" resname="admin.job_run.job.messenger_queue_sample">
         <source>admin.job_run.job.messenger_queue_sample</source>
         <target>Messenger queue sample</target>
@@ -1724,6 +1728,14 @@
       <trans-unit id="admJobRunMetricViewsDrifted" resname="admin.job_run.metric.views_drifted">
         <source>admin.job_run.metric.views_drifted</source>
         <target>Drifted views</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricHospitalsChecked" resname="admin.job_run.metric.hospitals_checked">
+        <source>admin.job_run.metric.hospitals_checked</source>
+        <target>Hospitals checked</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricHospitalsOverdue" resname="admin.job_run.metric.hospitals_overdue">
+        <source>admin.job_run.metric.hospitals_overdue</source>
+        <target>Hospitals overdue</target>
       </trans-unit>
       <trans-unit id="admJobRunMetricOrphansKept" resname="admin.job_run.metric.orphans_kept">
         <source>admin.job_run.metric.orphans_kept</source>
@@ -2484,6 +2496,34 @@
       <trans-unit id="admCrudHospitalFieldOwner" resname="admin.hospital.field.owner">
         <source>admin.hospital.field.owner</source>
         <target>Owner</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldUploadCycle" resname="admin.hospital.field.upload_cycle">
+        <source>admin.hospital.field.upload_cycle</source>
+        <target>Upload cycle</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleOnTrack" resname="admin.hospital.upload_cycle.on_track">
+        <source>admin.hospital.upload_cycle.on_track</source>
+        <target>On track</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDelayed" resname="admin.hospital.upload_cycle.delayed">
+        <source>admin.hospital.upload_cycle.delayed</source>
+        <target>Delayed ({days} days)</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleLate" resname="admin.hospital.upload_cycle.late">
+        <source>admin.hospital.upload_cycle.late</source>
+        <target>Late ({days} days)</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoCycle" resname="admin.hospital.upload_cycle.no_cycle">
+        <source>admin.hospital.upload_cycle.no_cycle</source>
+        <target>No regular cycle</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHint" resname="admin.hospital.upload_cycle.hint">
+        <source>admin.hospital.upload_cycle.hint</source>
+        <target>Last upload {days, plural, one {# day} other {# days}} ago, usually every {cycle, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoCycleHint" resname="admin.hospital.upload_cycle.no_cycle_hint">
+        <source>admin.hospital.upload_cycle.no_cycle_hint</source>
+        <target>Too few uploads in the last months for a usual cycle</target>
       </trans-unit>
       <trans-unit id="admCrudHospitalFieldLatitude" resname="admin.hospital.field.latitude">
         <source>admin.hospital.field.latitude</source>

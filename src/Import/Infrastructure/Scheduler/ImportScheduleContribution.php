@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Scheduler;
 
+use App\Import\Application\Message\CheckImportCyclesMessage;
 use App\Import\Application\Message\PurgePendingImportUploadsMessage;
 use App\Shared\Infrastructure\Monitoring\JobRun\RecordedJobsInterface;
 use App\Shared\Infrastructure\Scheduler\ScheduleContributionInterface;
@@ -18,6 +19,8 @@ final readonly class ImportScheduleContribution implements ScheduleContributionI
 {
     public const string PENDING_UPLOAD_PURGE_JOB = 'import_pending_upload_purge';
 
+    public const string CYCLE_CHECK_JOB = 'import_cycle_check';
+
     private const string TIMEZONE = 'Europe/Berlin';
 
     #[\Override]
@@ -26,6 +29,8 @@ final readonly class ImportScheduleContribution implements ScheduleContributionI
         return [
             // Hourly at :25.
             RecurringMessage::cron('25 * * * *', new PurgePendingImportUploadsMessage(), self::TIMEZONE),
+            // Daily at 06:15, before the working day.
+            RecurringMessage::cron('15 6 * * *', new CheckImportCyclesMessage(), self::TIMEZONE),
         ];
     }
 
@@ -34,6 +39,7 @@ final readonly class ImportScheduleContribution implements ScheduleContributionI
     {
         return [
             PurgePendingImportUploadsMessage::class => self::PENDING_UPLOAD_PURGE_JOB,
+            CheckImportCyclesMessage::class => self::CYCLE_CHECK_JOB,
         ];
     }
 }

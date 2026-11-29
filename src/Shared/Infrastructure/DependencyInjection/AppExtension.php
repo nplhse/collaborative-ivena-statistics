@@ -30,6 +30,9 @@ final class AppExtension extends Extension
         $importConfig = $config['import'];
         $container->setParameter('app.import.reject_writer', $importConfig['reject_writer']);
         $container->setParameter('app.import.csv_reject_dir', $importConfig['csv_reject_dir']);
+        foreach ($importConfig['cycle'] as $key => $value) {
+            $container->setParameter('app.import.cycle.'.$key, $value);
+        }
 
         // Registration settings
         $container->setParameter(

@@ -19,6 +19,9 @@ use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Doctrine\OriginalEntityUser;
 use App\Engagement\Application\Dto\MonthlyReminderTrigger;
 use App\Engagement\Application\MonthlyReminderSender;
+use App\Import\Application\Cycle\ImportCycleAssessment;
+use App\Import\Application\Cycle\ImportCycleMonitor;
+use App\Import\Application\Cycle\ImportCycleStatus;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -58,6 +61,7 @@ final class HospitalCrudController extends AbstractCrudController
         private readonly AdminUrlGenerator $adminUrlGenerator,
         private readonly HospitalRelationNotifier $hospitalRelationNotifier,
         private readonly TermsAcceptanceLabelFormatter $termsAcceptanceLabels,
+        private readonly ImportCycleMonitor $importCycles,
     ) {
     }
 
@@ -208,6 +212,13 @@ final class HospitalCrudController extends AbstractCrudController
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.participation', domain: 'admin'));
         yield BooleanField::new('isParticipating', new TranslatableMessage('label.is_participating', domain: 'messages'));
+        yield TextField::new('uploadCycle', new TranslatableMessage('admin.hospital.field.upload_cycle', domain: 'admin'))
+            ->hideOnForm()
+            ->setVirtual(true)
+            ->setSortable(false)
+            ->renderAsHtml()
+            ->setValue('')
+            ->formatValue(fn (mixed $_, Hospital $hospital): string => $this->formatUploadCycleHtml($hospital));
         yield DateTimeField::new('participatingSince', new TranslatableMessage('label.participating_since', domain: 'messages'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->hideOnIndex();
@@ -232,6 +243,46 @@ final class HospitalCrudController extends AbstractCrudController
             ->onlyOnDetail();
         yield AssociationField::new('updatedBy', new TranslatableMessage('label.updated_by', domain: 'messages'))
             ->onlyOnDetail();
+    }
+
+    /**
+     * Badge for the allocation upload cycle of a participating hospital, judged by its own history (#770).
+     */
+    private function formatUploadCycleHtml(Hospital $hospital): string
+    {
+        $hospitalId = $hospital->getId();
+        if (null === $hospitalId || !$hospital->isParticipating()) {
+            // A non-empty value, otherwise EasyAdmin shows its "empty" badge.
+            return '<span class="text-muted">—</span>';
+        }
+
+        $assessment = $this->importCycles->assessment($hospitalId);
+        if (!$assessment instanceof ImportCycleAssessment) {
+            return $this->uploadCycleBadge('secondary', 'admin.hospital.upload_cycle.no_cycle', [], 'admin.hospital.upload_cycle.no_cycle_hint', []);
+        }
+
+        $days = ['days' => $assessment->daysSinceLastImport];
+        $hint = ['days' => $assessment->daysSinceLastImport, 'cycle' => $assessment->expectedCycleDays];
+
+        return match ($assessment->status()) {
+            ImportCycleStatus::OnTrack => $this->uploadCycleBadge('success', 'admin.hospital.upload_cycle.on_track', $days, 'admin.hospital.upload_cycle.hint', $hint),
+            ImportCycleStatus::Delayed => $this->uploadCycleBadge('warning', 'admin.hospital.upload_cycle.delayed', $days, 'admin.hospital.upload_cycle.hint', $hint),
+            ImportCycleStatus::Late => $this->uploadCycleBadge('danger', 'admin.hospital.upload_cycle.late', $days, 'admin.hospital.upload_cycle.hint', $hint),
+        };
+    }
+
+    /**
+     * @param array<string, int> $labelParameters
+     * @param array<string, int> $hintParameters
+     */
+    private function uploadCycleBadge(string $variant, string $label, array $labelParameters, string $hint, array $hintParameters): string
+    {
+        return \sprintf(
+            '<span class="badge badge-%s" title="%s">%s</span>',
+            $variant,
+            htmlspecialchars($this->translator->trans($hint, $hintParameters, 'admin'), \ENT_QUOTES),
+            htmlspecialchars($this->translator->trans($label, $labelParameters, 'admin'), \ENT_QUOTES),
+        );
     }
 
     private function formatAccessGrantsHtml(Hospital $hospital): string

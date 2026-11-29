@@ -173,6 +173,51 @@ An existing import can be processed again from its stored source file with **Rep
 
 At the end of each run the import stores which days its records cover, shown on the detail page with potential gaps. Details: [data-coverage.md](data-coverage.md)
 
+## Upload cycle check
+
+Hospitals upload at their own pace, so a missing upload cannot be judged by a fixed date (#770). The daily job
+`import_cycle_check` (06:15 Europe/Berlin, `CheckImportCyclesMessage`) derives each participating hospital's usual
+cycle from its own history and reports the hospitals whose next allocation upload is overdue.
+
+- Only completed and partial allocation imports of the last `history_months` count, by upload time
+  (`import.created_at`). Failed or cancelled imports and closure or encounter imports do not.
+- The usual cycle is the median gap between these uploads, rounded to whole days and at least `floor_days`. The
+  median keeps one long pause from stretching the cycle.
+- An upload is overdue when the last one is more than `factor` cycles ago, and never before `minimum_days`.
+- Hospitals that do not participate, or that have fewer than `minimum_imports` uploads in the window, are not judged.
+  A hospital that stopped uploading more than `history_months` ago therefore drops out of the check.
+
+Each overdue hospital is logged as `import.cycle_overdue` (warning, `import` channel) with `hospital_id`,
+`days_since_last_import` and `expected_cycle_days` only; a Sentry log alert turns it into a notification
+([observability-sentry.md](../../05-operations/observability-sentry.md#alert-rules-sentry-ui)). The job run records
+`hospitals_checked` and `hospitals_overdue`.
+
+The admin hospital list and detail page show the upload cycle as a badge (`ImportCycleMonitor`, `ImportCyclePolicy`,
+`ImportCycleStatus`); the tooltip names the days since the last upload and the usual cycle:
+
+| Badge | Colour | When |
+|-------|--------|------|
+| On track | green | Last upload at most `delay_factor` cycles ago (rounded down) |
+| Delayed (n days) | yellow | More than `delay_factor` cycles, up to the overdue limit; admin list only, nothing is logged |
+| Late (n days) | red | Overdue as above; the same hospitals the job logs as `import.cycle_overdue` |
+| No regular cycle | grey | Participating, but fewer than `minimum_imports` uploads in the window |
+| — | – | Not participating |
+
+Settings under `app.import.cycle` (bundle defaults, override in `config/packages/app.yaml`):
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `factor` | `3` | Overdue after this many usual cycles |
+| `delay_factor` | `1.5` | Shown as delayed after this many usual cycles (admin badge only) |
+| `floor_days` | `7` | Lowest usual cycle, so frequent uploaders are not flagged after a few quiet days |
+| `minimum_days` | `30` | Never overdue before this many days |
+| `minimum_imports` | `4` | Fewer uploads in the window: not judged |
+| `history_months` | `12` | Window the cycle is derived from |
+
+Example: uploads on 1 July, 1 August, 1 September and 1 October have gaps of 31, 31 and 30 days. The usual cycle is
+31 days: the badge shows "On track" up to 46 days after 1 October (1.5 × 31 = 46.5), "Delayed" from 47 days on
+(17 November) and "Late" from 94 days on (3 January), when the job also reports the hospital.
+
 ## Source file download
 
 Administrators and the owner of the import's hospital can download the original uploaded file from the import detail page (`/import/{id}`), for example to keep a copy before the hospital leaves the platform (#1569). The file is served through `DownloadImportSourceFileController` at `/import/{id}/source-file` — not via a public path under `var/imports/`.

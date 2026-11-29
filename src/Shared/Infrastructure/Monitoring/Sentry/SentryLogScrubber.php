@@ -23,6 +23,8 @@ final readonly class SentryLogScrubber
         'import.run.summary',
         'import.run.threshold_exceeded',
         'import.run.retries_exhausted',
+        // Daily upload cycle check (#770): hospital id and day counts only.
+        'import.cycle_overdue',
     ];
 
     /** @psalm-suppress PossiblyUnusedMethod */

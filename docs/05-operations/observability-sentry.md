@@ -115,6 +115,7 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.run.summary` | yes (allowlisted attributes only) |
 | `import.run.threshold_exceeded` | yes (allowlisted attributes only) |
 | `import.run.retries_exhausted` | yes (allowlisted attributes only) |
+| `import.cycle_overdue` | yes (hospital id and day counts, #770) |
 | `reject.row_rejected` | no (local only) |
 | `reject.row_type_unknown` | no (local only) |
 | `closure.reject.*` | no (local only, #1577) |
@@ -268,10 +269,11 @@ Every job transaction carries the tags `status` and `threshold_exceeded` (`none`
 | Failure rate | Performance / Transactions | `transaction:import_run` | `failure_rate()` > 10 % in 1 day |
 | Slow trend | Performance / Transactions | `transaction:import_run` (and per transaction) | `p95(transaction.duration)` above twice the `slow` threshold in 1 day |
 | Logs (if the plan offers log alerts) | Logs | `message:*.threshold_exceeded`, `message:import.run.retries_exhausted`, `message:closure_rebuild.failed` / `message:projection_rebuild.failed` | any in 1 h |
+| Overdue upload (if the plan offers log alerts) | Logs | `message:import.cycle_overdue` | any in 1 day |
 
 `threshold_exceeded` containing `long_run` means a run took longer than the former lock TTL (closure rebuild) or far longer than any measured run of its job (imports and projection rebuilds, still well within the worker's `--time-limit=3600`). An import status `retrying` is not a failure. When the retries of an import are exhausted, the last attempt becomes `failed` in `job_run` and `import.run.retries_exhausted` is logged; alert on it like on a failed run (log alert `message:import.run.retries_exhausted`). Every retried attempt also reports `attempts` in `threshold_exceeded`.
 
-Unhandled exceptions of a failed run still create a regular issue. "No completed import within the expected cycle" is a separate follow-up (scheduled check, not a run alert).
+Unhandled exceptions of a failed run still create a regular issue. "No completed import within the expected cycle" is not a run alert: the daily job `import_cycle_check` logs `import.cycle_overdue` for each overdue hospital, every day until it uploads again ([upload cycle check](../04-features/import/import-pipeline.md#upload-cycle-check)). Group the alert by `hospital_id` and look the hospital up in the admin hospital list, which shows the same "Upload overdue" badge.
 
 ## Privacy
 
