@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Review;
 
 use App\Encounter\Domain\Enum\Sex;
-use App\Tests\Encounter\Unit\Application\Matching\MatchingTestData;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Review\SwapPlanner;
 use Cois\Plugin\EdVisit\Application\Review\SwapProposal;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
+use Cois\Plugin\EdVisit\Tests\Unit\Application\Matching\MatchingTestData;
 use PHPUnit\Framework\TestCase;
 
 /**

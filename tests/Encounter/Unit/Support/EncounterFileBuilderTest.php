@@ -8,6 +8,9 @@ use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The test file builder writes the exchange format: manifest line, header and rows.
+ */
 final class EncounterFileBuilderTest extends TestCase
 {
     public function testBuildsManifestHeaderAndRowsOfAnySchema(): void
@@ -42,6 +45,7 @@ final class EncounterFileBuilderTest extends TestCase
         $file = EdVisitFileBuilder::create()
             ->visit('A', '2026-10-01T08:15', 'case-1')
             ->build();
+
         $lines = explode("\n", $file);
         $header = EdVisitFileBuilder::headerV1();
         $cells = array_combine($header, explode(';', $lines[2]));

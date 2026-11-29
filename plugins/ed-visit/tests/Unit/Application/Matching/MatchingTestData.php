@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Encounter\Unit\Application\Matching;
+namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
 use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\Sex;

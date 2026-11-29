@@ -9,11 +9,16 @@ use App\Shared\Application\Navigation\Tool\ToolCategory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
+/**
+ * The tools entry of the assignment conflicts, for beta users only.
+ */
 final class AssignmentConflictToolProviderTest extends TestCase
 {
     public function testBetaUserGetsTheAssignmentConflicts(): void
     {
-        $tools = new AssignmentConflictToolProvider($this->checker(true))->tools();
+        $provider = new AssignmentConflictToolProvider($this->checker(true));
+
+        $tools = $provider->tools();
 
         self::assertCount(1, $tools);
         self::assertSame(
@@ -24,7 +29,11 @@ final class AssignmentConflictToolProviderTest extends TestCase
 
     public function testUserWithoutBetaRoleGetsNoTool(): void
     {
-        self::assertSame([], new AssignmentConflictToolProvider($this->checker(false))->tools());
+        $provider = new AssignmentConflictToolProvider($this->checker(false));
+
+        $tools = $provider->tools();
+
+        self::assertSame([], $tools);
     }
 
     private function checker(bool $beta): AuthorizationCheckerInterface
