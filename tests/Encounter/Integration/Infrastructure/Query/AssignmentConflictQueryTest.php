@@ -1,0 +1,270 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Encounter\Integration\Infrastructure\Query;
+
+use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Encounter\Application\Assignment\AssignmentConflict;
+use App\Encounter\Application\Assignment\AssignmentConflictCandidate;
+use App\Encounter\Application\Assignment\DeferredAssignment;
+use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
+use App\Encounter\Contract\Assignment\AssignmentKind;
+use App\Encounter\Contract\Assignment\CandidateReason;
+use App\Encounter\Domain\Enum\Sex;
+use App\Import\Domain\Entity\Import;
+use App\Tests\Support\Encounter\EncounterDataFixtures;
+use App\User\Domain\Entity\User;
+use App\User\Domain\Factory\UserFactory;
+use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
+use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
+use Zenstruck\Foundry\Test\Factories;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
+
+/**
+ * Open assignment conflicts and deferred records of a hospital (#1307), on hand-written pending rows:
+ *
+ * - Alpha: visits A and B (anchored 2026-10-12 08:15); open conflicts r1 (ambiguous A and B, created 10:00) and
+ *   r2 (contradictory: A by allocation, a deleted encounter by case key, 11:00); r3 without candidate (12:00);
+ *   deferred r4 (decided by "reviewer" at 13:00) and r5 (reviewer deleted, 14:00).
+ * - Beta: one open conflict; Gamma: only a record without candidate.
+ */
+#[ResetDatabase]
+final class AssignmentConflictQueryTest extends KernelTestCase
+{
+    use EncounterDataFixtures;
+    use Factories;
+
+    private const int GONE = 2_000_000_000;
+
+    private Hospital $alpha;
+
+    private Hospital $beta;
+
+    private Hospital $gamma;
+
+    private Import $import;
+
+    private int $a;
+
+    private int $b;
+
+    /** @var array<string, int> pending id by record id */
+    private array $pending = [];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        [$this->alpha, $this->beta, $this->gamma, $reviewer] = flush_after(fn (): array => [
+            $this->hospitalNamed('Alpha'),
+            $this->hospitalNamed('Beta'),
+            $this->hospitalNamed('Gamma'),
+            UserFactory::createOne(['username' => 'reviewer']),
+        ]);
+        [$this->import, $betaImport, $gammaImport, $visits] = flush_after(fn (): array => [
+            $this->encounterImport($this->alpha, 'stays'),
+            $this->encounterImport($this->beta, 'beta stays'),
+            $this->encounterImport($this->gamma, 'gamma stays'),
+            $this->encounterImport($this->alpha, 'ed visits'),
+        ]);
+        $this->a = $this->visit($visits, 'A');
+        $this->b = $this->visit($visits, 'B');
+
+        $this->pending = [
+            'r1' => $this->pendingRow($this->alpha, $this->import, 'r1', 'open', 'ambiguous', [[$this->a, 'case_key'], [$this->b, 'case_key']], '2026-10-12 10:00:00'),
+            'r2' => $this->pendingRow($this->alpha, $this->import, 'r2', 'open', 'contradictory', [[$this->a, 'allocation'], [self::GONE, 'case_key']], '2026-10-12 11:00:00'),
+            'r3' => $this->pendingRow($this->alpha, $this->import, 'r3', 'open', 'no_candidate', [], '2026-10-12 12:00:00'),
+            'r4' => $this->pendingRow($this->alpha, $this->import, 'r4', 'deferred', 'ambiguous', [[$this->a, 'case_key']], '2026-10-12 09:00:00', [[$this->b, 'case_key'], [$this->a, 'case_key']], $reviewer, '2026-10-12 13:00:00'),
+            'r5' => $this->pendingRow($this->alpha, $this->import, 'r5', 'deferred', 'ambiguous', [[$this->a, 'case_key']], '2026-10-12 09:00:00', [[$this->a, 'case_key'], [$this->b, 'case_key']], null, '2026-10-12 14:00:00'),
+            'b1' => $this->pendingRow($this->beta, $betaImport, 'b1', 'open', 'ambiguous', [[$this->a, 'case_key'], [$this->b, 'case_key']], '2026-10-12 10:00:00'),
+            'g1' => $this->pendingRow($this->gamma, $gammaImport, 'g1', 'open', 'no_candidate', [], '2026-10-12 10:00:00'),
+        ];
+    }
+
+    public function testHospitalsWithAnOpenConflictAreListedByName(): void
+    {
+        $hospitals = $this->reader()->hospitalsWithConflicts();
+
+        self::assertSame([
+            ['id' => (int) $this->alpha->getId(), 'name' => 'Alpha'],
+            ['id' => (int) $this->beta->getId(), 'name' => 'Beta'],
+        ], $hospitals);
+    }
+
+    public function testOnlyOpenAmbiguousAndContradictoryRecordsAreCounted(): void
+    {
+        $count = $this->reader()->countOf((int) $this->alpha->getId());
+
+        self::assertSame(2, $count, 'r1 and r2; r3 has no candidate, r4 and r5 are deferred.');
+    }
+
+    public function testARecordWithoutCandidateIsNoConflict(): void
+    {
+        $conflicts = $this->reader()->conflictsOf((int) $this->gamma->getId(), 10);
+
+        self::assertSame([], $conflicts);
+    }
+
+    public function testConflictsAreListedNewestFirst(): void
+    {
+        $conflicts = $this->reader()->conflictsOf((int) $this->alpha->getId(), 10);
+
+        self::assertSame([$this->pending['r2'], $this->pending['r1']], array_map(static fn (AssignmentConflict $conflict): int => $conflict->id, $conflicts));
+    }
+
+    public function testTheLimitKeepsTheNewestConflicts(): void
+    {
+        $conflicts = $this->reader()->conflictsOf((int) $this->alpha->getId(), 1);
+
+        self::assertSame([$this->pending['r2']], array_map(static fn (AssignmentConflict $conflict): int => $conflict->id, $conflicts));
+    }
+
+    public function testAConflictCarriesItsRecordImportAndCandidatesWithAnchorAndLink(): void
+    {
+        $conflicts = $this->reader()->conflictsOf((int) $this->alpha->getId(), 10);
+
+        self::assertEquals(new AssignmentConflict(
+            id: $this->pending['r1'],
+            schema: 'probe',
+            recordId: 'r1',
+            kind: AssignmentKind::Ambiguous,
+            importId: (int) $this->import->getId(),
+            importName: 'stays',
+            createdAt: new \DateTimeImmutable('2026-10-12 10:00:00'),
+            candidates: [
+                new AssignmentConflictCandidate($this->a, CandidateReason::CaseKey, $this->link($this->a), new \DateTimeImmutable('2026-10-12 08:15:00')),
+                new AssignmentConflictCandidate($this->b, CandidateReason::CaseKey, $this->link($this->b), new \DateTimeImmutable('2026-10-12 08:15:00')),
+            ],
+        ), $conflicts[1]);
+    }
+
+    public function testACandidateWhoseEncounterIsGoneHasNeitherAnchorNorLink(): void
+    {
+        $conflicts = $this->reader()->conflictsOf((int) $this->alpha->getId(), 10);
+
+        self::assertEquals([
+            new AssignmentConflictCandidate($this->a, CandidateReason::Allocation, $this->link($this->a), new \DateTimeImmutable('2026-10-12 08:15:00')),
+            new AssignmentConflictCandidate(self::GONE, CandidateReason::CaseKey, null, null),
+        ], $conflicts[0]->candidates);
+    }
+
+    public function testOnlyDeferredRecordsAreCountedAsDeferred(): void
+    {
+        $count = $this->reader()->countDeferredOf((int) $this->alpha->getId());
+
+        self::assertSame(2, $count);
+    }
+
+    public function testDeferredRecordsAreListedByDecisionNewestFirst(): void
+    {
+        $deferred = $this->reader()->deferredOf((int) $this->alpha->getId(), 10);
+
+        self::assertSame([$this->pending['r5'], $this->pending['r4']], array_map(static fn (DeferredAssignment $record): int => $record->id, $deferred));
+    }
+
+    public function testADeferredRecordShowsWhatTheReviewerSawAndWhoDecided(): void
+    {
+        $deferred = $this->reader()->deferredOf((int) $this->alpha->getId(), 10);
+
+        self::assertEquals(new DeferredAssignment(
+            id: $this->pending['r4'],
+            schema: 'probe',
+            recordId: 'r4',
+            kind: AssignmentKind::Ambiguous,
+            importId: (int) $this->import->getId(),
+            importName: 'stays',
+            candidates: [
+                new AssignmentConflictCandidate($this->b, CandidateReason::CaseKey, $this->link($this->b), new \DateTimeImmutable('2026-10-12 08:15:00')),
+                new AssignmentConflictCandidate($this->a, CandidateReason::CaseKey, $this->link($this->a), new \DateTimeImmutable('2026-10-12 08:15:00')),
+            ],
+            decidedBy: 'reviewer',
+            decidedAt: new \DateTimeImmutable('2026-10-12 13:00:00'),
+        ), $deferred[1]);
+    }
+
+    public function testADeferredRecordOfADeletedReviewerHasNoReviewer(): void
+    {
+        $deferred = $this->reader()->deferredOf((int) $this->alpha->getId(), 1);
+
+        self::assertNull($deferred[0]->decidedBy);
+    }
+
+    private function hospitalNamed(string $name): Hospital
+    {
+        $state = StateFactory::createOne();
+
+        return HospitalFactory::createOne([
+            'name' => $name,
+            'owner' => UserFactory::createOne(),
+            'createdBy' => UserFactory::createOne(),
+            'state' => $state,
+            'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state]),
+        ]);
+    }
+
+    private function visit(Import $import, string $label): int
+    {
+        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
+            hospital: $this->alpha,
+            import: $import,
+            keyGeneration: 1,
+            visitFingerprint: hash('sha256', 'visit|'.$label),
+            caseKey: hash('sha256', 'case|'.$label),
+            age: 54,
+            sex: Sex::Female,
+            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
+        ));
+        self::assertIsInt($id);
+
+        return $id;
+    }
+
+    /**
+     * @param list<array{int, string}>      $candidates     encounter id and reason
+     * @param list<array{int, string}>|null $seenCandidates encounter id and reason
+     */
+    private function pendingRow(Hospital $hospital, Import $import, string $recordId, string $status, string $kind, array $candidates, string $createdAt, ?array $seenCandidates = null, ?User $decidedBy = null, ?string $decidedAt = null): int
+    {
+        $json = static fn (array $list): string => json_encode(array_map(static fn (array $candidate): array => ['encounter_id' => $candidate[0], 'reason' => $candidate[1]], $list), \JSON_THROW_ON_ERROR);
+
+        return (int) $this->connection()->fetchOne(
+            'INSERT INTO encounter_pending_assignment (hospital_id, key_generation, import_id, exchange_schema, record_id, kind, candidates, created_at, status, seen_kind, seen_candidates, decided_by_id, decided_at)
+             VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+            [
+                $hospital->getId(), $import->getId(), 'probe', $recordId, $kind, $json($candidates), $createdAt, $status,
+                null === $seenCandidates ? null : $kind, null === $seenCandidates ? null : $json($seenCandidates), $decidedBy?->getId(), $decidedAt,
+            ],
+        );
+    }
+
+    private function link(int $encounterId): string
+    {
+        $visitUid = $this->connection()->fetchOne('SELECT visit_uid FROM ed_visit WHERE encounter_id = ?', [$encounterId]);
+        $urls = self::getContainer()->get(UrlGeneratorInterface::class);
+        self::assertInstanceOf(UrlGeneratorInterface::class, $urls);
+
+        return $urls->generate('app_explore_ed_visit_show', ['visitUid' => $visitUid]);
+    }
+
+    private function reader(): AssignmentConflictReaderInterface
+    {
+        $reader = self::getContainer()->get(AssignmentConflictReaderInterface::class);
+        self::assertInstanceOf(AssignmentConflictReaderInterface::class, $reader);
+
+        return $reader;
+    }
+
+    private function connection(): Connection
+    {
+        return $this->encounterEntityManager()->getConnection();
+    }
+}
