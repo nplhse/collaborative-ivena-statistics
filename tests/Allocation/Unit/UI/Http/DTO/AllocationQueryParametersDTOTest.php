@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Unit\UI\Http\DTO;
 
 use App\Allocation\UI\Http\DTO\AllocationQueryParametersDTO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AllocationQueryParametersDTOTest extends TestCase
@@ -69,28 +70,51 @@ final class AllocationQueryParametersDTOTest extends TestCase
         self::assertSame('none', $criteria->secondaryIndication);
     }
 
-    public function testToListFilterCriteriaMapsInfectiousTriState(): void
+    #[DataProvider('infectionProvider')]
+    public function testToListFilterCriteriaResolvesTheInfectionFilter(?string $isInfectious, ?string $infection, ?int $expectedPresence, ?int $expectedId): void
     {
-        $absent = new AllocationQueryParametersDTO(isInfectious: '0')->toListFilterCriteria();
-        $present = new AllocationQueryParametersDTO(isInfectious: '1')->toListFilterCriteria();
-        $unset = new AllocationQueryParametersDTO(isInfectious: '')->toListFilterCriteria();
+        $criteria = new AllocationQueryParametersDTO(isInfectious: $isInfectious, infection: $infection)->toListFilterCriteria();
 
-        self::assertSame(0, $absent->isInfectious);
-        self::assertSame(1, $present->isInfectious);
-        self::assertNull($unset->isInfectious);
+        self::assertSame([$expectedPresence, $expectedId], [$criteria->isInfectious, $criteria->infection]);
     }
 
-    public function testToListFilterCriteriaMapsInfectionSelectSentinelsAndIds(): void
+    /**
+     * @return array<string, array{isInfectious: ?string, infection: ?string, expectedPresence: ?int, expectedId: ?int}>
+     */
+    public static function infectionProvider(): array
     {
-        $none = new AllocationQueryParametersDTO(infection: 'none')->toListFilterCriteria();
-        $any = new AllocationQueryParametersDTO(infection: 'any')->toListFilterCriteria();
-        $specific = new AllocationQueryParametersDTO(infection: '9')->toListFilterCriteria();
+        return [
+            'not infectious' => ['isInfectious' => '0', 'infection' => null, 'expectedPresence' => 0, 'expectedId' => null],
+            'infectious' => ['isInfectious' => '1', 'infection' => null, 'expectedPresence' => 1, 'expectedId' => null],
+            'empty presence is no filter' => ['isInfectious' => '', 'infection' => null, 'expectedPresence' => null, 'expectedId' => null],
+            'without infection' => ['isInfectious' => null, 'infection' => 'none', 'expectedPresence' => 0, 'expectedId' => null],
+            'any infection' => ['isInfectious' => null, 'infection' => 'any', 'expectedPresence' => 1, 'expectedId' => null],
+            'one infection' => ['isInfectious' => null, 'infection' => '9', 'expectedPresence' => 1, 'expectedId' => 9],
+            'the infection select wins over the presence' => ['isInfectious' => '0', 'infection' => '9', 'expectedPresence' => 1, 'expectedId' => 9],
+        ];
+    }
 
-        self::assertSame(0, $none->isInfectious);
-        self::assertNull($none->infection);
-        self::assertSame(1, $any->isInfectious);
-        self::assertNull($any->infection);
-        self::assertSame(1, $specific->isInfectious);
-        self::assertSame(9, $specific->infection);
+    #[DataProvider('hospitalFilterProvider')]
+    public function testResolvedHospitalFilterPrefersTheFilterOverTheLegacyScope(?string $hospitalFilter, ?string $hospitalScope, ?int $hospital, string $expected): void
+    {
+        $dto = new AllocationQueryParametersDTO(hospitalScope: $hospitalScope, hospital: $hospital, hospitalFilter: $hospitalFilter);
+
+        self::assertSame($expected, $dto->resolvedHospitalFilter());
+    }
+
+    /**
+     * @return array<string, array{hospitalFilter: ?string, hospitalScope: ?string, hospital: ?int, expected: string}>
+     */
+    public static function hospitalFilterProvider(): array
+    {
+        return [
+            'nothing set' => ['hospitalFilter' => null, 'hospitalScope' => null, 'hospital' => null, 'expected' => ''],
+            'an empty legacy scope is no scope' => ['hospitalFilter' => null, 'hospitalScope' => '', 'hospital' => 7, 'expected' => ''],
+            'the filter as given' => ['hospitalFilter' => '12', 'hospitalScope' => null, 'hospital' => null, 'expected' => '12'],
+            'the filter wins over the legacy scope' => ['hospitalFilter' => 'my_hospitals', 'hospitalScope' => 'my_hospitals', 'hospital' => 7, 'expected' => 'my_hospitals'],
+            'legacy scope with one hospital' => ['hospitalFilter' => null, 'hospitalScope' => 'my_hospitals', 'hospital' => 7, 'expected' => '7'],
+            'legacy scope without a hospital' => ['hospitalFilter' => null, 'hospitalScope' => 'my_hospitals', 'hospital' => null, 'expected' => 'my_hospitals'],
+            'an empty filter falls back to the legacy scope' => ['hospitalFilter' => '', 'hospitalScope' => 'my_hospitals', 'hospital' => null, 'expected' => 'my_hospitals'],
+        ];
     }
 }
