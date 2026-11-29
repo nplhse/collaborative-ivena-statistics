@@ -13,11 +13,11 @@ use App\Feedback\Application\RecordFeedbackHandler;
 use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\UI\Form\FeedbackSubmitFormType;
 use App\Feedback\UI\Http\FeedbackRedirectTargetResolver;
+use App\Feedback\UI\Http\FeedbackSubmissionInput;
 use App\User\Domain\Entity\User;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -127,17 +127,12 @@ final class FeedbackSubmitController extends AbstractController
             }
         }
 
-        $routeName = $form->get('_source_route')->getData();
-        if (!\is_string($routeName) || '' === trim($routeName)) {
-            $routeName = null;
-        } elseif (!preg_match('/^[a-zA-Z0-9_.]+$/D', $routeName)) {
-            $routeName = null;
-        }
+        $routeName = FeedbackSubmissionInput::routeName($form->get('_source_route')->getData());
 
         $spamDecision = $this->feedbackSpamChecker->check(
             $message,
-            $this->honeypotValue($form),
-            $this->renderedAtTimestamp($form),
+            FeedbackSubmissionInput::honeypot($form->get('website')->getData(), $form->get('subject')->getData()),
+            FeedbackSubmissionInput::renderedAt($form->get('renderedAt')->getData()),
             $this->clock->now()->getTimestamp(),
             $user instanceof User,
             null !== $routeName,
@@ -149,32 +144,10 @@ final class FeedbackSubmitController extends AbstractController
             return $this->successRedirect($target);
         }
 
-        $extraRaw = $form->get('extraContext')->getData();
-        $extra = [];
-        if (\is_string($extraRaw) && '' !== trim($extraRaw)) {
-            try {
-                $decoded = json_decode($extraRaw, true, 512, JSON_THROW_ON_ERROR);
-                $extra = \is_array($decoded) ? $decoded : [];
-            } catch (\JsonException) {
-                $extra = [];
-            }
-        }
-
-        $routeParams = [];
-        $paramsRaw = $form->get('_source_route_params')->getData();
-        if (\is_string($paramsRaw) && '' !== trim($paramsRaw)) {
-            try {
-                $decoded = json_decode($paramsRaw, true, 512, JSON_THROW_ON_ERROR);
-                $routeParams = \is_array($decoded) ? $this->filterRouteParams($decoded) : [];
-            } catch (\JsonException) {
-                $routeParams = [];
-            }
-        }
-
-        $context = [
-            'route_params' => $routeParams,
-            'extra' => $extra,
-        ];
+        $context = FeedbackSubmissionInput::context(
+            $form->get('_source_route_params')->getData(),
+            $form->get('extraContext')->getData(),
+        );
 
         $pageUrl = $request->getSchemeAndHttpHost().$target;
 
@@ -194,52 +167,6 @@ final class FeedbackSubmitController extends AbstractController
         );
 
         return $this->successRedirect($target);
-    }
-
-    /**
-     * @param array<mixed> $params
-     *
-     * @return array<string, mixed>
-     */
-    private function filterRouteParams(array $params): array
-    {
-        $filtered = [];
-        foreach ($params as $key => $value) {
-            if (!\is_string($key) || str_starts_with($key, '_')) {
-                continue;
-            }
-
-            $filtered[$key] = $value;
-        }
-
-        return $filtered;
-    }
-
-    /**
-     * Both honeypots: the hidden `website` field and the visually hidden `subject` text field.
-     *
-     * @param FormInterface<array<string, mixed>|null> $form
-     */
-    private function honeypotValue(FormInterface $form): string
-    {
-        $values = [];
-        foreach (['website', 'subject'] as $field) {
-            $raw = $form->get($field)->getData();
-            if (\is_string($raw)) {
-                $values[] = trim($raw);
-            }
-        }
-
-        return implode('', $values);
-    }
-
-    /** @param FormInterface<array<string, mixed>|null> $form */
-    private function renderedAtTimestamp(FormInterface $form): ?int
-    {
-        $raw = $form->get('renderedAt')->getData();
-        $value = \is_scalar($raw) ? trim((string) $raw) : '';
-
-        return '' !== $value && ctype_digit($value) ? (int) $value : null;
     }
 
     private function successRedirect(string $target): RedirectResponse

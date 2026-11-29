@@ -22,40 +22,86 @@ final class FeedbackQuarantinePurgeTest extends DatabaseKernelTestCase
 {
     use ClockSensitiveTrait;
 
-    public function testDeletesOnlyQuarantinedEntriesOlderThanTheRetention(): void
+    #[\Override]
+    protected function setUp(): void
     {
         self::mockTime('2026-12-01 12:00:00');
-        $this->feedback('31 days in quarantine', '2026-10-31 12:00:00');
-        $this->feedback('30 days and a second', '2026-11-01 11:59:59');
-        $kept30 = $this->feedback('exactly 30 days', '2026-11-01 12:00:00');
-        $kept29 = $this->feedback('29 days in quarantine', '2026-11-02 12:00:00');
-        $normal = $this->feedback('old normal feedback', null, createdAt: '2026-06-01 12:00:00');
-        $released = $this->feedback('released after quarantine', '2026-10-01 12:00:00', release: true);
-
-        $purge = self::getContainer()->get(FeedbackQuarantinePurgeInterface::class);
-        self::assertSame(2, $purge->countExpired());
-        self::assertSame(2, $purge->purge());
-        self::assertSame(0, $purge->countExpired());
-
-        $left = array_map(intval(...), self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT id FROM feedback ORDER BY id'));
-        self::assertSame([$kept30, $kept29, $normal, $released], $left);
     }
 
-    public function testCommandIsADryRunUnlessApplied(): void
+    public function testCountsOnlyQuarantinedEntriesOlderThanTheRetention(): void
     {
-        self::mockTime('2026-12-01 12:00:00');
-        $this->feedback('old spam', '2026-10-01 12:00:00');
-        $tester = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('app:feedback:purge-quarantine'));
+        $this->retentionFixture();
 
-        $tester->execute([]);
+        $expired = $this->purge()->countExpired();
+
+        self::assertSame(2, $expired);
+    }
+
+    public function testDeletesOnlyQuarantinedEntriesOlderThanTheRetention(): void
+    {
+        $ids = $this->retentionFixture();
+
+        $deleted = $this->purge()->purge();
+
+        self::assertSame(2, $deleted);
+        self::assertSame(
+            [$ids['exactly 30 days'], $ids['29 days'], $ids['old normal'], $ids['released']],
+            array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT id FROM feedback ORDER BY id')),
+        );
+    }
+
+    public function testCommandOnlyCountsWithoutApply(): void
+    {
+        $this->feedback('old spam', '2026-10-01 12:00:00');
+
+        $tester = $this->command([]);
+
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('past their retention: 1 (dry run, nothing deleted)', $tester->getDisplay());
-        self::assertSame(1, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM feedback'));
+        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM feedback'));
+    }
 
-        $tester->execute(['--apply' => true]);
+    public function testCommandDeletesWithApply(): void
+    {
+        $this->feedback('old spam', '2026-10-01 12:00:00');
+
+        $tester = $this->command(['--apply' => true]);
+
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Deleted 1 quarantined entry.', $tester->getDisplay());
-        self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM feedback'));
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM feedback'));
+    }
+
+    /** @return array<string, int> */
+    private function retentionFixture(): array
+    {
+        return [
+            '31 days' => $this->feedback('31 days in quarantine', '2026-10-31 12:00:00'),
+            '30 days and a second' => $this->feedback('30 days and a second', '2026-11-01 11:59:59'),
+            'exactly 30 days' => $this->feedback('exactly 30 days', '2026-11-01 12:00:00'),
+            '29 days' => $this->feedback('29 days in quarantine', '2026-11-02 12:00:00'),
+            'old normal' => $this->feedback('old normal feedback', null, createdAt: '2026-06-01 12:00:00'),
+            'released' => $this->feedback('released after quarantine', '2026-10-01 12:00:00', release: true),
+        ];
+    }
+
+    private function purge(): FeedbackQuarantinePurgeInterface
+    {
+        return self::getContainer()->get(FeedbackQuarantinePurgeInterface::class);
+    }
+
+    /** @param array<string, bool> $input */
+    private function command(array $input): CommandTester
+    {
+        $tester = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('app:feedback:purge-quarantine'));
+        $tester->execute($input);
+
+        return $tester;
+    }
+
+    private function connection(): Connection
+    {
+        return self::getContainer()->get(Connection::class);
     }
 
     private function feedback(string $message, ?string $quarantinedAt, ?string $createdAt = null, bool $release = false): int
@@ -78,7 +124,7 @@ final class FeedbackQuarantinePurgeTest extends DatabaseKernelTestCase
         }
 
         if (null !== $createdAt) {
-            self::getContainer()->get(Connection::class)->executeStatement('UPDATE feedback SET created_at = ? WHERE id = ?', [$createdAt, $feedback->getId()]);
+            $this->connection()->executeStatement('UPDATE feedback SET created_at = ? WHERE id = ?', [$createdAt, $feedback->getId()]);
         }
 
         return (int) $feedback->getId();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Onboarding\Integration\Application\WhatsNew;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Onboarding\Application\Dto\WhatsNewCardView;
 use App\Onboarding\Application\Dto\WhatsNewItemView;
 use App\Onboarding\Application\WhatsNew\WhatsNewService;
 use App\Onboarding\Domain\Entity\WhatsNewRelease;
@@ -15,6 +16,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -45,21 +47,39 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         self::assertSame([WhatsNewItemKey::DisplayName, WhatsNewItemKey::TwoFactor, WhatsNewItemKey::SettingsOverview], $this->itemKeys($card->items));
     }
 
-    public function testAccountCreatedAtOrAfterTheUpdateDoesNotSeeTheCard(): void
+    /** @return iterable<string, array{string}> */
+    public static function accountsNotOlderThanTheUpdate(): iterable
     {
-        self::assertNull($this->service()->buildCardForUser($this->userCreatedAt(self::INSTALLED_AT)));
-        self::assertNull($this->service()->buildCardForUser($this->userCreatedAt('2026-11-15 08:00:00')));
+        yield 'created at the update' => [self::INSTALLED_AT];
+        yield 'created after the update' => ['2026-11-15 08:00:00'];
     }
 
-    public function testCardEndsSixtyDaysAfterTheUpdate(): void
+    #[DataProvider('accountsNotOlderThanTheUpdate')]
+    public function testAccountCreatedAtOrAfterTheUpdateDoesNotSeeTheCard(string $createdAt): void
+    {
+        $user = $this->userCreatedAt($createdAt);
+
+        $card = $this->service()->buildCardForUser($user);
+
+        self::assertNull($card);
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function daysAfterTheUpdate(): iterable
+    {
+        yield 'last second of the 60 days' => ['2026-12-30 23:59:59', true];
+        yield 'after 60 days' => ['2026-12-31 00:00:00', false];
+    }
+
+    #[DataProvider('daysAfterTheUpdate')]
+    public function testCardEndsSixtyDaysAfterTheUpdate(string $now, bool $shown): void
     {
         $user = $this->userCreatedAt('2026-01-01 00:00:00');
+        self::mockTime($now);
 
-        self::mockTime('2026-12-30 23:59:59');
-        self::assertNotNull($this->service()->buildCardForUser($user));
+        $card = $this->service()->buildCardForUser($user);
 
-        self::mockTime('2026-12-31 00:00:00');
-        self::assertNull($this->service()->buildCardForUser($user));
+        self::assertSame($shown, $card instanceof WhatsNewCardView);
     }
 
     public function testNoCardWithoutTheReleaseRow(): void
@@ -76,9 +96,20 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         $user = $this->userCreatedAt('2026-01-01 00:00:00');
 
         $this->service()->dismiss($user, 'v0.3');
+
+        $card = $this->service()->buildCardForUser($user);
+
+        self::assertNull($card);
+        self::assertTrue(self::getContainer()->get(UserWhatsNewDismissalRepository::class)->hasDismissed($user, 'v0.3'));
+    }
+
+    public function testDismissingTwiceKeepsTheDismissal(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00');
         $this->service()->dismiss($user, 'v0.3');
 
-        self::assertNull($this->service()->buildCardForUser($user));
+        $this->service()->dismiss($user, 'v0.3');
+
         self::assertTrue(self::getContainer()->get(UserWhatsNewDismissalRepository::class)->hasDismissed($user, 'v0.3'));
     }
 

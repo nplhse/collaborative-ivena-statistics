@@ -51,15 +51,15 @@ final readonly class OnboardingStepCatalog
         $steps = [];
 
         foreach (OnboardingStepKey::orderedCases() as $stepKey) {
-            $isActionable = $this->isStepAvailable(
+            $isActionable = OnboardingStepRules::isAvailable(
                 $stepKey,
                 $hasClinicAccess,
                 $hasImportPermission,
                 $hasStatisticsPermission,
                 $persistedCompleted,
             );
-            $isAutoCompleted = $this->isAutoCompleted($stepKey, $hasClinicAccess);
-            $isCompleted = $isAutoCompleted || $this->isPersistedCompleted($stepKey, $persistedCompleted);
+            $isAutoCompleted = OnboardingStepRules::isAutoCompleted($stepKey, $hasClinicAccess);
+            $isCompleted = OnboardingStepRules::isCompleted($stepKey, $hasClinicAccess, $persistedCompleted);
 
             if (OnboardingStepKey::RequestClinicAccess === $stepKey && $isActionable) {
                 $steps[] = $this->buildRequestClinicAccessStep($this->resolveRequestState($user));
@@ -135,7 +135,7 @@ final readonly class OnboardingStepCatalog
             return false;
         }
 
-        return $this->isStepAvailable(
+        return OnboardingStepRules::isAvailable(
             $stepKey,
             $this->hasClinicAccess($user),
             $this->hasImportPermission($user),
@@ -146,85 +146,12 @@ final readonly class OnboardingStepCatalog
 
     public function isAutoCompletedForUser(User $user, OnboardingStepKey $stepKey): bool
     {
-        return $this->isAutoCompleted($stepKey, $this->hasClinicAccess($user));
+        return OnboardingStepRules::isAutoCompleted($stepKey, $this->hasClinicAccess($user));
     }
 
     private function isParticipant(User $user): bool
     {
         return \in_array(UserRole::PARTICIPANT, $user->getRoles(), true);
-    }
-
-    /**
-     * @param array<string, bool> $persistedCompleted keyed by step value
-     */
-    private function isStepAvailable(
-        OnboardingStepKey $stepKey,
-        bool $hasClinicAccess,
-        bool $hasImportPermission,
-        bool $hasStatisticsPermission,
-        array $persistedCompleted,
-    ): bool {
-        return match ($stepKey) {
-            OnboardingStepKey::RequestClinicAccess => !$hasClinicAccess,
-            default => $this->arePreviousStepsCompleted($stepKey, $persistedCompleted, $hasClinicAccess)
-                && $this->meetsStepPermission(
-                    $stepKey,
-                    $hasClinicAccess,
-                    $hasImportPermission,
-                    $hasStatisticsPermission,
-                ),
-        };
-    }
-
-    private function meetsStepPermission(
-        OnboardingStepKey $stepKey,
-        bool $hasClinicAccess,
-        bool $hasImportPermission,
-        bool $hasStatisticsPermission,
-    ): bool {
-        return match ($stepKey) {
-            OnboardingStepKey::VerifyOwnClinic => $hasClinicAccess,
-            OnboardingStepKey::StartFirstImport => $hasImportPermission,
-            OnboardingStepKey::ViewExploreData => true,
-            OnboardingStepKey::ViewOverviewStatistics => $hasStatisticsPermission,
-            OnboardingStepKey::RequestClinicAccess => false,
-        };
-    }
-
-    /**
-     * @param array<string, bool> $persistedCompleted keyed by step value
-     */
-    private function arePreviousStepsCompleted(
-        OnboardingStepKey $stepKey,
-        array $persistedCompleted,
-        bool $hasClinicAccess,
-    ): bool {
-        foreach (OnboardingStepKey::orderedCases() as $priorStepKey) {
-            if ($priorStepKey === $stepKey) {
-                break;
-            }
-
-            if (!$this->isAutoCompleted($priorStepKey, $hasClinicAccess) && !$this->isPersistedCompleted($priorStepKey, $persistedCompleted)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Requesting clinic access completes only through access (#1483). A stored completion from before is ignored,
-     * otherwise a participant without access would see only locked steps.
-     *
-     * @param array<string, bool> $persistedCompleted keyed by step value
-     */
-    private function isPersistedCompleted(OnboardingStepKey $stepKey, array $persistedCompleted): bool
-    {
-        if (OnboardingStepKey::RequestClinicAccess === $stepKey) {
-            return false;
-        }
-
-        return $persistedCompleted[$stepKey->value] ?? false;
     }
 
     private function resolveRequestState(User $user): ClinicAccessState
@@ -300,11 +227,6 @@ final readonly class OnboardingStepCatalog
             canMarkComplete: false,
             clinicAccess: $clinicAccess,
         );
-    }
-
-    private function isAutoCompleted(OnboardingStepKey $stepKey, bool $hasClinicAccess): bool
-    {
-        return OnboardingStepKey::RequestClinicAccess === $stepKey && $hasClinicAccess;
     }
 
     private function resolveActionUrl(OnboardingStepKey $stepKey, bool $ownsHospitals): string
