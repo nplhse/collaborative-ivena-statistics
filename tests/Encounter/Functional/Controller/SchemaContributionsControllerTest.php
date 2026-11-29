@@ -46,7 +46,8 @@ use Zenstruck\Foundry\Test\Factories;
  * Moved/covered:
  * - the uploads that wrote the visits, the stay and the pending probe record →
  *   SchemaHandlerSelectionTest::testAttachingSchemaCountsAssignmentsAndKeepsUnassignedRecords (probe conflict) and
- *   InpatientStayImportTest::testUploadReportCaseFileConflictsExploreReprocessingAndDeletion (stay in the case file).
+ *   tests/Encounter/Integration/Infrastructure/Import/EncounterReprocessTest::testAKeptVisitWithAnAttachedStayKeepsEncounterStayAssignmentAndUrl
+ *   (the uploaded stay is attached to the encounter of its case).
  */
 #[ResetDatabase]
 final class SchemaContributionsControllerTest extends WebTestCase

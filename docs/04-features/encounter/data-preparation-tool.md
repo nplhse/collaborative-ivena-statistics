@@ -36,7 +36,7 @@ never leave the computer.
 | Local map template and example | `plugins/ed-visit/data-prep/local-map/{template,example}.json` (read by `LocalMapFiles` through the contribution) |
 | Landing page and subpages | `ShowDataPrepGuideController`, `ShowDataPrepKeyController`, `ShowDataPrepLocalMapController`, `DataPrepHospitals`; templates `guide`, `key`, `local_map` in `src/Encounter/UI/Twig/templates/data_prep/` |
 | Routes (404 without a contribution, and no Tools card) | `GET /tools/data-prep` (landing page), `GET /tools/data-prep/key`, `GET /tools/data-prep/local-map`, `GET /tools/data-prep/download`, `GET /tools/data-prep/local-map-{template,example}.json` (all `ROLE_ENCOUNTER_BETA`), `GET /data-prep/latest.json` and `GET /data-prep/mts-catalog.json` (public) |
-| Tests | `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Functional/DataPrep/ShippedDataPrepToolTest.php` |
+| Tests | `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Integration/UI/DataPrep/` |
 
 The scripts are plain scripts without imports; the server inlines the core, the script modules of the
 contributions and the app into the file, and the Node tests load them as side-effect modules
@@ -112,7 +112,7 @@ connect-src <absolute URL of /data-prep/latest.json> <absolute URL of each contr
 ```
 
 With the `ed_visit` contribution the catalog URL is `/data-prep/mts-catalog.json`; the policy text is the same as
-before #1301 (checked by `ShippedDataPrepToolTest`).
+before #1301 (checked by `DataPrepToolRendererTest`).
 
 So no request other than the update check and the MTS catalog (1.2.0) is possible, and no external script,
 style, font or image is loaded. Checked in the browser for v1: the page made exactly one request
@@ -352,10 +352,11 @@ Profiles are data only: a new rule type needs a change to the core and a new too
 - `fixtures/fingerprint-vectors.json` holds fingerprint vectors and the rendered key rules of `ed_visit` v1;
   the JavaScript tests and `DataPrepContractTest` (PHP, `EdVisitDimension::keyRules(1)`) both check them;
   `EncounterKeyRulesTest` shows the shared case key of `ed_visit` and `inpatient_stay`.
-- `ShippedDataPrepToolTest` downloads the tool, runs that HTML file offline with Node
+- `ShippedDataPrepToolTest` renders the tool as the download serves it, runs that HTML page offline with Node
   (`tests/Encounter/DataPrep/run-shipped-tool.js`: its own inline scripts, the bundled catalog, no network),
-  once with the ORBIS sample and once with the `inpatient_stay` PoC, checks the CSP and imports both files
-  through the regular import; the ORBIS file must equal `orbis-mts-sample.ed_visit.csv`. Skipped without `node`.
+  once with the ORBIS sample and once with the `inpatient_stay` PoC, and imports the stay file through the
+  regular import; the ORBIS file must equal `orbis-mts-sample.ed_visit.csv`, whose import
+  `DataPrepToolOutputImportTest` checks. Skipped without `node`.
 - An export-boundary test feeds the ORBIS sample with an unknown column and a row whose age comes from the
   date of birth; case numbers, names, dates of birth and the unknown column must not reach the file.
 - Real exports are never used in tests or committed.
