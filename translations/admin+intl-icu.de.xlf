@@ -1417,6 +1417,10 @@
         <source>admin.job_run.job.statistics_mv_consistency</source>
         <target>Konsistenz der Statistik-Sichten</target>
       </trans-unit>
+      <trans-unit id="admJobRunJobImportCycleCheckDe" resname="admin.job_run.job.import_cycle_check">
+        <source>admin.job_run.job.import_cycle_check</source>
+        <target>Prüfung des Upload-Zyklus</target>
+      </trans-unit>
       <trans-unit id="admJobRunJobMessengerQueueSampleDe" resname="admin.job_run.job.messenger_queue_sample">
         <source>admin.job_run.job.messenger_queue_sample</source>
         <target>Messenger-Warteschlangen-Stichprobe</target>
@@ -1724,6 +1728,14 @@
       <trans-unit id="admJobRunMetricViewsDriftedDe" resname="admin.job_run.metric.views_drifted">
         <source>admin.job_run.metric.views_drifted</source>
         <target>Abweichende Sichten</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricHospitalsCheckedDe" resname="admin.job_run.metric.hospitals_checked">
+        <source>admin.job_run.metric.hospitals_checked</source>
+        <target>Geprüfte Krankenhäuser</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricHospitalsOverdueDe" resname="admin.job_run.metric.hospitals_overdue">
+        <source>admin.job_run.metric.hospitals_overdue</source>
+        <target>Überfällige Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="admJobRunMetricOrphansKeptDe" resname="admin.job_run.metric.orphans_kept">
         <source>admin.job_run.metric.orphans_kept</source>
@@ -2484,6 +2496,34 @@
       <trans-unit id="admCrudHospitalFieldOwnerDe" resname="admin.hospital.field.owner">
         <source>admin.hospital.field.owner</source>
         <target>Eigentümer</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldUploadCycleDe" resname="admin.hospital.field.upload_cycle">
+        <source>admin.hospital.field.upload_cycle</source>
+        <target>Upload-Zyklus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleOnTrackDe" resname="admin.hospital.upload_cycle.on_track">
+        <source>admin.hospital.upload_cycle.on_track</source>
+        <target>Im Plan</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDelayedDe" resname="admin.hospital.upload_cycle.delayed">
+        <source>admin.hospital.upload_cycle.delayed</source>
+        <target>Verzögert ({days} Tage)</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleLateDe" resname="admin.hospital.upload_cycle.late">
+        <source>admin.hospital.upload_cycle.late</source>
+        <target>Verspätet ({days} Tage)</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoCycleDe" resname="admin.hospital.upload_cycle.no_cycle">
+        <source>admin.hospital.upload_cycle.no_cycle</source>
+        <target>Kein Rhythmus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintDe" resname="admin.hospital.upload_cycle.hint">
+        <source>admin.hospital.upload_cycle.hint</source>
+        <target>Letzter Upload vor {days, plural, one {# Tag} other {# Tagen}}, üblich alle {cycle, plural, one {# Tag} other {# Tage}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoCycleHintDe" resname="admin.hospital.upload_cycle.no_cycle_hint">
+        <source>admin.hospital.upload_cycle.no_cycle_hint</source>
+        <target>Zu wenige Uploads in den letzten Monaten für einen üblichen Zyklus</target>
       </trans-unit>
       <trans-unit id="admCrudHospitalFieldLatitudeDe" resname="admin.hospital.field.latitude">
         <source>admin.hospital.field.latitude</source>

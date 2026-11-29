@@ -8,6 +8,7 @@ use App\Analytics\Infrastructure\Scheduler\AnalyticsScheduleContribution;
 use App\Engagement\Infrastructure\Scheduler\ReminderScheduleContribution;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
+use App\Import\Infrastructure\Scheduler\ImportScheduleContribution;
 use App\Kpi\Infrastructure\Scheduler\KpiScheduleContribution;
 use App\Notification\Infrastructure\Scheduler\NotificationScheduleContribution;
 use App\Shared\Infrastructure\Scheduler\MonitoringScheduleContribution;
@@ -45,6 +46,7 @@ final class JobRunCatalog
         AllocationProjectionRunTelemetry::JOB_FULL,
         ClosureRebuildTelemetry::JOB,
         MaterializedViewScheduleContribution::JOB,
+        ImportScheduleContribution::CYCLE_CHECK_JOB,
         KpiScheduleContribution::JOB,
         ReminderScheduleContribution::JOB,
         AnalyticsScheduleContribution::JOB,
@@ -202,6 +204,10 @@ final class JobRunCatalog
         MaterializedViewScheduleContribution::JOB => [
             'views_drifted' => self::FORMAT_COUNT,
         ],
+        ImportScheduleContribution::CYCLE_CHECK_JOB => [
+            'hospitals_checked' => self::FORMAT_COUNT,
+            'hospitals_overdue' => self::FORMAT_COUNT,
+        ],
         MonitoringScheduleContribution::JOB_QUEUE_SAMPLE => [
             'pending' => self::FORMAT_COUNT,
             'waiting' => self::FORMAT_COUNT,
@@ -230,7 +236,7 @@ final class JobRunCatalog
         'raw_events', 'aggregate_rows', 'raw_rows_deleted', 'deleted_notifications', 'deleted_deduplication_keys',
         'corrected_recipients', 'published', 'deliveries_resumed', 'level', 'failures',
         'files', 'hashed', 'missing', 'damaged', 'orphans_deleted', 'orphans_kept', 'leftovers_deleted', 'unexpected',
-        'reactions_deleted', 'views_drifted',
+        'reactions_deleted', 'views_drifted', 'hospitals_checked', 'hospitals_overdue',
         'pending', 'waiting', 'failed', 'oldest_pending_age_seconds', 'folded_daily_rows', 'deleted_hourly_rows',
         'deleted_failures', 'deleted_queue_samples', 'deleted_job_runs',
     ];

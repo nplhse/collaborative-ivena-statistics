@@ -29,6 +29,18 @@ final class SentryLogScrubberTest extends TestCase
         self::assertInstanceOf(Log::class, $this->scrubber->scrubLog($log));
     }
 
+    public function testSendsOverdueUploadCyclesWithTheirNumbers(): void
+    {
+        $log = $this->createLog('import.cycle_overdue', ['hospital_id' => 12, 'days_since_last_import' => 120, 'expected_cycle_days' => 31]);
+
+        $scrubbed = $this->scrubber->scrubLog($log);
+        self::assertInstanceOf(Log::class, $scrubbed);
+        self::assertSame(
+            ['hospital_id' => 12, 'days_since_last_import' => 120, 'expected_cycle_days' => 31],
+            array_intersect_key($scrubbed->attributes()->toSimpleArray(), ['hospital_id' => 0, 'days_since_last_import' => 0, 'expected_cycle_days' => 0]),
+        );
+    }
+
     public function testDropsRowRejectLogs(): void
     {
         $log = $this->createLog('reject.row_rejected', ['line' => 12, 'messages' => ['invalid']]);

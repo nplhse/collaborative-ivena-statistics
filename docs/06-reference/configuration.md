@@ -108,6 +108,7 @@ Custom app settings in `config/packages/app.yaml` (via `AppExtension`):
 | `app.blog.title` / `app.blog.description` | — | Blog metadata |
 | `app.import.reject_writer` | `db` | Reject persistence: `db` or `csv` |
 | `app.import.csv_reject_dir` | `var/import_rejects` | CSV reject output directory |
+| `app.import.cycle.*` | `factor` 3, `delay_factor` 1.5, `floor_days` 7, `minimum_days` 30, `minimum_imports` 4, `history_months` 12 | Overdue check of allocation uploads per hospital ([upload cycle check](../04-features/import/import-pipeline.md#upload-cycle-check)) |
 | `app.encounter.data_prep.min_version` | `1.0.0` | Lowest data preparation tool version whose encounter files are accepted; older files are rejected as a whole ([encounter import](../04-features/encounter/README.md#import)) |
 | `app.security.account_lock.enabled` | `false` | Locks sign-in with password and login link for three hours after 20 wrong passwords per hour and account, and tells the owner (#1762). Off, reaching the threshold is only logged as `security.login.account_lock_threshold_reached`. On in test. See [authentication.md](../04-features/user/authentication.md#account-lock) |
 | `app.security.two_factor.required_for_admins` | `true` | Administrators must set up two-factor authentication before they can use the application and cannot switch it off (#1357, #1567, ADR 040). Always off in dev, demo and test; has no effect without `APP_TWO_FACTOR_KEY` |

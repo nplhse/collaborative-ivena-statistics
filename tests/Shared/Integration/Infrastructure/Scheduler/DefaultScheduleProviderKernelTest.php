@@ -12,6 +12,7 @@ use App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage;
 use App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage;
 use App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage;
 use App\Feedback\Application\Message\SendFeedbackQuarantineSummaryMessage;
+use App\Import\Application\Message\CheckImportCyclesMessage;
 use App\Import\Application\Message\PurgePendingImportUploadsMessage;
 use App\Kpi\Application\Message\GenerateDailyKpisMessage;
 use App\Notification\Application\Message\CleanUpNotificationsMessage;
@@ -38,7 +39,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
         self::bootKernel();
         $provider = self::getContainer()->get(DefaultScheduleProvider::class);
         $recurringMessages = $provider->getSchedule()->getRecurringMessages();
-        self::assertCount(20, $recurringMessages);
+        self::assertCount(21, $recurringMessages);
 
         $classes = [];
         foreach ($recurringMessages as $recurringMessage) {
@@ -73,6 +74,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
         self::assertContains(SendFeedbackQuarantineSummaryMessage::class, $classes);
         self::assertContains(PurgeQuarantinedFeedbackMessage::class, $classes);
         self::assertContains(PurgePendingImportUploadsMessage::class, $classes);
+        self::assertContains(CheckImportCyclesMessage::class, $classes);
         self::assertContains(CheckMediaIntegrityMessage::class, $classes);
         self::assertContains(CleanUpReactionsMessage::class, $classes);
         self::assertContains(AggregateLoginFailuresMessage::class, $classes);

@@ -10,11 +10,15 @@ use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
+use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -23,6 +27,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalCrudControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testHospitalIndexOmitsTimestampColumns(): void
@@ -38,6 +43,38 @@ final class HospitalCrudControllerTest extends WebTestCase
             ['Name', 'Owner', 'Participation'],
             array_values(array_intersect(['Name', 'Owner', 'Participation', 'Created', 'Updated'], $headers)),
         );
+    }
+
+    public function testHospitalIndexShowsTheUploadCycleOfEachHospital(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createAdminClient();
+        // Monthly uploads, cycle 31 days: on track up to 46 days, delayed up to 93, late after that (#770).
+        $this->hospitalWithUploads('Klinikum On Track', ['2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01']);
+        $this->hospitalWithUploads('Klinikum Delayed', ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01']);
+        $this->hospitalWithUploads('Klinikum Late', ['2026-05-01', '2026-06-01', '2026-07-01', '2026-08-01']);
+        $this->hospitalWithUploads('Klinikum Few Uploads', ['2026-11-01']);
+        $this->hospitalWithUploads('Klinikum Not Participating', ['2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'], false);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital');
+
+        self::assertResponseIsSuccessful();
+        $badges = [];
+        $crawler->filter('table tbody tr')->each(static function (Crawler $row) use (&$badges): void {
+            $name = trim($row->filter('td')->eq(1)->text());
+            if (str_starts_with($name, 'Klinikum ')) {
+                $badge = $row->filter('td span.badge[title], td span.text-muted');
+                $badges[$name] = trim($badge->last()->text());
+            }
+        });
+        ksort($badges);
+        self::assertSame([
+            'Klinikum Delayed' => 'Delayed (59 days)',
+            'Klinikum Few Uploads' => 'No regular cycle',
+            'Klinikum Late' => 'Late (120 days)',
+            'Klinikum Not Participating' => '—',
+            'Klinikum On Track' => 'On track',
+        ], $badges);
     }
 
     public function testHospitalDetailShowsAccessGrantsAndTheReminderActions(): void
@@ -155,6 +192,22 @@ final class HospitalCrudControllerTest extends WebTestCase
         $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'hospital-admin', 'locale' => $locale]));
 
         return $client;
+    }
+
+    /**
+     * @param list<string> $days
+     */
+    private function hospitalWithUploads(string $name, array $days, bool $participating = true): void
+    {
+        $hospital = HospitalFactory::createOne(['name' => $name, 'isParticipating' => $participating]);
+        foreach ($days as $day) {
+            ImportFactory::createOne([
+                'hospital' => $hospital,
+                'createdAt' => new \DateTimeImmutable($day.' 09:00'),
+                'status' => ImportStatus::COMPLETED,
+                'type' => ImportType::ALLOCATION,
+            ]);
+        }
     }
 
     private function hospitalWithOwner(): Hospital
