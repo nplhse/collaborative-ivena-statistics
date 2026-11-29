@@ -7,12 +7,11 @@ namespace App\Tests\Statistics\Unit\MessageHandler;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
-use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
+use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterface;
 use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
-use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,8 +34,8 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             ->with($importId)
             ->willReturn(false);
 
-        $materializedViewRefresher = $this->createMock(MaterializedViewRefresherInterface::class);
-        $materializedViewRefresher->expects($this->never())->method('refresh');
+        $materializedViewRefresher = $this->createMock(OverviewMaterializedViewsInterface::class);
+        $materializedViewRefresher->expects($this->never())->method('refreshOrDefer');
 
         $scheduler = $this->createMock(ClosureRebuildRequestInterface::class);
         $scheduler->expects($this->once())->method('requestVolume')->with(
@@ -75,11 +74,11 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             ->with($importId)
             ->willReturn(true);
 
-        $materializedViewRefresher = $this->createMock(MaterializedViewRefresherInterface::class);
+        $materializedViewRefresher = $this->createMock(OverviewMaterializedViewsInterface::class);
         $materializedViewRefresher->expects($this->once())
-            ->method('refresh')
-            ->with([StatisticsMaterializedViewGroups::OVERVIEW])
-            ->willReturn([]);
+            ->method('refreshOrDefer')
+            ->with('new_hospital')
+            ->willReturn(true);
 
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
@@ -108,6 +107,34 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             $this->telemetry(),
         );
         $handler(new RebuildAllocationStatsProjection($importId));
+    }
+
+    public function testAFailedRefreshIsDeferredAndNotReportedAsDone(): void
+    {
+        $rebuilder = $this->createStub(AllocationStatsProjectionRebuildInterface::class);
+        $rebuilder->method('rebuildForImport')->willReturn(new AllocationStatsProjectionRebuildResult(0, 1));
+        $changeDetector = $this->createStub(ProjectionOverviewChangeDetectorInterface::class);
+        $changeDetector->method('willIntroduceNewHospitals')->willReturn(true);
+        $views = $this->createMock(OverviewMaterializedViewsInterface::class);
+        $views->expects($this->once())->method('refreshOrDefer')->with('new_hospital')->willReturn(false);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('info');
+        $telemetry = $this->createMock(AllocationProjectionRunTelemetryInterface::class);
+        $telemetry->method('measure')->willReturnCallback(static fn (string $op, \Closure $work): mixed => $work());
+        $telemetry->expects($this->never())->method('materializedViewsRefreshed');
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAssociative')->willReturn(false);
+
+        $handler = new RebuildAllocationStatsProjectionHandler(
+            $rebuilder,
+            $changeDetector,
+            $views,
+            $this->createStub(ClosureRebuildRequestInterface::class),
+            $connection,
+            $logger,
+            $telemetry,
+        );
+        $handler(new RebuildAllocationStatsProjection(903));
     }
 
     private function telemetry(): AllocationProjectionRunTelemetryInterface

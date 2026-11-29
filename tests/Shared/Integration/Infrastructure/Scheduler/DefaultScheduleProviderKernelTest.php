@@ -21,6 +21,7 @@ use App\Research\Application\Message\EvaluateDataRequestDeadlinesMessage;
 use App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage;
 use App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage;
 use App\Shared\Infrastructure\Scheduler\DefaultScheduleProvider;
+use App\Statistics\Application\Message\CheckOverviewMaterializedViews;
 use App\Statistics\Application\Message\RebuildClosureVolumeProjection;
 use App\Storage\Application\Message\MeasureStorageMessage;
 use App\User\Application\Message\AggregateLoginFailuresMessage;
@@ -37,7 +38,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
         self::bootKernel();
         $provider = self::getContainer()->get(DefaultScheduleProvider::class);
         $recurringMessages = $provider->getSchedule()->getRecurringMessages();
-        self::assertCount(19, $recurringMessages);
+        self::assertCount(20, $recurringMessages);
 
         $classes = [];
         foreach ($recurringMessages as $recurringMessage) {
@@ -75,5 +76,6 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
         self::assertContains(CheckMediaIntegrityMessage::class, $classes);
         self::assertContains(CleanUpReactionsMessage::class, $classes);
         self::assertContains(AggregateLoginFailuresMessage::class, $classes);
+        self::assertContains(CheckOverviewMaterializedViews::class, $classes);
     }
 }

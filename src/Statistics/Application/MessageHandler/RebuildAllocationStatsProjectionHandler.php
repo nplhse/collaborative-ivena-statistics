@@ -7,10 +7,9 @@ namespace App\Statistics\Application\MessageHandler;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
-use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
+use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterface;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
-use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Psr\Log\LoggerInterface;
@@ -22,7 +21,7 @@ final readonly class RebuildAllocationStatsProjectionHandler
     public function __construct(
         private AllocationStatsProjectionRebuildInterface $rebuilder,
         private ProjectionOverviewChangeDetectorInterface $changeDetector,
-        private MaterializedViewRefresherInterface $materializedViewRefresher,
+        private OverviewMaterializedViewsInterface $overviewViews,
         private ClosureRebuildRequestInterface $closureRebuildScheduler,
         private Connection $connection,
         private LoggerInterface $logger,
@@ -57,11 +56,15 @@ final readonly class RebuildAllocationStatsProjectionHandler
             return;
         }
 
-        $this->telemetry->measure(
+        $refreshed = $this->telemetry->measure(
             'projection.mv_refresh',
-            fn (): array => $this->materializedViewRefresher->refresh([StatisticsMaterializedViewGroups::OVERVIEW]),
+            fn (): bool => $this->overviewViews->refreshOrDefer('new_hospital'),
             ['groups' => 1],
         );
+        if (!$refreshed) {
+            // A retrying message refreshes later (#578); until then the run must not claim fresh views.
+            return;
+        }
         $this->telemetry->materializedViewsRefreshed();
 
         $this->logger->info('statistics_materialized_view.refreshed_after_structural_change', [

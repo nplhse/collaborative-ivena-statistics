@@ -20,8 +20,9 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
-use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
+use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterface;
+use App\Statistics\Application\Message\CheckOverviewMaterializedViews;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
 use App\Statistics\Infrastructure\Entity\ProjectionStateHospitalCount;
@@ -31,6 +32,9 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -113,6 +117,34 @@ final class RebuildAllocationStatsProjectionHandlerIntegrationTest extends Kerne
         self::assertArrayNotHasKey('mv_refresh_ms', $second);
     }
 
+    /**
+     * #578: a re-import of a known hospital does not refresh the views, so a changed hospital tier leaves
+     * mv_projection_hospital_dimensions behind. The daily check finds exactly that view and refreshes it.
+     */
+    public function testTheDailyCheckFindsAndRepairsDriftAfterAReimport(): void
+    {
+        $importId = $this->seedImport('HandlerDrift');
+        ($this->projectionHandler)(new RebuildAllocationStatsProjection($importId));
+        $views = self::getContainer()->get(OverviewMaterializedViewsInterface::class);
+        self::assertSame([], $views->driftedViews());
+
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE hospital SET tier = 'Basic' WHERE id = ?", [$this->hospitalIdForImport($importId)]);
+        ($this->projectionHandler)(new RebuildAllocationStatsProjection($importId));
+        self::assertSame(['mv_projection_hospital_dimensions'], $views->driftedViews());
+
+        // As a worker receives it, so the job run is recorded.
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new Envelope(new CheckOverviewMaterializedViews(), [new ReceivedStamp('async_priority_low')]),
+        );
+
+        self::assertSame([], $views->driftedViews());
+        $run = $connection->fetchAssociative("SELECT status, metrics FROM job_run WHERE job = 'statistics_mv_consistency'");
+        self::assertIsArray($run);
+        self::assertSame('succeeded', $run['status']);
+        self::assertSame(['views_drifted' => 1], json_decode((string) $run['metrics'], true));
+    }
+
     public function testAFailedRebuildIsRecordedAndRethrown(): void
     {
         $importId = $this->seedImport('HandlerJobRunFailure');
@@ -122,7 +154,7 @@ final class RebuildAllocationStatsProjectionHandlerIntegrationTest extends Kerne
         $handler = new RebuildAllocationStatsProjectionHandler(
             $rebuilder,
             $container->get(ProjectionOverviewChangeDetectorInterface::class),
-            $container->get(MaterializedViewRefresherInterface::class),
+            $container->get(OverviewMaterializedViewsInterface::class),
             $container->get(ClosureRebuildRequestInterface::class),
             $container->get(Connection::class),
             $container->get(LoggerInterface::class),
