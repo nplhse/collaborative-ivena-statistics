@@ -253,14 +253,14 @@ final class CatalogOrientationMapFactoryTest extends TestCase
             'properties' => ['value' => 600],
             'geometry' => ['type' => 'Polygon', 'coordinates' => []],
         ];
-        $this->isochroneProvider = $this->createStub(HospitalIsochroneProviderInterface::class);
-        $this->isochroneProvider->method('findForHospital')->willReturn([
+        $isochroneProvider = $this->createStub(HospitalIsochroneProviderInterface::class);
+        $isochroneProvider->method('findForHospital')->willReturn([
             'type' => 'FeatureCollection',
             'features' => [$five, $ten],
         ]);
-        $this->factory = $this->createFactory($this->isochroneProvider);
+        $factory = $this->createFactory($isochroneProvider);
 
-        $map = $this->factory->forAllocation($this->allocation(
+        $map = $factory->forAllocation($this->allocation(
             originName: 'Frankfurt',
             hospitalAreaName: 'Frankfurt',
             latitude: 50.1109,
@@ -278,11 +278,11 @@ final class CatalogOrientationMapFactoryTest extends TestCase
 
     public function testAllocationMapOmitsIsochronesWhenStoredCatalogIsMissing(): void
     {
-        $this->isochroneProvider = $this->createStub(HospitalIsochroneProviderInterface::class);
-        $this->isochroneProvider->method('findForHospital')->willReturn(null);
-        $this->factory = $this->createFactory($this->isochroneProvider);
+        $isochroneProvider = $this->createStub(HospitalIsochroneProviderInterface::class);
+        $isochroneProvider->method('findForHospital')->willReturn(null);
+        $factory = $this->createFactory($isochroneProvider);
 
-        $map = $this->factory->forAllocation($this->allocation(
+        $map = $factory->forAllocation($this->allocation(
             originName: 'Frankfurt',
             hospitalAreaName: 'Frankfurt',
             latitude: 50.1109,

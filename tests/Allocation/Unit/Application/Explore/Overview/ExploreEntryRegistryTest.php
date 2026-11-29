@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Allocation\Unit\Application\Explore;
+namespace App\Tests\Allocation\Unit\Application\Explore\Overview;
 
 use App\Allocation\Application\Explore\Overview\ExploreEntry;
 use App\Allocation\Application\Explore\Overview\ExploreEntryProviderInterface;

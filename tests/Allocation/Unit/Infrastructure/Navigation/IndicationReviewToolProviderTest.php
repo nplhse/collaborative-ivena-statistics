@@ -14,7 +14,9 @@ final class IndicationReviewToolProviderTest extends TestCase
 {
     public function testUserWhoMayViewTheWorklistGetsTheTool(): void
     {
-        $tools = new IndicationReviewToolProvider($this->checker(true))->tools();
+        $provider = new IndicationReviewToolProvider($this->checker(true));
+
+        $tools = $provider->tools();
 
         self::assertCount(1, $tools);
         self::assertSame(IndicationReviewToolProvider::KEY, $tools[0]->key);
@@ -25,16 +27,19 @@ final class IndicationReviewToolProviderTest extends TestCase
 
     public function testUserWhoMayNotViewTheWorklistGetsNoTool(): void
     {
-        self::assertSame([], new IndicationReviewToolProvider($this->checker(false))->tools());
+        $provider = new IndicationReviewToolProvider($this->checker(false));
+
+        $tools = $provider->tools();
+
+        self::assertSame([], $tools);
     }
 
     private function checker(bool $granted): AuthorizationCheckerInterface
     {
-        $checker = $this->createMock(AuthorizationCheckerInterface::class);
-        $checker->expects(self::once())
-            ->method('isGranted')
-            ->with(IndicationRawReviewVoter::VIEW)
-            ->willReturn($granted);
+        $checker = $this->createStub(AuthorizationCheckerInterface::class);
+        $checker->method('isGranted')->willReturnMap([
+            [IndicationRawReviewVoter::VIEW, null, $granted],
+        ]);
 
         return $checker;
     }
