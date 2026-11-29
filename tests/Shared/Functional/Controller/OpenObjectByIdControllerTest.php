@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Functional\Controller;
 
 use App\Allocation\Infrastructure\Factory\InfectionFactory;
-use App\Shared\UI\Http\Controller\OpensByIdTargets;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
-use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -16,6 +14,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Opening an Explore object by its numeric ID (#1354): redirect for admins, not found for everyone else.
+ *
+ * Which detail pages carry #[OpensById]: Integration/UI/Http/OpensByIdTargetsTest.
+ */
 #[ResetDatabase]
 final class OpenObjectByIdControllerTest extends WebTestCase
 {
@@ -48,15 +51,23 @@ final class OpenObjectByIdControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="admin-object-id"]', (string) $user->getId());
     }
 
-    public function testParticipantsGetNotFoundForExistingIdsAndDoNotSeeTheId(): void
+    public function testParticipantsGetNotFoundForExistingIds(): void
     {
         $client = $this->createClientAsParticipant();
-        $infection = InfectionFactory::createOne();
+        $infection = InfectionFactory::createOne(['name' => 'MRSA']);
 
         $client->request(Request::METHOD_GET, '/explore/infection/'.$infection->getId());
+
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testParticipantsDoNotSeeTheIdOnTheDetailPage(): void
+    {
+        $client = $this->createClientAsParticipant();
+        $infection = InfectionFactory::createOne(['name' => 'MRSA']);
 
         $client->request(Request::METHOD_GET, '/explore/infection/'.$infection->getPublicIdString());
+
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="admin-object-id"]');
     }
@@ -71,17 +82,23 @@ final class OpenObjectByIdControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testUnknownIdsTypesAndPagesWithoutTheAttributeAreNotFound(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function notFoundPaths(): iterable
+    {
+        yield 'unknown id' => ['/explore/infection/999999'];
+        yield 'unknown type' => ['/explore/unknown_type/1'];
+        yield 'page without the attribute' => ['/explore/glossary/1'];
+    }
+
+    #[DataProvider('notFoundPaths')]
+    public function testUnknownIdsTypesAndPagesWithoutTheAttributeAreNotFound(string $path): void
     {
         $client = $this->createClientAsAdmin();
 
-        $client->request(Request::METHOD_GET, '/explore/infection/999999');
-        self::assertResponseStatusCodeSame(404);
+        $client->request(Request::METHOD_GET, $path);
 
-        $client->request(Request::METHOD_GET, '/explore/unknown_type/1');
-        self::assertResponseStatusCodeSame(404);
-
-        $client->request(Request::METHOD_GET, '/explore/glossary/1');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -93,48 +110,6 @@ final class OpenObjectByIdControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/explore/user/'.$user->getId());
 
         self::assertResponseStatusCodeSame(404);
-    }
-
-    #[DataProvider('detailPageProvider')]
-    public function testEveryExploreDetailPageOpensById(string $type, string $route, string $entity, string $parameter): void
-    {
-        self::bootKernel();
-        $target = self::getContainer()->get(OpensByIdTargets::class)->find($type);
-
-        self::assertNotNull($target, \sprintf('/explore/%s/{id} has no #[OpensById] detail route.', $type));
-        self::assertSame($route, $target->route);
-        self::assertSame($entity, $target->entity);
-        self::assertSame($parameter, $target->parameter);
-    }
-
-    /**
-     * @return iterable<string, array{string, string, class-string, string}>
-     */
-    public static function detailPageProvider(): iterable
-    {
-        $allocation = 'App\\Allocation\\Domain\\Entity\\';
-        foreach ([
-            'allocation' => 'Allocation',
-            'assignment' => 'Assignment',
-            'department' => 'Department',
-            'dispatch_area' => 'DispatchArea',
-            'hospital' => 'Hospital',
-            'indication' => 'IndicationNormalized',
-            'indication_group' => 'IndicationGroup',
-            'infection' => 'Infection',
-            'mci_case' => 'MciCase',
-            'occasion' => 'Occasion',
-            'secondary_transport' => 'SecondaryTransport',
-            'speciality' => 'Speciality',
-            'state' => 'State',
-        ] as $type => $class) {
-            /** @var class-string $entity */
-            $entity = $allocation.$class;
-
-            yield $type => [$type, 'app_explore_'.$type.'_show', $entity, 'publicId'];
-        }
-
-        yield 'user' => ['user', 'app_explore_user_show', User::class, 'username'];
     }
 
     private function createClientAsAdmin(): KernelBrowser

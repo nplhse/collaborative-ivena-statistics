@@ -7,6 +7,12 @@ namespace App\Tests\Shared\Functional\Controller;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * Entry points of the cookie banner and the cookie preferences.
+ *
+ * Moved to lower levels: what is stored for a decision, including that a performance choice is dropped while Sentry
+ * is not used: Integration/Consent/CookieConsentServiceTest. Labels and notices: `make lint-trans`.
+ */
 final class CookieConsentControllerTest extends WebTestCase
 {
     public function testHomeSetsSubjectCookieAndShowsBannerForm(): void
@@ -52,10 +58,10 @@ final class CookieConsentControllerTest extends WebTestCase
     public function testPreferencesPageIsReachable(): void
     {
         $client = self::createClient();
+
         $client->request(Request::METHOD_GET, '/cookies/preferences');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Cookie preferences', $client->getResponse()->getContent());
     }
 
     public function testSavePreferencesWithValidCsrfUpdatesConsent(): void
@@ -78,20 +84,13 @@ final class CookieConsentControllerTest extends WebTestCase
         self::assertSelectorExists('input[name="analytics"][checked]');
     }
 
-    public function testWithoutSentryThereIsNoPerformanceOptionAndNoSentryNotice(): void
+    public function testWithoutSentryThereIsNoPerformanceOption(): void
     {
         $client = self::createClient();
-        $crawler = $client->request(Request::METHOD_GET, '/cookies/preferences');
+
+        $client->request(Request::METHOD_GET, '/cookies/preferences');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('input[name="performance"]');
-        self::assertStringNotContainsString('Sentry', (string) $client->getResponse()->getContent());
-
-        $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
-        $client->request(Request::METHOD_POST, '/cookies/preferences', ['_token' => $token, 'analytics' => '1', 'performance' => '1']);
-        $client->followRedirect();
-
-        self::assertSelectorExists('input[name="analytics"][checked]');
         self::assertSelectorNotExists('input[name="performance"]');
     }
 }

@@ -11,229 +11,164 @@ use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureUnitTableColumns;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The preference form posts here: CSRF and table key, the posted fields that reach the service, and the redirect
+ * back. Which query keys the redirect drops: `DataTablePreferenceReturnUrlTest`; how the service reconciles, keeps
+ * and resets stored values: `Integration\Application\DataTablePreferenceServiceTest`. The table keys are real
+ * registered tables of the Closure analytics (#1946).
+ */
 #[ResetDatabase]
 final class DataTablePreferenceControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testAuthenticatedUserCanSaveAndResetTablePreference(): void
+    private const string RETURN_URL = '/statistics/closure-analytics/details?scope=public&sortBy=actualMinutes&orderBy=asc&columns=hospital&limit=100';
+
+    private KernelBrowser $client;
+
+    private User $user;
+
+    protected function setUp(): void
     {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $client->loginUser($user);
-        $key = ClosureEventTableColumns::PREFERENCE_KEY;
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/details?scope=public&period=all',
-        );
-        $token = (string) $crawler->filter('input[name="_token"]')->attr('value');
-        $returnUrl = '/statistics/closure-analytics/details?scope=public&period=year&year=2026&sortBy=actualMinutes&orderBy=asc&closureReasons%5B0%5D=technical_fault&columns=hospital&columnOrder=hospital%2CstartsAt&limit=100&page=2';
-
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => $token,
-            'tableKey' => $key,
-            'returnUrl' => $returnUrl,
-            'action' => 'save',
-            'visibleColumns' => ['hospital', 'reasons', 'unknown'],
-            'columnOrder' => ['reasons', 'hospital', 'unknown', 'startsAt'],
-            'pageSize' => '50',
-        ]);
-
-        self::assertResponseRedirects();
-        $location = (string) $client->getResponse()->headers->get('Location');
-        self::assertStringContainsString('scope=public', $location);
-        self::assertStringContainsString('period=year', $location);
-        self::assertStringContainsString('sortBy=actualMinutes', $location);
-        self::assertStringContainsString('closureReasons', $location);
-        self::assertStringNotContainsString('columns=', $location);
-        self::assertStringNotContainsString('columnOrder=', $location);
-        self::assertStringNotContainsString('limit=', $location);
-        self::assertStringNotContainsString('page=', $location);
-
-        $preference = $this->preferenceFor($client, $user, $key);
-        self::assertNotNull($preference);
-        $configuration = $preference->getConfiguration();
-        self::assertSame(50, $configuration['pageSize']);
-        self::assertSame('reasons', $configuration['columnOrder'][0]);
-        self::assertNotContains('unknown', $configuration['columnOrder']);
-        self::assertContains('startsAt', $configuration['visibleColumns']);
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/details?scope=public&period=all',
-        );
-        $token = (string) $crawler->filter('input[name="_token"]')->attr('value');
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => $token,
-            'tableKey' => $key,
-            'returnUrl' => '/statistics/closure-analytics/details?scope=public&period=year&year=2026&sortBy=actualMinutes&orderBy=asc&columns=hospital&limit=100',
-            'action' => 'reset-columns',
-        ]);
-        self::assertResponseRedirects();
-        $columnResetLocation = (string) $client->getResponse()->headers->get('Location');
-        self::assertStringContainsString('sortBy=actualMinutes', $columnResetLocation);
-        self::assertStringContainsString('limit=100', $columnResetLocation);
-        self::assertStringNotContainsString('columns=', $columnResetLocation);
-        $afterColumnReset = $this->preferenceFor($client, $user, $key);
-        self::assertNotNull($afterColumnReset);
-        $afterConfiguration = $afterColumnReset->getConfiguration();
-        self::assertSame(50, $afterConfiguration['pageSize']);
-        self::assertSame(
-            $client->getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema()->columnOrder,
-            $afterConfiguration['columnOrder'],
-        );
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/details?scope=public&period=all',
-        );
-        $token = (string) $crawler->filter('input[name="_token"]')->attr('value');
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => $token,
-            'tableKey' => $key,
-            'returnUrl' => '/statistics/closure-analytics/details?scope=public&period=year&year=2026&sortBy=actualMinutes&orderBy=asc&columns=hospital&limit=100',
-            'action' => 'reset-sort',
-        ]);
-        self::assertResponseRedirects();
-        $sortResetLocation = (string) $client->getResponse()->headers->get('Location');
-        self::assertStringContainsString('columns=hospital', $sortResetLocation);
-        self::assertStringNotContainsString('sortBy=', $sortResetLocation);
-        self::assertStringNotContainsString('orderBy=', $sortResetLocation);
-        self::assertStringNotContainsString('limit=', $sortResetLocation);
-        $afterSortReset = $this->preferenceFor($client, $user, $key);
-        self::assertNotNull($afterSortReset);
-        self::assertSame(
-            $client->getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema()->defaultPageSize,
-            $afterSortReset->getConfiguration()['pageSize'],
-        );
-        self::assertSame(
-            $client->getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema()->columnOrder,
-            $afterSortReset->getConfiguration()['columnOrder'],
-        );
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/details?scope=public&period=all',
-        );
-        $token = (string) $crawler->filter('input[name="_token"]')->attr('value');
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => $token,
-            'tableKey' => $key,
-            'returnUrl' => '/statistics/closure-analytics/details?scope=public&period=year&year=2026&sortBy=actualMinutes&orderBy=asc&columns=hospital',
-            'action' => 'reset',
-        ]);
-        self::assertResponseRedirects();
-        $resetLocation = (string) $client->getResponse()->headers->get('Location');
-        self::assertStringContainsString('scope=public', $resetLocation);
-        self::assertStringContainsString('period=year', $resetLocation);
-        self::assertStringNotContainsString('sortBy=', $resetLocation);
-        self::assertStringNotContainsString('orderBy=', $resetLocation);
-        self::assertStringNotContainsString('columns=', $resetLocation);
-        self::assertNull($this->preferenceFor($client, $user, $key));
+        parent::setUp();
+        // The client comes first: it boots the kernel that the Foundry factories use.
+        $this->client = self::createClient();
+        $this->user = UserFactory::createOne(['username' => 'alice', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $this->client->loginUser($this->user);
     }
 
-    public function testUnitTablePreferenceStoresColumnsSortAndPageSize(): void
+    public function testSavingStoresTheLayoutAndRedirectsBackToThePage(): void
     {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $client->loginUser($user);
-        $key = ClosureUnitTableColumns::PREFERENCE_KEY;
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/details?scope=public&period=all',
-        );
-        $token = $this->csrfToken($client, 'data_table_preference_'.$key);
-        $returnUrl = '/statistics/closure-analytics?scope=public&period=all&unitsSort=hospital&unitsOrder=asc&unitsColumns=hospital&unitsColumnOrder=hospital%2Cname&unitsLimit=100&unitsPage=2';
+        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
 
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => $token,
-            'tableKey' => $key,
-            'returnUrl' => $returnUrl,
+            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'returnUrl' => self::RETURN_URL,
             'action' => 'save',
-            'visibleColumns' => ['name', 'duration', 'unknown'],
-            'columnOrder' => ['duration', 'name', 'unknown'],
+            'visibleColumns' => ['hospital', 'reasons'],
+            'columnOrder' => ['reasons', 'hospital'],
             'pageSize' => '50',
+        ]);
+
+        self::assertResponseRedirects('/statistics/closure-analytics/details?scope=public&sortBy=actualMinutes&orderBy=asc');
+        $configuration = $this->storedConfiguration(ClosureEventTableColumns::PREFERENCE_KEY);
+        self::assertSame(50, $configuration['pageSize'] ?? null);
+        self::assertSame(['reasons', 'hospital'], \array_slice((array) ($configuration['columnOrder'] ?? []), 0, 2));
+    }
+
+    public function testSavingStoresAPostedSort(): void
+    {
+        $token = $this->csrfToken(ClosureUnitTableColumns::PREFERENCE_KEY);
+
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+            '_token' => $token,
+            'tableKey' => ClosureUnitTableColumns::PREFERENCE_KEY,
+            'returnUrl' => '/statistics/closure-analytics',
+            'action' => 'save',
             'sortBy' => 'name',
             'orderBy' => 'asc',
         ]);
 
-        self::assertResponseRedirects();
-        $location = (string) $client->getResponse()->headers->get('Location');
-        self::assertStringContainsString('scope=public', $location);
-        self::assertStringNotContainsString('unitsColumns=', $location);
-        self::assertStringNotContainsString('unitsColumnOrder=', $location);
-        self::assertStringNotContainsString('unitsLimit=', $location);
-        self::assertStringNotContainsString('unitsPage=', $location);
-        self::assertStringNotContainsString('unitsSort=', $location);
-        self::assertStringNotContainsString('unitsOrder=', $location);
-
-        $preference = $this->preferenceFor($client, $user, $key);
-        self::assertNotNull($preference);
-        $configuration = $preference->getConfiguration();
-        self::assertSame(50, $configuration['pageSize']);
-        self::assertSame('name', $configuration['sortBy']);
-        self::assertSame('asc', $configuration['orderBy']);
-        self::assertSame('duration', $configuration['columnOrder'][0]);
-        self::assertContains('name', $configuration['visibleColumns']);
-        self::assertNotContains('unknown', $configuration['visibleColumns']);
-
-        $resolved = $client->getContainer()->get(DataTablePreferenceService::class)->resolve(
-            $user,
-            $client->getContainer()->get(ClosureUnitTableColumns::class)->preferenceSchema(),
-        );
-        self::assertSame(['duration', 'name'], array_slice($resolved->visibleOrderedKeys(), 0, 2));
-        self::assertSame('name', $resolved->sortBy);
-        self::assertSame('asc', $resolved->orderBy);
-        self::assertSame(50, $resolved->pageSize);
-
-        $token = $this->csrfToken($client, 'data_table_preference_'.$key);
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => $token,
-            'tableKey' => $key,
-            'returnUrl' => '/statistics/closure-analytics?scope=public&period=all',
-            'action' => 'save',
-            'visibleColumns' => ['name', 'hospital'],
-            'columnOrder' => ['hospital', 'name'],
-            'pageSize' => '25',
-        ]);
-        $keptSort = $this->preferenceFor($client, $user, $key);
-        self::assertNotNull($keptSort);
-        self::assertSame('name', $keptSort->getConfiguration()['sortBy']);
-        self::assertSame('asc', $keptSort->getConfiguration()['orderBy']);
-        self::assertSame(25, $keptSort->getConfiguration()['pageSize']);
+        $configuration = $this->storedConfiguration(ClosureUnitTableColumns::PREFERENCE_KEY);
+        self::assertSame('name', $configuration['sortBy'] ?? null);
+        self::assertSame('asc', $configuration['orderBy'] ?? null);
     }
 
-    public function testInvalidCsrfAndUnknownTableAreRejected(): void
+    public function testAPageSizeThatIsNoNumberFallsBackToTheDefault(): void
     {
-        $client = self::createClient();
-        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
+        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
+        $default = self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema()->defaultPageSize;
 
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+            '_token' => $token,
+            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'action' => 'save',
+            'pageSize' => 'many',
+        ]);
+
+        self::assertSame($default, $this->storedConfiguration(ClosureEventTableColumns::PREFERENCE_KEY)['pageSize'] ?? null);
+    }
+
+    #[DataProvider('resets')]
+    public function testEachResetActionRedirectsBackWithoutTheKeysItResets(string $action, string $expectedLocation): void
+    {
+        $this->storePreference(ClosureEventTableColumns::PREFERENCE_KEY);
+        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
+
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+            '_token' => $token,
+            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'returnUrl' => self::RETURN_URL,
+            'action' => $action,
+        ]);
+
+        self::assertResponseRedirects($expectedLocation);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function resets(): iterable
+    {
+        yield 'reset' => ['reset', '/statistics/closure-analytics/details?scope=public'];
+        yield 'reset-columns' => ['reset-columns', '/statistics/closure-analytics/details?scope=public&sortBy=actualMinutes&orderBy=asc&limit=100'];
+        yield 'reset-sort' => ['reset-sort', '/statistics/closure-analytics/details?scope=public&columns=hospital'];
+    }
+
+    public function testResetRemovesTheStoredPreference(): void
+    {
+        $this->storePreference(ClosureEventTableColumns::PREFERENCE_KEY);
+        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
+
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+            '_token' => $token,
+            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'action' => 'reset',
+        ]);
+
+        self::assertNull($this->storedPreference(ClosureEventTableColumns::PREFERENCE_KEY));
+    }
+
+    public function testAnInvalidCsrfTokenIsRejected(): void
+    {
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => 'invalid',
             'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
         ]);
-        self::assertResponseStatusCodeSame(403);
 
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAnUnknownTableIsNotFound(): void
+    {
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => 'invalid',
             'tableKey' => 'unknown.table',
         ]);
+
         self::assertResponseStatusCodeSame(404);
     }
 
-    private function csrfToken(KernelBrowser $client, string $tokenId): string
+    /**
+     * The token lives in the session, so it is created inside a request of the signed-in client (the cheap
+     * homepage) and the session is saved before the form is posted.
+     */
+    private function csrfToken(string $tableKey): string
     {
-        $requestStack = $client->getContainer()->get('request_stack');
-        $request = $client->getRequest();
+        $this->client->request(Request::METHOD_GET, '/');
+        $requestStack = self::getContainer()->get('request_stack');
+        $request = $this->client->getRequest();
         $requestStack->push($request);
         try {
-            $token = $client->getContainer()->get('security.csrf.token_manager')->getToken($tokenId)->getValue();
+            $token = self::getContainer()->get('security.csrf.token_manager')->getToken('data_table_preference_'.$tableKey)->getValue();
             $request->getSession()->save();
 
             return $token;
@@ -242,12 +177,26 @@ final class DataTablePreferenceControllerTest extends WebTestCase
         }
     }
 
-    private function preferenceFor(KernelBrowser $client, User $user, string $key): ?DataTablePreference
+    private function storePreference(string $tableKey): void
     {
-        $entityManager = $client->getContainer()->get('doctrine')->getManager();
-        $entityManager->clear();
+        self::getContainer()->get(DataTablePreferenceService::class)->save($this->user, $tableKey, ['pageSize' => 50]);
+    }
 
-        return $client->getContainer()->get(DataTablePreferenceRepository::class)
-            ->findForUserAndTable($user, $key);
+    /**
+     * @return array<string, mixed>
+     */
+    private function storedConfiguration(string $tableKey): array
+    {
+        $preference = $this->storedPreference($tableKey);
+        self::assertInstanceOf(DataTablePreference::class, $preference);
+
+        return $preference->getConfiguration();
+    }
+
+    private function storedPreference(string $tableKey): ?DataTablePreference
+    {
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        return self::getContainer()->get(DataTablePreferenceRepository::class)->findForUserAndTable($this->user, $tableKey);
     }
 }

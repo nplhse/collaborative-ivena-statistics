@@ -14,6 +14,10 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * The navigation of the error pages (#1684): only the stored copy of the public links, which normal pages keep, so an
  * error page needs no database. Without a copy the header offers registration and sign-in only.
+ *
+ * Moved to lower levels: which links the copy holds (public only, none active, per language), how often it is
+ * renewed and a broken cache: Integration/Twig/NavigationSnapshotExtensionTest. The signed-in case stays here, as
+ * that test builds the copy without a signed-in user and the hidden sign-in links are decided by the error template.
  */
 #[ResetDatabase]
 final class ErrorPageNavigationTest extends WebTestCase
@@ -22,8 +26,10 @@ final class ErrorPageNavigationTest extends WebTestCase
 
     private KernelBrowser $client;
 
+    #[\Override]
     protected function setUp(): void
     {
+        parent::setUp();
         $this->client = self::createClient();
         $this->client->getContainer()->get('cache.app')->clear();
     }
@@ -55,14 +61,11 @@ final class ErrorPageNavigationTest extends WebTestCase
     {
         $this->client->loginUser(UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, '/');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="nav-statistics"]', 'the normal page shows the admin their links');
 
         $this->client->request(Request::METHOD_GET, '/_error_preview/500');
 
         self::assertSelectorExists('[data-testid="error-navigation"] [data-testid="nav-blog"]');
         self::assertSelectorNotExists('[data-testid="nav-statistics"]');
-        self::assertSelectorNotExists('[data-testid="footer-nav-glossary"]');
         self::assertSelectorNotExists('[data-testid="error-navigation"] a[href="/login"]', 'signed in: no sign-in link');
     }
 }
