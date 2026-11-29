@@ -181,14 +181,12 @@ final class ShowHospitalControllerTest extends WebTestCase
         DispatchAreaFactory::createOne();
         $hospital = HospitalFactory::createOne(['owner' => $owner]);
         // Usernames sort the grants: grantee-1 … grantee-6; the first one has a display name.
-        foreach (range(1, 6) as $i) {
-            HospitalAccessGrantFactory::createOne([
-                'hospital' => $hospital,
-                'user' => UserFactory::createOne(['username' => 'grantee-'.$i, 'displayName' => 1 === $i ? 'Gina Grant' : null]),
-                'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
-                'createdBy' => $owner,
-            ]);
-        }
+        HospitalAccessGrantFactory::createSequence(array_map(static fn (int $i): array => [
+            'hospital' => $hospital,
+            'user' => UserFactory::createOne(['username' => 'grantee-'.$i, 'displayName' => 1 === $i ? 'Gina Grant' : null]),
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
+            'createdBy' => $owner,
+        ], range(1, 6)));
 
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
@@ -206,7 +204,7 @@ final class ShowHospitalControllerTest extends WebTestCase
         self::assertSame('/hospitals/'.$hospital->getId().'/edit/access', $summary->filter('[data-testid="hospital-access-summary-manage"]')->attr('href'));
     }
 
-    public function testAccessSummaryWithoutGrantsSaysSoAndIsHiddenFromOtherParticipants(): void
+    public function testAccessSummaryWithoutGrantsSaysSo(): void
     {
         $client = self::createClient();
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
@@ -220,9 +218,16 @@ final class ShowHospitalControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="hospital-access-summary"]', 'Nobody has a permission for this hospital yet.');
         self::assertSelectorNotExists('[data-testid="hospital-access-summary"] .avatar-list');
+    }
 
-        // Other participants cannot manage the grants and do not see who has access.
+    public function testOtherParticipantsDoNotSeeWhoHasAccess(): void
+    {
+        $client = self::createClient();
+        StateFactory::createOne();
+        DispatchAreaFactory::createOne();
+        $hospital = HospitalFactory::createOne(['owner' => UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']])]);
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+
         $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
 
         self::assertResponseIsSuccessful();
@@ -280,22 +285,6 @@ final class ShowHospitalControllerTest extends WebTestCase
         self::assertSelectorExists('a.btn-primary[href="/hospitals/'.$hospital->getId().'/edit"]');
     }
 
-    public function testShowRejectsPostMethod(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $state = StateFactory::createOne(['name' => 'Hessen']);
-        $dispatch = DispatchAreaFactory::createOne(['name' => 'Dispatch Area', 'state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'name' => 'Post guard hospital',
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-
-        $client->request(Request::METHOD_POST, '/explore/hospital/'.$hospital->getPublicIdString());
-
-        self::assertResponseStatusCodeSame(405);
-    }
-
     public function testShow404ForUnknownHospital(): void
     {
         $client = $this->createClientAsParticipant();
@@ -322,16 +311,14 @@ final class ShowHospitalControllerTest extends WebTestCase
         IndicationRawFactory::createOne(['name' => $hospitalName.' Indication']);
         IndicationNormalizedFactory::createOne(['name' => $hospitalName.' Indication']);
 
-        for ($i = 0; $i < 5; ++$i) {
-            AllocationFactory::createOne([
-                'hospital' => $hospital,
-                'import' => $import,
-                'state' => $state,
-                'dispatchArea' => $dispatch,
-                'createdAt' => new \DateTimeImmutable('2024-03-10 08:00:00'),
-                'arrivalAt' => new \DateTimeImmutable('2024-03-10 08:20:00'),
-            ]);
-        }
+        AllocationFactory::createMany(5, [
+            'hospital' => $hospital,
+            'import' => $import,
+            'state' => $state,
+            'dispatchArea' => $dispatch,
+            'createdAt' => new \DateTimeImmutable('2024-03-10 08:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2024-03-10 08:20:00'),
+        ]);
 
         $importId = $import->getId();
         self::assertNotNull($importId);

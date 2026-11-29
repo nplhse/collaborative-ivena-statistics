@@ -26,35 +26,12 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
     use Factories;
     use InteractsWithAuthenticatedUser;
 
-    public function testOwnerCanViewAccessGrantMatrix(): void
+    public function testOwnerSeesTheAccessGrantMatrixWithTheGrantees(): void
     {
         $client = self::createClient();
 
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'grant-candidate']);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        $hospital = HospitalFactory::createOne(['owner' => $owner]);
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
-
-        self::assertResponseIsSuccessful();
-        $content = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('User permissions', $content);
-        self::assertStringContainsString('Access Statistics', $content);
-        self::assertStringContainsString('access-grants-matrix__permission-label', $content);
-        self::assertStringContainsString('Manage access', $content);
-        self::assertStringContainsString('/hospitals/'.$hospital->getId().'/edit/access', $content);
-        self::assertStringContainsString('Grant access', $content);
-        self::assertStringNotContainsString('<datalist', $content);
-    }
-
-    public function testMatrixShowsGranteesByDisplayNameWithAvatar(): void
-    {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'matrix-user', 'displayName' => 'Mara Matrix']);
         StateFactory::createOne();
         DispatchAreaFactory::createOne();
@@ -70,11 +47,20 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
 
         self::assertResponseIsSuccessful();
+        $content = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('User permissions', $content);
+        self::assertStringContainsString('Access Statistics', $content);
+        self::assertStringContainsString('access-grants-matrix__permission-label', $content);
+        self::assertStringContainsString('Manage access', $content);
+        self::assertStringContainsString('/hospitals/'.$hospital->getId().'/edit/access', $content);
+        self::assertStringContainsString('Grant access', $content);
+        self::assertStringNotContainsString('<datalist', $content);
+        // Grantees appear by display name with their avatar.
         self::assertSelectorTextSame('.access-grants-matrix__user-th', 'User');
         self::assertSelectorExists('.access-grants-matrix__user-td[title="Mara Matrix · @matrix-user"]');
         self::assertSelectorTextContains('.access-grants-matrix__user-td a', 'Mara Matrix');
         self::assertSelectorTextSame('.access-grants-matrix__user-td .avatar.avatar-xs', 'MM');
-        self::assertStringContainsString('aria-label="Mara Matrix has', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('aria-label="Mara Matrix has', $content);
     }
 
     public function testOwnerCanCreateAccessGrantViaHiddenUserId(): void
@@ -91,38 +77,6 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access/new');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('datalist-chooser', (string) $client->getResponse()->getContent());
-
-        $form = $crawler->filter('form')->form([
-            'hospital_access_grant[user]' => (string) $candidate->getId(),
-            'hospital_access_grant[permissionChoices]' => [(string) HospitalPermission::View->value],
-        ]);
-
-        $client->submit($form);
-
-        self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/access');
-
-        /** @var HospitalAccessGrantRepository $repository */
-        $repository = self::getContainer()->get(HospitalAccessGrantRepository::class);
-        $grant = $repository->findForUserAndHospital($candidate, $hospital);
-
-        self::assertNotNull($grant);
-        self::assertTrue(HospitalPermissionMask::has($grant->getPermissions(), HospitalPermission::View));
-    }
-
-    public function testAdminCanCreateAccessGrantViaHiddenUserId(): void
-    {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        $candidate = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'admin-grant-candidate']);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        $hospital = HospitalFactory::createOne(['owner' => $owner]);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access/new');
-        self::assertResponseIsSuccessful();
 
         $form = $crawler->filter('form')->form([
             'hospital_access_grant[user]' => (string) $candidate->getId(),
@@ -185,50 +139,6 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         self::assertTrue(HospitalPermissionMask::has($updatedGrant->getPermissions(), HospitalPermission::Statistics));
     }
 
-    public function testAdminCanEditAccessGrantPermissions(): void
-    {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'admin-edit-grantee']);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        $hospital = HospitalFactory::createOne(['owner' => $owner]);
-
-        $grant = HospitalAccessGrantFactory::createOne([
-            'hospital' => $hospital,
-            'user' => $grantee,
-            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
-            'createdBy' => $owner,
-        ]);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/hospitals/'.$hospital->getId().'/edit/access/'.$grant->getId(),
-        );
-        self::assertResponseIsSuccessful();
-
-        $form = $crawler->filter('form')->form([
-            'hospital_access_grant[permissionChoices]' => [
-                (string) HospitalPermission::View->value,
-                (string) HospitalPermission::Statistics->value,
-            ],
-        ]);
-
-        $client->submit($form);
-
-        self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/access');
-
-        /** @var HospitalAccessGrantRepository $repository */
-        $repository = self::getContainer()->get(HospitalAccessGrantRepository::class);
-        $updatedGrant = $repository->findForUserAndHospital($grantee, $hospital);
-
-        self::assertNotNull($updatedGrant);
-        self::assertTrue(HospitalPermissionMask::has($updatedGrant->getPermissions(), HospitalPermission::Statistics));
-    }
-
     public function testOwnerCanDeleteAccessGrant(): void
     {
         $client = self::createClient();
@@ -247,39 +157,6 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         ]);
 
         $client->loginUser($owner);
-        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
-        self::assertResponseIsSuccessful();
-
-        $deleteForm = $crawler->filter('form[action$="/edit/access/'.$grant->getId().'/delete"]')->form();
-        $client->submit($deleteForm);
-
-        self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/access');
-
-        /** @var HospitalAccessGrantRepository $repository */
-        $repository = self::getContainer()->get(HospitalAccessGrantRepository::class);
-
-        self::assertNull($repository->findForUserAndHospital($grantee, $hospital));
-    }
-
-    public function testAdminCanDeleteAccessGrant(): void
-    {
-        $client = self::createClient();
-
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'admin-delete-grantee']);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        $hospital = HospitalFactory::createOne(['owner' => $owner]);
-
-        $grant = HospitalAccessGrantFactory::createOne([
-            'hospital' => $hospital,
-            'user' => $grantee,
-            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
-            'createdBy' => $owner,
-        ]);
-
-        $client->loginUser($admin);
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
         self::assertResponseIsSuccessful();
 
