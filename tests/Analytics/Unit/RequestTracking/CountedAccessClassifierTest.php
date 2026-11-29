@@ -64,12 +64,23 @@ final class CountedAccessClassifierTest extends TestCase
         yield 'cookie route prefix' => ['GET', 200, 'app_cookie_preferences', DeviceType::Desktop, false, false, false];
     }
 
-    public function testStoredRequestIgnoresMissingHeaderInformation(): void
+    #[DataProvider('provideStoredRequests')]
+    public function testIsCountedStoredRequestIgnoresMissingHeaderInformation(int $status, ?string $route, DeviceType $device, bool $expected): void
     {
-        self::assertTrue($this->classifier->isCountedStoredRequest(200, 'app_stats_dashboard', DeviceType::Desktop));
-        self::assertFalse($this->classifier->isCountedStoredRequest(200, 'app_stats_dashboard', DeviceType::Bot));
-        self::assertFalse($this->classifier->isCountedStoredRequest(302, 'app_stats_dashboard', DeviceType::Desktop));
-        self::assertFalse($this->classifier->isCountedStoredRequest(200, 'app_stats_overview_top_reports', DeviceType::Desktop));
-        self::assertFalse($this->classifier->isCountedStoredRequest(200, null, DeviceType::Desktop));
+        $counted = $this->classifier->isCountedStoredRequest($status, $route, $device);
+
+        self::assertSame($expected, $counted);
+    }
+
+    /**
+     * @return iterable<string, array{0: int, 1: ?string, 2: DeviceType, 3: bool}>
+     */
+    public static function provideStoredRequests(): iterable
+    {
+        yield 'page view' => [200, 'app_stats_dashboard', DeviceType::Desktop, true];
+        yield 'bot' => [200, 'app_stats_dashboard', DeviceType::Bot, false];
+        yield 'redirect' => [302, 'app_stats_dashboard', DeviceType::Desktop, false];
+        yield 'lazy frame route' => [200, 'app_stats_overview_top_reports', DeviceType::Desktop, false];
+        yield 'no route' => [200, null, DeviceType::Desktop, false];
     }
 }

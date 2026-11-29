@@ -11,7 +11,6 @@ use App\Analytics\Application\RequestTracking\RequestAnalyticsRecorder;
 use App\Analytics\Application\RequestTracking\UserAgentNormalizer;
 use App\Shared\Infrastructure\Consent\CookieConsentService;
 use App\User\Domain\Entity\User;
-use App\User\Domain\Security\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
@@ -33,16 +32,6 @@ final readonly class AnalyticsRequestSubscriber
 
     /** Analytics consent resolved on kernel.response, reused on kernel.terminate after the EntityManager clear. */
     private const string ATTR_ANALYTICS_CONSENT = '_analytics_consent';
-
-    /** @var list<string> */
-    private const array SKIP_ROUTE_PREFIXES = [
-        '_wdt',
-        '_profiler',
-        '_fragment',
-        'app_cookie_',
-        // Notification polling (ADR 016): frequent background requests, not page views.
-        'app_notification_poll',
-    ];
 
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
@@ -68,7 +57,7 @@ final readonly class AnalyticsRequestSubscriber
         }
 
         $request = $event->getRequest();
-        if ($this->shouldSkip($request)) {
+        if (AnalyticsRequestClassification::isSkipped($request)) {
             $request->attributes->set(self::ATTR_TRACK, false);
 
             return;
@@ -131,7 +120,7 @@ final readonly class AnalyticsRequestSubscriber
         $securityUser = $this->security->getUser();
         $appUser = $securityUser instanceof User ? $securityUser : null;
         $isAuthenticated = $appUser instanceof User;
-        $userRole = $appUser instanceof User ? $this->resolvePrimaryRole($appUser) : null;
+        $userRole = $appUser instanceof User ? AnalyticsRequestClassification::primaryRole($appUser->getRoles()) : null;
         $analyticsUserKey = null;
         if ($analyticsConsent && $appUser instanceof User) {
             $userId = $appUser->getId();
@@ -161,22 +150,10 @@ final readonly class AnalyticsRequestSubscriber
                 httpStatus: $statusCode,
                 routeName: $routeName,
                 deviceType: $ua['deviceType'],
-                isFrameRequest: $request->headers->has('Turbo-Frame'),
-                isBackgroundRequest: $this->isBackgroundRequest($request),
+                isFrameRequest: AnalyticsRequestClassification::isFrameRequest($request),
+                isBackgroundRequest: AnalyticsRequestClassification::isBackgroundRequest($request),
             ),
         );
-    }
-
-    /**
-     * XHR/fetch calls and browser or Turbo prefetches are no page views.
-     */
-    private function isBackgroundRequest(Request $request): bool
-    {
-        if ($request->isXmlHttpRequest()) {
-            return true;
-        }
-
-        return array_any(['Sec-Purpose', 'Purpose', 'X-Sec-Purpose', 'X-Purpose'], fn (string $header): bool => str_contains(strtolower((string) $request->headers->get($header)), 'prefetch'));
     }
 
     private function resolveAnalyticsConsent(Request $request): bool
@@ -188,49 +165,5 @@ final readonly class AnalyticsRequestSubscriber
         );
 
         return $this->cookieConsentService->hasAnalyticsConsent($consent);
-    }
-
-    private function resolvePrimaryRole(User $user): string
-    {
-        $roles = $user->getRoles();
-        foreach ([UserRole::ADMIN, UserRole::PARTICIPANT, UserRole::USER] as $preferred) {
-            if (\in_array($preferred, $roles, true)) {
-                return $preferred;
-            }
-        }
-
-        return $roles[0] ?? UserRole::USER;
-    }
-
-    private function shouldSkip(Request $request): bool
-    {
-        // Stateless routes (for example the public update check of the data preparation tool) need no
-        // session or consent cookie, so they are not tracked.
-        if (true === $request->attributes->get('_stateless')) {
-            return true;
-        }
-
-        $route = $request->attributes->get('_route');
-        if (\is_string($route)) {
-            if (str_starts_with($route, 'app_admin_')) {
-                return true;
-            }
-
-            foreach (self::SKIP_ROUTE_PREFIXES as $prefix) {
-                if (str_starts_with($route, $prefix)) {
-                    return true;
-                }
-            }
-        }
-
-        $path = $request->getPathInfo();
-
-        return '/admin' === $path
-            || str_starts_with($path, '/admin/')
-            || str_starts_with($path, '/_wdt')
-            || str_starts_with($path, '/_profiler')
-            || str_starts_with($path, '/assets/')
-            || str_starts_with($path, '/build/')
-            || str_starts_with($path, '/bundles/');
     }
 }

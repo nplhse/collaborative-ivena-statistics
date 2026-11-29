@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Analytics\Functional\Command;
 
 use App\Analytics\Application\Service\AnalyticsDailyAggregationService;
-use App\Analytics\Application\Service\AnalyticsRawRetentionService;
-use App\Analytics\Domain\AnalyticsCalendar;
 use App\Analytics\Domain\Entity\AnalyticsRequest;
 use App\Analytics\Domain\Enum\BrowserFamily;
 use App\Analytics\Domain\Enum\DeviceType;
@@ -15,179 +13,122 @@ use App\Analytics\Infrastructure\Repository\AnalyticsRequestRepository;
 use App\Analytics\UI\Console\Command\AnalyticsAggregateCommand;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
+/**
+ * Options, exit codes and output of the command. What the aggregation and the cleanup write is tested in
+ * AnalyticsDailyAggregationServiceTest and AnalyticsRawRetentionServiceTest. Today is 19.11.2026 (Berlin), the
+ * retention cutoff is 20.10.2026.
+ */
 final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
 {
-    public function testCommandAggregatesGivenDateIdempotently(): void
+    use ClockSensitiveTrait;
+
+    private CommandTester $tester;
+
+    #[\Override]
+    protected function setUp(): void
     {
         self::bootKernel();
-        $day = new \DateTimeImmutable('2026-05-10 14:00:00', AnalyticsCalendar::timezone());
-        $repository = self::getContainer()->get(AnalyticsRequestRepository::class);
-        $repository->save(new AnalyticsRequest(
-            occurredAt: $day,
-            routeName: 'app_stats_dashboard',
-            featureArea: FeatureArea::Dashboard,
-            httpStatus: 200,
-            isAuthenticated: true,
-            userRole: 'ROLE_PARTICIPANT',
-            analyticsUserKey: 'cmd-user',
-            visitorKey: 'cmd-visitor',
-            sessionKey: 'cmd-session',
-            browserFamily: BrowserFamily::Chrome,
-            deviceType: DeviceType::Desktop,
-        ));
-
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
-        $exitCode = $tester->execute(['--date' => '2026-05-10', '--no-cleanup' => true]);
-        $tester->assertCommandIsSuccessful();
-        self::assertSame(0, $exitCode);
-        self::assertStringContainsString('Analytics aggregation finished:', $tester->getDisplay());
-        self::assertStringContainsString('(2026-05-10)', $tester->getDisplay());
-
-        $connection = self::getContainer()->get(Connection::class);
-        self::assertSame(1, (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM analytics_aggregation_run WHERE date = :date',
-            ['date' => '2026-05-10'],
-        ));
-
-        $second = $tester->execute(['--date' => '2026-05-10', '--no-cleanup' => true]);
-        $tester->assertCommandIsSuccessful();
-        self::assertSame(0, $second);
-        self::assertSame(1, (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM analytics_aggregation_run WHERE date = :date',
-            ['date' => '2026-05-10'],
-        ));
-        self::assertSame(1, (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM analytics_request_daily WHERE date = :date',
-            ['date' => '2026-05-10'],
-        ));
+        self::mockTime('2026-11-19 10:00:00');
+        $this->tester = new CommandTester(self::getContainer()->get(AnalyticsAggregateCommand::class));
     }
 
-    public function testCommandRejectsInvalidDate(): void
+    public function testAggregatesTheGivenDateAndNamesDaysWithUnclassifiedRequests(): void
     {
-        self::bootKernel();
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
-        $exitCode = $tester->execute(['--date' => 'not-a-date']);
+        $this->saveRequest('2026-05-10 14:00:00');
 
-        self::assertSame(1, $exitCode);
-        self::assertStringContainsString('Invalid --date', $tester->getDisplay());
+        $this->tester->execute(['--date' => '2026-05-10', '--no-cleanup' => true]);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString(
+            'Analytics aggregation finished: 3 aggregate row(s) written from 1 request(s); 1 of 1 day(s) with data (2026-05-10). 1 day(s) have unclassified requests and got no access counts',
+            $this->display(),
+        );
     }
 
-    public function testDryRunWithoutCleanupOnlyWarnsThatAggregationStillWrites(): void
+    public function testAggregatesTheLastDaysUpToYesterday(): void
     {
-        self::bootKernel();
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
-        $tester->execute(['--date' => '2026-05-10', '--dry-run' => true]);
-        $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('--dry-run only previews cleanup', $tester->getDisplay());
+        $this->tester->execute(['--days' => '2', '--no-cleanup' => true]);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('0 of 2 day(s) with data (2026-11-17 … 2026-11-18). No raw analytics rows in the selected period.', $this->display());
     }
 
-    public function testCleanupOnlyDryRunDoesNotDeleteRawRows(): void
+    public function testNamesAggregatedDaysWithoutRawRowsThatWereKept(): void
     {
-        self::bootKernel();
-        $expired = AnalyticsCalendar::daysAgo(40)->setTime(10, 0);
-        $repository = self::getContainer()->get(AnalyticsRequestRepository::class);
-        $repository->save(new AnalyticsRequest(
-            occurredAt: $expired,
-            routeName: 'app_home',
-            featureArea: FeatureArea::Home,
-            httpStatus: 200,
-            isAuthenticated: false,
-            userRole: null,
-            analyticsUserKey: null,
-            visitorKey: 'dry-visitor',
-            sessionKey: 'dry-session',
-            browserFamily: BrowserFamily::Safari,
-            deviceType: DeviceType::Mobile,
-        ));
-        self::getContainer()->get(AnalyticsDailyAggregationService::class)->aggregateForDate($expired);
+        $this->saveRequest('2026-10-10 10:00:00');
+        self::getContainer()->get(AnalyticsDailyAggregationService::class)->aggregateForDate(new \DateTimeImmutable('2026-10-10'));
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM analytics_request');
 
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
-        $tester->execute(['--cleanup-only' => true, '--dry-run' => true]);
-        $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('would delete', $tester->getDisplay());
+        $this->tester->execute(['--date' => '2026-10-10', '--no-cleanup' => true]);
 
-        $connection = self::getContainer()->get(Connection::class);
-        [$from, $to] = AnalyticsCalendar::dayBounds($expired);
-        self::assertSame(1, (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM analytics_request WHERE occurred_at >= :from AND occurred_at < :to',
-            ['from' => $from->format('Y-m-d H:i:s'), 'to' => $to->format('Y-m-d H:i:s')],
-        ));
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('1 already aggregated day(s) without raw rows kept unchanged.', $this->display());
+        self::assertStringNotContainsString('No raw analytics rows', $this->display());
     }
 
-    public function testCommandRejectsConflictingCleanupOptions(): void
+    public function testCleanupOnlyReportsTheDeletedRawRows(): void
     {
-        self::bootKernel();
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
+        $this->saveRequest('2026-10-10 10:00:00');
+        self::getContainer()->get(AnalyticsDailyAggregationService::class)->aggregateForDate(new \DateTimeImmutable('2026-10-10'));
 
-        self::assertSame(1, $tester->execute(['--cleanup-only' => true, '--date' => '2026-05-10']));
-        self::assertStringContainsString('--cleanup-only option cannot be combined with --date', $tester->getDisplay());
+        $this->tester->execute(['--cleanup-only' => true]);
 
-        self::assertSame(1, $tester->execute(['--cleanup-only' => true, '--no-cleanup' => true]));
-        self::assertStringContainsString('--cleanup-only and --no-cleanup', $tester->getDisplay());
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('Raw retention deleted 1 request(s) across 1 aggregated day(s) older than 30 day(s).', $this->display());
+        self::assertStringNotContainsString('Analytics aggregation finished', $this->display());
     }
 
-    public function testCommandAggregatesMultipleDaysAndSummarizesPeriod(): void
+    public function testDryRunWarnsThatAggregationStillWritesAndOnlyPreviewsTheCleanup(): void
     {
-        self::bootKernel();
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
+        $this->tester->execute(['--date' => '2026-11-18', '--dry-run' => true]);
 
-        $exitCode = $tester->execute(['--days' => '2', '--no-cleanup' => true]);
-        $tester->assertCommandIsSuccessful();
-        self::assertSame(0, $exitCode);
-        self::assertStringContainsString('2 day(s)', $tester->getDisplay());
-        self::assertStringContainsString('…', $tester->getDisplay());
-        // The summary wraps at the console width; compare without line breaks.
-        self::assertStringContainsString('No raw analytics rows in the selected period.', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('--dry-run only previews cleanup; aggregation still writes daily statistics unless --cleanup-only is set.', $this->display());
+        // The note wraps before "older than 30 day(s)".
+        self::assertStringContainsString('Raw retention would delete 0 request(s) across 0 aggregated day(s)', $this->display());
     }
 
-    public function testCommandKeepsAggregatesOfPurgedDays(): void
+    /**
+     * @param array<string, string|bool> $options
+     */
+    #[DataProvider('provideInvalidOptions')]
+    public function testRejectsInvalidOptions(array $options, string $message): void
     {
-        self::bootKernel();
-        $expired = AnalyticsCalendar::daysAgo(40)->setTime(10, 0);
+        $exitCode = $this->tester->execute($options);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString($message, $this->display());
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, string|bool>, 1: string}>
+     */
+    public static function provideInvalidOptions(): iterable
+    {
+        yield 'no date' => [['--date' => 'not-a-date'], 'Invalid --date "not-a-date". Expected format YYYY-MM-DD.'];
+        yield 'zero days' => [['--days' => '0', '--no-cleanup' => true], 'The --days option must be between 1 and 366.'];
+        yield 'cleanup only with a date' => [['--cleanup-only' => true, '--date' => '2026-05-10'], 'The --cleanup-only option cannot be combined with --date.'];
+        yield 'cleanup only without cleanup' => [['--cleanup-only' => true, '--no-cleanup' => true], 'The --cleanup-only and --no-cleanup options cannot be combined.'];
+    }
+
+    /**
+     * The output wraps at the console width; compare without line breaks.
+     */
+    private function display(): string
+    {
+        return (string) preg_replace('/\s+/', ' ', $this->tester->getDisplay());
+    }
+
+    private function saveRequest(string $berlinTime): void
+    {
         self::getContainer()->get(AnalyticsRequestRepository::class)->save(new AnalyticsRequest(
-            occurredAt: $expired,
-            routeName: 'app_home',
-            featureArea: FeatureArea::Home,
-            httpStatus: 200,
-            isAuthenticated: false,
-            userRole: null,
-            analyticsUserKey: null,
-            visitorKey: 'kept-visitor',
-            sessionKey: 'kept-session',
-            browserFamily: BrowserFamily::Safari,
-            deviceType: DeviceType::Mobile,
-        ));
-        self::getContainer()->get(AnalyticsDailyAggregationService::class)->aggregateForDate($expired);
-        self::getContainer()->get(AnalyticsRawRetentionService::class)->purgeExpiredRaw();
-
-        $tester = new CommandTester(self::getContainer()->get(AnalyticsAggregateCommand::class));
-        $tester->execute(['--date' => $expired->format('Y-m-d'), '--no-cleanup' => true]);
-
-        $tester->assertCommandIsSuccessful();
-        $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
-        self::assertStringContainsString('1 already aggregated day(s) without raw rows kept unchanged.', $display);
-        self::assertStringNotContainsString('No raw analytics rows', $display);
-        self::assertSame(1, (int) self::getContainer()->get(Connection::class)->fetchOne(
-            'SELECT SUM(request_count) FROM analytics_request_daily WHERE date = :date',
-            ['date' => $expired->format('Y-m-d')],
-        ));
-    }
-
-    public function testCommandReportsDaysWithUnclassifiedRequests(): void
-    {
-        self::bootKernel();
-        $day = AnalyticsCalendar::daysAgo(3)->setTime(10, 0);
-        self::getContainer()->get(AnalyticsRequestRepository::class)->save(new AnalyticsRequest(
-            occurredAt: $day,
-            routeName: 'app_home',
+            occurredAt: new \DateTimeImmutable($berlinTime, new \DateTimeZone('Europe/Berlin')),
+            routeName: 'app_default',
             featureArea: FeatureArea::Home,
             httpStatus: 200,
             isAuthenticated: false,
@@ -197,57 +138,6 @@ final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
             sessionKey: null,
             browserFamily: BrowserFamily::Safari,
             deviceType: DeviceType::Mobile,
-        ));
-
-        $tester = new CommandTester(self::getContainer()->get(AnalyticsAggregateCommand::class));
-        $tester->execute(['--date' => $day->format('Y-m-d'), '--no-cleanup' => true]);
-
-        $tester->assertCommandIsSuccessful();
-        $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
-        self::assertStringContainsString('1 day(s) have unclassified requests and got no access counts', $display);
-    }
-
-    public function testCommandRejectsInvalidDaysOption(): void
-    {
-        self::bootKernel();
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
-
-        self::assertSame(1, $tester->execute(['--days' => '0', '--no-cleanup' => true]));
-        self::assertStringContainsString('The --days option must be between 1 and 366.', $tester->getDisplay());
-    }
-
-    public function testCleanupOnlyDeletesExpiredAggregatedRawRows(): void
-    {
-        self::bootKernel();
-        $expired = AnalyticsCalendar::daysAgo(40)->setTime(10, 0);
-        $repository = self::getContainer()->get(AnalyticsRequestRepository::class);
-        $repository->save(new AnalyticsRequest(
-            occurredAt: $expired,
-            routeName: 'app_home',
-            featureArea: FeatureArea::Home,
-            httpStatus: 200,
-            isAuthenticated: false,
-            userRole: null,
-            analyticsUserKey: null,
-            visitorKey: 'purge-visitor',
-            sessionKey: 'purge-session',
-            browserFamily: BrowserFamily::Safari,
-            deviceType: DeviceType::Mobile,
-        ));
-        self::getContainer()->get(AnalyticsDailyAggregationService::class)->aggregateForDate($expired);
-
-        $command = self::getContainer()->get(AnalyticsAggregateCommand::class);
-        $tester = new CommandTester($command);
-        $tester->execute(['--cleanup-only' => true]);
-        $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('deleted 1 request(s)', $tester->getDisplay());
-
-        $connection = self::getContainer()->get(Connection::class);
-        [$from, $to] = AnalyticsCalendar::dayBounds($expired);
-        self::assertSame(0, (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM analytics_request WHERE occurred_at >= :from AND occurred_at < :to',
-            ['from' => $from->format('Y-m-d H:i:s'), 'to' => $to->format('Y-m-d H:i:s')],
         ));
     }
 }
