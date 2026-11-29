@@ -8,6 +8,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -18,13 +19,15 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SignInSecurityControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testAnAdministratorLiftsALockFromThePage(): void
     {
+        self::mockTime('2026-11-29 10:00:00');
         $client = self::createClient();
         $locked = UserFactory::new(['username' => 'locked'])
-            ->afterInstantiate(static fn (User $user) => $user->lockLoginUntil(new \DateTimeImmutable('+3 hours')))
+            ->afterInstantiate(static fn (User $user) => $user->lockLoginUntil(new \DateTimeImmutable('2026-11-29 13:00:00')))
             ->create();
         $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
         $crawler = $client->request(Request::METHOD_GET, '/admin/operations/sign-in-security');
