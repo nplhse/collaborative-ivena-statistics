@@ -50,6 +50,23 @@ final class OverviewMaterializedViewsTest extends TestCase
         $this->views([true, true, false], $this->createStub(MessageBusInterface::class))->refreshOrFail();
     }
 
+    public function testAViewWithoutDefinitionCountsAsDrifted(): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchOne')->willReturn(false);
+        $views = new OverviewMaterializedViews(
+            $this->createStub(MaterializedViewRefresherInterface::class),
+            $connection,
+            $this->createStub(MessageBusInterface::class),
+            $this->createStub(LoggerInterface::class),
+        );
+
+        self::assertSame(
+            ['mv_projection_state_hospital_count', 'mv_projection_dispatch_area_hospital_count', 'mv_projection_hospital_dimensions'],
+            $views->driftedViews(),
+        );
+    }
+
     /**
      * @param list<bool> $success one entry per view: view_a, view_b, view_c
      */
