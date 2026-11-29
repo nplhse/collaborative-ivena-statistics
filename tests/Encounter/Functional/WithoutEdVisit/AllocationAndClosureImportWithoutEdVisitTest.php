@@ -54,6 +54,12 @@ final class AllocationAndClosureImportWithoutEdVisitTest extends WebTestCase
     }
 
     #[\Override]
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+    }
+
+    #[\Override]
     protected function tearDown(): void
     {
         new Filesystem()->remove($this->files);
@@ -61,27 +67,33 @@ final class AllocationAndClosureImportWithoutEdVisitTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testAllocationAndClosureImportsRun(): void
+    public function testAnAllocationImportRuns(): void
     {
-        $this->client = self::createClient();
         [$owner, $hospitalId] = $this->ownerWithHospital();
         $this->client->loginUser($owner);
 
-        $allocations = $this->upload($hospitalId, 'allocation upload', 'Allocations', (string) file_get_contents(\dirname(__DIR__, 3).'/Import/Fixtures/allocation_import_sample.csv'));
-        $closures = $this->upload($hospitalId, 'closure upload', 'Closure', implode("\n", [
+        $import = $this->upload($hospitalId, 'allocation upload', 'Allocations', (string) file_get_contents(\dirname(__DIR__, 3).'/Import/Fixtures/allocation_import_sample.csv'));
+
+        self::assertSame(ImportType::ALLOCATION, $import->getType());
+        self::assertTrue($import->isFinalStatus());
+        self::assertNotSame(ImportStatus::FAILED, $import->getStatus());
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+        self::assertGreaterThan(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation WHERE import_id = ?', [$import->getId()]));
+    }
+
+    public function testAClosureImportRuns(): void
+    {
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $this->client->loginUser($owner);
+
+        $import = $this->upload($hospitalId, 'closure upload', 'Closure', implode("\n", [
             'Krankenhaus-Kurzname;Fachgebiet;Fachbereich;Behandlungsdringlichkeit;Datum (Schließungs-Beginn);Uhrzeit (Schließungs-Beginn);Schließungs-Dauer (Minuten);Datum (Schließungs-Ende);Uhrzeit (Schließungs-Ende);Grund;Eingetragen am;Geändert am;Typ',
             'Klinikum Beispiel;Innere Medizin;Kardiologie;Notfallversorgung;01.01.2026;00:10:00;60;01.01.2026;01:10:00;Überlastung der Notaufnahme;01.01.2026 00:20:22;01.01.2026 00:20:22;Klinik',
         ])."\n");
 
-        self::assertSame(ImportType::ALLOCATION, $allocations->getType());
-        self::assertTrue($allocations->isFinalStatus());
-        self::assertNotSame(ImportStatus::FAILED, $allocations->getStatus());
-        $connection = self::getContainer()->get(Connection::class);
-        self::assertInstanceOf(Connection::class, $connection);
-        self::assertGreaterThan(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation WHERE import_id = ?', [$allocations->getId()]));
-
-        self::assertSame(ImportType::CLOSURE, $closures->getType());
-        self::assertSame(ImportStatus::COMPLETED, $closures->getStatus());
+        self::assertSame(ImportType::CLOSURE, $import->getType());
+        self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
     }
 
     /**
@@ -135,12 +147,10 @@ final class AllocationAndClosureImportWithoutEdVisitTest extends WebTestCase
         $form['import_create[type]'] = (string) $crawler->filter('select[name="import_create[type]"] option')
             ->reduce(static fn (Crawler $option): bool => str_contains($option->text(), $type))
             ->attr('value');
-        // The first upload for a hospital confirms the authority to upload (#1565); later ones need no checkbox.
-        if ($form->has('import_create[uploadAuthority]')) {
-            $authority = $form['import_create[uploadAuthority]'];
-            self::assertInstanceOf(ChoiceFormField::class, $authority);
-            $authority->tick();
-        }
+        // The first upload for a hospital confirms the authority to upload (#1565).
+        $authority = $form['import_create[uploadAuthority]'];
+        self::assertInstanceOf(ChoiceFormField::class, $authority);
+        $authority->tick();
         $file = $form['import_create[file]'];
         self::assertInstanceOf(FileFormField::class, $file);
         $file->upload($path);

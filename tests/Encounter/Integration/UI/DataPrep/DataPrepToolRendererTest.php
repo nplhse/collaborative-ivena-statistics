@@ -40,7 +40,7 @@ final class DataPrepToolRendererTest extends KernelTestCase
     public function testTheContentSecurityPolicyAllowsOnlyTheUpdateCheckAndTheCatalog(): void
     {
         self::assertStringContainsString(
-            "content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src http://localhost/data-prep/latest.json http://localhost/data-prep/mts-catalog.json;",
+            "content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src http://localhost/data-prep/latest.json http://localhost/data-prep/mts-catalog.json; base-uri 'none'; form-action 'none'\"",
             str_replace('&#039;', "'", $this->html),
         );
     }
