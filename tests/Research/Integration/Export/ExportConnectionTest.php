@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Research\Integration\Export;
 
+use App\Research\Application\Export\QueryViolation;
 use App\Research\Infrastructure\Export\ExportConnection;
+use App\Research\Infrastructure\Export\ExportGrants;
 use App\Research\Infrastructure\Health\ExportConnectionHealthCheck;
 use App\Shared\Application\Health\HealthCheckStatus;
 use Doctrine\DBAL\Connection;
@@ -65,8 +67,7 @@ final class ExportConnectionTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         $role = 'research_ro_'.bin2hex(random_bytes(4));
         $connection->executeStatement(\sprintf('CREATE ROLE %s NOLOGIN', $role));
-        $connection->executeStatement(\sprintf('GRANT USAGE ON SCHEMA public TO %s', $role));
-        $connection->executeStatement(\sprintf('GRANT SELECT ON ALL TABLES IN SCHEMA public TO %s', $role));
+        self::getContainer()->get(ExportGrants::class)->apply($role);
         $connection->executeStatement(\sprintf('SET LOCAL ROLE %s', $role));
 
         try {
@@ -80,5 +81,24 @@ final class ExportConnectionTest extends KernelTestCase
         } finally {
             $connection->executeStatement('RESET ROLE');
         }
+    }
+
+    public function testARoleThatReadsMoreThanTheAllowlistIsRefusedOutsideTheTestEnvironment(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $role = 'research_ro_'.bin2hex(random_bytes(4));
+        $connection->executeStatement(\sprintf('CREATE ROLE %s NOLOGIN', $role));
+        $connection->executeStatement(\sprintf('GRANT USAGE ON SCHEMA public TO %s', $role));
+        $connection->executeStatement(\sprintf('GRANT SELECT ON audit_log TO %s', $role));
+        $production = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', null);
+        $connection->executeStatement(\sprintf('SET LOCAL ROLE %s', $role));
+
+        try {
+            $refusal = $production->refusal($connection);
+        } finally {
+            $connection->executeStatement('RESET ROLE');
+        }
+
+        self::assertSame(QueryViolation::CONNECTION_UNRESTRICTED, $refusal);
     }
 }

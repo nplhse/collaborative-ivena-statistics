@@ -517,6 +517,14 @@
         <source>data_request.query.violation.connection_writable</source>
         <target>The export connection could change data. Set RESEARCH_DATABASE_URL to the read-only user before checking or running queries.</target>
       </trans-unit>
+      <trans-unit id="RscB128AFF9" resname="data_request.query.violation.connection_unrestricted">
+        <source>data_request.query.violation.connection_unrestricted</source>
+        <target>The export connection can read more than the released data set. Run bin/console app:research:grant-export-access before checking or running queries.</target>
+      </trans-unit>
+      <trans-unit id="Rsc0BB34DF4" resname="data_request.query.violation.column_not_granted">
+        <source>data_request.query.violation.column_not_granted</source>
+        <target>The query reads a table or column that is not released for exports: {message}</target>
+      </trans-unit>
       <trans-unit id="RscDAD8ABAE" resname="data_request.query.violation.unicode_escape">
         <source>data_request.query.violation.unicode_escape</source>
         <target>Unicode escapes (U&amp;"…", U&amp;'…') are not allowed in export queries.</target>
@@ -1276,6 +1284,10 @@
       <trans-unit id="Rsc52BEB519" resname="data_request.export.connection.writable">
         <source>data_request.export.connection.writable</source>
         <target>The export connection could change data. Set RESEARCH_DATABASE_URL to the read-only user of the hosting.</target>
+      </trans-unit>
+      <trans-unit id="RscA5C95F2B" resname="data_request.export.connection.unrestricted">
+        <source>data_request.export.connection.unrestricted</source>
+        <target>The export connection can read more than the released data set. Run bin/console app:research:grant-export-access.</target>
       </trans-unit>
       <trans-unit id="RscBF21F670" resname="data_request.export.connection.unreachable">
         <source>data_request.export.connection.unreachable</source>

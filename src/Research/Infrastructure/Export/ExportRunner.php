@@ -9,7 +9,6 @@ use App\Research\Application\Export\ExportOutcome;
 use App\Research\Application\Export\ExportRunnerInterface;
 use App\Research\Application\Export\HospitalMinimum;
 use App\Research\Application\Export\PlanInspector;
-use App\Research\Application\Export\QueryViolation;
 use App\Research\Domain\Entity\DataRequestQueryVersion;
 use App\Research\Domain\Enum\QueryKind;
 use App\Shared\Application\Export\CsvFormulaEscaper;
@@ -55,8 +54,9 @@ final readonly class ExportRunner implements ExportRunnerInterface
         }
 
         try {
-            if ($this->exportConnection->refusesWriting($connection)) {
-                return new ExportOutcome([], $settings, 0, QueryViolation::CONNECTION_WRITABLE);
+            $refusal = $this->exportConnection->refusal($connection);
+            if (null !== $refusal) {
+                return new ExportOutcome([], $settings, 0, $refusal);
             }
 
             $files = ExportConnection::readOnly($connection, self::TIMEOUT_SECONDS, function (Connection $connection) use ($versions, $directory): array {

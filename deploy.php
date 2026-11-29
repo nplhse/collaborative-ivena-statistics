@@ -154,6 +154,13 @@ task('maintenance:report-after-failure', function () {
     warning('The deploy failed and the maintenance mode stays on. Fix and deploy again, or switch it off: dep maintenance:off');
 });
 
+// Column privileges of the export role (#1636, ADR 049): after the migrations, so that new tables and columns stay
+// closed and allowlist changes apply. Without RESEARCH_DATABASE_URL the command does nothing.
+desc('Limit the export role of data extract requests to the allowlisted columns');
+task('research:grant-export-access', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:research:grant-export-access {{console_options}}');
+});
+
 desc('Reset OPcache after deploy');
 task('deploy:cache:opcache', function () {
     if (test('command -v uberspace >/dev/null 2>&1')) {
@@ -172,6 +179,7 @@ after('deploy:uberspace:webroot', 'deploy:cache:opcache');
 before('deploy:publish', 'database:migrate');
 before('database:migrate', 'messenger:stop');
 before('database:migrate', 'maintenance:on');
+after('database:migrate', 'research:grant-export-access');
 after('deploy:publish', 'messenger:restart');
 after('deploy:publish', 'maintenance:off-after-deploy');
 
