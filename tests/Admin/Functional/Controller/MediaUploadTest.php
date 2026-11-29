@@ -19,7 +19,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Upload, replacement and deletion of media files through the media library (ADR 039).
+ * Upload and replacement of media files through the media library (ADR 039). Deleting is tested in
+ * MediaCrudControllerTest.
  */
 #[ResetDatabase]
 final class MediaUploadTest extends WebTestCase
@@ -32,17 +33,23 @@ final class MediaUploadTest extends WebTestCase
     /** @var list<string> */
     private array $temporaryFiles = [];
 
+    /** @var list<string> */
+    private array $temporaryDirectories = [];
+
     #[\Override]
     protected function tearDown(): void
     {
         foreach ($this->temporaryFiles as $file) {
             @unlink($file);
         }
+        foreach ($this->temporaryDirectories as $directory) {
+            @rmdir($directory);
+        }
 
         parent::tearDown();
     }
 
-    public function testUploadStoresTheFileInTheMonthOfTheUploadWithChecksumAndDimensions(): void
+    public function testUploadStoresTheFileInTheMonthOfTheUploadWithItsMetadata(): void
     {
         $client = $this->adminClient();
         self::mockTime('2026-11-21 10:00:00');
@@ -50,15 +57,23 @@ final class MediaUploadTest extends WebTestCase
         $media = $this->upload($client, $this->png(), 'Team photo.png');
 
         self::assertMatchesRegularExpression('#^originals/2026/11/[0-9a-f-]{36}\.png$#', (string) $media->getStorageKey());
-        self::assertSame('Team photo.png', $media->getOriginalFilename());
-        self::assertSame('image/png', $media->getMimeType());
-        self::assertSame(MediaType::IMAGE, $media->getType());
-        self::assertSame([3, 2], [$media->getWidth(), $media->getHeight()]);
+        self::assertSame(
+            ['Team photo.png', 'image/png', MediaType::IMAGE, 3, 2],
+            [$media->getOriginalFilename(), $media->getMimeType(), $media->getType(), $media->getWidth(), $media->getHeight()],
+        );
+    }
 
+    public function testUploadStoresTheSizeAndTheChecksumOfTheStoredBytes(): void
+    {
+        $client = $this->adminClient();
         $bytes = (string) base64_decode(self::PNG_3X2, true);
-        self::assertSame(\strlen($bytes), $media->getSize());
-        self::assertSame(hash('sha256', $bytes), $media->getChecksumSha256());
-        self::assertSame(hash('sha256', $bytes), hash_file('sha256', $this->storage()->absolutePath((string) $media->getStorageKey())));
+
+        $media = $this->upload($client, $this->png(), 'checksum.png');
+
+        self::assertSame(
+            [\strlen($bytes), hash('sha256', $bytes), hash('sha256', $bytes)],
+            [$media->getSize(), $media->getChecksumSha256(), hash_file('sha256', $this->storage()->absolutePath((string) $media->getStorageKey()))],
+        );
     }
 
     public function testDetailPageShowsTheNewUrl(): void
@@ -74,43 +89,35 @@ final class MediaUploadTest extends WebTestCase
         self::assertStringContainsString($url, (string) $client->getCrawler()->filter('#media-snippet')->text());
     }
 
-    public function testReplacingTheFileRemovesTheOldFileAfterSaving(): void
+    public function testReplacingTheFileStoresTheNewFileUnderANewKey(): void
     {
         $client = $this->adminClient();
         $media = $this->upload($client, $this->png(), 'first.png');
         $oldKey = (string) $media->getStorageKey();
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/media/'.$media->getId().'/edit');
-        $form = $crawler->filter('form[name="Media"]')->form();
-        $this->fileField($form)->upload($this->pdf());
-        $client->submit($form);
+        $this->replaceFile($client, $media, $this->pdf());
 
-        self::assertResponseRedirects();
         $replaced = $this->find((int) $media->getId());
         self::assertNotSame($oldKey, $replaced->getStorageKey());
-        self::assertSame(MediaType::PDF, $replaced->getType());
-        self::assertNull($replaced->getWidth());
-        self::assertFalse(is_file($this->storage()->absolutePath($oldKey)), 'the replaced file is removed');
-        self::assertTrue(is_file($this->storage()->absolutePath((string) $replaced->getStorageKey())));
+        self::assertSame([MediaType::PDF, null], [$replaced->getType(), $replaced->getWidth()]);
+        self::assertFileExists($this->storage()->absolutePath((string) $replaced->getStorageKey()));
     }
 
-    public function testDeletingAMediaItemRemovesItsFile(): void
+    public function testReplacingTheFileRemovesTheOldFile(): void
     {
         $client = $this->adminClient();
-        $media = $this->upload($client, $this->png(), 'delete.png');
-        $key = (string) $media->getStorageKey();
+        $media = $this->upload($client, $this->png(), 'first.png');
+        $oldKey = (string) $media->getStorageKey();
 
-        $entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
-        $entityManager->remove($this->find((int) $media->getId()));
-        $entityManager->flush();
+        $this->replaceFile($client, $media, $this->pdf());
 
-        self::assertFalse(is_file($this->storage()->absolutePath($key)));
+        self::assertFileDoesNotExist($this->storage()->absolutePath($oldKey));
     }
 
     private function adminClient(): KernelBrowser
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'media-admin']));
 
         return $client;
     }
@@ -128,6 +135,15 @@ final class MediaUploadTest extends WebTestCase
         self::assertInstanceOf(Media::class, $media);
 
         return $media;
+    }
+
+    private function replaceFile(KernelBrowser $client, Media $media, string $path): void
+    {
+        $form = $client->request(Request::METHOD_GET, '/admin/media/'.$media->getId().'/edit')->filter('form[name="Media"]')->form();
+        $this->fileField($form)->upload($path);
+        $client->submit($form);
+
+        self::assertResponseRedirects();
     }
 
     private function fileField(Form $form): FileFormField
@@ -177,6 +193,7 @@ final class MediaUploadTest extends WebTestCase
     {
         $directory = sys_get_temp_dir().'/media-upload-'.bin2hex(random_bytes(4));
         mkdir($directory);
+        $this->temporaryDirectories[] = $directory;
         $target = $directory.'/'.$name;
         copy($path, $target);
         $this->temporaryFiles[] = $target;

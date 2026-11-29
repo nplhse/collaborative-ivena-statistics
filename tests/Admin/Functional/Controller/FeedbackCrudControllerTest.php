@@ -7,7 +7,6 @@ namespace App\Tests\Admin\Functional\Controller;
 use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\Domain\Enum\FeedbackStatus;
-use App\Feedback\Infrastructure\Repository\FeedbackRepository;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,7 +22,7 @@ final class FeedbackCrudControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testListAndCountsLeaveQuarantinedFeedbackOut(): void
+    public function testTheListAndItsOpenCountLeaveQuarantinedFeedbackOut(): void
     {
         $client = $this->loggedInAdmin();
         $this->feedback('Open normal feedback', FeedbackStatus::NEW, false);
@@ -31,79 +30,72 @@ final class FeedbackCrudControllerTest extends WebTestCase
         $this->feedback('Open quarantined spam', FeedbackStatus::NEW, true);
         $this->feedback('Done quarantined spam', FeedbackStatus::DONE, true);
 
-        $repository = self::getContainer()->get(FeedbackRepository::class);
-        self::assertSame(1, $repository->countOpen(), 'only the open normal entry counts as open');
-        self::assertSame(2, $repository->countQuarantined(), 'quarantine counts regardless of the status');
-
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback');
+
         self::assertResponseIsSuccessful();
-        $text = $crawler->filter('body')->text();
-        self::assertStringContainsString('Feedback — 1 open', $text);
-        self::assertStringContainsString('Open normal feedback', $text);
-        self::assertStringContainsString('Done normal feedback', $text);
-        self::assertStringNotContainsString('quarantined spam', $text);
+        self::assertSelectorTextContains('h1', 'Feedback — 1 open');
+        $table = $crawler->filter('table')->text();
+        self::assertSame(
+            ['Open normal feedback', 'Done normal feedback'],
+            array_values(array_filter(
+                ['Open normal feedback', 'Done normal feedback', 'Open quarantined spam', 'Done quarantined spam'],
+                static fn (string $message): bool => str_contains($table, $message),
+            )),
+        );
     }
 
-    public function testFeedbackMenuGroupBadgeCountsNormalOpenFeedbackOnly(): void
+    public function testTheMenuGroupBadgeCountsOpenNormalFeedbackAndHidesOnceTheGroupIsOpen(): void
     {
         $client = $this->loggedInAdmin();
         $this->feedback('Open normal feedback', FeedbackStatus::NEW, false);
         $this->feedback('Done normal feedback', FeedbackStatus::DONE, false);
-        $this->feedback('Open quarantined spam one', FeedbackStatus::NEW, true);
-        $this->feedback('Open quarantined spam two', FeedbackStatus::NEW, true);
+        $this->feedback('Open quarantined spam', FeedbackStatus::NEW, true);
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin');
-        self::assertResponseIsSuccessful();
+        $groupLink = $this->feedbackMenuGroup($client->request(Request::METHOD_GET, '/admin'))->children('.ea-sidebar-item-link');
 
-        $group = $this->feedbackMenuGroup($crawler);
-        $groupLink = $group->children('.ea-sidebar-item-link');
-        $groupBadge = $groupLink->filter('.ea-sidebar-badge');
-        self::assertCount(1, $groupBadge, 'the collapsed feedback group shows one badge');
-        self::assertSame('1', trim($groupBadge->text()), 'one open normal entry; done and quarantined entries do not count');
-        self::assertStringContainsString('ea-sidebar-link-summary-badge', (string) $groupLink->attr('class'), 'the group badge is hidden by CSS once the group is open');
-
-        $subItems = $group->filter('.ea-sidebar-submenu-items > li.ea-sidebar-item');
-        self::assertSame(
-            ['Feedback Inbox', 'Quarantine'],
-            $subItems->each(static fn (Crawler $item): string => trim($item->filter('.ea-sidebar-item-label')->text())),
-        );
-        $inboxBadge = $subItems->eq(0)->filter('.ea-sidebar-badge');
-        self::assertCount(1, $inboxBadge, 'the inbox entry shows its count');
-        self::assertSame('1', trim($inboxBadge->text()), 'same count as the group badge');
-        self::assertStringContainsString('badge-info', (string) $inboxBadge->attr('class'));
-        $quarantineBadge = $subItems->eq(1)->filter('.ea-sidebar-badge');
-        self::assertCount(1, $quarantineBadge, 'the quarantine entry shows its count');
-        self::assertSame('2', trim($quarantineBadge->text()), 'two quarantined entries, regardless of their status');
-        self::assertStringContainsString('badge-warning', (string) $quarantineBadge->attr('class'), 'the quarantine count differs in colour from the group badge');
-        self::assertStringNotContainsString('quarantined spam', $crawler->filter('body')->text(), 'no content on the dashboard');
+        self::assertSame(['1'], $groupLink->filter('.ea-sidebar-badge')->each(static fn (Crawler $badge): string => trim($badge->text())));
+        self::assertStringContainsString('ea-sidebar-link-summary-badge', (string) $groupLink->attr('class'), 'CSS hides the group badge once the group is open');
     }
 
-    public function testFeedbackMenuGroupHasNoBadgeWithoutOpenFeedback(): void
+    public function testTheMenuEntriesCountTheOpenInboxAndTheWholeQuarantineInDifferentColours(): void
+    {
+        $client = $this->loggedInAdmin();
+        $this->feedback('Open normal feedback', FeedbackStatus::NEW, false);
+        $this->feedback('Done normal feedback', FeedbackStatus::DONE, false);
+        $this->feedback('Open quarantined spam', FeedbackStatus::NEW, true);
+        $this->feedback('Done quarantined spam', FeedbackStatus::DONE, true);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin');
+
+        self::assertSame(
+            [['Feedback Inbox', '1', 'badge-info'], ['Quarantine', '2', 'badge-warning']],
+            $this->menuEntries($crawler),
+        );
+        self::assertStringNotContainsString('quarantined spam', $crawler->filter('body')->text(), 'the dashboard shows no content');
+    }
+
+    public function testWithoutOpenNormalFeedbackOnlyTheQuarantineCountStays(): void
     {
         $client = $this->loggedInAdmin();
         $this->feedback('Done normal feedback', FeedbackStatus::DONE, false);
         $this->feedback('Open quarantined spam', FeedbackStatus::NEW, true);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin');
-        self::assertResponseIsSuccessful();
 
-        $group = $this->feedbackMenuGroup($crawler);
-        self::assertCount(0, $group->children('.ea-sidebar-item-link')->filter('.ea-sidebar-badge'), 'no group badge without open normal feedback');
-        $subItems = $group->filter('.ea-sidebar-submenu-items > li.ea-sidebar-item');
-        self::assertCount(0, $subItems->eq(0)->filter('.ea-sidebar-badge'), 'no inbox badge without open normal feedback');
-        self::assertSame('1', trim($subItems->eq(1)->filter('.ea-sidebar-badge')->text()), 'the quarantine count stays visible');
+        self::assertSame(
+            [0, [['Feedback Inbox', null, null], ['Quarantine', '1', 'badge-warning']]],
+            [$this->feedbackMenuGroup($crawler)->children('.ea-sidebar-item-link')->filter('.ea-sidebar-badge')->count(), $this->menuEntries($crawler)],
+        );
     }
 
-    public function testFeedbackMenuHasNoQuarantineBadgeWithoutQuarantinedFeedback(): void
+    public function testWithoutQuarantinedFeedbackTheQuarantineHasNoCount(): void
     {
         $client = $this->loggedInAdmin();
         $this->feedback('Open normal feedback', FeedbackStatus::NEW, false);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin');
-        self::assertResponseIsSuccessful();
 
-        $subItems = $this->feedbackMenuGroup($crawler)->filter('.ea-sidebar-submenu-items > li.ea-sidebar-item');
-        self::assertCount(0, $subItems->eq(1)->filter('.ea-sidebar-badge'), 'no quarantine badge without quarantined feedback');
+        self::assertSame([['Feedback Inbox', '1', 'badge-info'], ['Quarantine', null, null]], $this->menuEntries($crawler));
     }
 
     #[DataProvider('feedbackSections')]
@@ -131,27 +123,27 @@ final class FeedbackCrudControllerTest extends WebTestCase
         yield 'quarantine' => ['/admin/feedback-quarantine', 'Quarantine'];
     }
 
-    public function testListAndDetailEscapeTheMessageAndPath(): void
+    public function testTheListEscapesTheMessageAndTheRoute(): void
     {
         $client = $this->loggedInAdmin();
-        $feedback = new Feedback()
-            ->setCategory(FeedbackCategory::BUG)
-            ->setMessage('<img src="https://tracker.example.test/p.gif"> broken chart')
-            ->setPageUrl('https://example.test/<b>bold</b>')
-            ->setRouteName('<i>route</i>');
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist($feedback);
-        $entityManager->flush();
+        $this->persist($this->feedbackWithMarkup());
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback');
+
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('table img'));
-        self::assertCount(0, $crawler->filter('table i:not([class])'), 'the route is escaped');
+        self::assertSame([0, 0], [$crawler->filter('table img')->count(), $crawler->filter('table i:not([class])')->count()]);
         self::assertStringContainsString('&lt;img src=&quot;https://tracker.example.test/p.gif&quot;&gt; broken chart', (string) $client->getResponse()->getContent());
+    }
+
+    public function testTheDetailEscapesThePath(): void
+    {
+        $client = $this->loggedInAdmin();
+        $feedback = $this->persist($this->feedbackWithMarkup());
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId());
+
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.content-body b, main b'), 'the path is escaped');
+        self::assertCount(0, $crawler->filter('.content-body b, main b'));
     }
 
     public function testDetailShowsTheContextAsEscapedJson(): void
@@ -165,13 +157,11 @@ final class FeedbackCrudControllerTest extends WebTestCase
                 'route_params' => ['id' => 7],
                 'extra' => ['note' => '<img src="https://tracker.example.test/c.gif">'],
             ]);
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist($feedback);
-        $entityManager->flush();
+        $this->persist($feedback);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId());
-        self::assertResponseIsSuccessful();
 
+        self::assertResponseIsSuccessful();
         $pre = $crawler->filter('pre.ea-json-pre');
         self::assertCount(1, $pre);
         self::assertStringContainsString('"route_params"', $pre->text());
@@ -187,31 +177,33 @@ final class FeedbackCrudControllerTest extends WebTestCase
             ->setCategory(FeedbackCategory::BUG)
             ->setMessage('No context here')
             ->setPageUrl('https://example.test/');
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist($feedback);
-        $entityManager->flush();
+        $this->persist($feedback);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId());
+
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('pre.ea-json-pre'));
     }
 
-    public function testEditFormOffersTheTranslatedStatusAndStoresTheSelection(): void
+    public function testTheEditFormOffersTheStatusesInGermanForAGermanAdmin(): void
     {
-        $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create(['locale' => 'de']));
-        $this->feedback('Status form feedback', FeedbackStatus::NEW, false);
-        $feedback = self::getContainer()->get(FeedbackRepository::class)->findOneBy(['message' => 'Status form feedback']);
-        self::assertInstanceOf(Feedback::class, $feedback);
+        $client = $this->loggedInAdmin('de');
+        $feedback = $this->feedback('Status form feedback', FeedbackStatus::NEW, false);
 
         $crawler = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId().'/edit');
 
         self::assertResponseIsSuccessful();
         $options = $crawler->filter('select[name="Feedback[status]"] option')->each(static fn (Crawler $node): string => trim($node->text()));
         self::assertSame(['Offen', 'Erledigt'], array_values(array_filter($options)));
+    }
 
-        $form = $crawler->filter('form[name="Feedback"]')->form();
+    public function testTheEditFormStoresTheSelectedStatus(): void
+    {
+        $client = $this->loggedInAdmin();
+        $feedback = $this->feedback('Status form feedback', FeedbackStatus::NEW, false);
+        $form = $client->request(Request::METHOD_GET, '/admin/feedback/'.$feedback->getId().'/edit')->filter('form[name="Feedback"]')->form();
         $form['Feedback[status]'] = FeedbackStatus::DONE->value;
+
         $client->submit($form);
 
         self::assertResponseRedirects();
@@ -220,12 +212,49 @@ final class FeedbackCrudControllerTest extends WebTestCase
         self::assertSame(FeedbackStatus::DONE, $entityManager->find(Feedback::class, $feedback->getId())?->getStatus());
     }
 
-    private function loggedInAdmin(): KernelBrowser
+    private function loggedInAdmin(string $locale = 'en'): KernelBrowser
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::new()->asAdmin()->create());
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'feedback-admin', 'locale' => $locale]));
 
         return $client;
+    }
+
+    /**
+     * Label, count and colour of the inbox and the quarantine entry in the feedback group.
+     *
+     * @return list<array{string, ?string, ?string}>
+     */
+    private function menuEntries(Crawler $crawler): array
+    {
+        return $this->feedbackMenuGroup($crawler)->filter('.ea-sidebar-submenu-items > li.ea-sidebar-item')->each(static function (Crawler $item): array {
+            $badge = $item->filter('.ea-sidebar-badge');
+            $classes = 0 === $badge->count() ? [] : explode(' ', (string) $badge->attr('class'));
+
+            return [
+                trim($item->filter('.ea-sidebar-item-label')->text()),
+                0 === $badge->count() ? null : trim($badge->text()),
+                array_values(array_intersect(['badge-info', 'badge-warning'], $classes))[0] ?? null,
+            ];
+        });
+    }
+
+    private function feedbackWithMarkup(): Feedback
+    {
+        return new Feedback()
+            ->setCategory(FeedbackCategory::BUG)
+            ->setMessage('<img src="https://tracker.example.test/p.gif"> broken chart')
+            ->setPageUrl('https://example.test/<b>bold</b>')
+            ->setRouteName('<i>route</i>');
+    }
+
+    private function persist(Feedback $feedback): Feedback
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($feedback);
+        $entityManager->flush();
+
+        return $feedback;
     }
 
     private function feedbackMenuGroup(Crawler $crawler): Crawler
@@ -238,7 +267,7 @@ final class FeedbackCrudControllerTest extends WebTestCase
         return $group;
     }
 
-    private function feedback(string $message, FeedbackStatus $status, bool $quarantined): void
+    private function feedback(string $message, FeedbackStatus $status, bool $quarantined): Feedback
     {
         $feedback = new Feedback()
             ->setCategory(FeedbackCategory::BUG)
@@ -249,8 +278,6 @@ final class FeedbackCrudControllerTest extends WebTestCase
             $feedback->quarantine(['missing_page_context', 'contains_url'], 8, null, new \DateTimeImmutable('2026-11-10 08:00:00'));
         }
 
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist($feedback);
-        $entityManager->flush();
+        return $this->persist($feedback);
     }
 }

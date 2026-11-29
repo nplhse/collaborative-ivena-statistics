@@ -10,117 +10,98 @@ use App\Content\Infrastructure\Factory\MediaFactory;
 use App\Content\Infrastructure\Media\MediaStorage;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * The media library pages. Uploading and replacing files is tested in MediaUploadTest.
+ */
 #[ResetDatabase]
 final class MediaCrudControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testAdminCanOpenMediaLibraryIndex(): void
+    public function testAPlainUserIsForbidden(): void
     {
         $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['username' => 'media-user']));
 
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create(['username' => 'media-admin-'.bin2hex(random_bytes(4))]);
-
-        MediaFactory::createOne([
-            'originalFilename' => 'list-test.png',
-            'title' => 'List test image',
-            'type' => MediaType::IMAGE,
-        ]);
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/admin/media');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Media library');
-        self::assertSelectorTextContains('body', 'List test image');
-
-        $crawler = $client->getCrawler();
-        $headerText = implode(' | ', $crawler->filter('table thead th')->each(static fn ($node): string => trim($node->text())));
-        self::assertStringNotContainsString('Created', $headerText);
-        self::assertStringNotContainsString('Updated', $headerText);
-    }
-
-    public function testAdminCanOpenMediaDetailWithEnumType(): void
-    {
-        $client = self::createClient();
-
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create(['username' => 'media-detail-'.bin2hex(random_bytes(4))]);
-
-        $media = MediaFactory::createOne([
-            'originalFilename' => 'detail-test.png',
-        ]);
-
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/admin/media/'.$media->getId());
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'detail-test.png');
-        self::assertSelectorExists('[data-controller="copy-to-clipboard"]');
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringNotContainsString("document.getElementById('media-snippet-copy')", $html);
-        self::assertStringNotContainsString('id="media-snippet-copy"', $html);
-    }
-
-    public function testMediaNewFormHasNoInlineOnchangeOnFileInput(): void
-    {
-        $client = self::createClient();
-
-        $admin = UserFactory::new()
-            ->asAdmin()
-            ->create(['username' => 'media-new-'.bin2hex(random_bytes(4))]);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, '/admin/media/new');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-controller="file-input-preview"]');
-        $fileInput = $crawler->filter('input[type="file"]');
-        self::assertGreaterThan(0, $fileInput->count());
-        self::assertNull($fileInput->attr('onchange'));
-        self::assertStringContainsString('file-input-preview#preview', (string) $fileInput->attr('data-action'));
-    }
-
-    public function testNonAdminGetsForbiddenOnMediaIndex(): void
-    {
-        $client = self::createClient();
-
-        $user = UserFactory::createOne([
-            'username' => 'media-user-'.bin2hex(random_bytes(4)),
-        ]);
-
-        $client->loginUser($user);
         $client->request(Request::METHOD_GET, '/admin/media');
 
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testDeleteRemovesDatabaseRecordAndStoredFile(): void
+    public function testTheIndexListsTheMediaWithoutTimestampColumns(): void
     {
-        self::createClient();
+        $client = $this->adminClient();
+        MediaFactory::createOne(['originalFilename' => 'list-test.png', 'title' => 'List test image', 'type' => MediaType::IMAGE]);
 
-        UserFactory::new()->asAdmin()->create();
+        $crawler = $client->request(Request::METHOD_GET, '/admin/media');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Media library');
+        self::assertSelectorTextContains('table', 'List test image');
+        $headers = $crawler->filter('table thead th')->each(static fn (Crawler $node): string => trim($node->text()));
+        self::assertSame([], array_values(array_intersect(['Created', 'Updated'], $headers)));
+    }
+
+    public function testTheDetailCopiesTheSnippetThroughTheStimulusController(): void
+    {
+        $client = $this->adminClient();
+        $media = MediaFactory::createOne(['originalFilename' => 'detail-test.png']);
+
+        $client->request(Request::METHOD_GET, '/admin/media/'.$media->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'detail-test.png');
+        self::assertSelectorExists('[data-controller="copy-to-clipboard"]');
+        self::assertSelectorNotExists('#media-snippet-copy');
+        self::assertStringNotContainsString("document.getElementById('media-snippet-copy')", (string) $client->getResponse()->getContent());
+    }
+
+    public function testTheFileInputPreviewsThroughTheStimulusControllerWithoutAnInlineHandler(): void
+    {
+        $client = $this->adminClient();
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/media/new');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-controller="file-input-preview"]');
+        $fileInput = $crawler->filter('input[type="file"]');
+        self::assertSame(
+            [1, null, true],
+            [$fileInput->count(), $fileInput->attr('onchange'), str_contains((string) $fileInput->attr('data-action'), 'file-input-preview#preview')],
+        );
+    }
+
+    public function testDeletingRemovesTheRecordAndTheStoredFile(): void
+    {
+        $client = $this->adminClient();
         $media = MediaFactory::createOne();
         $id = $media->getId();
         $path = self::getContainer()->get(MediaStorage::class)->absolutePath((string) $media->getStorageKey());
-
         self::assertFileExists($path);
+        $token = (string) $client->request(Request::METHOD_GET, '/admin/media/'.$id)
+            ->filter('#action-confirmation-form input[name="token"]')->attr('value');
 
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $entity = $em->find(Media::class, $id);
-        self::assertInstanceOf(Media::class, $entity);
-        $em->remove($entity);
-        $em->flush();
+        $client->request(Request::METHOD_POST, '/admin/media/'.$id.'/delete', ['token' => $token]);
 
-        self::assertNull($em->find(Media::class, $id));
+        self::assertResponseRedirects();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        self::assertNull($entityManager->find(Media::class, $id));
         self::assertFileDoesNotExist($path);
+    }
+
+    private function adminClient(): KernelBrowser
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'media-admin']));
+
+        return $client;
     }
 }
