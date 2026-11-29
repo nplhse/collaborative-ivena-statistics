@@ -111,7 +111,9 @@ wiring.
 - **Data:** one small, explicit fixture per story (factories, a few CSV rows), never the full fixture set.
   Encounter data comes from the test plugin `InpatientStayTestBundle`, never from the ED visit plugin or real data.
 - **No JavaScript.** The browser is Symfony's kernel browser. Parts that run in the browser, such as the data
-  preparation tool, have their own JavaScript tests; a story starts from what such a part produces.
+  preparation tool, have their own JavaScript tests; a story starts from what such a part produces. Where a form
+  needs a script to fill a hidden field (such as the user search when access is shared), the test fills the field as
+  the script would and says so in a comment.
 - **Time budget:** up to 5 s per story, because it goes through a whole workflow.
 - **Functional tests a story covers** end to end are removed, unless they check more than the story does.
 
@@ -121,8 +123,12 @@ wiring.
 | Account | A user resets a forgotten password from the mail and signs in with the new one | `Account/ResetForgottenPasswordStoryTest` |
 | Account | A user switches on the sign-in link and signs in with a link from the mail | `Account/SignInWithLoginLinkStoryTest` |
 | Account | A user sets up two-factor authentication and signs in with a code | `Account/SignInWithTwoFactorStoryTest` |
+| Hospital | A participant asks for a hospital, an administrator approves, the hospital shows under My Hospitals | `Hospital/ClaimHospitalStoryTest` |
+| Hospital | An owner gives a colleague access, the colleague sees the hospital, the owner removes the access again | `Hospital/ShareHospitalAccessStoryTest` |
+| Other | A user sends feedback, an administrator reads it in the feedback inbox | `Other/SendFeedbackStoryTest` |
+| Other | An administrator makes a newly registered user a participant with the link from the mail | `Other/MakeParticipantStoryTest` |
 
-More stories follow for hospitals, data and their use (#1783).
+More stories follow for data and their use (#1783).
 
 ## Test doubles
 

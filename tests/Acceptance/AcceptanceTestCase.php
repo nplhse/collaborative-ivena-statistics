@@ -29,9 +29,20 @@ abstract class AcceptanceTestCase extends WebTestCase
     }
 
     /**
-     * The link to `$path` in the last mail of the last request to `$recipient`, as the user would click it.
+     * The link to `$path` in the last mail to `$recipient`, as the user would click it.
      */
     protected function linkInMail(string $recipient, string $path): string
+    {
+        $html = (string) $this->lastMailTo($recipient)->getHtmlBody();
+        self::assertSame(1, preg_match('#href="(https?://[^"]*'.preg_quote($path, '#').'[^"]*)"#', $html, $match), sprintf('no link to %s in the mail', $path));
+
+        return html_entity_decode($match[1]);
+    }
+
+    /**
+     * The last mail to `$recipient` sent during the last request.
+     */
+    protected function lastMailTo(string $recipient): Email
     {
         $mails = array_values(array_filter(
             self::getMailerMessages(),
@@ -41,8 +52,6 @@ abstract class AcceptanceTestCase extends WebTestCase
         $mail = end($mails);
         self::assertInstanceOf(Email::class, $mail);
 
-        self::assertSame(1, preg_match('#href="(https?://[^"]*'.preg_quote($path, '#').'[^"]*)"#', (string) $mail->getHtmlBody(), $match), sprintf('no link to %s in the mail', $path));
-
-        return html_entity_decode($match[1]);
+        return $mail;
     }
 }
