@@ -61,22 +61,10 @@ final readonly class MonthlyReminderSender
         ?\DateTimeImmutable $referenceDate = null,
         ?string $requestId = null,
     ): array {
-        if (!$hospital->isParticipating()) {
-            return ['monthly_reminder.error.not_participating'];
-        }
-
         $owner = $hospital->getOwner();
-        if (!$owner instanceof User) {
-            return ['monthly_reminder.error.no_owner'];
-        }
-
-        $email = trim((string) $owner->getEmail());
-        if ('' === $email) {
-            return ['monthly_reminder.error.no_email'];
-        }
-
-        if (!$owner->isVerified()) {
-            return ['monthly_reminder.error.email_not_verified'];
+        $ineligible = MonthlyReminderEligibility::errorFor($hospital);
+        if (null !== $ineligible || !$owner instanceof User) {
+            return [$ineligible ?? 'monthly_reminder.error.no_owner'];
         }
 
         if ([] === $this->reminderChannels($owner)) {

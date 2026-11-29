@@ -4,89 +4,106 @@ declare(strict_types=1);
 
 namespace App\Tests\Kpi\Integration\Repository;
 
-use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
-use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
+/**
+ * Today is 15.06.2026 (Berlin). The last 30 days are 17.05.2026 to 15.06.2026, both included.
+ */
 final class KpiDailyRepositoryMonthlyReminderQueryTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private KpiDailyRepository $repository;
 
     private Connection $connection;
 
+    #[\Override]
     protected function setUp(): void
     {
         self::bootKernel();
-        $container = self::getContainer();
-        $this->repository = $container->get(KpiDailyRepository::class);
-        $this->connection = $container->get(Connection::class);
+        self::mockTime('2026-06-15 10:00:00');
+        $this->repository = self::getContainer()->get(KpiDailyRepository::class);
+        $this->connection = self::getContainer()->get(Connection::class);
     }
 
-    public function testRejectionRateForHospitalInRangeAggregatesDailyRows(): void
+    /**
+     * April: 10 of 100 records rejected. May: 30 of 200 (two rows), the row of 01.06. lies outside.
+     */
+    #[DataProvider('provideMonths')]
+    public function testRejectionRateForHospitalInRangeSumsTheRowsOfTheRange(string $from, string $toExclusive, float $expected): void
     {
-        $hospitalId = $this->seedHospitalId();
+        $hospitalId = $this->createHospitalId();
         $this->insertHospitalKpi($hospitalId, '2026-04-01', 100, 10);
-        $this->insertHospitalKpi($hospitalId, '2026-05-01', 200, 20);
+        $this->insertHospitalKpi($hospitalId, '2026-05-01', 150, 20);
+        $this->insertHospitalKpi($hospitalId, '2026-05-31', 50, 10);
+        $this->insertHospitalKpi($hospitalId, '2026-06-01', 100, 50);
 
-        $aprilRate = $this->repository->rejectionRateForHospitalInRange(
-            $hospitalId,
-            new \DateTimeImmutable('2026-04-01'),
-            new \DateTimeImmutable('2026-05-01'),
-        );
-        $mayRate = $this->repository->rejectionRateForHospitalInRange(
-            $hospitalId,
-            new \DateTimeImmutable('2026-05-01'),
-            new \DateTimeImmutable('2026-06-01'),
-        );
+        $rate = $this->repository->rejectionRateForHospitalInRange($hospitalId, new \DateTimeImmutable($from), new \DateTimeImmutable($toExclusive));
 
-        self::assertSame(10.0, $aprilRate);
-        self::assertSame(10.0, $mayRate);
+        self::assertSame($expected, $rate);
     }
 
-    public function testRejectionRateForHospitalInRangeReturnsNullWithoutData(): void
+    /**
+     * @return iterable<string, array{string, string, float}>
+     */
+    public static function provideMonths(): iterable
     {
-        $hospitalId = $this->seedHospitalId();
+        yield 'April' => ['2026-04-01', '2026-05-01', 10.0];
+        yield 'May' => ['2026-05-01', '2026-06-01', 15.0];
+    }
 
-        self::assertNull($this->repository->rejectionRateForHospitalInRange(
-            $hospitalId,
-            new \DateTimeImmutable('2026-04-01'),
-            new \DateTimeImmutable('2026-05-01'),
-        ));
+    public function testRejectionRateForHospitalInRangeIsNullWithoutData(): void
+    {
+        $hospitalId = $this->createHospitalId();
+
+        $rate = $this->repository->rejectionRateForHospitalInRange($hospitalId, new \DateTimeImmutable('2026-04-01'), new \DateTimeImmutable('2026-05-01'));
+
+        self::assertNull($rate);
     }
 
     public function testCountActiveHospitalsLast30DaysCountsDistinctHospitalsWithSuccessfulImports(): void
     {
-        $firstHospitalId = $this->seedHospitalId();
-        $secondHospitalId = $this->seedHospitalId();
-        $inactiveHospitalId = $this->seedHospitalId();
+        $firstHospitalId = $this->createHospitalId();
+        $secondHospitalId = $this->createHospitalId();
+        $inactiveHospitalId = $this->createHospitalId();
+        $this->insertHospitalKpi($firstHospitalId, '2026-06-15', 50, 5);
+        $this->insertHospitalKpi($firstHospitalId, '2026-06-01', 50, 5);
+        $this->insertHospitalKpi($secondHospitalId, '2026-06-15', 40, 4);
+        $this->insertHospitalKpi($inactiveHospitalId, '2026-06-15', 10, 1, successfulImports: 0);
 
-        $today = new \DateTimeImmutable('today')->format('Y-m-d');
-        $this->insertHospitalKpi($firstHospitalId, $today, 50, 5, successfulImports: 1);
-        $this->insertHospitalKpi($secondHospitalId, $today, 40, 4, successfulImports: 1);
-        $this->insertHospitalKpi($inactiveHospitalId, $today, 10, 1, successfulImports: 0);
+        $count = $this->repository->countActiveHospitalsLast30Days();
 
-        self::assertSame(2, $this->repository->countActiveHospitalsLast30Days());
+        self::assertSame(2, $count);
     }
 
-    private function seedHospitalId(): int
+    #[DataProvider('provideBoundaryDays')]
+    public function testCountActiveHospitalsLast30DaysStartsThirtyDaysBackIncludingToday(string $date, int $expected): void
     {
-        $user = UserFactory::createOne([
-            'email' => sprintf('kpi-repo-%s@example.test', bin2hex(random_bytes(4))),
-            'isVerified' => true,
-        ]);
-        $state = StateFactory::createOne();
-        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'owner' => $user,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
+        $this->insertHospitalKpi($this->createHospitalId(), $date, 50, 5);
 
-        return (int) $hospital->getId();
+        $count = $this->repository->countActiveHospitalsLast30Days();
+
+        self::assertSame($expected, $count);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function provideBoundaryDays(): iterable
+    {
+        yield 'today (day 1)' => ['2026-06-15', 1];
+        yield '17.05. (day 30)' => ['2026-05-17', 1];
+        yield '16.05. (day 31)' => ['2026-05-16', 0];
+    }
+
+    private function createHospitalId(): int
+    {
+        return (int) HospitalFactory::createOne()->getId();
     }
 
     private function insertHospitalKpi(
@@ -105,7 +122,7 @@ final class KpiDailyRepositoryMonthlyReminderQueryTest extends DatabaseKernelTes
             'records_processed' => $recordsTotal,
             'records_rejected' => $recordsRejected,
             'failed_imports_count' => 0,
-            'created_at' => new \DateTimeImmutable()->format('Y-m-d H:i:s'),
+            'created_at' => '2026-06-15 10:00:00',
         ]);
     }
 }

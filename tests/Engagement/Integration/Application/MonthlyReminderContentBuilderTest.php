@@ -4,268 +4,213 @@ declare(strict_types=1);
 
 namespace App\Tests\Engagement\Integration\Application;
 
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\InfectionFactory;
-use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
-use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Engagement\Application\Dto\MonthlyReminderContent;
 use App\Engagement\Application\MonthlyReminderContentBuilder;
+use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
+
+/**
+ * The reminder of 01.07.2026 reports May 2026 (upload month June). The hospital's only import was created on
+ * 10.05.2026, 52 days before the reference date, so a hospital with allocations gets personalized content. The chart
+ * and the submission months cover August 2025 to July 2026.
+ */
 final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private MonthlyReminderContentBuilder $builder;
 
-    private Connection $connection;
+    private \DateTimeImmutable $referenceDate;
 
+    #[\Override]
     protected function setUp(): void
     {
         self::bootKernel();
-        $container = self::getContainer();
-        $this->builder = $container->get(MonthlyReminderContentBuilder::class);
-        $this->connection = $container->get(Connection::class);
+        self::mockTime('2026-07-01 08:00:00');
+        $this->builder = self::getContainer()->get(MonthlyReminderContentBuilder::class);
+        $this->referenceDate = new \DateTimeImmutable('2026-07-01', new \DateTimeZone('Europe/Berlin'));
     }
 
-    public function testBuildUsesFallbackContentWhenHospitalHasLittleData(): void
+    public function testHospitalWithoutDataGetsTheFallbackWithPlatformNumbers(): void
     {
-        $referenceDate = new \DateTimeImmutable('2026-07-01', new \DateTimeZone('Europe/Berlin'));
-        $hospital = $this->seedHospital();
+        $hospital = $this->createHospital();
 
-        $content = $this->builder->build($hospital, $referenceDate, 'en');
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
 
         self::assertFalse($content->isPersonalized);
         self::assertSame(0, $content->allocationCount);
-        self::assertCount(2, $content->insights);
-        self::assertNotNull($content->platformAllocationCount);
-        self::assertNotNull($content->longestSubmissionGapLabel);
-        self::assertNotSame('', $content->lastImportLabel);
+        self::assertSame(['Keep your data current', 'Platform activity'], $this->insightTitles($content));
+        self::assertSame([0, null, 0, 0], [$content->platformAllocationCount, $content->platformAllocationMomPercent, $content->platformActiveHospitals, $content->platformImportsLastMonth]);
+        self::assertSame('No import yet', $content->lastImportLabel);
         self::assertTrue($content->lastImportStale);
+        self::assertSame('Longest gap: 12 months (August 2025 – July 2026)', $content->longestSubmissionGapLabel);
     }
 
-    public function testBuildPersonalizedContentWhenReportingMonthHasEnoughAllocations(): void
+    /**
+     * 20 emergency allocations in May, 20 inpatient allocations in April: 20 in the reporting month, unchanged
+     * against April. May is 100 % emergency, the hospital's last 12 months 50 %: +50.0 pp.
+     */
+    public function testHospitalWithAllocationsGetsPersonalizedNumbers(): void
     {
-        $referenceDate = new \DateTimeImmutable('2026-07-01', new \DateTimeZone('Europe/Berlin'));
-        $seed = $this->seedHospitalGraph();
-        $hospital = $seed['hospital'];
-        $import = ImportFactory::createOne([
-            'hospital' => $hospital,
-            'createdBy' => $seed['user'],
-            'createdAt' => new \DateTimeImmutable('2026-05-10'),
-            'status' => ImportStatus::COMPLETED,
-        ]);
+        $hospital = $this->createHospital();
+        $import = $this->createImport($hospital);
+        flush_after(function () use ($hospital, $import): void {
+            $this->createAllocations($hospital, $import, 20, '2026-05-15', ['urgency' => AllocationUrgency::EMERGENCY]);
+            $this->createAllocations($hospital, $import, 20, '2026-04-15', ['urgency' => AllocationUrgency::INPATIENT]);
+        });
+        $this->rebuildProjection($import);
 
-        AllocationFactory::createMany(20, [
-            'import' => $import,
-            'hospital' => $hospital,
-            'state' => $seed['state'],
-            'dispatchArea' => $seed['dispatchArea'],
-            'indicationRaw' => $seed['raw'],
-            'indicationNormalized' => $seed['normalized'],
-            'departmentWasClosed' => false,
-            'urgency' => AllocationUrgency::EMERGENCY,
-            'createdAt' => new \DateTimeImmutable('2026-05-15'),
-        ]);
-        AllocationFactory::createMany(20, [
-            'import' => $import,
-            'hospital' => $hospital,
-            'state' => $seed['state'],
-            'dispatchArea' => $seed['dispatchArea'],
-            'indicationRaw' => $seed['raw'],
-            'indicationNormalized' => $seed['normalized'],
-            'departmentWasClosed' => false,
-            'urgency' => AllocationUrgency::INPATIENT,
-            'createdAt' => new \DateTimeImmutable('2026-04-15'),
-        ]);
-
-        $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
-        $rebuilder->rebuildForImport((int) $import->getId());
-
-        $this->insertHospitalKpi(
-            (int) $hospital->getId(),
-            '2026-03-01',
-            100,
-            15,
-        );
-        $this->insertHospitalKpi(
-            (int) $hospital->getId(),
-            '2026-04-01',
-            100,
-            5,
-        );
-
-        $content = $this->builder->build($hospital, $referenceDate, 'en');
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
 
         self::assertTrue($content->isPersonalized);
-        self::assertGreaterThanOrEqual(20, $content->allocationCount);
-        self::assertNotSame('', $content->preheader);
-        self::assertGreaterThan(0, $content->submissionMonthsTotal);
-        self::assertNotEmpty($content->chartBars);
+        self::assertSame([20, 0.0], [$content->allocationCount, $content->allocationMomPercent]);
+        self::assertSame('Emergency Care share: 100.0% (+50.0 pp vs. your last 12 months)', $content->urgencyBenchmarkNote);
+        self::assertSame([1, 12, 8], [$content->submissionMonthsCompleted, $content->submissionMonthsTotal, $content->submissionProgressPercent]);
+        self::assertCount(12, $content->chartBars);
         self::assertNull($content->platformAllocationCount);
-        self::assertStringContainsString('/statistics/reports/monthly', $content->monthlyReportUrl);
-        self::assertStringNotContainsString('type=monthly', $content->monthlyReportUrl);
-        self::assertStringContainsString('year=2026', $content->monthlyReportUrl);
-        self::assertStringContainsString('month=5', $content->monthlyReportUrl);
-        self::assertSame(0, $content->closedDepartmentCount);
-        self::assertSame(0.0, $content->closedDepartmentSharePercent);
-        self::assertNotNull($content->urgencyBenchmarkNote);
-        self::assertStringNotContainsString('label.urgency.', $content->urgencyBenchmarkNote);
-        self::assertStringContainsString('Emergency Care', $content->urgencyBenchmarkNote);
-        self::assertMatchesRegularExpression('/\([+-]\d+\.\d pp vs\. /', $content->urgencyBenchmarkNote);
+        self::assertSame([0, 0.0], [$content->closedDepartmentCount, $content->closedDepartmentSharePercent]);
     }
 
-    public function testBuildIncludesClosedDepartmentMetricsForReportingMonth(): void
+    public function testMonthlyReportLinkOpensTheReportingMonthOfTheHospital(): void
     {
-        $referenceDate = new \DateTimeImmutable('2026-07-01', new \DateTimeZone('Europe/Berlin'));
-        $seed = $this->seedHospitalGraph();
-        $hospital = $seed['hospital'];
-        $import = ImportFactory::createOne([
+        $hospital = $this->createHospital();
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertSame(
+            sprintf('http://localhost/statistics/reports/monthly?scope=hospital&hospital=%d&period=month&year=2026&month=5', (int) $hospital->getId()),
+            $content->monthlyReportUrl,
+        );
+    }
+
+    /**
+     * May: 4 of 20 allocations with a closed department (20.0 %); April: 2. +100.0 % against April.
+     */
+    public function testClosedDepartmentNumbersOfTheReportingMonth(): void
+    {
+        $hospital = $this->createHospital();
+        $import = $this->createImport($hospital);
+        flush_after(function () use ($hospital, $import): void {
+            $this->createAllocations($hospital, $import, 4, '2026-05-15', ['departmentWasClosed' => true]);
+            $this->createAllocations($hospital, $import, 16, '2026-05-16', ['departmentWasClosed' => false]);
+            $this->createAllocations($hospital, $import, 2, '2026-04-15', ['departmentWasClosed' => true]);
+        });
+        $this->rebuildProjection($import);
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertSame([4, 20.0, 100.0], [$content->closedDepartmentCount, $content->closedDepartmentSharePercent, $content->closedDepartmentMomPercent]);
+    }
+
+    /**
+     * April: 15 of 100 records rejected, May: 5 of 100. Only May has allocations, so the last 12 months equal May
+     * and no baseline insight competes.
+     */
+    public function testARejectionRateDownFrom15To5PercentGivesAnImportQualityInsight(): void
+    {
+        $hospital = $this->createHospital();
+        $import = $this->createImport($hospital);
+        flush_after(function () use ($hospital, $import): void {
+            $this->createAllocations($hospital, $import, 20, '2026-05-15', ['urgency' => AllocationUrgency::EMERGENCY]);
+        });
+        $this->rebuildProjection($import);
+        $this->insertHospitalKpi($hospital, '2026-04-01', 100, 15);
+        $this->insertHospitalKpi($hospital, '2026-05-01', 100, 5);
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertSame(['Import quality'], $this->insightTitles($content));
+        self::assertSame('Rejection rate improved by 10.0 percentage points.', $content->insights[0]->body);
+    }
+
+    public function testGermanRecipientGetsGermanMonthNames(): void
+    {
+        $hospital = $this->createHospital();
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'de');
+
+        self::assertSame(['Mai 2026', 'Juni 2026'], [$content->reportingPeriodLabel, $content->uploadMonthLabel]);
+    }
+
+    private function createHospital(): Hospital
+    {
+        $owner = UserFactory::createOne(['email' => 'content-builder@example.test', 'isVerified' => true]);
+
+        return HospitalFactory::createOne(['owner' => $owner, 'name' => 'Reminder Content Hospital']);
+    }
+
+    private function createImport(Hospital $hospital): Import
+    {
+        // The allocations' defaults pick a random speciality, department, assignment and raw indication.
+        SpecialityFactory::createOne();
+        DepartmentFactory::createOne();
+        AssignmentFactory::createOne();
+        IndicationRawFactory::createOne();
+
+        return ImportFactory::createOne([
             'hospital' => $hospital,
-            'createdBy' => $seed['user'],
+            'createdBy' => $hospital->getOwner(),
             'createdAt' => new \DateTimeImmutable('2026-05-10'),
             'status' => ImportStatus::COMPLETED,
-        ]);
-
-        AllocationFactory::createMany(4, [
-            'import' => $import,
-            'hospital' => $hospital,
-            'state' => $seed['state'],
-            'dispatchArea' => $seed['dispatchArea'],
-            'indicationRaw' => $seed['raw'],
-            'indicationNormalized' => $seed['normalized'],
-            'departmentWasClosed' => true,
-            'createdAt' => new \DateTimeImmutable('2026-05-15'),
-        ]);
-        AllocationFactory::createMany(16, [
-            'import' => $import,
-            'hospital' => $hospital,
-            'state' => $seed['state'],
-            'dispatchArea' => $seed['dispatchArea'],
-            'indicationRaw' => $seed['raw'],
-            'indicationNormalized' => $seed['normalized'],
-            'departmentWasClosed' => false,
-            'createdAt' => new \DateTimeImmutable('2026-05-16'),
-        ]);
-        AllocationFactory::createMany(2, [
-            'import' => $import,
-            'hospital' => $hospital,
-            'state' => $seed['state'],
-            'dispatchArea' => $seed['dispatchArea'],
-            'indicationRaw' => $seed['raw'],
-            'indicationNormalized' => $seed['normalized'],
-            'departmentWasClosed' => true,
-            'createdAt' => new \DateTimeImmutable('2026-04-15'),
-        ]);
-
-        $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
-        $rebuilder->rebuildForImport((int) $import->getId());
-
-        $content = $this->builder->build($hospital, $referenceDate, 'en');
-
-        self::assertTrue($content->isPersonalized);
-        self::assertSame(4, $content->closedDepartmentCount);
-        self::assertSame(20.0, $content->closedDepartmentSharePercent);
-        self::assertSame(100.0, $content->closedDepartmentMomPercent);
-        self::assertStringContainsString('/statistics/reports/monthly', $content->monthlyReportUrl);
-        self::assertStringContainsString('year=2026', $content->monthlyReportUrl);
-        self::assertStringContainsString('month=5', $content->monthlyReportUrl);
-    }
-
-    public function testBuildUsesGermanPeriodLabelsForGermanLocale(): void
-    {
-        $referenceDate = new \DateTimeImmutable('2026-07-01', new \DateTimeZone('Europe/Berlin'));
-        $hospital = $this->seedHospital();
-
-        $content = $this->builder->build($hospital, $referenceDate, 'de');
-
-        self::assertStringContainsString('Mai 2026', $content->reportingPeriodLabel);
-        self::assertStringContainsString('Juni 2026', $content->uploadMonthLabel);
-        self::assertStringNotContainsString('May 2026', $content->reportingPeriodLabel);
-    }
-
-    private function seedHospital(): mixed
-    {
-        $owner = UserFactory::createOne([
-            'email' => sprintf('content-builder-%s@example.test', bin2hex(random_bytes(4))),
-            'isVerified' => true,
-        ]);
-        $state = StateFactory::createOne();
-        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
-
-        return HospitalFactory::createOne([
-            'owner' => $owner,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-            'name' => 'Reminder Content Hospital',
         ]);
     }
 
     /**
-     * @return array{
-     *     hospital: object,
-     *     user: object,
-     *     state: object,
-     *     dispatchArea: object,
-     *     raw: object,
-     *     normalized: object,
-     * }
+     * @param array<string, mixed> $attributes
      */
-    private function seedHospitalGraph(): array
+    private function createAllocations(Hospital $hospital, Import $import, int $count, string $createdAt, array $attributes): void
     {
-        $user = UserFactory::createOne([
-            'email' => sprintf('content-graph-%s@example.test', bin2hex(random_bytes(4))),
-            'isVerified' => true,
-        ]);
-        $state = StateFactory::createOne();
-        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'owner' => $user,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-            'name' => 'Personalized Reminder Hospital',
-        ]);
-
-        SpecialityFactory::createOne();
-        DepartmentFactory::createOne();
-        AssignmentFactory::createOne();
-        OccasionFactory::createOne();
-        InfectionFactory::createOne();
-        $raw = IndicationRawFactory::createOne();
-        $normalized = IndicationNormalizedFactory::createOne();
-
-        return [
+        AllocationFactory::createMany($count, $attributes + [
+            'import' => $import,
             'hospital' => $hospital,
-            'user' => $user,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-            'raw' => $raw,
-            'normalized' => $normalized,
-        ];
+            'state' => $hospital->getState(),
+            'dispatchArea' => $hospital->getDispatchArea(),
+            'departmentWasClosed' => false,
+            'createdAt' => new \DateTimeImmutable($createdAt),
+        ]);
     }
 
-    private function insertHospitalKpi(int $hospitalId, string $date, int $recordsTotal, int $recordsRejected): void
+    private function rebuildProjection(Import $import): void
     {
-        $this->connection->insert('kpi_daily', [
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport((int) $import->getId());
+    }
+
+    private function insertHospitalKpi(Hospital $hospital, string $date, int $recordsTotal, int $recordsRejected): void
+    {
+        self::getContainer()->get(Connection::class)->insert('kpi_daily', [
             'date' => $date,
-            'hospital_id' => $hospitalId,
+            'hospital_id' => $hospital->getId(),
             'imports_count' => 1,
             'successful_imports_count' => 1,
             'records_total' => $recordsTotal,
             'records_processed' => $recordsTotal,
             'records_rejected' => $recordsRejected,
             'failed_imports_count' => 0,
-            'created_at' => new \DateTimeImmutable()->format('Y-m-d H:i:s'),
+            'created_at' => '2026-07-01 08:00:00',
         ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function insightTitles(MonthlyReminderContent $content): array
+    {
+        return array_map(static fn (object $insight): string => $insight->title, $content->insights);
     }
 }

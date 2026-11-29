@@ -21,12 +21,15 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mailer\Envelope as MailerEnvelope;
 use Symfony\Component\Mailer\Event\SentMessageEvent;
+use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -34,10 +37,21 @@ use Symfony\Component\Mime\Email;
 /**
  * The dispatch follows the outcome of its notification's delivery (ADR 016, ADR 019): sent when the email went
  * out, failed when it failed for good (also before the mailer), otherwise the dispatch stays queued and blocks the
- * next scheduled attempt.
+ * next scheduled attempt. Now is 01.10.2026 08:00 (Berlin); the hourly reconciliation looks at 07:00 to 09:00.
  */
 final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
+    private const string NOW = '2026-10-01 08:00:00';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        self::mockTime(self::NOW);
+    }
+
     public function testAnAcceptedEmailMarksTheDispatchAsSent(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
@@ -48,7 +62,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
 
         self::assertSame('sent', $this->deliveryStatus($deliveryId));
         self::assertSame([MonthlyReminderDispatchStatus::Sent, null], $this->dispatchState($dispatch));
-        self::assertNotNull($dispatch->getDeliveredAt());
+        self::assertSame(self::NOW, $dispatch->getDeliveredAt()?->format('Y-m-d H:i:s'));
     }
 
     /**
@@ -72,7 +86,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
     public function testDispatchesFromBeforeAttemptIdsMatchNotificationsWithoutOne(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
-        $dispatch = new MonthlyReminderDispatch($hospital, '2026-09', 'scheduler', new \DateTimeImmutable(), MonthlyReminderDispatchStatus::Queued, 'owner@example.test');
+        $dispatch = new MonthlyReminderDispatch($hospital, '2026-09', 'scheduler', new \DateTimeImmutable('2026-10-01 07:00:00'), MonthlyReminderDispatchStatus::Queued, 'owner@example.test');
         $this->entityManager()->persist($dispatch);
         $this->entityManager()->flush();
         $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued', null);
@@ -82,25 +96,32 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         self::assertSame(MonthlyReminderDispatchStatus::Sent, $this->dispatchState($dispatch)[0]);
     }
 
-    public function testASuccessForAnotherHospitalOrAnotherTypeLeavesTheDispatchAlone(): void
+    public function testASuccessForAnotherHospitalLeavesTheDispatchAlone(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
         $dispatch = $this->dispatch($hospital);
-        $otherHospital = HospitalFactory::createOne(['owner' => UserFactory::new()]);
-        $wrongHospital = $this->reminderDelivery($owner, $otherHospital, $dispatch, 'queued');
-        $otherType = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued', 'attempt-a', 'import.completed');
+        $deliveryId = $this->reminderDelivery($owner, $this->otherHospital(), $dispatch, 'queued');
 
-        $this->subscriber()->onSent($this->sentEmail($wrongHospital));
-        $this->subscriber()->onSent($this->sentEmail($otherType));
+        $this->subscriber()->onSent($this->sentEmail($deliveryId));
+
+        self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch));
+    }
+
+    public function testASuccessOfAnotherNotificationTypeLeavesTheDispatchAlone(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued', 'attempt-a', 'import.completed');
+
+        $this->subscriber()->onSent($this->sentEmail($deliveryId));
 
         self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch));
     }
 
     /**
      * The email is out, so a failing dispatch update must not fail the mail job (Messenger would send it again).
-     * The delivery stays sent, and the hourly reconciliation completes the dispatch later.
      */
-    public function testReconciliationCompletesTheDispatchWhenTheSuccessCouldNotBeRecorded(): void
+    public function testAFailingSuccessUpdateKeepsTheDeliverySentAndTheDispatchQueued(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
         $dispatch = $this->dispatch($hospital);
@@ -111,9 +132,19 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
 
         self::assertSame('sent', $this->deliveryStatus($deliveryId));
         self::assertSame(MonthlyReminderDispatchStatus::Queued, $this->dispatchState($dispatch)[0]);
+    }
 
-        self::assertSame(1, $this->reconciler()->reconcile(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour')));
+    public function testReconciliationCompletesTheDispatchWhenTheSuccessCouldNotBeRecorded(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued');
+        $this->failNextAnnouncement(NotificationDeliverySent::class);
+        $this->subscriber()->onSent($this->sentEmail($deliveryId));
 
+        $announced = $this->reconcile();
+
+        self::assertSame(1, $announced);
         self::assertSame(MonthlyReminderDispatchStatus::Sent, $this->dispatchState($dispatch)[0]);
         self::assertEmailCount(0);
     }
@@ -126,7 +157,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         $owner->setIsEnabled(false);
         $this->entityManager()->flush();
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DeliverNotificationMessage($deliveryId));
+        $this->deliver($deliveryId);
 
         self::assertEmailCount(0);
         self::assertSame('failed', $this->deliveryStatus($deliveryId));
@@ -135,10 +166,9 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
 
     /**
      * The failure is recorded in the audit log (#1173) with the dispatch, its hospital, the reporting month (the
-     * month before the dispatch's upload month 2026-09) and the reason code; the hourly reconciliation announces
-     * the same failure again and writes nothing more.
+     * month before the dispatch's upload month 2026-09) and the reason code.
      */
-    public function testAFailedDeliveryIsRecordedOnceInTheAuditLog(): void
+    public function testAFailedDeliveryIsRecordedInTheAuditLog(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
         $dispatch = $this->dispatch($hospital);
@@ -146,11 +176,9 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         $owner->setIsEnabled(false);
         $this->entityManager()->flush();
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DeliverNotificationMessage($deliveryId));
+        $this->deliver($deliveryId);
 
-        $entries = $this->failureEntries($dispatch);
-        self::assertCount(1, $entries);
-        self::assertSame([
+        self::assertSame([[
             'action' => 'update',
             'entity_class' => MonthlyReminderDispatch::class,
             'outcome' => 'failed',
@@ -163,56 +191,79 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
                 'reporting_period' => '2026-08',
                 'reason' => 'recipient_unavailable',
             ],
-        ], $entries[0]);
-
-        self::assertSame(1, $this->reconciler()->reconcile(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour')));
-        self::assertCount(1, $this->failureEntries($dispatch), 'a repeated announcement changes nothing and writes nothing');
+        ]], $this->failureEntries($dispatch));
     }
 
-    public function testDeliveryJobOutOfRetriesFailsTheDispatchButARetryDoesNot(): void
+    public function testTheReconciliationAnnouncesARecordedFailureAgainWithoutASecondAuditEntry(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
         $dispatch = $this->dispatch($hospital);
         $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch);
-        $subscriber = self::getContainer()->get(NotificationDeliveryStatusSubscriber::class);
+        $owner->setIsEnabled(false);
+        $this->entityManager()->flush();
+        $this->deliver($deliveryId);
 
-        $retry = new WorkerMessageFailedEvent(new Envelope(new DeliverNotificationMessage($deliveryId)), 'async_priority_low', new \RuntimeException('database hiccup'));
-        $retry->setForRetry();
-        $subscriber->onMessageFailed($retry);
-        self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch), 'a retry follows: not failed yet');
-        self::assertSame('pending', $this->deliveryStatus($deliveryId));
-        self::assertSame([], $this->failureEntries($dispatch), 'a retry follows: nothing to record yet');
+        $announced = $this->reconcile();
 
-        $subscriber->onMessageFailed(new WorkerMessageFailedEvent(new Envelope(new DeliverNotificationMessage($deliveryId)), 'async_priority_low', new \RuntimeException('still broken')));
-        self::assertSame([MonthlyReminderDispatchStatus::Failed, 'notification_delivery:delivery_job_failed'], $this->dispatchState($dispatch));
-        self::assertSame(['delivery_job_failed'], array_map(static fn (array $entry): mixed => $entry['intent_metadata']['reason'] ?? null, $this->failureEntries($dispatch)));
+        self::assertSame(1, $announced);
+        self::assertCount(1, $this->failureEntries($dispatch), 'a repeated announcement changes nothing and writes nothing');
     }
 
-    public function testOnlyTheMatchingQueuedDispatchIsTouched(): void
+    public function testARetryOfTheDeliveryJobLeavesTheDispatchQueued(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
         $dispatch = $this->dispatch($hospital);
-        $otherHospital = HospitalFactory::createOne(['owner' => UserFactory::new()]);
-        $deliveryId = $this->reminderDelivery($owner, $otherHospital, $dispatch);
-        $sentDispatch = $this->dispatch($hospital, MonthlyReminderDispatchStatus::Sent, '2026-08');
-        $secondDelivery = $this->reminderDelivery($owner, $hospital, $sentDispatch);
-        $subscriber = self::getContainer()->get(NotificationDeliveryStatusSubscriber::class);
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch);
+        $retry = $this->jobFailure($deliveryId, 'database hiccup');
+        $retry->setForRetry();
 
-        foreach ([$deliveryId, $secondDelivery] as $id) {
-            $subscriber->onMessageFailed(new WorkerMessageFailedEvent(new Envelope(new DeliverNotificationMessage($id)), 'async_priority_low', new \RuntimeException('broken')));
-        }
+        $this->subscriber()->onMessageFailed($retry);
+
+        self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch), 'a retry follows: not failed yet');
+        self::assertSame('pending', $this->deliveryStatus($deliveryId));
+        self::assertSame([], $this->failureEntries($dispatch), 'a retry follows: nothing to record yet');
+    }
+
+    public function testADeliveryJobOutOfRetriesFailsTheDispatch(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch);
+
+        $this->subscriber()->onMessageFailed($this->jobFailure($deliveryId, 'still broken'));
+
+        self::assertSame([MonthlyReminderDispatchStatus::Failed, 'notification_delivery:delivery_job_failed'], $this->dispatchState($dispatch));
+        self::assertSame(['delivery_job_failed'], array_column(array_column($this->failureEntries($dispatch), 'intent_metadata'), 'reason'));
+    }
+
+    public function testAFailureForAnotherHospitalLeavesTheDispatchAlone(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $deliveryId = $this->reminderDelivery($owner, $this->otherHospital(), $dispatch);
+
+        $this->subscriber()->onMessageFailed($this->jobFailure($deliveryId, 'broken'));
 
         self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch), 'another hospital in the notification: not this dispatch');
-        self::assertSame(MonthlyReminderDispatchStatus::Sent, $this->dispatchState($sentDispatch)[0], 'a completed dispatch stays as it is');
         self::assertSame([], $this->failureEntries($dispatch), 'no dispatch changed: no audit entry');
+    }
+
+    public function testAFailureLeavesACompletedDispatchAlone(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $sentDispatch = $this->dispatch($hospital, MonthlyReminderDispatchStatus::Sent, '2026-08');
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $sentDispatch);
+
+        $this->subscriber()->onMessageFailed($this->jobFailure($deliveryId, 'broken'));
+
+        self::assertSame(MonthlyReminderDispatchStatus::Sent, $this->dispatchState($sentDispatch)[0], 'a completed dispatch stays as it is');
         self::assertSame([], $this->failureEntries($sentDispatch));
     }
 
     /**
-     * Failing to record the reminder rolls back the delivery's failure too: the job is retried as a whole and
-     * the retry records both. No email is sent on either attempt.
+     * Failing to record the reminder rolls back the delivery's failure too, so the job can run again as a whole.
      */
-    public function testAFailingReminderUpdateIsRetriedWithTheDelivery(): void
+    public function testAFailingReminderUpdateRollsBackTheDeliveryFailure(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
         $dispatch = $this->dispatch($hospital);
@@ -221,17 +272,24 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         $this->entityManager()->flush();
         $this->failNextAnnouncement();
 
-        try {
-            self::getContainer()->get(MessageBusInterface::class)->dispatch(new DeliverNotificationMessage($deliveryId));
-            self::fail('The failing reminder update must fail the delivery job.');
-        } catch (\Throwable) {
-        }
+        $this->deliverExpectingFailure($deliveryId);
 
         self::assertSame('pending', $this->deliveryStatus($deliveryId), 'rolled back: the job can run again');
         self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch));
         self::assertSame([], $this->failureEntries($dispatch), 'the audit entry rolls back with the failure');
+    }
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DeliverNotificationMessage($deliveryId));
+    public function testTheRetryAfterAFailingReminderUpdateRecordsBothWithoutSending(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch);
+        $owner->setIsEnabled(false);
+        $this->entityManager()->flush();
+        $this->failNextAnnouncement();
+        $this->deliverExpectingFailure($deliveryId);
+
+        $this->deliver($deliveryId);
 
         self::assertEmailCount(0);
         self::assertSame('failed', $this->deliveryStatus($deliveryId));
@@ -240,8 +298,38 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
     }
 
     /**
-     * When Messenger gives up a job it does not retry it; the delivery keeps its final state and the hourly
-     * reconciliation records the reminder's failure later, without sending anything again.
+     * When Messenger gives up a job it does not retry it; the delivery keeps its final state.
+     */
+    public function testAFailingFinalFailureUpdateKeepsTheDeliveryFailedAndTheDispatchQueued(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued');
+        $this->failNextAnnouncement();
+
+        $this->subscriber()->onMessageFailed($this->jobFailure($deliveryId, 'gave up'));
+
+        self::assertSame('failed', $this->deliveryStatus($deliveryId), 'the final state is kept');
+        self::assertSame(MonthlyReminderDispatchStatus::Queued, $this->dispatchState($dispatch)[0]);
+    }
+
+    public function testTheReconciliationSkipsAFailingProducer(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued');
+        $this->failNextAnnouncement();
+        $this->subscriber()->onMessageFailed($this->jobFailure($deliveryId, 'gave up'));
+        $this->failNextAnnouncement();
+
+        $announced = $this->reconcile();
+
+        self::assertSame(0, $announced, 'a failing producer is logged and skipped');
+        self::assertSame(MonthlyReminderDispatchStatus::Queued, $this->dispatchState($dispatch)[0]);
+    }
+
+    /**
+     * The hourly reconciliation records the reminder's failure later, without sending anything again.
      */
     public function testReconciliationCatchesUpWhenTheFinalFailureCouldNotBeRecorded(): void
     {
@@ -249,25 +337,33 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         $dispatch = $this->dispatch($hospital);
         $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued');
         $this->failNextAnnouncement();
+        $this->subscriber()->onMessageFailed($this->jobFailure($deliveryId, 'gave up'));
 
-        self::getContainer()->get(NotificationDeliveryStatusSubscriber::class)->onMessageFailed(
-            new WorkerMessageFailedEvent(new Envelope(new DeliverNotificationMessage($deliveryId)), 'async_priority_low', new \RuntimeException('gave up')),
-        );
-        self::assertSame('failed', $this->deliveryStatus($deliveryId), 'the final state is kept');
-        self::assertSame(MonthlyReminderDispatchStatus::Queued, $this->dispatchState($dispatch)[0]);
+        $announced = $this->reconcile();
 
-        $reconciler = $this->reconciler();
-        $this->failNextAnnouncement();
-        self::assertSame(0, $reconciler->reconcile(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour')), 'a failing producer is logged and skipped');
-        self::assertSame(1, $reconciler->reconcile(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour')));
-
+        self::assertSame(1, $announced);
         self::assertSame([MonthlyReminderDispatchStatus::Failed, 'notification_delivery:delivery_job_failed'], $this->dispatchState($dispatch));
         self::assertCount(1, $this->failureEntries($dispatch), 'recorded when the reconciliation records the failure');
         self::assertEmailCount(0);
         self::assertSame('failed', $this->deliveryStatus($deliveryId), 'nothing is sent again');
     }
 
-    public function testAFailureOfAnEarlierAttemptLeavesTheCurrentAttemptAlone(): void
+    public function testTheReconciliationOfAnEarlierAttemptsFailureLeavesTheCurrentAttemptAlone(): void
+    {
+        [$owner, $hospital] = $this->ownerWithHospital();
+        $dispatch = $this->dispatch($hospital);
+        $this->reminderDelivery($owner, $hospital, $dispatch, 'failed', 'attempt-a');
+        $dispatch->startAttempt('attempt-b');
+        $this->entityManager()->flush();
+
+        $announced = $this->reconcile();
+
+        self::assertSame(1, $announced, 'the failure of attempt A is announced');
+        self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch), 'attempt B is still running');
+        self::assertSame([], $this->failureEntries($dispatch));
+    }
+
+    public function testALateJobFailureOfAnEarlierAttemptLeavesTheCurrentAttemptAlone(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
         $dispatch = $this->dispatch($hospital);
@@ -275,10 +371,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         $dispatch->startAttempt('attempt-b');
         $this->entityManager()->flush();
 
-        $this->reconciler()->reconcile(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour'));
-        self::getContainer()->get(NotificationDeliveryStatusSubscriber::class)->onMessageFailed(
-            new WorkerMessageFailedEvent(new Envelope(new DeliverNotificationMessage($earlier)), 'async_priority_low', new \RuntimeException('late')),
-        );
+        $this->subscriber()->onMessageFailed($this->jobFailure($earlier, 'late'));
 
         self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch), 'attempt B is still running');
         self::assertSame([], $this->failureEntries($dispatch));
@@ -295,16 +388,47 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         $deliveryOfA = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued', 'attempt-a');
         $dispatch->startAttempt('attempt-b');
         $this->entityManager()->flush();
-
         $email = new Email();
         $email->getHeaders()->addTextHeader(NotificationEmailFactory::DELIVERY_ID_HEADER, (string) $deliveryOfA);
-        self::getContainer()->get(NotificationDeliveryStatusSubscriber::class)->onMessageFailed(
-            new WorkerMessageFailedEvent(new Envelope(new \Symfony\Component\Mailer\Messenger\SendEmailMessage($email)), 'async_mail', new \RuntimeException('550 mailbox unavailable')),
+
+        $this->subscriber()->onMessageFailed(
+            new WorkerMessageFailedEvent(new Envelope(new SendEmailMessage($email)), 'async_mail', new \RuntimeException('550 mailbox unavailable')),
         );
 
         self::assertSame('failed', $this->deliveryStatus($deliveryOfA), 'attempt A failed for good');
         self::assertSame([MonthlyReminderDispatchStatus::Queued, null], $this->dispatchState($dispatch), 'attempt B is still running');
         self::assertSame([], $this->failureEntries($dispatch), 'attempt B did not fail');
+    }
+
+    private function deliver(int $deliveryId): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DeliverNotificationMessage($deliveryId));
+    }
+
+    private function deliverExpectingFailure(int $deliveryId): void
+    {
+        try {
+            $this->deliver($deliveryId);
+        } catch (HandlerFailedException) {
+            return;
+        }
+
+        self::fail('The failing reminder update must fail the delivery job.');
+    }
+
+    private function jobFailure(int $deliveryId, string $error): WorkerMessageFailedEvent
+    {
+        return new WorkerMessageFailedEvent(new Envelope(new DeliverNotificationMessage($deliveryId)), 'async_priority_low', new \RuntimeException($error));
+    }
+
+    private function reconcile(): int
+    {
+        return $this->reconciler()->reconcile(new \DateTimeImmutable('2026-10-01 07:00:00'), new \DateTimeImmutable('2026-10-01 09:00:00'));
+    }
+
+    private function otherHospital(): Hospital
+    {
+        return HospitalFactory::createOne(['owner' => UserFactory::new(['email' => 'other-owner@example.test'])]);
     }
 
     /**
@@ -331,7 +455,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
      */
     private function ownerWithHospital(): array
     {
-        $owner = UserFactory::createOne(['email' => sprintf('reminder-%s@example.test', bin2hex(random_bytes(4))), 'isVerified' => true]);
+        $owner = UserFactory::createOne(['email' => 'reminder-owner@example.test', 'isVerified' => true]);
         $hospital = HospitalFactory::createOne(['owner' => $owner, 'isParticipating' => true]);
 
         return [$owner, $hospital];
@@ -339,7 +463,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
 
     private function dispatch(Hospital $hospital, MonthlyReminderDispatchStatus $status = MonthlyReminderDispatchStatus::Queued, string $period = '2026-09'): MonthlyReminderDispatch
     {
-        $dispatch = new MonthlyReminderDispatch($hospital, $period, 'scheduler', new \DateTimeImmutable(), $status, 'owner@example.test');
+        $dispatch = new MonthlyReminderDispatch($hospital, $period, 'scheduler', new \DateTimeImmutable('2026-10-01 07:00:00'), $status, 'owner@example.test');
         $dispatch->startAttempt('attempt-a');
         $this->entityManager()->persist($dispatch);
         $this->entityManager()->flush();
@@ -359,8 +483,8 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
         ]);
 
         return (int) $this->connection()->fetchOne(
-            "INSERT INTO notification_delivery (notification_id, channel, status, attempt_count, created_at, status_changed_at) VALUES (?, 'email', ?, 0, NOW(), NOW()) RETURNING id",
-            [$notification->getId(), $status],
+            "INSERT INTO notification_delivery (notification_id, channel, status, attempt_count, created_at, status_changed_at) VALUES (?, 'email', ?, 0, ?, ?) RETURNING id",
+            [$notification->getId(), $status, '2026-10-01 07:30:00', '2026-10-01 07:30:00'],
         );
     }
 

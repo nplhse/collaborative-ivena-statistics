@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engagement\Integration\Twig;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -50,8 +51,9 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
     public function testAllocationIncreaseIsGreenWithUpArrow(): void
     {
         // 110 vs. 100 allocations: +10 %.
-        $mom = $this->mom($this->render('de', ['allocationMomPercent' => 10.0]));
+        $html = $this->render('de', ['allocationMomPercent' => 10.0]);
 
+        $mom = $this->mom($html);
         self::assertSame('up', $mom->attr('data-mom'));
         self::assertStringContainsString('#2fb344', (string) $mom->attr('style'));
         self::assertSame('▲ 10%', $this->squash($mom->text()));
@@ -59,47 +61,70 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
 
     public function testAllocationDecreaseIsRedWithDownArrow(): void
     {
-        // 90 vs. 100 allocations: -10 %; the arrow carries the sign.
-        $mom = $this->mom($this->render('en', ['allocationMomPercent' => -12.5]));
+        // 35 vs. 40 allocations: -12,5 %; the arrow carries the sign.
+        $html = $this->render('en', ['allocationMomPercent' => -12.5]);
 
+        $mom = $this->mom($html);
         self::assertSame('down', $mom->attr('data-mom'));
         self::assertStringContainsString('#d63939', (string) $mom->attr('style'));
         self::assertSame('▼ 12.5%', $this->squash($mom->text()));
     }
 
-    public function testNoAllocationChangeIsNeutralWithoutArrow(): void
+    /**
+     * 100 vs. 100, and ±0,04 % which rounds to 0: neither is an increase.
+     */
+    #[DataProvider('provideChangesThatRoundToZero')]
+    public function testNoAllocationChangeIsNeutralWithoutArrow(float $momPercent): void
     {
-        // 100 vs. 100, and -0,04 % which rounds to 0: neither is an increase.
-        foreach ([0.0, -0.04, 0.04] as $value) {
-            $mom = $this->mom($this->render('de', ['allocationMomPercent' => $value]));
+        $html = $this->render('de', ['allocationMomPercent' => $momPercent]);
 
-            self::assertSame('flat', $mom->attr('data-mom'));
-            self::assertStringContainsString('#667382', (string) $mom->attr('style'));
-            self::assertSame('0%', $this->squash($mom->text()));
-        }
+        $mom = $this->mom($html);
+        self::assertSame('flat', $mom->attr('data-mom'));
+        self::assertStringContainsString('#667382', (string) $mom->attr('style'));
+        self::assertSame('0%', $this->squash($mom->text()));
     }
 
-    public function testUndefinedAllocationChangeIsShownAsUnavailable(): void
+    /**
+     * Previous month 0: the change is undefined, not +100 % and not 0 %.
+     */
+    #[DataProvider('provideLocales')]
+    public function testUndefinedAllocationChangeIsShownAsUnavailable(string $locale): void
     {
-        // Previous month 0: the change is undefined, not +100 % and not 0 %.
-        foreach (['de', 'en'] as $locale) {
-            $mom = $this->mom($this->render($locale, ['allocationMomPercent' => null]));
+        $html = $this->render($locale, ['allocationMomPercent' => null]);
 
-            self::assertSame('unavailable', $mom->attr('data-mom'));
-            self::assertStringContainsString('#667382', (string) $mom->attr('style'));
-            self::assertSame('—', $this->squash($mom->text()));
-        }
+        $mom = $this->mom($html);
+        self::assertSame('unavailable', $mom->attr('data-mom'));
+        self::assertStringContainsString('#667382', (string) $mom->attr('style'));
+        self::assertSame('—', $this->squash($mom->text()));
     }
 
-    public function testDeltaThatRoundsToZeroHasNoSign(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLocales(): iterable
     {
-        foreach ([0.04, -0.04, 0.0] as $value) {
-            $html = $this->render('de', ['withPhysicianBaselineDeltaPp' => $value, 'meanTransportBaselineDeltaMinutes' => $value]);
+        yield 'German' => ['de'];
+        yield 'English' => ['en'];
+    }
 
-            self::assertStringContainsString('0,0 %-Punkte', $html);
-            self::assertStringNotContainsString('+0,0', $html);
-            self::assertStringNotContainsString('-0,0', $html);
-        }
+    #[DataProvider('provideChangesThatRoundToZero')]
+    public function testDeltaThatRoundsToZeroHasNoSign(float $delta): void
+    {
+        $html = $this->render('de', ['withPhysicianBaselineDeltaPp' => $delta, 'meanTransportBaselineDeltaMinutes' => $delta]);
+
+        self::assertStringContainsString('0,0 %-Punkte', $html);
+        self::assertStringNotContainsString('+0,0', $html);
+        self::assertStringNotContainsString('-0,0', $html);
+    }
+
+    /**
+     * @return iterable<string, array{float}>
+     */
+    public static function provideChangesThatRoundToZero(): iterable
+    {
+        yield 'zero' => [0.0];
+        yield 'just above zero' => [0.04];
+        yield 'just below zero' => [-0.04];
     }
 
     public function testRoundingStaysHalfUp(): void

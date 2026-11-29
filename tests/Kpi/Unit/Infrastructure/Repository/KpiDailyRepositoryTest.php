@@ -24,5 +24,6 @@ final class KpiDailyRepositoryTest extends TestCase
         yield 'zero total' => [0, 0, 0.0];
         yield 'ten percent' => [10, 100, 10.0];
         yield 'no rejections' => [0, 50, 0.0];
+        yield 'one third, rounded to two decimals' => [1, 3, 33.33];
     }
 }
