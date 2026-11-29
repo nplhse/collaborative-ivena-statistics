@@ -13,6 +13,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | A statistics ranking (Top Lists, Insights directories) | [`Statistics:RankingTable`](../04-features/statistics/ranking-table.md) |
 | Navigation through editorial pages (full tree or a section) | [`Content:PageNavigation`](../04-features/content/page-navigation.md) |
 | An empty result set | `EmptyState` |
+| Content that is withheld but keeps the page layout | [`Placeholder`](#placeholder) |
 | A notice, flash, or validation message | `Alert` |
 | A short status | `Badge` |
 | A user's generated avatar (initials or neutral icon) | [`UserAvatar`](#useravatar) (User context) |
@@ -307,6 +308,7 @@ delta and whether a change is good or bad.
 | `href` | `null` | Linked card, as in `Card` |
 | `fractionDigits` | `0` | Maximum fraction digits for both `value` and `delta`. Trailing zeros are dropped: with `1`, `10.0` shows as `10` and `12.5` as `12.5`. |
 | `sparkline` | `[]` | Trend across the bottom of the card, oldest first: `list<{label, value}>`. Drawn by Tabler's sparkline (`.sparkline`, `data-bs-toggle="sparkline"`) as a thin, quiet line (`.kpi-sparkline` in `app.css`), one point per entry, so the caller decides how many points there are. Hovering a point shows its label and value (native `title` on a hover target that `getSparklinePoints()` places with Tabler's line geometry); the `tabler-sparkline` Stimulus controller also draws it on pages that Turbo renders later. Screen readers get the labels and values as text. Fewer than two points show nothing. |
+| `withheld` | `false` | The figure is withheld (#1856): the label stays, a [`Placeholder`](#placeholder) replaces value, description, trend and sparkline, and screen readers hear "not shown". |
 
 How the trend is shown:
 - The direction comes from the sign of the delta after rounding to `fractionDigits`. With one fraction digit, `0.04`
@@ -712,6 +714,10 @@ Limitations: declarative tables only (ignored with the `content` block). Not mea
 
 Closure events (about 1,140 px) and recurring profiles (about 1,570 px) are wider than `lg`; between 992 px and their width they still scroll. A wider breakpoint was considered and left out on purpose.
 
+### Withheld rows
+
+`withheld: true` keeps the title and replaces the rows with a table-shaped [`Placeholder`](#placeholder) with one column per visible column. Toolbar, bulk selection, sort and column menus and the footer are not rendered, so no export or count leaks the withheld rows (#1856).
+
 ### Footer
 
 Left: page-size 25/50/100, then the result range (`#result-count`) to its right. Right: offset page numbers or cursor previous/next. Hidden when there are no rows; an invisible `#result-count` remains so Turbo can update the page-header copy. Offset vs cursor is detected from the paginator type: any `Symfony\UX\Pagination\CursorPaginationInterface` (the UX `CursorPagination` or the hand-written `CursorPaginator`) gets previous/next links, every other `PaginationInterface` gets page numbers through `ux_pagination`. DataTable builds the previous/next URLs itself from `getPreviousCursor()` / `getNextCursor()` so they keep the table's route, filters, sort and page size; the query parameter is `cursorParam` (default `cursor`). The result range shows the count when the paginator offers a `resultCount` (`ResultCount`: exact, or "more than" for a lower bound), otherwise a generic line.
@@ -747,6 +753,28 @@ Distinguish three reasons when a list or report has no rows:
 ```
 
 Statistics reports and the Analysis Explorer split "no source data" from "this scope or period is empty" and from extra filters. An import button appears only for the first of those, and only with import permission.
+
+## Placeholder
+
+Static grey shapes for content that is **withheld**, not loading: for example a comparison with too few contributing hospitals (#1856, rule in #1857). The page keeps its layout and card titles, and the placeholder never contains a value. It does not glow and is not `aria-busy`; the root is `aria-hidden`, so the page must explain the reason in text (statistics: `@Statistics/_comparison_withheld_notice.html.twig`). Loading skeletons keep `placeholder-glow` and `aria-busy`.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `shape` | `chart` | `kpi`, `chart`, `table`, `list` or `map`; unknown values fall back to `chart` |
+| `chart` | `bar` | For `shape="chart"`: `bar`, `line` or `heatmap` |
+| `rows` | `5` | Rows of a table or list (1–20), bars of a bar chart (3–12), rows of a heatmap |
+| `columns` | `4` | Columns of a table or heatmap (1–12) |
+| `size` | `lg` | `lg` or `sm`, the chart height class (`chart-lg`, `chart-sm`) the page uses for the real chart |
+
+`KpiCard` and `DataTable` have a `withheld` prop that uses it. Hand-built cards use it directly and must not render the chart payload or lazy frames behind it:
+
+```twig
+{% if comparisonWithheld %}
+    <twig:Placeholder shape="chart" chart="line" />
+{% else %}
+    <div class="chart-lg" data-…-target="timeSeriesChart"></div>
+{% endif %}
+```
 
 ## Navigation:Primary, Navigation:Sidebar and Navigation:Footer
 

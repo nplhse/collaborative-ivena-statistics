@@ -713,6 +713,14 @@
         <source>my_requests.empty</source>
         <target>Noch keine Anträge.</target>
       </trans-unit>
+      <trans-unit id="KpiValWithheldDe" resname="kpi.value.withheld">
+        <source>kpi.value.withheld</source>
+        <target>nicht angezeigt</target>
+      </trans-unit>
+      <trans-unit id="lblDataTableWithheldDe" resname="label.data_table.withheld">
+        <source>label.data_table.withheld</source>
+        <target>Zeilen werden nicht angezeigt.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -9,6 +9,10 @@
         {% endif %}
         <div class="min-w-0 flex-fill">
             <div class="subheader text-wrap">{{ label }}</div>
+            {% if withheld %}
+                <twig:Placeholder shape="kpi" data-testid="kpi-withheld" />
+                <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
+            {% else %}
             <div class="h1 mb-0">
                 {%- if value is null -%}
                     <span aria-hidden="true">—</span><span class="visually-hidden">{{ 'kpi.value.unavailable'|trans({}, 'shared') }}</span>
@@ -34,9 +38,10 @@
                     <span class="visually-hidden">{{ ('kpi.trend.' ~ kpi.trendDirection)|trans({}, 'shared') }}</span>
                 </div>
             {% endif %}
+            {% endif %}
         </div>
     </div>
-    {% if kpi.hasSparkline %}
+    {% if kpi.hasSparkline and not withheld %}
         {# Tabler draws it on page load; the controller also covers pages that Turbo renders later. #}
         <span class="sparkline kpi-sparkline mt-3"
               data-bs-toggle="sparkline"
