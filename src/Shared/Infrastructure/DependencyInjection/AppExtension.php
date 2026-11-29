@@ -18,7 +18,6 @@ final class AppExtension extends Extension
         // General settings
         $container->setParameter('app.title', $config['title']);
         $container->setParameter('app.short_title', $config['short_title']);
-        $container->setParameter('app.default.locale', $config['default_locale']);
         $container->setParameter('app.blog.title', $config['blog']['title']);
         $container->setParameter('app.blog.description', $config['blog']['description']);
         $container->setParameter('app.content.default_locale', $config['content']['default_locale']);
@@ -45,6 +44,8 @@ final class AppExtension extends Extension
         $container->setParameter('app.security.account_lock.enabled', $config['security']['account_lock']['enabled']);
 
         $container->setParameter('app.research.vote_period_days', $config['research']['vote_period_days']);
+        $container->setParameter('app.research.expect_read_only', $config['research']['expect_read_only']);
+        $container->setParameter('app.analytics.raw_retention_days', $config['analytics']['raw_retention_days']);
 
         $container->setParameter('app.closure_volume.reference_weeks_before', $config['closure_volume']['reference_weeks_before']);
         $container->setParameter('app.closure_volume.reference_weeks_after', $config['closure_volume']['reference_weeks_after']);

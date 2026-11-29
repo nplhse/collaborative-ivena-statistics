@@ -129,8 +129,8 @@ final class QueryGuardAndDryRunTest extends KernelTestCase
 
     public function testAWritableConnectionIsRefusedOutsideTheTestEnvironment(): void
     {
-        // The test environment shares the application user and accepts it (RESEARCH_EXPECT_READ_ONLY=0); production does not.
-        $connection = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', null);
+        // The test environment shares the application user and accepts it (app.research.expect_read_only: false); production does not.
+        $connection = new ExportConnection(self::getContainer()->get(ManagerRegistry::class), 'configured', true);
         $clock = self::getContainer()->get(ClockInterface::class);
 
         self::assertSame(['connection_writable'], array_map(static fn (QueryViolation $violation): string => $violation->code, new QueryGuard($connection)->check(self::BY_LOCATION, QueryKind::Aggregated)));

@@ -17,7 +17,6 @@ final class AppConfigurationTest extends TestCase
         $config = [
             'title' => 'App title',
             'short_title' => 'APP',
-            'default_locale' => 'en',
         ];
 
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [$config]);
@@ -74,7 +73,6 @@ final class AppConfigurationTest extends TestCase
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [[
             'title' => 'App title',
             'short_title' => 'APP',
-            'default_locale' => 'en',
             'registration' => [
                 'blocked_email_domains' => ['mailinator.com', '.ru'],
             ],
@@ -88,7 +86,6 @@ final class AppConfigurationTest extends TestCase
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [[
             'title' => 'App title',
             'short_title' => 'APP',
-            'default_locale' => 'en',
             'registration' => [
                 'blocked_email_domains' => [],
             ],
@@ -102,7 +99,6 @@ final class AppConfigurationTest extends TestCase
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [[
             'title' => 'App title',
             'short_title' => 'APP',
-            'default_locale' => 'en',
             'job_runs' => [
                 'closure_rebuild' => ['slow_seconds' => 1800, 'memory_mb' => 200],
             ],
@@ -146,6 +142,30 @@ final class AppConfigurationTest extends TestCase
         self::assertSame(36, $processed['storage']['measurement_max_age_hours']);
     }
 
+    public function testAnalyticsRawRetentionDefaultsToThirtyDaysAndNeedsAtLeastOne(): void
+    {
+        $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
+        self::assertSame(30, $processed['analytics']['raw_retention_days']);
+
+        $this->expectException(InvalidConfigurationException::class);
+        new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig() + ['analytics' => ['raw_retention_days' => 0]]]);
+    }
+
+    public function testTheResearchConnectionIsExpectedToBeReadOnlyByDefault(): void
+    {
+        $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
+
+        self::assertTrue($processed['research']['expect_read_only']);
+    }
+
+    /** The interface language is framework.default_locale; app.default_locale was never read and is gone (#551). */
+    public function testTheFormerDefaultLocaleKeyIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig() + ['default_locale' => 'en']]);
+    }
+
     public function testStorageThresholdsMustIncrease(): void
     {
         $this->expectException(InvalidConfigurationException::class);
@@ -168,14 +188,13 @@ final class AppConfigurationTest extends TestCase
     }
 
     /**
-     * @return array{title: string, short_title: string, default_locale: string}
+     * @return array{title: string, short_title: string}
      */
     private function minimalConfig(): array
     {
         return [
             'title' => 'App title',
             'short_title' => 'APP',
-            'default_locale' => 'en',
         ];
     }
 
@@ -184,7 +203,6 @@ final class AppConfigurationTest extends TestCase
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [[
             'title' => 'App title',
             'short_title' => 'APP',
-            'default_locale' => 'en',
         ]]);
 
         self::assertSame(['version' => '1.0.0', 'min_version' => '1.0.0', 'released_at' => '2026-11-12'], $processed['encounter']['data_prep']);
@@ -259,7 +277,6 @@ final class AppConfigurationTest extends TestCase
         new Processor()->processConfiguration(new AppConfiguration(), [[
             'title' => 'App title',
             'short_title' => 'APP',
-            'default_locale' => 'en',
             'encounter' => ['data_prep' => $dataPrep],
         ]]);
     }

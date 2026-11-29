@@ -11,7 +11,7 @@ Related: [usage-analytics.md](usage-analytics.md), [../../02-architecture/messen
 | Last 30 calendar days plus today (default) | Detailed rows in `analytics_request` |
 | Older completed days | Daily aggregate tables only |
 
-**Retention:** raw rows are deleted after `ANALYTICS_RAW_RETENTION_DAYS` (default 30), and only for
+**Retention:** raw rows are deleted after `app.analytics.raw_retention_days` (default 30), and only for
 days with a successful aggregation run. Daily aggregate tables are kept indefinitely; nothing deletes
 them, so long-term totals such as the [counted accesses](#counted-accesses-per-day) stay available.
 
@@ -67,7 +67,7 @@ ending with that day (#1322). Distinct users cannot be added up from daily count
 from the raw rows when the day is aggregated:
 
 - A window is counted only when it starts on or after the retention cutoff (today minus
-  `ANALYTICS_RAW_RETENTION_DAYS`). Older raw days may be deleted already, and counting without them would
+  `app.analytics.raw_retention_days`). Older raw days may be deleted already, and counting without them would
   understate the users. With the default of 30 days, the nightly run of yesterday counts both windows;
   re-aggregating older days counts at most the WAU.
 - A window that cannot be counted is left as it is: a stored value is never replaced by an incomplete one, and
@@ -100,7 +100,7 @@ Failed aggregation never deletes the corresponding raw day, so those metrics sta
 
 1. Aggregates yesterday
 2. Catch-up: up to 30 older completed days that still have raw data and no marker
-3. Deletes raw rows for days with a success marker older than `ANALYTICS_RAW_RETENTION_DAYS`
+3. Deletes raw rows for days with a success marker older than `app.analytics.raw_retention_days`
 
 Requires a worker consuming `scheduler_default`. Locally: `make consume`.
 
@@ -140,7 +140,8 @@ that still had raw rows.
 
 ## Configuration
 
-`ANALYTICS_RAW_RETENTION_DAYS` (default `30`) in `.env`. Not required by `app:env:check`.
+`app.analytics.raw_retention_days` (default `30`) in `config/packages/app.yaml`, a project rule without an
+environment variable (formerly `ANALYTICS_RAW_RETENTION_DAYS`, #551).
 
 ## Message handler
 

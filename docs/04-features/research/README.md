@@ -199,7 +199,7 @@ the application user.
   `read_only`. Administrators see every state except `read_only` on the queries of an approved request; Application
   Health reports it as `research_export` ([health check](../../05-operations/health-check.md#checks)). Checks, dry runs
   and exports refuse a connection that is not `read_only` (`connection_writable`, #1690), unless
-  `RESEARCH_EXPECT_READ_ONLY=0`.
+  `app.research.expect_read_only` is off, which only the test environment does.
 - **Tests and CI:** the suite shares the application user, which counts as `writable`. `ExportConnectionTest` creates a
   role inside the test transaction, switches to it with `SET LOCAL ROLE` and checks that a read-only role counts as
   `read_only` and one writable table makes it `writable`; the rollback removes the role. CI needs no extra setup.

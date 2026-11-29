@@ -14,7 +14,7 @@ final readonly class AnalyticsRawRetentionService
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
-        #[Autowire(param: 'analytics.raw_retention_days')]
+        #[Autowire(param: 'app.analytics.raw_retention_days')]
         private int $retentionDays,
     ) {
     }
