@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Allocation\Application\Hospital\PreparedLocation;
 
 use App\Allocation\Application\Contracts\HospitalIsochroneStoreInterface;
+use App\Allocation\Application\Contracts\HospitalLocationWriterInterface;
 use App\Allocation\Application\Contracts\PreparedLocationStoreInterface;
 use App\Allocation\Application\Hospital\HospitalGeocodeAddress;
 use App\Allocation\Application\Hospital\IsochroneOrigin;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -23,7 +23,7 @@ final readonly class PreparedLocationApplier
     public function __construct(
         private PreparedLocationStoreInterface $store,
         private HospitalIsochroneStoreInterface $isochroneStore,
-        private EntityManagerInterface $entityManager,
+        private HospitalLocationWriterInterface $locationWriter,
     ) {
     }
 
@@ -93,7 +93,7 @@ final readonly class PreparedLocationApplier
         }
 
         // Coordinates first: a failed file write leaves an origin mismatch that app:geo:fetch-isochrones detects.
-        $this->entityManager->flush();
+        $this->locationWriter->saveLocations([$hospital]);
         if ($writeIsochrones) {
             $this->isochroneStore->writeForHospital($hospital, $location->isochrones);
         }
