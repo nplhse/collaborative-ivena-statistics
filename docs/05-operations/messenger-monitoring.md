@@ -65,6 +65,7 @@ Every scheduler job writes a `job_run` row, with the trigger `scheduler`. Jobs w
 | `media_integrity_check` | `CheckMediaIntegrityMessage` | daily 05:10 | 1500 | `skip_reason` (`maintenance_running`), `files`, `hashed`, `missing`, `damaged`, `orphans_deleted`, `orphans_kept`, `leftovers_deleted`, `unexpected` ([media storage](../04-features/content/media-storage.md)) |
 | `reaction_cleanup` | `CleanUpReactionsMessage` | daily 05:40 | 1500 | `reactions_deleted` ([reactions](../04-features/content/reactions.md#cleanup)) |
 | `login_failure_aggregation` | `AggregateLoginFailuresMessage` | daily 02:25 | 1500 | `days_processed`, `failures`, `flagged_days`, `events_deleted`, `daily_rows_deleted` ([failed sign-in counters](../04-features/user/authentication.md#failed-sign-in-counters)) |
+| `statistics_mv_consistency` | `CheckOverviewMaterializedViews` | daily 04:20 | 1500 | `views_drifted` ([daily consistency check](../04-features/statistics/projection-and-materialized-views.md#daily-consistency-check)) |
 
 Times are Europe/Berlin.
 

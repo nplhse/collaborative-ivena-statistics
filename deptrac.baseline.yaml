@@ -315,7 +315,6 @@ deptrac:
       - App\Import\Infrastructure\Repository\ImportBatchRunItemRepository
     App\Import\Application\Service\ImportRelatedDataCleanupService:
       - App\Import\Infrastructure\Repository\ImportRejectRepository
-      - App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups
     App\Import\Application\Service\ImportRequeueBatchOrchestrator:
       - App\Import\Infrastructure\Repository\ImportBatchRunRepository
       - App\Import\Infrastructure\Repository\ImportRepository
@@ -436,8 +435,6 @@ deptrac:
       - App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder # #1102 builds statistics URLs (Application → UI, Statistics gap)
     App\Statistics\Application\Insights\InsightValueDirectoryService:
       - App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder # #1102 builds statistics URLs (Application → UI, Statistics gap)
-    App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler:
-      - App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups
     App\Statistics\Application\Overview\OverviewChartsFactory:
       - App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult
       - App\Statistics\Infrastructure\Query\Overview\Dto\OverviewSliceData # #1102 application uses own query/repository (ADR 009)

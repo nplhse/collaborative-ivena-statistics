@@ -13,6 +13,7 @@ use App\Notification\Infrastructure\Scheduler\NotificationScheduleContribution;
 use App\Shared\Infrastructure\Scheduler\MonitoringScheduleContribution;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildTelemetry;
 use App\Statistics\Infrastructure\Monitoring\AllocationProjectionRunTelemetry;
+use App\Statistics\Infrastructure\Scheduler\MaterializedViewScheduleContribution;
 use App\Storage\Infrastructure\Scheduler\StorageScheduleContribution;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -43,6 +44,7 @@ final class JobRunCatalog
         AllocationProjectionRunTelemetry::JOB,
         AllocationProjectionRunTelemetry::JOB_FULL,
         ClosureRebuildTelemetry::JOB,
+        MaterializedViewScheduleContribution::JOB,
         KpiScheduleContribution::JOB,
         ReminderScheduleContribution::JOB,
         AnalyticsScheduleContribution::JOB,
@@ -197,6 +199,9 @@ final class JobRunCatalog
         self::JOB_REACTION_CLEANUP => [
             'reactions_deleted' => self::FORMAT_COUNT,
         ],
+        MaterializedViewScheduleContribution::JOB => [
+            'views_drifted' => self::FORMAT_COUNT,
+        ],
         MonitoringScheduleContribution::JOB_QUEUE_SAMPLE => [
             'pending' => self::FORMAT_COUNT,
             'waiting' => self::FORMAT_COUNT,
@@ -225,7 +230,7 @@ final class JobRunCatalog
         'raw_events', 'aggregate_rows', 'raw_rows_deleted', 'deleted_notifications', 'deleted_deduplication_keys',
         'corrected_recipients', 'published', 'deliveries_resumed', 'level', 'failures',
         'files', 'hashed', 'missing', 'damaged', 'orphans_deleted', 'orphans_kept', 'leftovers_deleted', 'unexpected',
-        'reactions_deleted',
+        'reactions_deleted', 'views_drifted',
         'pending', 'waiting', 'failed', 'oldest_pending_age_seconds', 'folded_daily_rows', 'deleted_hourly_rows',
         'deleted_failures', 'deleted_queue_samples', 'deleted_job_runs',
     ];

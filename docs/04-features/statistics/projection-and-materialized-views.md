@@ -36,7 +36,7 @@ Typical flow:
 3. Dashboard and overview queries often read from the views for performance.
 4. Deeper or legacy comparisons may still use `AllocationStatsProjectionScopeQuery`, which queries `allocation_stats_projection` directly.
 
-Because of this split, **the projection table and the materialized views can disagree** until a refresh runs. The application refreshes overview materialized views automatically when structural projection changes occur (see below). Routine re-imports of existing hospitals do not trigger a refresh.
+Because of this split, **the projection table and the materialized views can disagree** until a refresh runs. The application refreshes overview materialized views automatically when structural projection changes occur (see below). Routine re-imports of existing hospitals do not trigger a refresh; a daily check repairs what they leave behind (see [Daily consistency check](#daily-consistency-check)).
 
 ## Automatic materialized view refresh
 
@@ -50,6 +50,21 @@ Overview materialized views are refreshed automatically when the hospital struct
 | Bulk rebuild (`app:statistics:rebuild-projection`) | Yes (always) | Command refreshes overview views at the end |
 
 Detection uses `ProjectionOverviewChangeDetector` (cheap `EXISTS` queries on `allocation` / `allocation_stats_projection`).
+
+Both automatic refreshes go through `OverviewMaterializedViews::refreshOrDefer()` (#578). When a view fails to refresh,
+the import or deletion is not held up: the service logs `statistics_materialized_view.refresh_deferred` (warning)
+and queues `RefreshOverviewMaterializedViews` on `async_priority_low`. That message throws while a view still fails,
+so Messenger retries it and finally moves it to the `failed` transport. A projection run whose refresh was deferred
+records `mv_refreshed = false`; it never reports the views as fresh.
+
+### Daily consistency check
+
+The scheduler job `statistics_mv_consistency` (daily 04:20 Europe/Berlin, `CheckOverviewMaterializedViews`) compares
+each overview view with its own definition from `pg_matviews`, in both directions (`EXCEPT`). A view differs, for
+example, after a re-import of a hospital whose tier, location, state or dispatch area changed in the meantime. The job
+records `views_drifted`, logs `statistics_materialized_view.drift` (warning, view names only) and refreshes the
+overview group; if that refresh fails, the run fails. The comparison costs about as much as a refresh, so it runs
+once a day and not in `/health`.
 
 Manual refresh remains available for repair:
 
