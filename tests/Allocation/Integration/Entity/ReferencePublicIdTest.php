@@ -62,9 +62,10 @@ final class ReferencePublicIdTest extends KernelTestCase
             [ArrayParameterType::STRING],
         );
 
-        foreach (self::TABLES as $table) {
-            self::assertSame('NO', $nullable[$table] ?? null, sprintf('%s.public_id must be NOT NULL', $table));
-        }
+        ksort($nullable);
+        $expected = array_fill_keys(self::TABLES, 'NO');
+        ksort($expected);
+        self::assertSame($expected, $nullable, 'public_id is NOT NULL in every table');
     }
 
     public function testEveryReferenceTypeIsStoredWithAPublicId(): void
@@ -85,13 +86,15 @@ final class ReferencePublicIdTest extends KernelTestCase
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);
 
+        $counts = [];
         foreach (self::TABLES as $table) {
-            $rows = (int) $connection->fetchOne(sprintf('SELECT COUNT(*) FROM %s', $table));
-            $withoutId = (int) $connection->fetchOne(sprintf('SELECT COUNT(*) FROM %s WHERE public_id IS NULL', $table));
-
-            self::assertGreaterThan(0, $rows, sprintf('%s has no rows', $table));
-            self::assertSame(0, $withoutId, sprintf('%s has rows without public id', $table));
+            $counts[$table] = [
+                'has rows' => (int) $connection->fetchOne(sprintf('SELECT COUNT(*) FROM %s', $table)) > 0,
+                'without public id' => (int) $connection->fetchOne(sprintf('SELECT COUNT(*) FROM %s WHERE public_id IS NULL', $table)),
+            ];
         }
+
+        self::assertSame(array_fill_keys(self::TABLES, ['has rows' => true, 'without public id' => 0]), $counts);
     }
 
     public function testAPublicIdSetBeforePersistIsKept(): void

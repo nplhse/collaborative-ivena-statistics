@@ -13,6 +13,7 @@ use App\Allocation\Application\Explore\DataCatalog\DataCatalogType;
 use App\Allocation\Application\Explore\DataCatalog\DataObjectDefinition;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Domain\Enum\HospitalSize;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,160 +24,192 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class DataCatalogMetadataTest extends KernelTestCase
 {
-    public function testEveryDocumentedVariableResolvesAgainstTheMapping(): void
+    public function testEveryObjectDocumentsVariables(): void
     {
         $objects = $this->objects();
 
+        $withoutVariables = array_values(array_map(
+            static fn (CatalogObject $object): string => $object->key,
+            array_filter($objects, static fn (CatalogObject $object): bool => 0 === $object->variableCount()),
+        ));
+
         self::assertNotEmpty($objects);
-        foreach ($objects as $object) {
-            self::assertGreaterThan(0, $object->variableCount(), $object->key);
-        }
+        self::assertSame([], $withoutVariables);
     }
 
-    public function testAllocationVariablesMatchTheDoctrineMapping(): void
+    /**
+     * @param array{string, string, DataCatalogType, bool} $expected table, column, type, nullable
+     */
+    #[DataProvider('columnProvider')]
+    public function testAVariableMatchesItsColumn(string $path, array $expected): void
     {
-        $allocation = $this->object('allocation');
+        $variable = $this->variableAt($path);
 
-        $urgency = $this->variable($allocation, 'allocation.urgency');
-        self::assertSame(['allocation', 'urgency', DataCatalogType::CODE, false], [$urgency->table, $urgency->column, $urgency->type, $urgency->nullable]);
-        self::assertSame(
-            array_map(static fn (AllocationUrgency $case): string => (string) $case->value, AllocationUrgency::cases()),
-            array_map(static fn (CatalogCode $code): string => $code->code, $urgency->codes),
-        );
-        self::assertSame('label.urgency.emergency', $urgency->codes[0]->labelKey);
-
-        $age = $this->variable($allocation, 'allocation.age');
-        self::assertSame([DataCatalogType::INTEGER, false, 1, 99], [$age->type, $age->nullable, $age->range?->min, $age->range?->max]);
-
-        $airway = $this->variable($allocation, 'allocation.assessment_airway');
-        self::assertSame(['assessment', 'airway', DataCatalogType::CODE, true], [$airway->table, $airway->column, $airway->type, $airway->nullable], 'Nullable through the optional assessment.');
-
-        $occasion = $this->variable($allocation, 'allocation.occasion');
-        self::assertSame(['occasion_id', DataCatalogType::REFERENCE, true, 'occasion'], [$occasion->column, $occasion->type, $occasion->nullable, $occasion->referenceTable]);
-
-        $createdAt = $this->variable($allocation, 'allocation.created_at');
-        self::assertSame(['created_at', DataCatalogType::DATETIME, false], [$createdAt->column, $createdAt->type, $createdAt->nullable]);
+        self::assertSame($expected, [$variable->table, $variable->column, $variable->type, $variable->nullable]);
     }
 
-    public function testMciCaseAndHospitalVariablesMatchTheDoctrineMapping(): void
+    /**
+     * @return array<string, array{path: string, expected: array{string, string, DataCatalogType, bool}}>
+     */
+    public static function columnProvider(): array
     {
-        $mciCase = $this->object('mci_case');
+        $rows = [
+            'allocation.id' => ['allocation', 'id', DataCatalogType::INTEGER, false],
+            'allocation.urgency' => ['allocation', 'urgency', DataCatalogType::CODE, false],
+            'allocation.created_at' => ['allocation', 'created_at', DataCatalogType::DATETIME, false],
+            'allocation.assessment_airway' => ['assessment', 'airway', DataCatalogType::CODE, true],
+            'mci_case.id' => ['mci_case', 'id', DataCatalogType::INTEGER, false],
+            'mci_case.mci_id' => ['mci_case', 'mci_id', DataCatalogType::TEXT, false],
+            'hospital.size' => ['hospital', 'size', DataCatalogType::CODE, false],
+            'hospital.postal_code' => ['hospital', 'address_postal_code', DataCatalogType::TEXT, false],
+            'hospital.latitude' => ['hospital', 'latitude', DataCatalogType::DECIMAL, true],
+            'hospital.created_at' => ['hospital', 'created_at', DataCatalogType::DATETIME, false],
+            'hospital.updated_at' => ['hospital', 'updated_at', DataCatalogType::DATETIME, true],
+            'state.name' => ['state', 'name', DataCatalogType::TEXT, false],
+            'dispatch_area.name' => ['dispatch_area', 'name', DataCatalogType::TEXT, false],
+            'speciality.name' => ['speciality', 'name', DataCatalogType::TEXT, false],
+            'department.name' => ['department', 'name', DataCatalogType::TEXT, false],
+            'assignment.name' => ['assignment', 'name', DataCatalogType::TEXT, false],
+            'infection.name' => ['infection', 'name', DataCatalogType::TEXT, false],
+            'occasion.id' => ['occasion', 'id', DataCatalogType::INTEGER, false],
+            'occasion.name' => ['occasion', 'name', DataCatalogType::TEXT, false],
+            'secondary_transport.name' => ['secondary_transport', 'name', DataCatalogType::TEXT, false],
+            'indication_normalized.code' => ['indication_normalized', 'code', DataCatalogType::INTEGER, false],
+            'indication_group.category' => ['indication_group', 'category', DataCatalogType::TEXT, true],
+            'encounter.id' => ['encounter', 'id', DataCatalogType::INTEGER, false],
+            'encounter.sex' => ['encounter', 'sex', DataCatalogType::CODE, false],
+            'encounter.created_at' => ['encounter', 'created_at', DataCatalogType::DATETIME, false],
+        ];
 
-        $mciId = $this->variable($mciCase, 'mci_case.mci_id');
-        self::assertSame(['mci_case', 'mci_id', DataCatalogType::TEXT, false], [$mciId->table, $mciId->column, $mciId->type, $mciId->nullable]);
-
-        $age = $this->variable($mciCase, 'mci_case.age');
-        self::assertSame([DataCatalogType::INTEGER, true, 1, 99], [$age->type, $age->nullable, $age->range?->min, $age->range?->max]);
-
-        $hospitalRef = $this->variable($mciCase, 'mci_case.hospital');
-        self::assertSame(['hospital_id', DataCatalogType::REFERENCE, false, 'hospital'], [$hospitalRef->column, $hospitalRef->type, $hospitalRef->nullable, $hospitalRef->referenceTable]);
-
-        $hospital = $this->object('hospital');
-
-        $size = $this->variable($hospital, 'hospital.size');
-        self::assertSame(['hospital', 'size', DataCatalogType::CODE, false], [$size->table, $size->column, $size->type, $size->nullable]);
-        self::assertSame(
-            array_map(static fn (HospitalSize $case): string => $case->value, HospitalSize::cases()),
-            array_map(static fn (CatalogCode $code): string => $code->code, $size->codes),
-        );
-        self::assertSame(['hospital.size.Small', 'allocation'], [$size->codes[0]->labelKey, $size->codes[0]->domain]);
-
-        $postalCode = $this->variable($hospital, 'hospital.postal_code');
-        self::assertSame(['hospital', 'address_postal_code', DataCatalogType::TEXT, false], [$postalCode->table, $postalCode->column, $postalCode->type, $postalCode->nullable]);
-
-        $latitude = $this->variable($hospital, 'hospital.latitude');
-        self::assertSame([DataCatalogType::DECIMAL, true], [$latitude->type, $latitude->nullable]);
-    }
-
-    public function testRegionVariablesMatchTheDoctrineMapping(): void
-    {
-        $dispatchArea = $this->object('dispatch_area');
-
-        $name = $this->variable($dispatchArea, 'dispatch_area.name');
-        self::assertSame(['dispatch_area', 'name', DataCatalogType::TEXT, false], [$name->table, $name->column, $name->type, $name->nullable]);
-
-        $state = $this->variable($dispatchArea, 'dispatch_area.state');
-        self::assertSame(['state_id', DataCatalogType::REFERENCE, false, 'state'], [$state->column, $state->type, $state->nullable, $state->referenceTable]);
-
-        $stateName = $this->variable($this->object('state'), 'state.name');
-        self::assertSame(['state', 'name', DataCatalogType::TEXT, false], [$stateName->table, $stateName->column, $stateName->type, $stateName->nullable]);
-    }
-
-    public function testReferenceObjectVariablesMatchTheDoctrineMapping(): void
-    {
-        foreach (['speciality', 'department', 'assignment', 'infection', 'occasion', 'secondary_transport'] as $key) {
-            $name = $this->variable($this->object($key), $key.'.name');
-            self::assertSame([$key, 'name', DataCatalogType::TEXT, false], [$name->table, $name->column, $name->type, $name->nullable], $key);
+        $cases = [];
+        foreach ($rows as $path => $expected) {
+            $cases[$path] = ['path' => $path, 'expected' => $expected];
         }
 
-        $indication = $this->object('indication_normalized');
-        $code = $this->variable($indication, 'indication_normalized.code');
-        self::assertSame(['indication_normalized', 'code', DataCatalogType::INTEGER, false], [$code->table, $code->column, $code->type, $code->nullable]);
-
-        $category = $this->variable($this->object('indication_group'), 'indication_group.category');
-        self::assertSame(['indication_group', 'category', DataCatalogType::TEXT, true], [$category->table, $category->column, $category->type, $category->nullable]);
+        return $cases;
     }
 
-    public function testRecordGroupListsTheIdAndTheStoredTimestamps(): void
+    /**
+     * @param array{string, bool, string} $expected column, nullable, referenced table
+     */
+    #[DataProvider('referenceProvider')]
+    public function testAReferenceVariableNamesTheReferencedTable(string $path, array $expected): void
     {
-        foreach (['allocation', 'mci_case'] as $key) {
-            $object = $this->object($key);
-            $id = $this->variable($object, $key.'.id');
-            self::assertSame(['record', $key, 'id', DataCatalogType::INTEGER, false], [$object->groups[array_key_last($object->groups)]->key, $id->table, $id->column, $id->type, $id->nullable], $key);
-            self::assertNull($object->variable($key.'.updated_at'), $key.': no record timestamp');
-        }
+        $variable = $this->variableAt($path);
 
-        $hospital = $this->object('hospital');
-        $createdAt = $this->variable($hospital, 'hospital.created_at');
-        self::assertSame(['hospital', 'created_at', DataCatalogType::DATETIME, false], [$createdAt->table, $createdAt->column, $createdAt->type, $createdAt->nullable]);
-        $updatedAt = $this->variable($hospital, 'hospital.updated_at');
-        self::assertSame(['updated_at', DataCatalogType::DATETIME, true], [$updatedAt->column, $updatedAt->type, $updatedAt->nullable]);
+        self::assertSame(DataCatalogType::REFERENCE, $variable->type);
+        self::assertSame($expected, [$variable->column, $variable->nullable, $variable->referenceTable]);
+    }
 
-        $occasionId = $this->variable($this->object('occasion'), 'occasion.id');
-        self::assertSame(['occasion', 'id', DataCatalogType::INTEGER, false], [$occasionId->table, $occasionId->column, $occasionId->type, $occasionId->nullable]);
+    /**
+     * @return array<string, array{path: string, expected: array{string, bool, string}}>
+     */
+    public static function referenceProvider(): array
+    {
+        return [
+            'allocation.occasion' => ['path' => 'allocation.occasion', 'expected' => ['occasion_id', true, 'occasion']],
+            'mci_case.hospital' => ['path' => 'mci_case.hospital', 'expected' => ['hospital_id', false, 'hospital']],
+            'dispatch_area.state' => ['path' => 'dispatch_area.state', 'expected' => ['state_id', false, 'state']],
+            'encounter.allocation' => ['path' => 'encounter.allocation', 'expected' => ['allocation_id', true, 'allocation']],
+        ];
+    }
 
-        $encounter = $this->object('encounter');
-        $encounterId = $this->variable($encounter, 'encounter.id');
-        self::assertSame(['encounter', 'id', DataCatalogType::INTEGER, false], [$encounterId->table, $encounterId->column, $encounterId->type, $encounterId->nullable]);
-        self::assertSame(DataCatalogType::DATETIME, $this->variable($encounter, 'encounter.created_at')->type);
+    #[DataProvider('ageProvider')]
+    public function testAgeVariablesAreIntegersFrom1To99(string $path, bool $nullable): void
+    {
+        $age = $this->variableAt($path);
+
+        self::assertSame([DataCatalogType::INTEGER, $nullable, 1, 99], [$age->type, $age->nullable, $age->range?->min, $age->range?->max]);
+    }
+
+    /**
+     * @return array<string, array{path: string, nullable: bool}>
+     */
+    public static function ageProvider(): array
+    {
+        return [
+            'allocation' => ['path' => 'allocation.age', 'nullable' => false],
+            'mci case' => ['path' => 'mci_case.age', 'nullable' => true],
+            'encounter' => ['path' => 'encounter.age', 'nullable' => false],
+        ];
+    }
+
+    /**
+     * @param list<string>           $codes
+     * @param array{string, ?string} $firstLabel label key and domain of the first code
+     */
+    #[DataProvider('codeProvider')]
+    public function testACodeVariableListsItsCodesWithLabels(string $path, array $codes, array $firstLabel): void
+    {
+        $variable = $this->variableAt($path);
+
+        self::assertSame($codes, array_map(static fn (CatalogCode $code): string => $code->code, $variable->codes));
+        self::assertSame($firstLabel, [$variable->codes[0]->labelKey, $variable->codes[0]->domain]);
+    }
+
+    /**
+     * @return array<string, array{path: string, codes: list<string>, firstLabel: array{string, ?string}}>
+     */
+    public static function codeProvider(): array
+    {
+        return [
+            'urgency' => [
+                'path' => 'allocation.urgency',
+                'codes' => array_map(static fn (AllocationUrgency $case): string => (string) $case->value, AllocationUrgency::cases()),
+                'firstLabel' => ['label.urgency.emergency', 'messages'],
+            ],
+            'hospital size' => [
+                'path' => 'hospital.size',
+                'codes' => array_map(static fn (HospitalSize $case): string => $case->value, HospitalSize::cases()),
+                'firstLabel' => ['hospital.size.Small', 'allocation'],
+            ],
+            'encounter sex' => [
+                'path' => 'encounter.sex',
+                'codes' => ['M', 'F', 'X'],
+                'firstLabel' => ['encounter.review.value.sex_M', 'encounter'],
+            ],
+        ];
+    }
+
+    #[DataProvider('recordProvider')]
+    public function testARecordGroupEndsTheObjectWithoutARecordTimestamp(string $key): void
+    {
+        $object = $this->object($key);
+
+        self::assertSame('record', $object->groups[array_key_last($object->groups)]->key);
+        self::assertNull($object->variable($key.'.updated_at'));
+    }
+
+    /**
+     * @return array<string, array{key: string}>
+     */
+    public static function recordProvider(): array
+    {
+        return ['allocation' => ['key' => 'allocation'], 'mci case' => ['key' => 'mci_case']];
+    }
+
+    public function testEncounterVariablesBelongToTheEncounterDomain(): void
+    {
+        self::assertSame('encounter', $this->object('encounter')->domain);
     }
 
     public function testStorageTypeIsTheColumnDeclarationOfThePlatform(): void
     {
-        $allocation = $this->object('allocation');
         $expected = [
             'allocation.urgency' => 'int',
             'allocation.gender' => 'varchar(255)',
             'allocation.is_cpr' => 'boolean',
             'allocation.created_at' => 'timestamp(0) without time zone',
             'allocation.hospital' => 'int',
+            'hospital.latitude' => 'double precision',
+            'hospital.postal_code' => 'varchar(255)', // default length of the schema tool
+            'indication_group.category' => 'varchar(120)',
+            'encounter.sex' => 'varchar(1)',
         ];
-        foreach ($expected as $key => $storageType) {
-            self::assertSame($storageType, $this->variable($allocation, $key)->storageType, $key);
-        }
 
-        $hospital = $this->object('hospital');
-        self::assertSame('double precision', $this->variable($hospital, 'hospital.latitude')->storageType);
-        self::assertSame('varchar(255)', $this->variable($hospital, 'hospital.postal_code')->storageType, 'Default length of the schema tool.');
-        self::assertSame('varchar(120)', $this->variable($this->object('indication_group'), 'indication_group.category')->storageType);
-        self::assertSame('varchar(1)', $this->variable($this->object('encounter'), 'encounter.sex')->storageType);
-    }
+        $actual = array_map(fn (string $path): ?string => $this->variableAt($path)->storageType, array_combine(array_keys($expected), array_keys($expected)));
 
-    public function testEncounterVariablesMatchTheDoctrineMapping(): void
-    {
-        $encounter = $this->object('encounter');
-        self::assertSame('encounter', $encounter->domain);
-
-        $sex = $this->variable($encounter, 'encounter.sex');
-        self::assertSame(['encounter', 'sex', DataCatalogType::CODE, false], [$sex->table, $sex->column, $sex->type, $sex->nullable]);
-        self::assertSame(['M', 'F', 'X'], array_map(static fn (CatalogCode $code): string => $code->code, $sex->codes));
-        self::assertSame('encounter.review.value.sex_M', $sex->codes[0]->labelKey);
-
-        $age = $this->variable($encounter, 'encounter.age');
-        self::assertSame([DataCatalogType::INTEGER, false, 1, 99], [$age->type, $age->nullable, $age->range?->min, $age->range?->max]);
-
-        $allocation = $this->variable($encounter, 'encounter.allocation');
-        self::assertSame(['allocation_id', DataCatalogType::REFERENCE, true, 'allocation'], [$allocation->column, $allocation->type, $allocation->nullable, $allocation->referenceTable]);
+        self::assertSame($expected, $actual);
     }
 
     public function testTranslationsExistInEnglishAndGerman(): void
@@ -184,34 +217,55 @@ final class DataCatalogMetadataTest extends KernelTestCase
         $translator = self::getContainer()->get(TranslatorInterface::class);
         self::assertInstanceOf(TranslatorBagInterface::class, $translator);
 
+        $missing = [];
         foreach (['en', 'de'] as $locale) {
             $catalogue = $translator->getCatalogue($locale);
-            foreach ($this->objects() as $object) {
-                $keys = [$object->titleKey(), $object->descriptionKey()];
-                foreach ($object->groups as $group) {
-                    $keys[] = $group->labelKey();
-                    foreach ($group->variables as $variable) {
-                        $keys[] = $variable->labelKey();
-                        $keys[] = $variable->descriptionKey();
-                        $keys[] = $variable->type->labelKey();
-                        if (null !== $variable->range?->unitKey) {
-                            $keys[] = $variable->range->unitKey;
-                        }
-
-                        foreach ($variable->codes as $code) {
-                            if (null !== $code->labelKey && null !== $code->domain) {
-                                self::assertTrue($catalogue->has($code->labelKey, $code->domain), sprintf('%s: %s (%s)', $locale, $code->labelKey, $code->domain));
-                            }
-                        }
-                    }
-                }
-
-                foreach ($keys as $key) {
-                    $domain = str_starts_with($key, 'data_catalog.type.') ? 'allocation' : $object->domain;
-                    self::assertTrue($catalogue->has($key, $domain), sprintf('%s: %s (%s)', $locale, $key, $domain));
+            foreach ($this->translationKeys() as [$key, $domain]) {
+                if (!$catalogue->has($key, $domain)) {
+                    $missing[] = sprintf('%s: %s (%s)', $locale, $key, $domain);
                 }
             }
         }
+
+        self::assertSame([], $missing);
+    }
+
+    /**
+     * @return list<array{string, string}> key and domain
+     */
+    private function translationKeys(): array
+    {
+        $keys = [];
+        foreach ($this->objects() as $object) {
+            $objectKeys = [$object->titleKey(), $object->descriptionKey()];
+            foreach ($object->groups as $group) {
+                $objectKeys[] = $group->labelKey();
+                foreach ($group->variables as $variable) {
+                    $objectKeys[] = $variable->labelKey();
+                    $objectKeys[] = $variable->descriptionKey();
+                    $objectKeys[] = $variable->type->labelKey();
+                    if (null !== $variable->range?->unitKey) {
+                        $objectKeys[] = $variable->range->unitKey;
+                    }
+                    foreach ($variable->codes as $code) {
+                        if (null !== $code->labelKey && null !== $code->domain) {
+                            $keys[] = [$code->labelKey, $code->domain];
+                        }
+                    }
+                }
+            }
+
+            foreach ($objectKeys as $key) {
+                $keys[] = [$key, str_starts_with($key, 'data_catalog.type.') ? 'allocation' : $object->domain];
+            }
+        }
+
+        return $keys;
+    }
+
+    private function variableAt(string $path): CatalogVariable
+    {
+        return $this->variable($this->object(explode('.', $path)[0]), $path);
     }
 
     /**
