@@ -37,7 +37,7 @@
                                         {{ row.label }}
                                     {% endif %}
                                 </td>
-                                <td class="text-end">{{ row.count|number_format(0, ',', '.') }}</td>
+                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|number_format(0, ',', '.') }}</td>
                                 <td class="text-end">{{ row.shareDisplay }}</td>
                             </tr>
                         {% endfor %}

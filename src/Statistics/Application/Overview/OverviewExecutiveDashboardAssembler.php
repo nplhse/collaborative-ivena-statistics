@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
@@ -28,6 +29,7 @@ final readonly class OverviewExecutiveDashboardAssembler
         Request $request,
         StatisticsContext $context,
         OverviewDashboardMetricsResult $metrics,
+        ?CellSuppressionContext $cells = null,
     ): OverviewExecutiveDashboardViewModel {
         $bounds = StatisticsPeriodResolver::resolve($context->filter);
         $scopeCriteria = $this->scopeResolver->resolveCriteria($context);
@@ -36,7 +38,7 @@ final readonly class OverviewExecutiveDashboardAssembler
         return new OverviewExecutiveDashboardViewModel(
             [],
             [],
-            $this->indicationSectionFactory->build($request, $context, $metrics->scopedTotal),
+            $this->indicationSectionFactory->build($request, $context, $metrics->scopedTotal, $cells),
             [],
             ['positive' => [], 'negative' => []],
             false,
@@ -52,6 +54,7 @@ final readonly class OverviewExecutiveDashboardAssembler
                     $context->drawerFilter,
                 ),
                 $metrics,
+                $cells,
             ),
             [],
         );

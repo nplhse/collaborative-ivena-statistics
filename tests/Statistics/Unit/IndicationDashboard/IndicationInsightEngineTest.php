@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\IndicationDashboard;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationInsight;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationInsightSeverity;
 use App\Statistics\Application\IndicationDashboard\IndicationInsightEngine;
@@ -38,6 +39,25 @@ final class IndicationInsightEngineTest extends TestCase
         self::assertSame('physician', $insights[0]->id);
         self::assertGreaterThanOrEqual(1.5, $insights[0]->ratio);
         self::assertSame(IndicationInsightSeverity::Critical, $insights[0]->severity);
+    }
+
+    /**
+     * #1858: the physician insight compares 81 subject cases with 120 baseline cases. When the hospitals behind the
+     * subject cell are too few (1) or the baseline cell is unknown (fail closed), the insight is left out.
+     */
+    public function testInsightIsLeftOutWhenItsSubjectOrBaselineCellIsHidden(): void
+    {
+        $metrics = $this->metricsRow(withPhysicianIndication: 81, withPhysicianBaseline: 120);
+        $foreign = new CellSuppressionContext([9], ['with_physician' => [1, 2, 3]]);
+
+        self::assertSame(
+            [['physician'], [], []],
+            [
+                $this->insightIds($this->engine->build($metrics, [], $foreign, $foreign)),
+                $this->insightIds($this->engine->build($metrics, [], new CellSuppressionContext([9], ['with_physician' => [1]]), $foreign)),
+                $this->insightIds($this->engine->build($metrics, [], $foreign, new CellSuppressionContext([9]))),
+            ],
+        );
     }
 
     public function testPhysicianNeutralInsightWhenRatioBalanced(): void

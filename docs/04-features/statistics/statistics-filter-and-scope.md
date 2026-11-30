@@ -153,8 +153,27 @@ hospital first and aggregate the ids without `DISTINCT` (`HospitalIdList`), or r
 ranked values only (`EntityHospitalIds`): a `DISTINCT` aggregate sorts every row and costs seconds on the whole
 projection. A cell with cases but no known hospitals is hidden (fail closed).
 
-Pages that apply it so far: top lists (table, comparison mode, CSV export) and the top-list cards of the overview.
-Distributions, charts, reports and the remaining tables follow in further steps of #1858.
+Pages that apply it so far:
+
+- Top lists (table, comparison mode, CSV export) and the top-list cards of the overview.
+- Overview and Insights dashboards: case count, gender and urgency segments, resources and clinical features (each a
+  single cell, they overlap), transport type, transport time and age groups (partitions), the time series (a
+  partition: hidden points are gaps, the moving average uses the shown points only), the weekday heatmaps (a
+  partition: hidden cells are drawn empty, the tooltip shows the text, the colour scale ignores them) and the
+  indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
+  `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
+- Insights highlights compare a subject count with a baseline count (scope minus subject); a highlight is left out
+  when either cell is hidden, because the shown rates would give the count away.
+- The overview age-group card always draws the page counts, which carry the rule; it no longer runs the
+  generic analysis (the Analysis Explorer is not covered yet).
+
+Comparison and Benchmarking, the self-benchmark KPIs, the reports, the closed-department rankings and the indication
+group member list follow in the next step of #1858. Lazy frames that are not covered yet (self benchmark, isochrone
+map) are not explained by the page note.
+
+The overview metrics and the Insights metrics read the hospitals behind their counts in an extra query grouped by
+hospital (`HospitalBreakdown`, only for restricted viewers); the Insights baseline hospitals are those whose scope
+count exceeds their subject count.
 
 The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
 

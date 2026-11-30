@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller\Insights;
 
 use App\Allocation\Application\Explore\ExploreShowUrlResolver;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -56,6 +58,7 @@ final class InsightsDashboardController extends AbstractController
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -113,6 +116,7 @@ final class InsightsDashboardController extends AbstractController
             TimeSeriesGrainResolver::resolve($filter->period),
             $provider->disabledInsightIds(),
             $drawerFilter,
+            $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
         );
 
         if (InsightDimensionKey::IndicationGroups === $dimensionKey && !$result instanceof \App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardResult) {

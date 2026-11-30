@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query\Overview;
 
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
+use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewSliceData;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
+use App\Statistics\Infrastructure\Query\Privacy\SliceBranchSql;
 use Doctrine\DBAL\Connection;
 
 final readonly class OverviewSliceQuery
@@ -16,7 +19,10 @@ final readonly class OverviewSliceQuery
     ) {
     }
 
-    public function __invoke(OverviewQueryCriteria $criteria): OverviewSliceData
+    /**
+     * @param bool $withHospitals whether to read the hospitals behind each cell (#1858), only for restricted viewers
+     */
+    public function __invoke(OverviewQueryCriteria $criteria, bool $withHospitals = false): OverviewSliceData
     {
         if ($criteria->hasEmptyHospitalScope()) {
             return OverviewSliceData::empty();
@@ -24,16 +30,29 @@ final readonly class OverviewSliceQuery
 
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         $transportBucketCase = StatisticsTransportTimeBucketSql::CASE_EXPRESSION;
-        $timeSeriesDim3 = TimeSeriesGrain::Day === $criteria->timeSeriesGrain
-            ? 'created_day::text'
-            : 'NULL::text';
-        $timeSeriesGroupBy = TimeSeriesGrain::Day === $criteria->timeSeriesGrain
-            ? 'created_year, created_month, created_day'
-            : 'created_year, created_month';
+
+        $timeSeriesColumns = ['y' => 'created_year', 'm' => 'created_month'];
+        if (TimeSeriesGrain::Day === $criteria->timeSeriesGrain) {
+            $timeSeriesColumns['d'] = 'created_day';
+        }
+        $branches = [
+            SliceBranchSql::sql(
+                'time_series',
+                $timeSeriesColumns,
+                ['y::text', 'm::text', isset($timeSeriesColumns['d']) ? 'd::text' : 'NULL::text'],
+                $withHospitals,
+            ),
+            SliceBranchSql::sql('transport_time', ['bucket' => $transportBucketCase], ['bucket'], $withHospitals),
+            SliceBranchSql::sql('transport_type', ['code' => 'transport_type_code'], ['code::text'], $withHospitals, 'transport_type_code IS NOT NULL'),
+            SliceBranchSql::sql('day_time_heatmap', ['w' => 'created_weekday', 'b' => 'day_time_bucket_code'], ['w::text', 'b::text'], $withHospitals),
+            SliceBranchSql::sql('shift_heatmap', ['w' => 'created_weekday', 'b' => 'shift_bucket_code'], ['w::text', 'b::text'], $withHospitals),
+        ];
+        $unions = implode("\nUNION ALL\n", $branches);
 
         $sql = <<<SQL
 WITH slice AS (
     SELECT
+        hospital_id,
         created_year,
         created_month,
         created_day,
@@ -45,36 +64,21 @@ WITH slice AS (
     FROM allocation_stats_projection
     WHERE {$where}
 )
-SELECT 'time_series' AS slice_kind, created_year::text AS dim1, created_month::text AS dim2, {$timeSeriesDim3} AS dim3, COUNT(*)::int AS count
-FROM slice GROUP BY {$timeSeriesGroupBy}
-UNION ALL
-SELECT 'transport_time', bucket, NULL, NULL, COUNT(*)::int
-FROM (SELECT {$transportBucketCase} AS bucket FROM slice) grouped
-GROUP BY bucket
-UNION ALL
-SELECT 'transport_type', transport_type_code::text, NULL, NULL, COUNT(*)::int
-FROM slice
-WHERE transport_type_code IS NOT NULL
-GROUP BY transport_type_code
-UNION ALL
-SELECT 'day_time_heatmap', created_weekday::text, day_time_bucket_code::text, NULL, COUNT(*)::int
-FROM slice GROUP BY created_weekday, day_time_bucket_code
-UNION ALL
-SELECT 'shift_heatmap', created_weekday::text, shift_bucket_code::text, NULL, COUNT(*)::int
-FROM slice GROUP BY created_weekday, shift_bucket_code
+{$unions}
 SQL;
 
-        /** @var list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string}> $rows */
+        /** @var list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string,hospitals:?string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params);
 
-        return $this->parseRows($rows);
+        return $this->parseRows($rows, $criteria->timeSeriesGrain, $withHospitals);
     }
 
     /**
-     * @param list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string}> $rows
+     * @param list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string,hospitals:?string}> $rows
      */
-    private function parseRows(array $rows): OverviewSliceData
+    private function parseRows(array $rows, TimeSeriesGrain $grain, bool $withHospitals): OverviewSliceData
     {
+        $hospitalsByCell = [];
         $monthlyRows = [];
         $transportTimeBucketCounts = [];
         $transportTypeBucketCounts = [];
@@ -87,6 +91,18 @@ SQL;
             $dim1 = $row['dim1'] ?? '';
             $dim2 = $row['dim2'] ?? '';
             $dim3 = $row['dim3'] ?? '';
+
+            $cellKey = match ($kind) {
+                'time_series' => 'time_series.'.TimeSeriesAxisFiller::isoKeyFromRow($this->timeSeriesRow($dim1, $dim2, $dim3, $count), $grain),
+                'transport_time' => 'transport_time.'.$dim1,
+                'transport_type' => 'transport_type.'.$dim1,
+                'day_time_heatmap' => 'day_time.'.$dim1.'.'.$dim2,
+                'shift_heatmap' => 'shift.'.$dim1.'.'.$dim2,
+                default => null,
+            };
+            if (null !== $cellKey && $withHospitals) {
+                $hospitalsByCell[$cellKey] = HospitalIdList::parse($row['hospitals'] ?? null);
+            }
 
             match ($kind) {
                 'time_series' => $monthlyRows[] = $this->timeSeriesRow($dim1, $dim2, $dim3, $count),
@@ -120,6 +136,7 @@ SQL;
             $transportTypeBucketCounts,
             $dayTimeHeatmapCells,
             $shiftHeatmapCells,
+            $hospitalsByCell,
         );
     }
 

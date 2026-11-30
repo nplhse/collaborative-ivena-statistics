@@ -49,6 +49,19 @@ Since #1071 the comparison is the previous period of the same length (for `last_
 
 Sync query budget: `tests/Statistics/Functional/Controller/OverviewDashboardQueryCountTest.php` (max 31 queries, including the header notification badge lookup from ADR 016; asserts no self-benchmark SQL on sync).
 
+## Small cells (#1858, Nov 2026)
+
+The small-cell rule needs the hospitals behind each count. Measured locally on the production mirror (about 2.3 million
+projection rows, all hospitals, all time, best of three):
+
+- `GetOverviewDashboardMetricsQuery` reads its counts grouped by hospital and adds them up in PHP; median age and mean
+  transport time have their own scan. Together about as fast as the single-row query before (1.65 s), for every
+  viewer, with the hospitals included.
+- `OverviewSliceQuery` reads the hospitals only for restricted viewers (`withHospitals`): each group is formed per
+  hospital first (`SliceBranchSql`); 2.6 s instead of 2.3 s. Administrators keep the old query.
+- `OverviewTopEntitiesBatchQuery` also groups per hospital first (2.7 s, before #1858 2.8 s). A `DISTINCT` aggregate
+  of the ids instead sorts every row and took 8.4 s; avoid it on the projection.
+
 ## Follow-up ideas
 
 - Further tune metrics percentiles / indexes on `allocation_stats_projection` for public scopes

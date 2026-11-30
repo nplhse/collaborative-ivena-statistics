@@ -7,9 +7,10 @@ namespace App\Statistics\Infrastructure\Query\Overview\Dto;
 final readonly class OverviewDashboardMetricsResult
 {
     /**
-     * @param array<string, int> $genderCounts
-     * @param array<int, int>    $urgencyCounts
-     * @param array<string, int> $ageGroupCounts
+     * @param array<string, int>       $genderCounts
+     * @param array<int, int>          $urgencyCounts
+     * @param array<string, int>       $ageGroupCounts
+     * @param array<string, list<int>> $hospitalsByCell hospitals behind each count (#1858), keys as in GetOverviewDashboardMetricsQuery
      */
     public function __construct(
         public int $platformTotal,
@@ -30,6 +31,7 @@ final readonly class OverviewDashboardMetricsResult
         public ?float $medianAge,
         public ?float $meanTransportMinutes,
         public array $ageGroupCounts,
+        public array $hospitalsByCell = [],
     ) {
     }
 

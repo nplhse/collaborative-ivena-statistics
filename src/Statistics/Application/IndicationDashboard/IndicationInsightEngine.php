@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\IndicationDashboard;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationInsight;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationInsightSeverity;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
@@ -17,31 +19,40 @@ final readonly class IndicationInsightEngine
     private const int MAX_VISIBLE = 6;
 
     /**
-     * @param list<string> $disabledInsightIds
+     * @param list<string>                $disabledInsightIds
+     * @param CellSuppressionContext|null $subjectCells       hospitals behind the subject's counts (#1858)
+     * @param CellSuppressionContext|null $baselineCells      hospitals behind the baseline's counts (#1858)
      *
      * @return list<IndicationInsight>
      */
-    public function build(IndicationDashboardMetricsRow $metrics, array $disabledInsightIds = []): array
-    {
+    public function build(
+        IndicationDashboardMetricsRow $metrics,
+        array $disabledInsightIds = [],
+        ?CellSuppressionContext $subjectCells = null,
+        ?CellSuppressionContext $baselineCells = null,
+    ): array {
         if ($metrics->totalIndication < self::MIN_INDICATION_CASES || $metrics->totalBaseline < self::MIN_BASELINE_CASES) {
             return [];
         }
 
         $candidates = [];
 
-        $this->addRateInsight($candidates, 'physician', 100, 1.5, $metrics->withPhysicianIndication, $metrics->totalIndication, $metrics->withPhysicianBaseline, $metrics->totalBaseline, true);
-        $this->addRateInsight($candidates, 'resus', 95, 1.5, $metrics->resusIndication, $metrics->totalIndication, $metrics->resusBaseline, $metrics->totalBaseline, true);
-        $this->addRateInsight($candidates, 'cathlab', 90, 1.5, $metrics->cathlabIndication, $metrics->totalIndication, $metrics->cathlabBaseline, $metrics->totalBaseline, true);
-        $this->addRateInsight($candidates, 'urgency_emergency', 85, 1.3, $metrics->urgencyEmergencyIndication, $metrics->totalIndication, $metrics->urgencyEmergencyBaseline, $metrics->totalBaseline, true);
-        $this->addRateInsight($candidates, 'age_80_plus', 70, 1.5, $metrics->age80PlusIndication, $metrics->totalIndication, $metrics->age80PlusBaseline, $metrics->totalBaseline, false);
-        $this->addRateInsight($candidates, 'night_daytime', 60, 1.5, $metrics->nightDaytimeIndication, $metrics->totalIndication, $metrics->nightDaytimeBaseline, $metrics->totalBaseline, false);
-        $this->addRateInsight($candidates, 'weekend', 55, 1.3, $metrics->weekendIndication, $metrics->totalIndication, $metrics->weekendBaseline, $metrics->totalBaseline, false);
-        $this->addRateInsight($candidates, 'infectious', 45, 1.5, $metrics->infectiousIndication, $metrics->totalIndication, $metrics->infectiousBaseline, $metrics->totalBaseline, false);
-        $this->addRateInsight($candidates, 'cpr', 75, 1.5, $metrics->cprIndication, $metrics->totalIndication, $metrics->cprBaseline, $metrics->totalBaseline, false);
-        $this->addRateInsight($candidates, 'ventilation', 72, 1.5, $metrics->ventilatedIndication, $metrics->totalIndication, $metrics->ventilatedBaseline, $metrics->totalBaseline, false);
-        $this->addRateInsight($candidates, 'shock', 70, 1.5, $metrics->shockIndication, $metrics->totalIndication, $metrics->shockBaseline, $metrics->totalBaseline, false);
+        $this->addRateInsight($candidates, 'physician', 100, 1.5, $metrics->withPhysicianIndication, $metrics->totalIndication, $metrics->withPhysicianBaseline, $metrics->totalBaseline, $this->comparable('with_physician', $metrics->withPhysicianIndication, $metrics->withPhysicianBaseline, $subjectCells, $baselineCells), true);
+        $this->addRateInsight($candidates, 'resus', 95, 1.5, $metrics->resusIndication, $metrics->totalIndication, $metrics->resusBaseline, $metrics->totalBaseline, $this->comparable('resus', $metrics->resusIndication, $metrics->resusBaseline, $subjectCells, $baselineCells), true);
+        $this->addRateInsight($candidates, 'cathlab', 90, 1.5, $metrics->cathlabIndication, $metrics->totalIndication, $metrics->cathlabBaseline, $metrics->totalBaseline, $this->comparable('cathlab', $metrics->cathlabIndication, $metrics->cathlabBaseline, $subjectCells, $baselineCells), true);
+        $this->addRateInsight($candidates, 'urgency_emergency', 85, 1.3, $metrics->urgencyEmergencyIndication, $metrics->totalIndication, $metrics->urgencyEmergencyBaseline, $metrics->totalBaseline, $this->comparable('urgency_emergency', $metrics->urgencyEmergencyIndication, $metrics->urgencyEmergencyBaseline, $subjectCells, $baselineCells), true);
+        $this->addRateInsight($candidates, 'age_80_plus', 70, 1.5, $metrics->age80PlusIndication, $metrics->totalIndication, $metrics->age80PlusBaseline, $metrics->totalBaseline, $this->comparable('age_80_plus', $metrics->age80PlusIndication, $metrics->age80PlusBaseline, $subjectCells, $baselineCells), false);
+        $this->addRateInsight($candidates, 'night_daytime', 60, 1.5, $metrics->nightDaytimeIndication, $metrics->totalIndication, $metrics->nightDaytimeBaseline, $metrics->totalBaseline, $this->comparable('night_daytime', $metrics->nightDaytimeIndication, $metrics->nightDaytimeBaseline, $subjectCells, $baselineCells), false);
+        $this->addRateInsight($candidates, 'weekend', 55, 1.3, $metrics->weekendIndication, $metrics->totalIndication, $metrics->weekendBaseline, $metrics->totalBaseline, $this->comparable('weekend', $metrics->weekendIndication, $metrics->weekendBaseline, $subjectCells, $baselineCells), false);
+        $this->addRateInsight($candidates, 'infectious', 45, 1.5, $metrics->infectiousIndication, $metrics->totalIndication, $metrics->infectiousBaseline, $metrics->totalBaseline, $this->comparable('infectious', $metrics->infectiousIndication, $metrics->infectiousBaseline, $subjectCells, $baselineCells), false);
+        $this->addRateInsight($candidates, 'cpr', 75, 1.5, $metrics->cprIndication, $metrics->totalIndication, $metrics->cprBaseline, $metrics->totalBaseline, $this->comparable('cpr', $metrics->cprIndication, $metrics->cprBaseline, $subjectCells, $baselineCells), false);
+        $this->addRateInsight($candidates, 'ventilation', 72, 1.5, $metrics->ventilatedIndication, $metrics->totalIndication, $metrics->ventilatedBaseline, $metrics->totalBaseline, $this->comparable('ventilated', $metrics->ventilatedIndication, $metrics->ventilatedBaseline, $subjectCells, $baselineCells), false);
+        $this->addRateInsight($candidates, 'shock', 70, 1.5, $metrics->shockIndication, $metrics->totalIndication, $metrics->shockBaseline, $metrics->totalBaseline, $this->comparable('shock', $metrics->shockIndication, $metrics->shockBaseline, $subjectCells, $baselineCells), false);
 
-        $this->addGenderDominanceInsight($candidates, $metrics);
+        if ($this->comparable('male', $metrics->maleIndication, $metrics->maleBaseline, $subjectCells, $baselineCells)
+            && $this->comparable('female', $metrics->femaleIndication, $metrics->femaleBaseline, $subjectCells, $baselineCells)) {
+            $this->addGenderDominanceInsight($candidates, $metrics);
+        }
         $this->addMedianAgeInsights($candidates, $metrics);
         $this->addTransportTimeInsights($candidates, $metrics);
 
@@ -74,8 +85,13 @@ final readonly class IndicationInsightEngine
         int $indicationTotal,
         int $baselineNumerator,
         int $baselineTotal,
+        bool $comparable,
         bool $medicallyCritical,
     ): void {
+        if (!$comparable) {
+            return;
+        }
+
         $indicationRate = $indicationTotal > 0
             ? (float) $indicationNumerator / (float) $indicationTotal
             : 0.0;
@@ -254,6 +270,21 @@ final readonly class IndicationInsightEngine
                 35,
             );
         }
+    }
+
+    /**
+     * #1858: an insight compares a subject count with a baseline count; it is left out when either cell is hidden,
+     * because the shown rates would give the hidden count away.
+     */
+    private function comparable(
+        string $key,
+        int $subjectCases,
+        int $baselineCases,
+        ?CellSuppressionContext $subjectCells,
+        ?CellSuppressionContext $baselineCells,
+    ): bool {
+        return !$subjectCells?->reason($key, $subjectCases) instanceof CellSuppressionReason
+            && !$baselineCells?->reason($key, $baselineCases) instanceof CellSuppressionReason;
     }
 
     private function resolveSeverity(float $ratio, bool $medicallyCritical): IndicationInsightSeverity

@@ -16,6 +16,7 @@ final readonly class IndicationDashboardSliceData
      * @param array<string, int>                                       $transportTimeBucketCounts
      * @param list<array{weekday:int,dayTimeBucketCode:int,count:int}> $dayTimeHeatmapCells
      * @param list<array{weekday:int,shiftBucketCode:int,count:int}>   $shiftHeatmapCells
+     * @param array<string, list<int>>                                 $hospitalsByCell           hospitals behind each cell (#1858)
      */
     public function __construct(
         public array $monthlyRows,
@@ -24,6 +25,7 @@ final readonly class IndicationDashboardSliceData
         public array $transportTimeBucketCounts,
         public array $dayTimeHeatmapCells,
         public array $shiftHeatmapCells,
+        public array $hospitalsByCell = [],
     ) {
     }
 

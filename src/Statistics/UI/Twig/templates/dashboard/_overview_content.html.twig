@@ -41,3 +41,8 @@
     {{ include('@Statistics/dashboard/_overview_charts_main.html.twig') }}
     {{ include('@Statistics/dashboard/_overview_charts_sidebar.html.twig') }}
 </div>
+
+{# #1858: explained once below the page; lazy frames explain their own cells. #}
+{% if stats_cells_suppressed() %}
+    {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-3'}) }}
+{% endif %}

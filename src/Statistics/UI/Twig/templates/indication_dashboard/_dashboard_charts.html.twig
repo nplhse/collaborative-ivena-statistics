@@ -45,10 +45,12 @@
 
         {% set ageGroupLabels = [] %}
         {% set ageGroupValues = [] %}
+        {% set ageGroupSuppressed = [] %}
         {% if not withheld %}
             {% for row in dashboard.ageGroupDistribution %}
                 {% set ageGroupLabels = ageGroupLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
-                {% set ageGroupValues = ageGroupValues|merge([row.count]) %}
+                {% set ageGroupValues = ageGroupValues|merge([row.suppressionLabel ? null : row.count]) %}
+                {% set ageGroupSuppressed = ageGroupSuppressed|merge([row.suppressionLabel]) %}
             {% endfor %}
         {% endif %}
         <twig:ChartCard
@@ -66,7 +68,8 @@
             <div class="chart-sm"
                  data-indication-dashboard-charts-target="ageGroupsChart"
                  data-age-group-labels="{{ ageGroupLabels|json_encode|e('html_attr') }}"
-                 data-age-group-values="{{ ageGroupValues|json_encode|e('html_attr') }}"></div>
+                 data-age-group-values="{{ ageGroupValues|json_encode|e('html_attr') }}"
+                 data-age-group-suppressed="{{ ageGroupSuppressed|json_encode|e('html_attr') }}"></div>
         </twig:ChartCard>
 
         {% if not withheld %}
@@ -101,10 +104,12 @@
 
         {% set transportTimeLabels = [] %}
         {% set transportTimeValues = [] %}
+        {% set transportTimeSuppressed = [] %}
         {% if not withheld %}
             {% for row in dashboard.transportTimeDistribution %}
                 {% set transportTimeLabels = transportTimeLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
-                {% set transportTimeValues = transportTimeValues|merge([row.count]) %}
+                {% set transportTimeValues = transportTimeValues|merge([row.suppressionLabel ? null : row.count]) %}
+                {% set transportTimeSuppressed = transportTimeSuppressed|merge([row.suppressionLabel]) %}
             {% endfor %}
         {% endif %}
         <twig:ChartCard
@@ -122,7 +127,8 @@
             <div class="chart-sm"
                  data-indication-dashboard-charts-target="transportTimeChart"
                  data-transport-time-labels="{{ transportTimeLabels|json_encode|e('html_attr') }}"
-                 data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"></div>
+                 data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"
+                 data-transport-time-suppressed="{{ transportTimeSuppressed|json_encode|e('html_attr') }}"></div>
         </twig:ChartCard>
     </div>
 </div>

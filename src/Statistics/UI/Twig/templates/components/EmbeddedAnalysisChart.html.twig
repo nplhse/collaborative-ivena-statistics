@@ -4,11 +4,12 @@
 {# Resolved here: blocks inside ChartCard see the inner card's variables. #}
 {% set pageCounts = null %}
 {% if rows is not null and not withheld %}
-    {% set pageCounts = {labels: [], values: []} %}
+    {% set pageCounts = {labels: [], values: [], suppressed: []} %}
     {% for row in rows %}
         {% set pageCounts = {
             labels: pageCounts.labels|merge([row.labelTranslationKey|trans({}, 'statistics')]),
-            values: pageCounts.values|merge([row.count]),
+            values: pageCounts.values|merge([row.suppressionLabel ? null : row.count]),
+            suppressed: pageCounts.suppressed|merge([row.suppressionLabel]),
         } %}
     {% endfor %}
 {% endif %}
@@ -37,6 +38,7 @@
              data-indication-dashboard-charts-target="ageGroupsChart"
              data-age-group-labels="{{ pageCounts.labels|json_encode|e('html_attr') }}"
              data-age-group-values="{{ pageCounts.values|json_encode|e('html_attr') }}"
+             data-age-group-suppressed="{{ pageCounts.suppressed|json_encode|e('html_attr') }}"
              data-testid="stats-embedded-analysis-chart-page-counts"></div>
     {% elseif analysis.hasChart %}
         <div class="chart-sm" data-generic-analysis-chart-target="chart" data-testid="stats-embedded-analysis-chart"></div>

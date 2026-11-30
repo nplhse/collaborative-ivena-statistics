@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\IndicationDashboard;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\IndicationDashboard\IndicationDashboardAssembler;
+use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -17,7 +20,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->assembler = new IndicationDashboardAssembler(new IdentityTranslator(), new NativeClock());
+        $this->assembler = new IndicationDashboardAssembler(new IdentityTranslator(), new NativeClock(), new CellSuppressionLabel(new IdentityTranslator()));
     }
 
     public function testBuildGenderSegments(): void
@@ -147,6 +150,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
         $assembler = new IndicationDashboardAssembler(
             new IdentityTranslator(),
             new MockClock(new \DateTimeImmutable('2027-06-15 12:00:00')),
+            new CellSuppressionLabel(new IdentityTranslator()),
         );
 
         $series = $assembler->buildTimeSeries(
@@ -260,5 +264,80 @@ final class IndicationDashboardAssemblerTest extends TestCase
             urgencyOutpatientIndication: 20,
             urgencyOutpatientBaseline: 0,
         );
+    }
+
+    /**
+     * #1858: hospitals 1–3 are foreign, 9 is the viewer's own. Age groups 40 + 30 + 6 (+ 0): the 6 is too small and
+     * the smallest shown group (30) is hidden as well, because the groups add up to the shown total.
+     */
+    public function testHiddenAgeGroupsLoseCountAndShareAndGetAComplement(): void
+    {
+        $cells = new CellSuppressionContext([9], [
+            'age_group.18_29' => [1, 2, 3],
+            'age_group.30_39' => [1, 2, 3],
+            'age_group.40_49' => [1, 2, 3],
+        ]);
+
+        $rows = $this->assembler->buildAgeGroupDistribution(['18_29' => 40, '30_39' => 30, '40_49' => 6], 76, $cells);
+        $byLabel = [];
+        foreach ($rows as $row) {
+            $byLabel[$row->labelTranslationKey] = [$row->count, $row->suppressionLabel];
+        }
+
+        self::assertSame([40, null], $byLabel['stats.indication.age_group.18_29']);
+        self::assertSame([0, 'stats.cell_suppression.complementary'], $byLabel['stats.indication.age_group.30_39']);
+        self::assertSame([0, 'stats.cell_suppression.cases'], $byLabel['stats.indication.age_group.40_49']);
+    }
+
+    public function testTimeSeriesHidesSmallPointsAsGaps(): void
+    {
+        $cells = new CellSuppressionContext([9], [
+            'time_series.2026-01' => [1, 2, 3],
+            'time_series.2026-02' => [1, 2],
+            'time_series.2026-03' => [1, 2, 3],
+            'time_series.2026-04' => [9],
+        ]);
+
+        $series = $this->assembler->buildTimeSeries([
+            ['year' => 2026, 'month' => 1, 'count' => 50],
+            ['year' => 2026, 'month' => 2, 'count' => 40],
+            ['year' => 2026, 'month' => 3, 'count' => 20],
+            ['year' => 2026, 'month' => 4, 'count' => 3],
+        ], cells: $cells);
+
+        // February has only 2 hospitals; March (20) is the smallest shown foreign point; April is the viewer's own.
+        self::assertSame([50, null, null, 3], $series->values);
+        self::assertSame([null, 'stats.cell_suppression.hospitals', 'stats.cell_suppression.complementary', null], $series->suppressedLabels);
+    }
+
+    public function testHeatmapHidesSmallCellsAndLeavesThemOutOfTheMaximum(): void
+    {
+        $cells = new CellSuppressionContext([9], [
+            'day_time.1.1' => [1, 2, 3],
+            'day_time.2.1' => [1, 2, 3],
+            'day_time.3.1' => [1, 2, 3],
+        ]);
+
+        $heatmap = $this->assembler->buildDayTimeHeatmap([
+            ['weekday' => 1, 'dayTimeBucketCode' => 1, 'count' => 30],
+            ['weekday' => 2, 'dayTimeBucketCode' => 1, 'count' => 12],
+            ['weekday' => 3, 'dayTimeBucketCode' => 1, 'count' => 4],
+        ], $cells);
+
+        $column = array_search(1, array_map(
+            static fn (AllocationStatsDayTimeBucketProjectionCode $code): int => $code->value,
+            AllocationStatsDayTimeBucketProjectionCode::displayOrder(),
+        ), true);
+        self::assertIsInt($column);
+        self::assertSame([30, null, null], [$heatmap->matrix[0][$column], $heatmap->matrix[1][$column], $heatmap->matrix[2][$column]]);
+        self::assertSame('stats.cell_suppression.cases', $heatmap->suppressedLabels[2][$column]);
+        self::assertSame(30, $heatmap->maxCount);
+    }
+
+    public function testWithoutAnActiveContextNothingIsHidden(): void
+    {
+        $rows = $this->assembler->buildAgeGroupDistribution(['0_17' => 3], 3, CellSuppressionContext::none());
+
+        self::assertSame([3, null], [$rows[0]->count, $rows[0]->suppressionLabel]);
     }
 }

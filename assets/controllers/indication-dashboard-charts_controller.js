@@ -1,11 +1,15 @@
 import { Controller } from '@hotwired/stimulus';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
-import { buildHeatmapSeries } from '../lib/build-heatmap-series.js';
+import {
+    buildHeatmapSeries,
+    heatmapColumnIndexFromSeriesIndex,
+} from '../lib/build-heatmap-series.js';
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { lineMarkers } from '../lib/chart-markers.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
+import { movingAverageSkippingHidden, pointTooltip } from '../lib/suppressed-cells.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -64,18 +68,22 @@ export default class extends Controller {
                 payload.timeSeries?.labels ?? [],
                 payload.timeSeries?.values ?? [],
                 generation,
+                payload.timeSeries?.suppressedLabels ?? [],
             );
         }
 
         if (this.hasAgeGroupsChartTarget) {
             const labels = JSON.parse(this.ageGroupsChartTarget.dataset.ageGroupLabels ?? '[]');
             const values = JSON.parse(this.ageGroupsChartTarget.dataset.ageGroupValues ?? '[]');
+            const suppressed = JSON.parse(
+                this.ageGroupsChartTarget.dataset.ageGroupSuppressed ?? '[]',
+            );
             this.renderBarChart(
                 ApexCharts,
                 this.ageGroupsChartTarget,
                 labels,
                 values,
-                { type: 'bar', height: 260, horizontal: false },
+                { type: 'bar', height: 260, horizontal: false, suppressed },
                 generation,
             );
         }
@@ -87,12 +95,15 @@ export default class extends Controller {
             const values = JSON.parse(
                 this.transportTimeChartTarget.dataset.transportTimeValues ?? '[]',
             );
+            const suppressed = JSON.parse(
+                this.transportTimeChartTarget.dataset.transportTimeSuppressed ?? '[]',
+            );
             this.renderBarChart(
                 ApexCharts,
                 this.transportTimeChartTarget,
                 labels,
                 values,
-                { type: 'bar', height: 280, horizontal: true, barHeight: '70%' },
+                { type: 'bar', height: 280, horizontal: true, barHeight: '70%', suppressed },
                 generation,
             );
         }
@@ -144,17 +155,7 @@ export default class extends Controller {
         }
     }
 
-    movingAverage(values, windowSize) {
-        return values.map((_, index) => {
-            const start = Math.max(0, index - windowSize + 1);
-            const slice = values.slice(start, index + 1);
-            const sum = slice.reduce((total, value) => total + value, 0);
-
-            return Math.round(sum / slice.length);
-        });
-    }
-
-    renderTimeSeriesChart(ApexCharts, element, labels, values, generation) {
+    renderTimeSeriesChart(ApexCharts, element, labels, values, generation, suppressedLabels = []) {
         if (generation !== this._renderGeneration || !element) {
             return;
         }
@@ -167,7 +168,8 @@ export default class extends Controller {
         if (showMovingAverage) {
             series.push({
                 name: movingAverageLabel,
-                data: this.movingAverage(values, windowSize),
+                // #1858: hidden points (null) leave a gap and do not enter the average.
+                data: movingAverageSkippingHidden(values, windowSize),
             });
         }
 
@@ -195,7 +197,11 @@ export default class extends Controller {
                     formatter: (value) => formatChartMonthLabel(value),
                 },
                 y: {
-                    formatter: (value) => Math.round(value).toString(),
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                        pointTooltip(
+                            value,
+                            seriesIndex === 0 ? suppressedLabels[dataPointIndex] : null,
+                        ),
                 },
             },
             stroke: showMovingAverage
@@ -254,6 +260,13 @@ export default class extends Controller {
                 width: 0,
             },
             fill: { opacity: 1 },
+            tooltip: {
+                y: {
+                    // #1858: a hidden bar (null) shows its text instead of a count.
+                    formatter: (value, { dataPointIndex } = {}) =>
+                        pointTooltip(value, (options.suppressed ?? [])[dataPointIndex]),
+                },
+            },
         };
 
         if (options.type === 'bar') {
@@ -286,6 +299,7 @@ export default class extends Controller {
         const rowLabels = heatmap.rowLabels ?? [];
         const columnLabels = heatmap.columnLabels ?? [];
         const matrix = heatmap.matrix ?? [];
+        const suppressedLabels = heatmap.suppressedLabels ?? [];
         const colorScale = buildHeatmapColorScale(matrix, chartColors(this.element).emptyCell);
 
         const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
@@ -313,6 +327,19 @@ export default class extends Controller {
             legend: { show: false },
             series,
             xaxis: { type: 'category' },
+            tooltip: {
+                y: {
+                    // #1858: a hidden cell is drawn empty and its tooltip shows the text.
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
+                        const columnIndex = heatmapColumnIndexFromSeriesIndex(
+                            seriesIndex,
+                            columnLabels.length,
+                        );
+
+                        return pointTooltip(value, suppressedLabels[dataPointIndex]?.[columnIndex]);
+                    },
+                },
+            },
         });
 
         chart.render();

@@ -46,7 +46,11 @@ final class DashboardControllerDrawerFilterTest extends DashboardControllerTestC
         self::assertSame('[1,0,0,1,0,0,0,1,0]', $chart->attr('data-age-group-values'));
     }
 
-    public function testWithoutDrawerFilterTheAgeGroupCardRunsTheExplorerAnalysis(): void
+    /**
+     * #1858: without a drawer filter the card also draws the page counts, which carry the small-cell rule; the
+     * explorer analysis is no longer run on the overview.
+     */
+    public function testWithoutDrawerFilterTheAgeGroupCardDrawsThePageCounts(): void
     {
         $client = $this->createClientAsAdministrator();
         $this->arrangeCases();
@@ -55,8 +59,8 @@ final class DashboardControllerDrawerFilterTest extends DashboardControllerTestC
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="statistics-filters-active"]');
-        self::assertSelectorNotExists('[data-testid="stats-embedded-analysis-chart-page-counts"]');
-        self::assertSelectorExists('[data-testid="stats-embedded-analysis-chart"]');
+        self::assertSelectorExists('[data-testid="stats-embedded-analysis-chart-page-counts"]');
+        self::assertSelectorNotExists('[data-testid="stats-embedded-analysis-chart"]');
     }
 
     public function testTopReportsShareTheFilteredCases(): void

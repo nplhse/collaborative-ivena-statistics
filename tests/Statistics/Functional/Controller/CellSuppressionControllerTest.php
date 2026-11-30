@@ -25,7 +25,8 @@ use Symfony\Component\HttpFoundation\Request;
  *   CellBig:   A 5, B 5, C 5 = 15 cases, 3 hospitals → shown
  *   CellFew:   A 1, B 1, C 1 =  3 cases, 3 hospitals → "< 10"
  *   CellAlone: A 4            =  4 cases, 1 hospital  → "< 3 hospitals"
- * The whole result passes the comparison rule (A 10, B 6, C 6 cases).
+ * The whole result passes the comparison rule (A 10, B 6, C 6 cases). Only the four CellAlone cases of A are CPR
+ * cases, so the CPR cell of the overview and the insights dashboard has one hospital.
  */
 final class CellSuppressionControllerTest extends DashboardControllerTestCase
 {
@@ -84,6 +85,45 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertCount(1, $card->filter('[data-testid="stats-cell-suppression-note"]'));
     }
 
+    public function testOverviewHidesTheCprCellOfOneHospital(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('< 3 hospitals', $crawler->filter('[data-testid="stats-overview-features"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
+    public function testInsightsDashboardHidesTheCprCellOfOneHospital(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $indicationId = $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/statistics/insights/indications/%d?scope=public&period=all', $indicationId));
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('< 3 hospitals', $crawler->filter('[data-testid="stats-indication-clinical"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
+    public function testAdministratorSeesTheCprCount(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsAdministrator();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringNotContainsString('< 3 hospitals', $crawler->filter('[data-testid="stats-overview-features"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
     public function testAdministratorSeesEveryCount(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
@@ -114,7 +154,8 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         );
     }
 
-    private function seed(): void
+    /** @return int the normalized indication id */
+    private function seed(): int
     {
         $user = UserFactory::createOne(['username' => 'cell-suppression-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne(['name' => 'CellSuppressionState']);
@@ -158,6 +199,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
                         'state' => $state,
                         'dispatchArea' => $dispatchArea,
                         'department' => $department,
+                        'isCPR' => $department === $alone,
                         'indicationNormalized' => $indication,
                         'createdAt' => $createdAt,
                         'arrivalAt' => $createdAt->modify('+20 minutes'),
@@ -168,5 +210,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
 
         $this->rebuildProjectionForImports($importIds);
         $this->refreshOverviewMaterializedViews();
+
+        return (int) $indication->getId();
     }
 }

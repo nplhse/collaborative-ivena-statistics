@@ -33,4 +33,12 @@ final readonly class CellSuppressionViewer
 
         return $this->hospitalAccess->accessibleHospitalIds($viewer);
     }
+
+    /**
+     * An empty context for the viewer; queries add the hospitals behind the cells.
+     */
+    public function context(?User $viewer): CellSuppressionContext
+    {
+        return new CellSuppressionContext($this->ownHospitalIds($viewer));
+    }
 }

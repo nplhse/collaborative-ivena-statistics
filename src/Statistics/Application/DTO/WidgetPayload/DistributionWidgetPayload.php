@@ -7,8 +7,8 @@ namespace App\Statistics\Application\DTO\WidgetPayload;
 final readonly class DistributionWidgetPayload implements WidgetPayloadInterface
 {
     /**
-     * @param list<array{labelTranslationKey: string, count: int, percent: float}> $rows
-     * @param array<string, mixed>                                                 $extra
+     * @param list<array{labelTranslationKey: string, count: int, percent: float, suppressionLabel?: ?string}> $rows
+     * @param array<string, mixed>                                                                             $extra
      */
     public function __construct(
         private string $titleTranslationKey,
