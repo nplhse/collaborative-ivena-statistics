@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Unit\Application\Service;
+namespace App\Tests\Import\Integration\Application\Service;
 
 use App\Allocation\Domain\Entity\Allocation;
-use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Import\Application\Contracts\AllocationEntityResolverInterface;
 use App\Import\Application\Contracts\AllocationPersisterInterface;
 use App\Import\Application\Contracts\RowToDtoMapperInterface;
@@ -15,45 +15,25 @@ use App\Import\Application\Exception\RowRejectException;
 use App\Import\Application\Service\AllocationRowProcessor;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\AllocationRowType;
+use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\ImportCreatedById;
 use App\Import\Infrastructure\Mapping\AllocationImportFactory;
 use App\Import\Infrastructure\ReadOnlyAssociationReferencer;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\UnitOfWork;
-use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-final class AllocationRowProcessorTest extends TestCase
+final class AllocationRowProcessorTest extends DatabaseKernelTestCase
 {
-    /**
-     * @param iterable<AllocationEntityResolverInterface> $resolvers
-     */
-    private function createFactory(EntityManagerInterface $em, iterable $resolvers = []): AllocationImportFactory
-    {
-        return new AllocationImportFactory(
-            new ReadOnlyAssociationReferencer($em),
-            new ImportCreatedById(),
-            $resolvers,
-        );
-    }
-
-    private function createEmStub(): EntityManagerInterface
-    {
-        $uow = $this->createStub(UnitOfWork::class);
-        $em = $this->createStub(EntityManagerInterface::class);
-        $em->method('getUnitOfWork')->willReturn($uow);
-
-        return $em;
-    }
-
     public function testTypeReturnsAllocation(): void
     {
         $validator = $this->createStub(ValidatorInterface::class);
         $mapper = $this->createStub(RowToDtoMapperInterface::class);
         $mapper->method('mapAssoc')->willReturn(new AllocationRowDTO());
-        $factory = $this->createFactory($this->createEmStub());
+        $factory = $this->createFactory();
         $persister = $this->createStub(AllocationPersisterInterface::class);
 
         $processor = new AllocationRowProcessor($validator, $mapper, $factory, $persister);
@@ -87,7 +67,7 @@ final class AllocationRowProcessorTest extends TestCase
         $validator = $this->createStub(ValidatorInterface::class);
         $mapper = $this->createStub(RowToDtoMapperInterface::class);
         $mapper->method('mapAssoc')->willReturn(new AllocationRowDTO());
-        $factory = $this->createFactory($this->createEmStub(), [$warmed]);
+        $factory = $this->createFactory([$warmed]);
         $persister = $this->createStub(AllocationPersisterInterface::class);
 
         $processor = new AllocationRowProcessor($validator, $mapper, $factory, $persister);
@@ -115,7 +95,7 @@ final class AllocationRowProcessorTest extends TestCase
         $mapper = $this->createStub(RowToDtoMapperInterface::class);
         $mapper->method('mapAssoc')->willReturn(new AllocationRowDTO());
 
-        $factory = $this->createFactory($this->createEmStub());
+        $factory = $this->createFactory();
 
         $persister = $this->createMock(AllocationPersisterInterface::class);
         $persister->expects($this->never())->method('persist');
@@ -133,22 +113,8 @@ final class AllocationRowProcessorTest extends TestCase
 
     public function testImportExceptionFromFactoryIsMappedToRowRejectException(): void
     {
-        $hospital = new Hospital();
-        $this->setId($hospital, 1);
-        $import = new Import();
-        $this->setId($import, 10);
-        $import->setHospital($hospital);
-
-        $uow = $this->createStub(UnitOfWork::class);
-        $em = $this->createStub(EntityManagerInterface::class);
-        $em->method('getUnitOfWork')->willReturn($uow);
-        $em->method('getReference')->willReturnCallback(
-            static fn (string $class, mixed $id): object => match ($class) {
-                Hospital::class => $hospital,
-                Import::class => $import,
-                default => throw new \LogicException("Unexpected reference class: {$class}"),
-            },
-        );
+        UserFactory::createOne();
+        $import = ImportFactory::createOne(['hospital' => HospitalFactory::createOne()]);
 
         $throwingResolver = new class implements AllocationEntityResolverInterface {
             #[\Override]
@@ -169,7 +135,7 @@ final class AllocationRowProcessorTest extends TestCase
             }
         };
 
-        $factory = $this->createFactory($em, [$throwingResolver]);
+        $factory = $this->createFactory([$throwingResolver]);
 
         $validator = $this->createStub(ValidatorInterface::class);
         $validator->method('validate')->willReturn(new ConstraintViolationList());
@@ -201,20 +167,15 @@ final class AllocationRowProcessorTest extends TestCase
         }
     }
 
-    private function setId(object $entity, int $id): void
+    /**
+     * @param iterable<AllocationEntityResolverInterface> $resolvers
+     */
+    private function createFactory(iterable $resolvers = []): AllocationImportFactory
     {
-        $ref = new \ReflectionObject($entity);
-
-        do {
-            if ($ref->hasProperty('id')) {
-                $prop = $ref->getProperty('id');
-                $prop->setValue($entity, $id);
-
-                return;
-            }
-            $ref = $ref->getParentClass();
-        } while ($ref instanceof \ReflectionObject);
-
-        self::fail('Entity has no id property.');
+        return new AllocationImportFactory(
+            new ReadOnlyAssociationReferencer(self::getContainer()->get(EntityManagerInterface::class)),
+            new ImportCreatedById(),
+            $resolvers,
+        );
     }
 }
