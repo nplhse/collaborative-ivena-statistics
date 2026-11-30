@@ -276,8 +276,8 @@ Useful tests:
 - `tests/Import/Functional/Command/RequeueAllImportsCommandTest.php`
 - `tests/Import/Unit/Application/Service/ImportStartDispatcherTest.php`
 - `tests/Import/Functional/Controller/DownloadImportSourceFileControllerTest.php` (source file download)
-- `tests/Import/Unit/Service/ImportUploadGuardTest.php`
-- `tests/Import/Integration/Validator/Constraints/ImportSourceFileValidatorTest.php`
+- `tests/Import/Unit/Application/Service/ImportUploadGuardTest.php`
+- `tests/Import/Unit/Domain/Validation/Constraints/ImportSourceFileValidatorTest.php`
 
 ## Reject writer configuration
 
