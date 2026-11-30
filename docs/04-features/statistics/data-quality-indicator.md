@@ -122,7 +122,7 @@ Among participating hospitals, how many have enough allocation rows to stabilise
 | MEDIUM | 50 % – 79 % |
 | HIGH | ≥ 80 % |
 
-The drawer shows mean/median/percentile statistics, a histogram (buckets 0–24, 25–99, 100–249, 250+), and hospitals below the threshold.
+The drawer shows the total allocations, the participating hospitals and the mean per hospital. Administrators also see the median, the share of hospitals with a sufficient volume (x / N) and the histogram of hospitals per volume band (0–24, 25–99, 100–249, 250+); in a small scope these describe single hospitals, so other viewers do not get them, also not in the dimension summary or the explanation (#1860, #2009, `DataQualityReport::$showsHospitalVolumes`).
 
 ## Data up to date (hint, not scored)
 
