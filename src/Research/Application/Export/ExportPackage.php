@@ -6,20 +6,24 @@ namespace App\Research\Application\Export;
 
 use App\Research\Domain\Entity\DataRequestExportRun;
 use App\Research\Domain\Entity\DataRequestQueryVersion;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The text files of an export archive (ADR 045): `manifest.json` for machines and a read-me in the recipient's
  * language with the request, the queries, the data state, the hospitals per file and a citation. Neither names a
- * person.
+ * person. The source is this installation: its title (`APP_TITLE`) and the absolute URL of its home page, which the
+ * worker builds from `APP_URL`.
  */
 final readonly class ExportPackage
 {
-    public const string SOURCE = 'Versorgungsforschung.io';
-
     /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private TranslatorInterface $translator,
+        private UrlGeneratorInterface $urls,
+        #[Autowire(param: 'app.title')]
+        private string $sourceName,
     ) {
     }
 
@@ -48,7 +52,10 @@ final readonly class ExportPackage
         $versions = $this->versionsByName($release->getQueryVersions());
 
         return [
-            'source' => self::SOURCE,
+            'source' => [
+                'name' => $this->sourceName,
+                'url' => $this->urls->generate('app_default', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            ],
             'request' => [
                 'number' => $request->getId(),
                 'url' => $requestUrl,
@@ -81,6 +88,8 @@ final readonly class ExportPackage
      */
     public function readme(array $manifest, string $locale): string
     {
+        /** @var array{name: string, url: string} $source */
+        $source = $manifest['source'];
         /** @var array{number: int, url: string, title: string, version: ?int} $request */
         $request = $manifest['request'];
         /** @var list<array{file: string, description: ?string, rows: int, hospitals: int}> $files */
@@ -89,7 +98,7 @@ final readonly class ExportPackage
         $dataAsOf = \is_string($manifest['data_as_of']) ? $this->date(new \DateTimeImmutable($manifest['data_as_of']), $locale) : $this->trans('data_request.export.readme.no_data_state', [], $locale);
 
         $lines = [
-            $this->trans('data_request.export.readme.heading', ['source' => self::SOURCE], $locale),
+            $this->trans('data_request.export.readme.heading', ['source' => $source['name']], $locale),
             '',
             $this->trans('data_request.export.readme.request', ['number' => $request['number'], 'title' => $request['title'], 'version' => $request['version'] ?? 1], $locale),
             $this->trans('data_request.export.readme.executed', ['date' => $this->date($executedAt, $locale)], $locale),
@@ -121,7 +130,8 @@ final readonly class ExportPackage
         $lines[] = '';
         $lines[] = $this->trans('data_request.export.readme.citation_heading', [], $locale);
         $lines[] = $this->trans('data_request.export.readme.citation', [
-            'source' => self::SOURCE,
+            'source' => $source['name'],
+            'source_url' => $source['url'],
             'url' => $request['url'],
             'number' => $request['number'],
             'data_as_of' => $dataAsOf,
