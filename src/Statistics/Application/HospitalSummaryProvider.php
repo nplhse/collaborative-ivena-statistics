@@ -68,9 +68,7 @@ final readonly class HospitalSummaryProvider
 
     private function summaryDeckWidget(HospitalSummaryData $data, ?CellSuppressionContext $cells): StatisticWidget
     {
-        $total = $data->totalAllocationsInPeriod;
         $user = $data->userHospitalsAllocationsInPeriod;
-        $percent = $total > 0 ? round(100 * $user / $total, 1) : 0.0;
         $totalHidden = $cells?->reason('scoped_total', $user);
 
         // #1858: the gender and urgency cells each add up to the total.
@@ -113,9 +111,6 @@ final readonly class HospitalSummaryProvider
                 [
                     'subheaderTranslationKey' => 'stats.overview.hospital_summary.kpi_subheader',
                     'value' => $user,
-                    'mutedTranslationKey' => 'stats.overview.hospital_summary.kpi_subline',
-                    'totalCount' => $total,
-                    'percent' => $percent,
                     'suppressionLabel' => $totalHidden instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($totalHidden) : null,
                 ],
                 [

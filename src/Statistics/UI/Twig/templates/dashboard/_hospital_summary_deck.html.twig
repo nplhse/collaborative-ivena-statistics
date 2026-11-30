@@ -22,12 +22,6 @@
                 <div class="h1 mt-2 mb-0">{{ kpi.suppressionLabel }}</div>
                 {% else %}
                 <div class="h1 mt-2 mb-0">{{ kpi.value|number_format(0, ',', '.') }}</div>
-                <div class="text-secondary">
-                    {{ kpi.mutedTranslationKey|trans({
-                        percent: kpi.percent,
-                        total: kpi.totalCount,
-                    }, 'statistics') }}
-                </div>
                 {% endif %}
                 {% endif %}
             </div>

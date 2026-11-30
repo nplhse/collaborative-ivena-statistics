@@ -17,7 +17,6 @@ final readonly class HospitalSummaryData
      * @param array<int, int>    $urgencyCounts
      */
     public function __construct(
-        public int $totalAllocationsInPeriod,
         public int $userHospitalsAllocationsInPeriod,
         public array $genderCounts,
         public array $urgencyCounts,
