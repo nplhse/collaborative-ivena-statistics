@@ -148,9 +148,7 @@ readonly class PostgresTools
     public function restore(string $dumpFile, string $list): void
     {
         $arguments = ['--no-owner', '--no-acl', '--no-password', '--exit-on-error', '--single-transaction'];
-        $listFile = (string) tempnam($this->temporaryDirectory, 'ivena-restore-');
-        chmod($listFile, 0o600);
-        file_put_contents($listFile, $list);
+        $listFile = $this->writeListFile($list);
 
         try {
             if (self::DOCKER === $this->mode()) {
@@ -173,6 +171,28 @@ readonly class PostgresTools
         } finally {
             @unlink($listFile);
         }
+    }
+
+    /**
+     * Writes the restore list to a private temporary file before any tool runs.
+     *
+     * @throws BackupFailed when the file cannot be created or written
+     */
+    private function writeListFile(string $list): string
+    {
+        // tempnam() falls back to the system temp directory when the given one is missing or not writable; check first.
+        $listFile = is_dir($this->temporaryDirectory) && is_writable($this->temporaryDirectory) ? @tempnam($this->temporaryDirectory, 'ivena-restore-') : false;
+        if (false === $listFile) {
+            throw new BackupFailed(sprintf('The restore list file cannot be created in %s.', $this->temporaryDirectory), 'Check that the temporary directory exists and is writable by the user running the restore (sys_get_temp_dir(), TMPDIR).');
+        }
+
+        if (!@chmod($listFile, 0o600) || false === @file_put_contents($listFile, $list)) {
+            @unlink($listFile);
+
+            throw new BackupFailed(sprintf('The restore list file cannot be written in %s.', $this->temporaryDirectory), 'Check the free disk space and the permissions of the temporary directory.');
+        }
+
+        return $listFile;
     }
 
     /**
