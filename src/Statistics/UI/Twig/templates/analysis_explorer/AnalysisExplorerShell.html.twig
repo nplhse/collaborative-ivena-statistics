@@ -7,7 +7,7 @@
         {label: t('link.stats.analysis_explorer_library', {}, 'shared'), path: libraryUrl},
     ] %}
     {% if savedViewTitle %}
-        {% set breadcrumbItems = breadcrumbItems|merge([{label: savedViewTitle, translatable: false}]) %}
+        {% set breadcrumbItems = breadcrumbItems|merge([{label: savedViewTitle}]) %}
     {% else %}
         {% set breadcrumbItems = breadcrumbItems|merge([{label: t('stats.analysis_explorer.title', {}, 'statistics')}]) %}
     {% endif %}

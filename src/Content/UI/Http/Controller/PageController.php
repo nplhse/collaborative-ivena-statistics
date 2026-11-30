@@ -124,7 +124,7 @@ final class PageController extends AbstractController
     }
 
     /**
-     * @return list<array{label: string, path?: string, translatable: false}>
+     * @return list<array{label: string, path?: string}>
      */
     private function buildBreadcrumbItems(Page $page, PageTranslation $translation): array
     {
@@ -149,14 +149,14 @@ final class PageController extends AbstractController
             }
 
             if ($index === $lastIndex) {
-                $items[] = ['label' => $title, 'translatable' => false];
+                $items[] = ['label' => $title];
 
                 continue;
             }
 
             $ancestorTranslation = $trailPage->translation($locale);
             $pathSegment = trim($ancestorTranslation?->getPath() ?? '', '/');
-            $item = ['label' => $title, 'translatable' => false];
+            $item = ['label' => $title];
             if ('' !== $pathSegment) {
                 $item['path'] = $this->generateUrl('app_page_show', ['path' => $pathSegment]);
             }

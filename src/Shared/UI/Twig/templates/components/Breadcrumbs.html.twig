@@ -1,28 +1,21 @@
+{# Labels arrive as display text: t(...) labels are translated by the component, plain strings are printed as they are (#1141). #}
 <div{{ attributes }}>
     <nav aria-label="breadcrumb" class="mt-2 mb-2">
         <ol class="breadcrumb breadcrumb-arrows">
             {% for item in this.fullItems %}
-                {# #1141: a t(...) label translates itself; strings are printed unless they look like a key (legacy form). #}
-                {% if item.translatable_object is defined %}
-                    {% set label = item.label|trans %}
-                {% elseif item.translatable is defined and item.translatable is same as(false) %}
-                    {% set label = item.label %}
-                {% else %}
-                    {% set label = item.label|trans(item.label_params|default({}), item.label_domain|default('messages')) %}
-                {% endif %}
                 <li class="breadcrumb-item {% if loop.last %}active{% endif %}">
                     {% if item.path is defined and not loop.last %}
                         <a href="{{ item.path }}">
                             {% if item.icon is defined %}
                                 <twig:ux:icon name="{{ item.icon }}" class="w-3 h-3 me-1" />
                             {% endif %}
-                            {{ label }}
+                            {{ item.label }}
                         </a>
                     {% else %}
                         {% if item.icon is defined %}
                             <twig:ux:icon name="{{ item.icon }}" class="w-3 h-3 me-1" />
                         {% endif %}
-                        {{ label }}
+                        {{ item.label }}
                     {% endif %}
                 </li>
             {% endfor %}

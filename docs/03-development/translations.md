@@ -67,8 +67,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 ### Twig components and breadcrumbs
 
-- Pass translation **keys** as `label` and set `label_domain` when not `messages`.
-- Pass **plain text** (hospital names, pre-resolved scope labels) with `translatable: false`, or rely on `Breadcrumbs` auto-detection (non-key strings without `.` prefix).
+- Breadcrumb labels are either a translatable object or plain text (#1141). Pass a translation key with Symfony's `t()` function and its domain: `{ label: t('title.state.list', {}, 'allocation'), path: … }`. Pass names and other text that is not a key (hospital names, dates, an already translated heading) as a plain string: `{ label: hospital.name }`. The component translates `t()` labels with their own parameters and domain and prints strings as they are; it never guesses whether a string is a key. In PHP, use `new TranslatableMessage('key', [], 'domain')`.
 - Accordion section titles in templates: translate in Twig with an explicit domain rather than relying on the form’s `translation_domain`.
 
 ### Do not translate (domain terms)
@@ -142,7 +141,7 @@ Use this table when adding a new key. When in doubt, prefer the **feature domain
 | Hospital edit enums (tier, location, size) | `allocation` | — | `choice_translation_domain => 'allocation'` |
 | Hospital edit relations (state, dispatch area) | — | — | Entity names: `choice_translation_domain => false` |
 | Allocation list filter drawer | `messages` / `statistics` | — | Entity option **values** rendered as `{{ entity.name }}` in Twig, not via form translator |
-| Breadcrumbs | auto or explicit `label_domain` | — | Keys like `title.blog` → `content`; plain hospital names → `translatable: false` |
+| Breadcrumbs | domain inside `t()` | — | `{ label: t('title.blog', {}, 'content') }`; plain hospital names as plain strings |
 
 ### Prefix → domain quick reference
 

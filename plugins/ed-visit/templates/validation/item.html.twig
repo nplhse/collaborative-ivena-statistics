@@ -82,9 +82,9 @@
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
                 { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
-                { label: hospital.name, translatable: false, path: path('app_tools_encounter_validation', {id: hospital.id}) },
-                { label: sample.periodFrom|date('d.m.Y') ~ ' – ' ~ sample.periodTo|date('d.m.Y'), translatable: false, path: path('app_tools_encounter_validation_sample', {id: hospital.id, sampleId: sample.id}) },
-                { label: '#' ~ item.position, translatable: false }
+                { label: hospital.name, path: path('app_tools_encounter_validation', {id: hospital.id}) },
+                { label: sample.periodFrom|date('d.m.Y') ~ ' – ' ~ sample.periodTo|date('d.m.Y'), path: path('app_tools_encounter_validation_sample', {id: hospital.id, sampleId: sample.id}) },
+                { label: '#' ~ item.position }
             ]" />
         </twig:block>
         <twig:block name="actions">

@@ -8,7 +8,7 @@
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
                 { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
-                { label: hospital.name, translatable: false }
+                { label: hospital.name }
             ]" />
         </twig:block>
     </twig:PageHeader>
