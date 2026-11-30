@@ -17,6 +17,19 @@ final readonly class BackfillAllocationIndicationNormalizedService
     ) {
     }
 
+    /**
+     * The imports whose projection rows a rebuild after the backfill has to refresh.
+     *
+     * @return list<int> ascending
+     */
+    public function importIdsWithAllocations(): array
+    {
+        /** @var list<int|string> $rows */
+        $rows = $this->connection->fetchFirstColumn('SELECT DISTINCT import_id FROM allocation ORDER BY import_id ASC');
+
+        return array_map(static fn (int|string $value): int => (int) $value, $rows);
+    }
+
     public function run(bool $dryRun = false, bool $syncRawNormalizedFromTarget = true, bool $backfillAllocations = true): BackfillAllocationIndicationNormalizedResult
     {
         $rawSynced = 0;

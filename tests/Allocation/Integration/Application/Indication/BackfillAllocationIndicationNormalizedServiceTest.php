@@ -30,6 +30,45 @@ final class BackfillAllocationIndicationNormalizedServiceTest extends KernelTest
 {
     use Factories;
 
+    public function testListsNoImportsWithoutAllocations(): void
+    {
+        self::bootKernel();
+
+        self::assertSame([], $this->service()->importIdsWithAllocations());
+    }
+
+    /**
+     * Fixture: import A with two allocations, import B with one, import C without any.
+     * Expected: the ids of A and B, each once, ascending; C is missing.
+     */
+    public function testListsEachImportWithAllocationsOnceInAscendingOrder(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne();
+        $state = StateFactory::createOne();
+        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
+        $hospital = HospitalFactory::createOne(['state' => $state, 'dispatchArea' => $dispatchArea, 'createdBy' => $user]);
+        SpecialityFactory::createOne();
+        DepartmentFactory::createOne();
+        AssignmentFactory::createOne();
+        OccasionFactory::createOne();
+        IndicationRawFactory::createOne();
+
+        $b = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+        $a = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+        ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+        $base = ['hospital' => $hospital, 'state' => $state, 'dispatchArea' => $dispatchArea];
+        AllocationFactory::createOne([...$base, 'import' => $a]);
+        AllocationFactory::createOne([...$base, 'import' => $b]);
+        AllocationFactory::createOne([...$base, 'import' => $a]);
+
+        $ids = $this->service()->importIdsWithAllocations();
+
+        $expected = [(int) $a->getId(), (int) $b->getId()];
+        sort($expected);
+        self::assertSame($expected, $ids);
+    }
+
     public function testBackfillCopiesTargetOntoRawNormalizedAndAllocation(): void
     {
         self::bootKernel();
@@ -127,5 +166,10 @@ final class BackfillAllocationIndicationNormalizedServiceTest extends KernelTest
                 'SELECT COUNT(*) FROM indication_raw WHERE normalized_id IS NULL AND target_id IS NOT NULL',
             ),
         );
+    }
+
+    private function service(): BackfillAllocationIndicationNormalizedService
+    {
+        return self::getContainer()->get(BackfillAllocationIndicationNormalizedService::class);
     }
 }
