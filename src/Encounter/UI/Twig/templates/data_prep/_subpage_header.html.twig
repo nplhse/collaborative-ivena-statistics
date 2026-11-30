@@ -2,9 +2,9 @@
 <twig:PageHeader :title="subpage_title|trans({}, 'encounter')">
     <twig:block name="breadcrumbs">
         <twig:Breadcrumbs :items="[
-            { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-            { label: 'encounter.data_prep.guide.title', label_domain: 'encounter', translatable: true, path: path('app_tools_data_prep') },
-            { label: subpage_title, label_domain: 'encounter', translatable: true }
+            { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+            { label: t('encounter.data_prep.guide.title', {}, 'encounter'), path: path('app_tools_data_prep') },
+            { label: t(subpage_title, {}, 'encounter') }
         ]" />
     </twig:block>
 </twig:PageHeader>

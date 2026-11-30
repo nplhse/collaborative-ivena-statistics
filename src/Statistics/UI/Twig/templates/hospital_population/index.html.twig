@@ -13,9 +13,9 @@
 {% block page_header %}
     <div class="container-xl">
         <twig:Breadcrumbs :items="[
-            { label: 'link.statistics', path: path('app_stats_dashboard') },
-            { label: 'stats.hospital_population.title', path: path('app_stats_hospital_population') },
-            { label: section.labelKey() }
+            { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+            { label: t('stats.hospital_population.title', {}, 'statistics'), path: path('app_stats_hospital_population') },
+            { label: t(section.labelKey(), {}, 'statistics') }
         ]" />
 
         <div class="page-header d-print-none mb-0">

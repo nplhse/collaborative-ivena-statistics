@@ -14,8 +14,8 @@
     <div class="container-xl">
         <div class="d-flex align-items-start justify-content-between gap-3">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'stats.analysis_explorer.library.title' }
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.analysis_explorer.library.title', {}, 'statistics') }
             ]" />
 
             <div class="flex-shrink-0 d-print-none mt-2">
