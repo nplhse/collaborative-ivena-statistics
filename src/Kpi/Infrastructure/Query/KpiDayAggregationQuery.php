@@ -161,7 +161,7 @@ final readonly class KpiDayAggregationQuery
     private function dayBounds(\DateTimeImmutable $day): array
     {
         $tz = new \DateTimeZone(self::TIMEZONE);
-        $normalized = new \DateTimeImmutable($day->format('Y-m-d'), $tz);
+        $normalized = new \DateTimeImmutable($day->setTimezone($tz)->format('Y-m-d'), $tz);
         $from = $normalized->setTime(0, 0);
         $to = $from->modify('+1 day');
 

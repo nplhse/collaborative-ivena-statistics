@@ -22,7 +22,7 @@ final class AnalyticsCalendarTest extends TestCase
 
     public function testDayBoundsUseEuropeBerlinMidnightToMidnight(): void
     {
-        // The calendar date of the given value is used as it is; the instant is not converted to Berlin.
+        // 15:45 UTC on 29.03.2026 is 17:45 in Berlin (CEST, UTC+2): the same calendar day.
         $day = new \DateTimeImmutable('2026-03-29 15:45:00', new \DateTimeZone('UTC'));
 
         [$from, $to] = AnalyticsCalendar::dayBounds($day);
@@ -38,6 +38,36 @@ final class AnalyticsCalendarTest extends TestCase
         $start = AnalyticsCalendar::startOfDay($lateEvening);
 
         self::assertSame('2026-05-15 00:00:00 Europe/Berlin', $start->format('Y-m-d H:i:s e'));
+    }
+
+    public function testStartOfDayTakesTheBerlinDayOfAUtcTimeBeforeMidnight(): void
+    {
+        // 23:30 UTC on 30.11.2026 is 00:30 on 01.12. in Berlin (CET, UTC+1).
+        $utc = new \DateTimeImmutable('2026-11-30 23:30:00', new \DateTimeZone('UTC'));
+
+        $start = AnalyticsCalendar::startOfDay($utc);
+
+        self::assertSame('2026-12-01 00:00:00 Europe/Berlin', $start->format('Y-m-d H:i:s e'));
+    }
+
+    public function testDayBoundsOfAUtcTimeBeforeMidnightCoverTheNextBerlinDay(): void
+    {
+        $utc = new \DateTimeImmutable('2026-11-30 23:30:00', new \DateTimeZone('UTC'));
+
+        [$from, $to] = AnalyticsCalendar::dayBounds($utc);
+
+        self::assertSame('2026-12-01 00:00:00 Europe/Berlin', $from->format('Y-m-d H:i:s e'));
+        self::assertSame('2026-12-02 00:00:00 Europe/Berlin', $to->format('Y-m-d H:i:s e'));
+    }
+
+    public function testStartOfDayKeepsTheDayOfAUtcTimeJustBeforeMidnightInBerlin(): void
+    {
+        // 22:59 UTC on 30.11.2026 is 23:59 in Berlin: still 30.11.
+        $utc = new \DateTimeImmutable('2026-11-30 22:59:00', new \DateTimeZone('UTC'));
+
+        $start = AnalyticsCalendar::startOfDay($utc);
+
+        self::assertSame('2026-11-30 00:00:00 Europe/Berlin', $start->format('Y-m-d H:i:s e'));
     }
 
     /**

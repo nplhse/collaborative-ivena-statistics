@@ -114,6 +114,17 @@ final class KpiAggregationServiceTest extends DatabaseKernelTestCase
         ], $this->globalRow('2026-05-10'));
     }
 
+    public function testAUtcTimeBeforeMidnightAggregatesTheNextBerlinDay(): void
+    {
+        $this->createFixture();
+
+        // 22:30 UTC on 09.05.2026 is 00:30 on 10.05. in Berlin (CEST, UTC+2).
+        $this->service->aggregateForDate(new \DateTimeImmutable('2026-05-09 22:30:00', new \DateTimeZone('UTC')));
+
+        self::assertSame(15, $this->globalRow('2026-05-10')['records_rejected']);
+        self::assertSame(0, $this->rowCount('2026-05-09'));
+    }
+
     public function testWritesNoRowsForADayWithoutFinalImports(): void
     {
         $this->createImport($this->hospitalA, '2026-05-12 10:00:00', ImportStatus::PENDING, 70, 7);
