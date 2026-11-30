@@ -6,7 +6,7 @@
     <twig:PageHeader :title="'title.import.index'|trans({}, 'import')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.import' }
+                { label: t('link.import', {}, 'shared') }
             ]" />
         </twig:block>
         <twig:block name="context">

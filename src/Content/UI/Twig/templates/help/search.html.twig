@@ -7,7 +7,7 @@
         <twig:Breadcrumbs
             :items="[
                 { label: help_root.title, path: help_root.url, translatable: false },
-                { label: 'help.search.title', label_domain: 'content' }
+                { label: t('help.search.title', {}, 'content') }
             ]"
         />
         <h1 class="fw-bold mb-0">{{ 'help.search.title'|trans({}, 'content') }}</h1>

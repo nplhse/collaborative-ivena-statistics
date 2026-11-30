@@ -6,10 +6,10 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'my_requests.title', path: path('app_my_requests'), label_domain: 'shared' },
-                { label: 'data_request.title.list', path: path('app_data_requests'), label_domain: 'research' },
-                { label: 'data_request.title.show', path: path('app_data_requests_show', {publicId: dataRequest.publicIdString}), label_domain: 'research' },
-                { label: 'data_request.compare.title', label_domain: 'research' }
+                { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
+                { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
+                { label: t('data_request.title.show', {}, 'research'), path: path('app_data_requests_show', {publicId: dataRequest.publicIdString}) },
+                { label: t('data_request.compare.title', {}, 'research') }
             ]"
         />
         <div class="page-header d-print-none">

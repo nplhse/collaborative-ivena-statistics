@@ -8,8 +8,8 @@
     <twig:PageHeader :title="'encounter.review.title'|trans({}, 'encounter')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'encounter.review.title', label_domain: 'encounter', translatable: true, path: path('app_tools_encounter_review') },
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.review.title', {}, 'encounter'), path: path('app_tools_encounter_review') },
                 { label: hospital.name, translatable: false }
             ]" />
         </twig:block>

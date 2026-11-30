@@ -5,7 +5,7 @@
 {% block page_header %}
     {{ include('@EdVisit/glossary/_header.html.twig', {
         breadcrumbs: help_breadcrumbs()|merge([
-            {label: 'title.glossary.index', label_domain: 'allocation', path: path('app_help_glossary_index')},
+            {label: t('title.glossary.index', {}, 'allocation'), path: path('app_help_glossary_index')},
             {label: 'encounter.mts.glossary.title'|trans({}, 'encounter'), translatable: false},
         ]),
         title: 'encounter.mts.glossary.title'|trans({}, 'encounter'),

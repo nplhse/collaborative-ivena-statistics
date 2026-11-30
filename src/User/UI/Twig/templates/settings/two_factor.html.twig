@@ -6,9 +6,9 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'title.settings', path: path('app_settings_index') },
-                { label: 'title.settings.security', label_domain: 'user', path: path('app_settings_security') },
-                { label: 'title.settings.two_factor' },
+                { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
+                { label: t('title.settings.security', {}, 'user'), path: path('app_settings_security') },
+                { label: t('title.settings.two_factor', {}, 'user') },
             ]"
         />
         <div class="page-header d-print-none">
