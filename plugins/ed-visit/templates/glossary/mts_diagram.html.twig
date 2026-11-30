@@ -7,7 +7,7 @@
         breadcrumbs: help_breadcrumbs()|merge([
             {label: t('title.glossary.index', {}, 'allocation'), path: path('app_help_glossary_index')},
             {label: t('encounter.mts.glossary.title', {}, 'encounter'), path: path('app_help_glossary_mts')},
-            {label: diagram.name, translatable: false},
+            {label: diagram.name},
         ]),
         title: diagram.name,
         subtitle: 'encounter.mts.diagram.type'|trans({}, 'encounter'),

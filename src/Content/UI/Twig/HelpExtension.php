@@ -41,7 +41,7 @@ final readonly class HelpExtension
     /**
      * Leading breadcrumb for code-rendered pages of the help (ADR 042); empty when the help is not visible.
      *
-     * @return list<array{label: string, path: string, translatable: false}>
+     * @return list<array{label: string, path: string}>
      *
      * @psalm-suppress PossiblyUnusedMethod Called from Twig.
      */
@@ -51,7 +51,7 @@ final readonly class HelpExtension
         $root = $this->helpNavigation->root();
 
         return $root instanceof PageNavigationNode
-            ? [['label' => $root->title, 'path' => $root->url, 'translatable' => false]]
+            ? [['label' => $root->title, 'path' => $root->url]]
             : [];
     }
 

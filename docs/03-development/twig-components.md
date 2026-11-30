@@ -184,7 +184,7 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
     titleTestId="stats-case-flow-heading-title"
 >
     <twig:block name="breadcrumbs">
-        <twig:Breadcrumbs :items="[{ label: 'link.statistics', path: path('app_stats_dashboard') }]" />
+        <twig:Breadcrumbs :items="[{ label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') }]" />
     </twig:block>
     <twig:block name="actions">
         {{ include('@Statistics/_header_actions.html.twig') }}
@@ -196,8 +196,8 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
 <twig:PageHeader :title="'title.state.list'|trans({}, 'allocation')">
     <twig:block name="breadcrumbs">
         <twig:Breadcrumbs :items="[
-            { label: 'link.explore', path: path('app_explore_index') },
-            { label: 'title.state.list' }
+            { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+            { label: t('title.state.list', {}, 'allocation') }
         ]" />
     </twig:block>
     <twig:block name="context">

@@ -12,19 +12,6 @@ final class BreadcrumbsComponentTest extends KernelTestCase
 {
     use InteractsWithTwigComponents;
 
-    public function testTranslatesALabelFromAnExplicitDomainOutsideTheKnownPrefixes(): void
-    {
-        // #1086: "notification." is not a known prefix; the explicit domain alone must be enough.
-        $rendered = $this->renderTwigComponent('Breadcrumbs', [
-            'items' => [
-                ['label' => 'notification.title', 'label_domain' => 'notification'],
-            ],
-        ]);
-
-        $active = $rendered->crawler()->filter('.breadcrumb-item.active');
-        self::assertSame('Notifications', trim($active->text()));
-    }
-
     public function testPrintsPlainTextLabelsAsTheyAre(): void
     {
         $rendered = $this->renderTwigComponent('Breadcrumbs', [
@@ -51,6 +38,25 @@ final class BreadcrumbsComponentTest extends KernelTestCase
         self::assertSame('Settings', trim($items->eq(1)->text()));
         self::assertSame('/settings', $items->eq(1)->filter('a')->attr('href'));
         self::assertSame('Notifications', trim($items->eq(2)->text()));
+    }
+
+    public function testAStringThatLooksLikeAKeyIsPrintedAsItIs(): void
+    {
+        // #1141: no prefix guessing any more; only t(...) labels are translated.
+        $rendered = $this->renderTwigComponent('Breadcrumbs', [
+            'items' => [
+                ['label' => 'notification.title'],
+            ],
+        ]);
+
+        self::assertSame('notification.title', trim($rendered->crawler()->filter('.breadcrumb-item.active')->text()));
+    }
+
+    public function testTheHomeLinkIsTranslated(): void
+    {
+        $rendered = $this->renderTwigComponent('Breadcrumbs', ['items' => []]);
+
+        self::assertSame('Home', trim($rendered->crawler()->filter('.breadcrumb-item')->first()->text()));
     }
 
     public function testATranslatableLabelIsNotTranslatedTwice(): void

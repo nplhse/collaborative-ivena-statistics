@@ -23,11 +23,11 @@
                 :items="[
                         { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
                         { label: t('link.users', {}, 'shared'), path: path('app_explore_user_list') },
-                        { label: user_display_name(profile.displayName, profile.username), translatable: false }
+                        { label: user_display_name(profile.displayName, profile.username) }
                     ]"
             />
         {% else %}
-            <twig:Breadcrumbs :items="[{ label: user_display_name(profile.displayName, profile.username), translatable: false }]" />
+            <twig:Breadcrumbs :items="[{ label: user_display_name(profile.displayName, profile.username) }]" />
         {% endif %}
 
         <div class="row align-items-center" data-testid="user-profile-header">
