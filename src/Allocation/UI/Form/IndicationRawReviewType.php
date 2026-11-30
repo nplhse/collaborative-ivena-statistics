@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\UI\Form;
 
+use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Allocation\UI\Form\Transformer\IndicationToIdTransformer;
 use Symfony\Component\Form\AbstractType;
@@ -27,6 +28,8 @@ final class IndicationRawReviewType extends AbstractType
     #[\Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $raw = $options['data'] ?? null;
+
         $builder
             ->add('code', IntegerType::class, [
                 'label' => 'label.indication.code',
@@ -44,8 +47,14 @@ final class IndicationRawReviewType extends AbstractType
                     'data-controller' => 'datalist-chooser',
                 ],
             ])
+            // Not mapped: only "propose" and "match and approve" may set a target, the controller passes it
+            // on. Mapped, every button would store a posted target and bypass the four-eyes review (#1868).
             ->add('target', HiddenType::class, [
+                'mapped' => false,
                 'required' => false,
+                // The model transformer turns the entity into its id; without this the form would expect an object.
+                'data_class' => null,
+                'data' => $raw instanceof IndicationRaw ? $raw->getTarget() : null,
                 'attr' => [
                     'data-datalist-chooser-id-target' => '',
                 ],

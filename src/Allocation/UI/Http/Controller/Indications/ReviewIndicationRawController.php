@@ -169,9 +169,11 @@ final class ReviewIndicationRawController extends AbstractController
         IndicationRawReviewWorklistQueryDTO $context,
     ): \Symfony\Component\HttpFoundation\RedirectResponse {
         $comment = $raw->getReviewComment();
+        $postedTarget = $form->get('target')->getData();
+        $postedTarget = $postedTarget instanceof IndicationNormalized ? $postedTarget : null;
 
         if ($this->isButtonClicked($form, 'propose')) {
-            $target = $raw->getTarget();
+            $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
             }
@@ -182,7 +184,7 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         if ($this->isButtonClicked($form, 'matchAndApprove')) {
-            $target = $raw->getTarget();
+            $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
             }
@@ -193,7 +195,7 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         if ($this->isButtonClicked($form, 'approve')) {
-            $this->reviewService->approveMatch($raw, $user, $comment);
+            $this->reviewService->approveMatch($raw, $user, $comment, $postedTarget);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.approved', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);

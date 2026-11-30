@@ -60,6 +60,12 @@ One-time repair of already imported stubs, quote variants, and the mixed-quote S
 | Edit match | `ROLE_PARTICIPANT` + `ROLE_REVIEW_INDICATIONS` |
 | Review | Both roles; admin always; not the first matcher |
 
+Four-eyes rule (#1868): a target is chosen only on an `unreviewed` item, with "Propose match" or the admin's
+"Match and approve". While an item is `needs_review`, the page shows the proposed target read-only, and
+approving accepts exactly that target; a posted target that differs is refused. A reviewer who disagrees
+rejects the proposal, which returns the item to `unreviewed` for a new proposal. The voter refuses the review
+when the first matcher or the reviewer has no id (#1870).
+
 ## Backfill command
 
 Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations keep `indication_normalized_id` NULL and statistics stay empty. Consume the queue or run this command with `--rebuild-projection`.

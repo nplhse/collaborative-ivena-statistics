@@ -81,6 +81,51 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
         );
     }
 
+    public function testApproveMatchRefusesATargetOtherThanTheProposal(): void
+    {
+        $proposed = IndicationNormalizedFactory::createOne(['code' => 716, 'name' => 'Proposed Norm']);
+        $other = IndicationNormalizedFactory::createOne(['code' => 717, 'name' => 'Other Norm']);
+        $raw = IndicationRawFactory::createOne([
+            'code' => 716,
+            'name' => 'Swap Raw',
+            'target' => $proposed,
+            'firstMatchedBy' => $this->reviewer(),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $reviewer = $this->reviewer();
+        $this->login($reviewer);
+
+        try {
+            $this->service->approveMatch($raw, $reviewer, null, $other);
+            self::fail('Approving another target than the proposed one must fail.');
+        } catch (\InvalidArgumentException) {
+        }
+
+        $reloaded = $this->repository->find($raw->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(
+            [IndicationRawReviewStatus::NeedsReview, $proposed->getId(), null],
+            [$reloaded->getReviewStatus(), $reloaded->getTarget()?->getId(), $reloaded->getReviewedBy()],
+        );
+    }
+
+    public function testProposeMatchRefusesAnItemAwaitingReview(): void
+    {
+        $proposed = IndicationNormalizedFactory::createOne(['code' => 718, 'name' => 'First Proposal']);
+        $raw = IndicationRawFactory::createOne([
+            'code' => 718,
+            'name' => 'Awaiting Raw',
+            'target' => $proposed,
+            'firstMatchedBy' => $this->reviewer(),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $secondReviewer = $this->reviewer();
+        $this->login($secondReviewer);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service->proposeMatch($raw, IndicationNormalizedFactory::createOne(['code' => 719, 'name' => 'Replacement']), $secondReviewer);
+    }
+
     public function testAnAdminMatchesAndApprovesInOneStep(): void
     {
         self::mockTime('2026-06-03 10:45:00');

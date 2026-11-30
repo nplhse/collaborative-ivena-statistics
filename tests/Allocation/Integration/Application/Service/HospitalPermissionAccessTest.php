@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Integration\Application\Service;
 
 use App\Allocation\Application\Service\HospitalPermissionAccess;
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -38,6 +40,31 @@ final class HospitalPermissionAccessTest extends KernelTestCase
         self::assertTrue($this->access->hasPermission($owner, (int) $hospital->getId(), HospitalPermission::Import));
         self::assertTrue($this->access->hasPermission($owner, (int) $hospital->getId(), HospitalPermission::Benchmarking));
         self::assertTrue($this->access->canManageAccessGrants($owner, $hospital));
+    }
+
+    public function testIsOwnerOnlyForTheOwner(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $other = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($owner);
+
+        self::assertSame([true, false], [$this->access->isOwner($owner, $hospital), $this->access->isOwner($other, $hospital)]);
+    }
+
+    public function testNobodyOwnsAHospitalWithoutOwner(): void
+    {
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+
+        self::assertFalse($this->access->isOwner($user, new Hospital()));
+    }
+
+    public function testUnsavedUsersAreNotTheOwner(): void
+    {
+        // Both ids are null; that must not count as the same person (#1870).
+        $hospital = new Hospital();
+        $hospital->setOwner(new User());
+
+        self::assertFalse($this->access->isOwner(new User(), $hospital));
     }
 
     public function testGrantUserHasOnlyAssignedPermissions(): void

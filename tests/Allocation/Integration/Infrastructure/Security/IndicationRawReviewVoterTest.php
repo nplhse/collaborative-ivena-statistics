@@ -80,6 +80,29 @@ final class IndicationRawReviewVoterTest extends KernelTestCase
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $raw, [IndicationRawReviewVoter::REVIEW]));
     }
 
+    public function testReviewIsDeniedWhenTheReviewerHasNoId(): void
+    {
+        // Without both ids the voter cannot tell the two people apart, so it refuses (#1870).
+        $matcher = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS]]);
+        $raw = IndicationRawFactory::createOne(['firstMatchedBy' => $matcher]);
+        $unsaved = UserFactory::new()->withoutPersisting()->create([
+            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
+        ]);
+        $token = new UsernamePasswordToken($unsaved, 'main', $unsaved->getRoles());
+
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $raw, [IndicationRawReviewVoter::REVIEW]));
+    }
+
+    public function testAnotherReviewerCanReview(): void
+    {
+        $matcher = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS]]);
+        $reviewer = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS]]);
+        $raw = IndicationRawFactory::createOne(['firstMatchedBy' => $matcher]);
+        $token = new UsernamePasswordToken($reviewer, 'main', $reviewer->getRoles());
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $raw, [IndicationRawReviewVoter::REVIEW]));
+    }
+
     public function testAdminCanReviewOwnProposal(): void
     {
         $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
