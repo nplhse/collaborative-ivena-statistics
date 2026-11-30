@@ -47,7 +47,7 @@ final class TopListsExportControllerTest extends WebTestCase
         self::assertResponseHeaderSame('content-type', 'text/csv; charset=UTF-8');
         $disposition = $client->getResponse()->headers->get('Content-Disposition');
         self::assertNotNull($disposition);
-        self::assertMatchesRegularExpression('/attachment; filename="top-diagnoses-top-25-\d{4}-\d{2}-\d{2}\.csv"/', $disposition);
+        self::assertMatchesRegularExpression('/^attachment; filename=top-diagnoses-top-25-\d{4}-\d{2}-\d{2}\.csv$/', $disposition);
         self::assertStringStartsWith("\xEF\xBB\xBF", $csv);
 
         $lines = $this->csvLines($csv);

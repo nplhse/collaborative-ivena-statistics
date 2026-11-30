@@ -259,6 +259,8 @@ Administrators and the owner of the import's hospital can download the original 
 - The download link is shown only when the voter grants access and the file is still stored; otherwise the card says that the original file is no longer stored.
 - Requesting the download of a missing file redirects to the import detail page with the same message.
 - Downloads are recorded with audit intent `import.source_file.downloaded`.
+- The response sends `Cache-Control: private, no-store`, so neither shared caches nor the browser keep a copy, for
+  example on a shared workstation (#1814). The allocation export under Tools sends the same header.
 
 ## Test locally
 

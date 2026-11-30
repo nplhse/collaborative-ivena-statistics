@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\GenericAnalysis\Application;
 
+use App\Shared\Application\Export\AttachmentDisposition;
 use App\Statistics\GenericAnalysis\Application\Contract\AnalysisExportServiceInterface;
 use App\Statistics\GenericAnalysis\Application\Export\ExportFilenameFactory;
 use App\Statistics\GenericAnalysis\Application\Export\TabularExportDocument;
@@ -48,7 +49,7 @@ final readonly class AnalysisExportService implements AnalysisExportServiceInter
             StreamedResponse::HTTP_OK,
             [
                 'Content-Type' => $exporter->contentType(),
-                'Content-Disposition' => sprintf('attachment; filename="%s"', $filename),
+                'Content-Disposition' => AttachmentDisposition::header($filename),
             ],
         );
     }
