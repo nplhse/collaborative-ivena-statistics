@@ -30,7 +30,7 @@ final class MciCaseFactory extends PersistentObjectFactory
     protected function defaults(): array
     {
         $createdAt = \DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisDecade());
-        $arrivalAt = $createdAt->add(new \DateInterval('PT'.random_int(1, 60).'M'));
+        $arrivalAt = $createdAt->add(new \DateInterval('PT'.self::faker()->numberBetween(1, 60).'M'));
 
         return [
             'arrivalAt' => $arrivalAt,
