@@ -13,6 +13,9 @@ final readonly class BenchmarkHeader
         public string $comparisonPeriodLabel,
         public int $primaryTotal,
         public int $comparisonTotal,
+        /** Text shown instead of a side's total when it is hidden (#1858). */
+        public ?string $primaryTotalSuppressionLabel = null,
+        public ?string $comparisonTotalSuppressionLabel = null,
     ) {
     }
 }

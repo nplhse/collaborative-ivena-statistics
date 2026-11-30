@@ -7,6 +7,14 @@ import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
+function escapeHtml(value) {
+    if (!value) {
+        return '';
+    }
+
+    return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
     static values = {
@@ -100,18 +108,28 @@ export default class extends Controller {
         primaryShare,
         comparisonShare,
         delta,
+        primarySuppressed = null,
+        comparisonSuppressed = null,
     }) {
         const formatPercent = (value) => this.formatPercent(value);
         const formatDelta = (value) => this.formatDelta(value);
         const deltaClass =
             delta > 0 ? 'text-danger' : delta < 0 ? 'text-success' : 'text-secondary';
+        // #1858: a hidden side shows its text, and the difference is left out.
+        const primaryText = escapeHtml(primarySuppressed) || `${formatPercent(primaryShare)}%`;
+        const comparisonText =
+            escapeHtml(comparisonSuppressed) || `${formatPercent(comparisonShare)}%`;
+        const deltaLine =
+            primarySuppressed || comparisonSuppressed || delta === null
+                ? `<div class="fw-bold mt-1 text-secondary">Δ —</div>`
+                : `<div class="fw-bold mt-1 ${deltaClass}">Δ ${formatDelta(delta)}%</div>`;
 
         return (
             '' +
             `<div class="fw-medium mb-1">${weekday} · ${bucket}</div>` +
-            `<div class="small text-secondary">${primaryLabel}: ${formatPercent(primaryShare)}%</div>` +
-            `<div class="small text-secondary">${comparisonLabel}: ${formatPercent(comparisonShare)}%</div>` +
-            `<div class="fw-bold mt-1 ${deltaClass}">Δ ${formatDelta(delta)}%</div>`
+            `<div class="small text-secondary">${primaryLabel}: ${primaryText}</div>` +
+            `<div class="small text-secondary">${comparisonLabel}: ${comparisonText}</div>` +
+            deltaLine
         );
     }
 
@@ -174,7 +192,14 @@ export default class extends Controller {
                     { name: primaryLabel, data: payload.ageGroups.primary ?? [] },
                     { name: comparisonLabel, data: payload.ageGroups.comparison ?? [] },
                 ],
-                { height: 280, horizontal: false },
+                {
+                    height: 280,
+                    horizontal: false,
+                    suppressed: [
+                        payload.ageGroups.primarySuppressed ?? [],
+                        payload.ageGroups.comparisonSuppressed ?? [],
+                    ],
+                },
                 generation,
             );
         }
@@ -188,7 +213,15 @@ export default class extends Controller {
                     { name: primaryLabel, data: payload.transportTimes.primary ?? [] },
                     { name: comparisonLabel, data: payload.transportTimes.comparison ?? [] },
                 ],
-                { height: 280, horizontal: true, barHeight: '70%' },
+                {
+                    height: 280,
+                    horizontal: true,
+                    barHeight: '70%',
+                    suppressed: [
+                        payload.transportTimes.primarySuppressed ?? [],
+                        payload.transportTimes.comparisonSuppressed ?? [],
+                    ],
+                },
                 generation,
             );
         }
@@ -255,6 +288,8 @@ export default class extends Controller {
         const matrix = heatmap.matrix ?? [];
         const primaryShares = heatmap.primaryShares ?? [];
         const comparisonShares = heatmap.comparisonShares ?? [];
+        const primarySuppressedLabels = heatmap.primarySuppressedLabels ?? [];
+        const comparisonSuppressedLabels = heatmap.comparisonSuppressedLabels ?? [];
 
         const container = this.caseDistributionHeatmapTarget;
         container.replaceChildren();
@@ -292,7 +327,11 @@ export default class extends Controller {
                             comparisonLabel,
                             primaryShare: primaryShares[rowIndex]?.[colIndex] ?? 0,
                             comparisonShare: comparisonShares[rowIndex]?.[colIndex] ?? 0,
-                            delta: matrix[rowIndex]?.[colIndex] ?? 0,
+                            delta: matrix[rowIndex]?.[colIndex] ?? null,
+                            primarySuppressed:
+                                primarySuppressedLabels[rowIndex]?.[colIndex] ?? null,
+                            comparisonSuppressed:
+                                comparisonSuppressedLabels[rowIndex]?.[colIndex] ?? null,
                         });
 
                         controller._activeHeatmapTooltipContent = content;
@@ -370,7 +409,10 @@ export default class extends Controller {
             },
             tooltip: {
                 y: {
-                    formatter: percentFormatter,
+                    // #1858: a hidden bar (null) shows its text instead of a share.
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                        options.suppressed?.[seriesIndex]?.[dataPointIndex] ??
+                        (value === null || value === undefined ? '' : percentFormatter(value)),
                 },
             },
             legend: { position: 'top' },

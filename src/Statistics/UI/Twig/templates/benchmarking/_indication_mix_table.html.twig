@@ -1,6 +1,8 @@
 {% macro renderRows(rows, initialCount) %}
     {% for row in rows %}
         {% set bucket = row.bucket %}
+        {# #1858: a hidden side shows its text; difference and ratio are left out. #}
+        {% set cellHidden = (bucket.primarySuppressionLabel ?? null) is not null or (bucket.comparisonSuppressionLabel ?? null) is not null %}
         {% set absoluteDelta = bucket.primaryShare - bucket.comparisonShare %}
         {% set ratioTone = bucket.ratio > 1 ? 'success' : (bucket.ratio < 1 ? 'danger' : 'primary') %}
         {% set ratioBadgeClass = ratioTone == 'danger' ? 'bg-red-lt' : (ratioTone == 'success' ? 'bg-green-lt' : 'bg-primary-lt') %}
@@ -15,8 +17,12 @@
                     {{ bucket.label }}
                 {% endif %}
             </td>
-            <td class="text-end">{{ bucket.primaryShare|number_format(1, ',', '.') }}%</td>
-            <td class="text-end">{{ bucket.comparisonShare|number_format(1, ',', '.') }}%</td>
+            <td class="text-end text-nowrap">{{ bucket.primarySuppressionLabel ?? (bucket.primaryShare|number_format(1, ',', '.') ~ '%') }}</td>
+            <td class="text-end text-nowrap">{{ bucket.comparisonSuppressionLabel ?? (bucket.comparisonShare|number_format(1, ',', '.') ~ '%') }}</td>
+            {% if cellHidden %}
+            <td class="text-end text-secondary">—</td>
+            <td class="text-end text-secondary">—</td>
+            {% else %}
             <td class="text-end">
                 <twig:Statistics:DeltaIndicator
                     :value="absoluteDelta"
@@ -29,6 +35,7 @@
             <td class="text-end">
                 <span class="badge {{ ratioBadgeClass }}">{{ bucket.ratio|number_format(1, ',', '.') }}×</span>
             </td>
+            {% endif %}
         </tr>
     {% endfor %}
 {% endmacro %}

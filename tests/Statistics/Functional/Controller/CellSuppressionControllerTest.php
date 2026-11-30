@@ -35,6 +35,8 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
 
     private const string URL = '/statistics/top-lists/top_departments?scope=public&period=all';
 
+    private int $fewIndicationId = 0;
+
     public function testParticipantSeesSmallCellsAsTextWithoutShare(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
@@ -120,6 +122,36 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
     }
 
+    public function testBenchmarkingHidesTheCprCellOfOneHospitalOnBothSides(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/benchmarking?scope=public&period=all&comparison_scope=public&comparison_period=all');
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('< 3 hospitals / < 3 hospitals', $crawler->filter('[data-testid="stats-benchmark-clinical-features"]')->text());
+    }
+
+    public function testInsightsCompareHidesTheCprCellOfOneSide(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $indicationId = $this->seed();
+        $fewIndicationId = $this->fewIndicationId;
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf(
+            '/statistics/insights/compare?scope=public&period=all&subject_a_dimension=indications&subject_a_id=%d&subject_b_dimension=indications&subject_b_id=%d',
+            $indicationId,
+            $fewIndicationId,
+        ));
+
+        $this->assertResponseIsSuccessful();
+        // Side A: the 4 CPR cases of one hospital; side B has no CPR case.
+        self::assertStringContainsString('< 3 hospitals / 0,0%', $crawler->filter('[data-testid="stats-insights-compare-clinical"]')->text());
+    }
+
     public function testAdministratorSeesTheCprCount(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
@@ -174,6 +206,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         IndicationRawFactory::createOne(['name' => 'CellSuppressionRaw']);
         $indication = IndicationNormalizedFactory::createOne(['name' => 'CellSuppressionNorm']);
         $fewIndication = IndicationNormalizedFactory::createOne(['name' => 'CellSuppressionFewNorm']);
+        $this->fewIndicationId = (int) $fewIndication->getId();
         $big = DepartmentFactory::createOne(['name' => 'CellBig']);
         $few = DepartmentFactory::createOne(['name' => 'CellFew']);
         $alone = DepartmentFactory::createOne(['name' => 'CellAlone']);

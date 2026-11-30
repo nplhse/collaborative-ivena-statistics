@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller\Insights;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareCriteria;
@@ -49,6 +51,7 @@ final class InsightsCompareController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -145,6 +148,7 @@ final class InsightsCompareController extends AbstractController
             $filterLabelA,
             $filterLabelB,
             $disabledInsightIds,
+            $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
         );
 
         $sameScopePeriod = InsightCompareUrlHelper::filtersEqual($filter, $comparisonFilter);

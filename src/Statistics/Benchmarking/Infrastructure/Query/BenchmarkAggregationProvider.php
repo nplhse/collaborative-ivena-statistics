@@ -17,6 +17,7 @@ use App\Statistics\Benchmarking\Application\Contract\BenchmarkAggregationProvide
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkDistributionRow;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
+use App\Statistics\Infrastructure\Query\Privacy\DualSideHospitals;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\Connection;
@@ -39,6 +40,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
         ?StatisticsDrawerFilter $drawerFilter = null,
+        bool $withHospitals = false,
     ): BenchmarkAggregationResult {
         if ($this->isEmptyScope($primaryScope) && $this->isEmptyScope($comparisonScope)) {
             return BenchmarkAggregationResult::empty();
@@ -79,10 +81,23 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
             $types,
         );
 
+        if (!$withHospitals) {
+            return new BenchmarkAggregationResult(
+                $this->mapSideCounts($coreRow, 'primary'),
+                $this->mapSideCounts($coreRow, 'comparison'),
+                $distributionRows,
+            );
+        }
+
+        [$primaryCore, $comparisonCore] = $this->fetchCoreHospitals($this->coreMetricConditions(), $primaryPred, $comparisonPred, $params, $types);
+        [$primaryRows, $comparisonRows] = $this->fetchDistributionHospitals($primaryPred, $comparisonPred, $params, $types, false);
+
         return new BenchmarkAggregationResult(
             $this->mapSideCounts($coreRow, 'primary'),
             $this->mapSideCounts($coreRow, 'comparison'),
             $distributionRows,
+            [...$primaryCore, ...$primaryRows],
+            [...$comparisonCore, ...$comparisonRows],
         );
     }
 
@@ -93,6 +108,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
         ?StatisticsDrawerFilter $drawerFilter = null,
+        bool $withHospitals = false,
     ): BenchmarkAggregationResult {
         if ($this->isEmptyScope($primaryScope) && $this->isEmptyScope($comparisonScope)) {
             return BenchmarkAggregationResult::empty();
@@ -132,10 +148,27 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
             $types,
         );
 
+        if (!$withHospitals) {
+            return new BenchmarkAggregationResult(
+                $this->mapSideCounts($coreRow, 'primary'),
+                $this->mapSideCounts($coreRow, 'comparison'),
+                $distributionRows,
+            );
+        }
+
+        $conditions = array_intersect_key(
+            $this->coreMetricConditions(),
+            array_flip(['total', 'with_physician', 'resus', 'night_daytime', 'weekend', 'age_80_plus']),
+        );
+        [$primaryCore, $comparisonCore] = $this->fetchCoreHospitals($conditions, $primaryPred, $comparisonPred, $params, $types);
+        [$primaryRows, $comparisonRows] = $this->fetchDistributionHospitals($primaryPred, $comparisonPred, $params, $types, true);
+
         return new BenchmarkAggregationResult(
             $this->mapSideCounts($coreRow, 'primary'),
             $this->mapSideCounts($coreRow, 'comparison'),
             $distributionRows,
+            [...$primaryCore, ...$primaryRows],
+            [...$comparisonCore, ...$comparisonRows],
         );
     }
 
@@ -186,17 +219,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         array $params,
         array $types,
     ): array {
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-        $shockFilter = $hasExtended ? 'is_shock = true' : 'false';
-        $pregnantFilter = $hasExtended ? 'is_pregnant = true' : 'false';
-        $workAccidentFilter = $hasExtended ? 'is_work_accident = true' : 'false';
-        $countSelect = $this->dualCountSelectSql(
-            $primaryPred,
-            $comparisonPred,
-            $shockFilter,
-            $pregnantFilter,
-            $workAccidentFilter,
-        );
+        $countSelect = $this->dualCountSelectSql($primaryPred, $comparisonPred);
 
         $unionWhere = sprintf('(%s OR %s)', $primaryPred, $comparisonPred);
         $medianTransport = StatisticsTransportTimeSql::medianPreciseMinutes();
@@ -464,42 +487,9 @@ SQL;
     private function dualCountSelectSql(
         string $primaryPred,
         string $comparisonPred,
-        string $shockFilter,
-        string $pregnantFilter,
-        string $workAccidentFilter,
     ): string {
-        $nightCode = AllocationStatsDayTimeBucketProjectionCode::Night->value;
-        $maleCode = AllocationStatsGenderProjectionCode::Male->value;
-        $femaleCode = AllocationStatsGenderProjectionCode::Female->value;
-        $otherCode = AllocationStatsGenderProjectionCode::Other->value;
-        $emergencyCode = AllocationStatsUrgencyProjectionCode::Emergency->value;
-        $inpatientCode = AllocationStatsUrgencyProjectionCode::Inpatient->value;
-        $outpatientCode = AllocationStatsUrgencyProjectionCode::Outpatient->value;
-
-        $metrics = [
-            ['total', 'true'],
-            ['with_physician', 'is_with_physician = true'],
-            ['resus', 'requires_resus = true'],
-            ['cathlab', 'requires_cathlab = true'],
-            ['cpr', 'is_cpr = true'],
-            ['ventilated', 'is_ventilated = true'],
-            ['shock', $shockFilter],
-            ['pregnant', $pregnantFilter],
-            ['work_accident', $workAccidentFilter],
-            ['infectious', 'infection_id IS NOT NULL'],
-            ['urgency_emergency', sprintf('urgency_code = %d', $emergencyCode)],
-            ['urgency_inpatient', sprintf('urgency_code = %d', $inpatientCode)],
-            ['urgency_outpatient', sprintf('urgency_code = %d', $outpatientCode)],
-            ['night_daytime', sprintf('day_time_bucket_code = %d', $nightCode)],
-            ['weekend', 'created_weekday IN (6, 7)'],
-            ['age_80_plus', 'age >= 80'],
-            ['male', sprintf('gender_code = %d', $maleCode)],
-            ['female', sprintf('gender_code = %d', $femaleCode)],
-            ['gender_other', sprintf('gender_code = %d', $otherCode)],
-        ];
-
         $parts = [];
-        foreach ($metrics as [$alias, $condition]) {
+        foreach ($this->coreMetricConditions() as $alias => $condition) {
             $parts[] = sprintf(
                 'COUNT(*) FILTER (WHERE %s AND %s)::int AS primary_%s',
                 $condition,
@@ -515,6 +505,71 @@ SQL;
         }
 
         return implode(",\n    ", $parts);
+    }
+
+    /**
+     * Count alias => condition of the core metrics.
+     *
+     * @return array<string, string>
+     */
+    private function coreMetricConditions(): array
+    {
+        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
+
+        return [
+            'total' => 'true',
+            'with_physician' => 'is_with_physician = true',
+            'resus' => 'requires_resus = true',
+            'cathlab' => 'requires_cathlab = true',
+            'cpr' => 'is_cpr = true',
+            'ventilated' => 'is_ventilated = true',
+            'shock' => $hasExtended ? 'is_shock = true' : 'false',
+            'pregnant' => $hasExtended ? 'is_pregnant = true' : 'false',
+            'work_accident' => $hasExtended ? 'is_work_accident = true' : 'false',
+            'infectious' => 'infection_id IS NOT NULL',
+            'urgency_emergency' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Emergency->value),
+            'urgency_inpatient' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Inpatient->value),
+            'urgency_outpatient' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Outpatient->value),
+            'night_daytime' => sprintf('day_time_bucket_code = %d', AllocationStatsDayTimeBucketProjectionCode::Night->value),
+            'weekend' => 'created_weekday IN (6, 7)',
+            'age_80_plus' => 'age >= 80',
+            'male' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Male->value),
+            'female' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Female->value),
+            'gender_other' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Other->value),
+        ];
+    }
+
+    /**
+     * @param array<string, string>                            $conditions
+     * @param array<string, mixed>                             $params
+     * @param array<string, \Doctrine\DBAL\ArrayParameterType> $types
+     *
+     * @return array{array<string, list<int>>, array<string, list<int>>}
+     */
+    private function fetchCoreHospitals(array $conditions, string $primaryPred, string $comparisonPred, array $params, array $types): array
+    {
+        return DualSideHospitals::core($this->connection, $conditions, $primaryPred, $comparisonPred, $params, $types);
+    }
+
+    /**
+     * @param array<string, mixed>                             $params
+     * @param array<string, \Doctrine\DBAL\ArrayParameterType> $types
+     *
+     * @return array{array<string, list<int>>, array<string, list<int>>}
+     */
+    private function fetchDistributionHospitals(
+        string $primaryPred,
+        string $comparisonPred,
+        array $params,
+        array $types,
+        bool $indicationOnly,
+    ): array {
+        $branches = ['indication' => ['indication_normalized_id::text', 'indication_normalized_id IS NOT NULL']];
+        if (!$indicationOnly) {
+            $branches = [...DualSideHospitals::standardBranches(), 'urgency' => ['urgency_code::text', null], ...$branches];
+        }
+
+        return DualSideHospitals::distribution($this->connection, $branches, $primaryPred, $comparisonPred, $params, $types);
     }
 
     /**

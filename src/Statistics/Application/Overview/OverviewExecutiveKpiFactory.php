@@ -80,6 +80,23 @@ final readonly class OverviewExecutiveKpiFactory
             : 0.0;
         $absoluteDelta = round($primaryValue - $comparisonValue, 1);
 
+        // #1858: cases per day reveal the total, so a hidden total hides them as well.
+        $primaryLabel = $totalMetric?->primarySuppressionLabel;
+        $comparisonLabel = $totalMetric?->comparisonSuppressionLabel;
+        if (null !== $primaryLabel || null !== $comparisonLabel) {
+            return new BenchmarkMetric(
+                BenchmarkMetricKey::CasesPerDay,
+                null === $primaryLabel ? $primaryValue : 0.0,
+                null === $comparisonLabel ? $comparisonValue : 0.0,
+                0.0,
+                null,
+                null,
+                BenchmarkMetricFormat::Decimal,
+                primarySuppressionLabel: $primaryLabel,
+                comparisonSuppressionLabel: $comparisonLabel,
+            );
+        }
+
         return new BenchmarkMetric(
             BenchmarkMetricKey::CasesPerDay,
             $primaryValue,

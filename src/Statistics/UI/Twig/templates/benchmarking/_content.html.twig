@@ -168,3 +168,8 @@
         </div>
     </div>
 </div>
+
+{# #1858: explained once below the page. #}
+{% if stats_cells_suppressed() %}
+    {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-3'}) }}
+{% endif %}

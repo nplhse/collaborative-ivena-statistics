@@ -24,6 +24,7 @@ final readonly class FixedBenchmarkAggregationProvider implements BenchmarkAggre
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
         ?StatisticsDrawerFilter $drawerFilter = null,
+        bool $withHospitals = false,
     ): BenchmarkAggregationResult {
         return $this->result;
     }
@@ -35,6 +36,7 @@ final readonly class FixedBenchmarkAggregationProvider implements BenchmarkAggre
         StatisticsScopeCriteria $comparisonScope,
         StatisticsPeriodBounds $comparisonPeriod,
         ?StatisticsDrawerFilter $drawerFilter = null,
+        bool $withHospitals = false,
     ): BenchmarkAggregationResult {
         return $this->result;
     }

@@ -33,10 +33,12 @@ final readonly class BenchmarkChartPayloadFactory
      * @return array{
      *     rowLabels: list<string>,
      *     columnLabels: list<string>,
-     *     matrix: list<list<float>>,
-     *     primaryShares: list<list<float>>,
-     *     comparisonShares: list<list<float>>,
-     *     maxAbsDelta: float
+     *     matrix: list<list<float|null>>,
+     *     primaryShares: list<list<float|null>>,
+     *     comparisonShares: list<list<float|null>>,
+     *     maxAbsDelta: float,
+     *     primarySuppressedLabels: list<list<string|null>>,
+     *     comparisonSuppressedLabels: list<list<string|null>>
      * }
      */
     private function heatmapPayload(BenchmarkHeatmapData $heatmap): array
@@ -48,28 +50,38 @@ final readonly class BenchmarkChartPayloadFactory
             'primaryShares' => $heatmap->primaryShareMatrix,
             'comparisonShares' => $heatmap->comparisonShareMatrix,
             'maxAbsDelta' => $heatmap->maxAbsDelta,
+            // #1858: text of hidden cells for the tooltip; their shares and delta are null.
+            'primarySuppressedLabels' => $heatmap->primarySuppressedLabels,
+            'comparisonSuppressedLabels' => $heatmap->comparisonSuppressedLabels,
         ];
     }
 
     /**
-     * @return array{labels: list<string>, primary: list<float>, comparison: list<float>}
+     * @return array{labels: list<string>, primary: list<float|null>, comparison: list<float|null>, primarySuppressed: list<string|null>, comparisonSuppressed: list<string|null>}
      */
     private function distributionPayload(BenchmarkDistribution $distribution): array
     {
         $labels = [];
         $primary = [];
         $comparison = [];
+        $primarySuppressed = [];
+        $comparisonSuppressed = [];
 
         foreach ($distribution->buckets as $bucket) {
             $labels[] = $this->translateDistributionLabel($bucket->label);
-            $primary[] = round($bucket->primaryShare, 1);
-            $comparison[] = round($bucket->comparisonShare, 1);
+            // #1858: a hidden side has no bar; the tooltip shows its text.
+            $primary[] = null === $bucket->primarySuppressionLabel ? round($bucket->primaryShare, 1) : null;
+            $comparison[] = null === $bucket->comparisonSuppressionLabel ? round($bucket->comparisonShare, 1) : null;
+            $primarySuppressed[] = $bucket->primarySuppressionLabel;
+            $comparisonSuppressed[] = $bucket->comparisonSuppressionLabel;
         }
 
         return [
             'labels' => $labels,
             'primary' => $primary,
             'comparison' => $comparison,
+            'primarySuppressed' => $primarySuppressed,
+            'comparisonSuppressed' => $comparisonSuppressed,
         ];
     }
 

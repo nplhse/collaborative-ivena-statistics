@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\InsightCompare;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareCriteria;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareHeader;
+use App\Statistics\Application\InsightCompare\DTO\InsightCompareInsight;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareReport;
 use App\Statistics\Application\Insights\InsightDimensionKey;
+use App\Statistics\Benchmarking\Application\BenchmarkCellSuppressor;
 use App\Statistics\Benchmarking\Application\BenchmarkHeatmapBuilder;
 use App\Statistics\Benchmarking\Application\BenchmarkMetricBuilder;
+use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
 use App\Statistics\Infrastructure\Query\InsightCompare\Dto\InsightCompareAggregationResult;
 use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareMetricsQuery;
 use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareSliceQuery;
@@ -29,6 +33,7 @@ final readonly class InsightCompareReportService
         private BenchmarkHeatmapBuilder $heatmapBuilder,
         private InsightCompareInsightEngine $insightEngine,
         private TranslatorInterface $translator,
+        private BenchmarkCellSuppressor $cellSuppressor,
     ) {
     }
 
@@ -40,6 +45,7 @@ final readonly class InsightCompareReportService
         string $filterLabelA,
         string $filterLabelB,
         array $disabledInsightIds = [],
+        ?CellSuppressionContext $cells = null,
     ): InsightCompareReport {
         $metricsResult = $this->metricsQuery->fetch(
             $criteria->subjectA->population,
@@ -68,6 +74,20 @@ final readonly class InsightCompareReportService
         );
 
         $benchmark = $this->benchmarkAdapter->toBenchmarkAggregation($aggregation);
+        // #1858: small cells of each side are hidden from restricted viewers.
+        if ($cells instanceof CellSuppressionContext && $cells->isActive()) {
+            [$hospitalsA, $hospitalsB] = $this->metricsQuery->hospitalsByCell(
+                $criteria->subjectA->population,
+                $criteria->subjectB->population,
+                $criteria->scopeA,
+                $criteria->periodA,
+                $criteria->scopeB,
+                $criteria->periodB,
+                $criteria->drawerFilter,
+            );
+            $benchmark = new BenchmarkAggregationResult($benchmark->primary, $benchmark->comparison, $benchmark->distributionRows, $hospitalsA, $hospitalsB);
+        }
+        $contexts = $this->cellSuppressor->contexts($benchmark, $cells?->isActive() ? $cells->ownHospitalIds : null);
 
         $totalA = $metricsResult->sideA->total;
         $totalB = $metricsResult->sideB->total;
@@ -77,7 +97,7 @@ final readonly class InsightCompareReportService
         $dayTimeHeatmap = $this->heatmapBuilder->buildDayTimeCaseDistribution($benchmark);
         $shiftHeatmap = $this->heatmapBuilder->buildShiftCaseDistribution($benchmark);
 
-        return new InsightCompareReport(
+        $report = new InsightCompareReport(
             new InsightCompareHeader(
                 $criteria->subjectA->dimension,
                 $criteria->subjectA->id,
@@ -105,6 +125,55 @@ final readonly class InsightCompareReportService
             $this->insightEngine->build($metricsResult->sideA, $metricsResult->sideB, $disabledInsightIds),
             $hasInsufficientData,
             $suppressRatios,
+        );
+
+        return null === $contexts ? $report : $this->suppress($report, $benchmark, ...$contexts);
+    }
+
+    /**
+     * #1858: hidden cells lose count and share; deltas, ratios and insights that compare them are left out.
+     */
+    private function suppress(
+        InsightCompareReport $report,
+        BenchmarkAggregationResult $benchmark,
+        CellSuppressionContext $sideA,
+        CellSuppressionContext $sideB,
+    ): InsightCompareReport {
+        $header = $report->header;
+
+        return new InsightCompareReport(
+            new InsightCompareHeader(
+                $header->dimensionA,
+                $header->idA,
+                $header->labelA,
+                $header->dimensionLabelA,
+                $header->filterLabelA,
+                $header->dimensionB,
+                $header->idB,
+                $header->labelB,
+                $header->dimensionLabelB,
+                $header->filterLabelB,
+                $header->totalA,
+                $header->totalB,
+                $this->cellSuppressor->totalLabel($sideA, $header->totalA),
+                $this->cellSuppressor->totalLabel($sideB, $header->totalB),
+            ),
+            $this->cellSuppressor->metrics($report->kpiMetrics, $sideA, $sideB),
+            $this->cellSuppressor->partition($report->genderDistribution, $sideA, $sideB),
+            $this->cellSuppressor->partition($report->urgencyDistribution, $sideA, $sideB),
+            $this->cellSuppressor->singleCells($report->resourcesDistribution, '', $sideA, $sideB),
+            $this->cellSuppressor->singleCells($report->clinicalFeaturesDistribution, '', $sideA, $sideB),
+            $this->cellSuppressor->partition($report->transportTypeDistribution, $sideA, $sideB),
+            $this->cellSuppressor->partition($report->ageGroupDistribution, $sideA, $sideB),
+            $this->cellSuppressor->partition($report->transportTimeDistribution, $sideA, $sideB),
+            $this->cellSuppressor->dayTimeHeatmap($report->dayTimeHeatmap, $benchmark, $sideA, $sideB),
+            $this->cellSuppressor->shiftHeatmap($report->shiftHeatmap, $benchmark, $sideA, $sideB),
+            array_values(array_filter(
+                $report->insights,
+                fn (InsightCompareInsight $insight): bool => $this->cellSuppressor->keepsInsight($insight->id, $benchmark, $sideA, $sideB),
+            )),
+            $report->hasInsufficientData,
+            $report->suppressRatios,
         );
     }
 

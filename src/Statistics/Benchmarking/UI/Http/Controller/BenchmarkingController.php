@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Statistics\Benchmarking\UI\Http\Controller;
 
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\ComparisonScopeResolver;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -53,6 +55,7 @@ final class BenchmarkingController extends AbstractController
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -85,11 +88,16 @@ final class BenchmarkingController extends AbstractController
             drawerFilter: $this->drawerFilterFactory->fromRequest($request),
         );
         $criteria = $this->benchmarkCriteriaFactory->create($context, $comparisonFilter);
-        $report = $this->benchmarkReportService->build($criteria, $context->drawerFilter);
         // #1857: each side must pass the comparison rule, otherwise the whole comparison is withheld. The rule is
         // checked on the cases the drawer keeps (#1041), so a filter cannot reveal a single hospital.
         $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $criteria->primaryScope, $criteria->primaryPeriod, $context->drawerFilter)
             || $this->comparisonPrivacyGate->isWithheld($user, $criteria->comparisonScope, $criteria->comparisonPeriod, $context->drawerFilter);
+        // #1858: small cells of each side are hidden from restricted viewers.
+        $report = $this->benchmarkReportService->build(
+            $criteria,
+            $context->drawerFilter,
+            $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
+        );
 
         $selection = $this->benchmarkSelectionViewModelFactory->create(
             $request,
