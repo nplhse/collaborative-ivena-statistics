@@ -4,7 +4,7 @@
 
 {% block page_header %}
     <div class="container-xl">
-        <twig:Breadcrumbs :items="[{ label: 'my_requests.title', label_domain: 'shared' }]" />
+        <twig:Breadcrumbs :items="[{ label: t('my_requests.title', {}, 'shared') }]" />
         <div class="page-header d-print-none">
             <h2 class="page-title">{{ 'my_requests.title'|trans({}, 'shared') }}</h2>
         </div>

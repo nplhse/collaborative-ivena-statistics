@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\UI\Twig\Components;
 
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 #[AsTwigComponent(name: 'Breadcrumbs', template: '@Shared/components/Breadcrumbs.html.twig')]
@@ -16,12 +17,12 @@ final class Breadcrumbs
     }
 
     /**
-     * @var list<array{label:string, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool}>
+     * @var list<array{label:string|TranslatableInterface, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool, translatable_object?:bool}>
      */
     public array $items = [];
 
     /**
-     * @return list<array{label:string, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool}>
+     * @return list<array{label:string|TranslatableInterface, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool, translatable_object?:bool}>
      */
     public function getFullItems(): array
     {
@@ -41,12 +42,19 @@ final class Breadcrumbs
     }
 
     /**
-     * @param array{label:string, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool} $item
+     * @param array{label:string|TranslatableInterface, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool, translatable_object?:bool} $item
      *
-     * @return array{label:string, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool}
+     * @return array{label:string|TranslatableInterface, path?:string, icon?:string, label_params?:array<string, mixed>, label_domain?:string, translatable?:bool, translatable_object?:bool}
      */
     private function normalizeItem(array $item): array
     {
+        // #1141: a t(...) label carries its own key, parameters and domain; it is translated as it is.
+        if ($item['label'] instanceof TranslatableInterface) {
+            $item['translatable_object'] = true;
+
+            return $item;
+        }
+
         // An explicit domain always means a translation key; only labels without one are guessed (#1086).
         if (!isset($item['translatable']) && !isset($item['label_domain']) && !$this->looksLikeTranslationKey($item['label'])) {
             $item['translatable'] = false;

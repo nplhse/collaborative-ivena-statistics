@@ -5,7 +5,7 @@
 {% block page_header %}
     <div class="container-xl">
         <twig:Breadcrumbs :items="[
-            { label: 'link.tools', label_domain: 'shared' }
+            { label: t('link.tools', {}, 'shared') }
         ]" />
 
         <div class="page-header d-print-none">

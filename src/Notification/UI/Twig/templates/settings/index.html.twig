@@ -6,8 +6,8 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'title.settings', path: path('app_settings_index') },
-                { label: 'title.settings.notifications' },
+                { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
+                { label: t('title.settings.notifications', {}, 'user') },
             ]"
         />
         <div class="page-header d-print-none">

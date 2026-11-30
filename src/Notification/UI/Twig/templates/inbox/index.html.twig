@@ -5,7 +5,7 @@
 {% block page_header %}
     <div class="container-xl">
         <twig:Breadcrumbs :items="[
-            { label: 'notification.title', label_domain: 'notification', translatable: true }
+            { label: t('notification.title', {}, 'notification') }
         ]" />
 
         <div class="page-header d-print-none">
