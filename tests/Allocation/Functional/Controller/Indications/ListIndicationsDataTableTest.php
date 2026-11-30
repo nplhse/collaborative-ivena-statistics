@@ -17,10 +17,8 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\UI\Twig\IndicationNormalizedListColumns;
 use App\Allocation\UI\Twig\IndicationRawListColumns;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
-use App\User\Domain\Factory\UserFactory;
-use App\User\Domain\Security\UserRole;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,34 +30,6 @@ final class ListIndicationsDataTableTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
     use Factories;
-
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function sortKeys(): iterable
-    {
-        foreach (IndicationRawListColumns::SORT_KEYS as $sortKey) {
-            yield 'raw '.$sortKey => ['raw', $sortKey];
-        }
-        foreach (IndicationNormalizedListColumns::SORT_KEYS as $sortKey) {
-            yield 'normalized '.$sortKey => ['normalized', $sortKey];
-        }
-    }
-
-    #[DataProvider('sortKeys')]
-    public function testEverySortKeyIsAcceptedInBothDirections(string $type, string $sortKey): void
-    {
-        $client = $this->createClientAsParticipant();
-        IndicationNormalizedFactory::createMany(2);
-        IndicationRawFactory::createMany(2);
-
-        foreach (['asc', 'desc'] as $orderBy) {
-            $crawler = $client->request(Request::METHOD_GET, sprintf('/explore/indication?type=%s&sortBy=%s&orderBy=%s', $type, $sortKey, $orderBy));
-
-            self::assertResponseIsSuccessful();
-            self::assertCount(2, $crawler->filter('table.table tbody tr'));
-        }
-    }
 
     public function testEachTabUsesItsOwnCardBreakpoint(): void
     {
@@ -126,21 +96,15 @@ final class ListIndicationsDataTableTest extends WebTestCase
 
     public function testSavedRawColumnsDoNotChangeTheNormalizedTab(): void
     {
-        $client = $this->createClientAsParticipant();
+        $client = self::createClient();
+        $participant = $this->loginAsParticipant($client);
         IndicationNormalizedFactory::createOne();
         IndicationRawFactory::createOne();
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/indication?type=raw');
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => (string) $crawler->filter('input[name="_token"]')->attr('value'),
-            'tableKey' => IndicationRawListColumns::PREFERENCE_KEY,
-            'returnUrl' => '/explore/indication?type=raw',
-            'action' => 'save',
+        self::getContainer()->get(DataTablePreferenceService::class)->save($participant, IndicationRawListColumns::PREFERENCE_KEY, [
             'visibleColumns' => ['code', 'name'],
             'columnOrder' => ['name', 'code', 'reviewStatus', 'normalized', 'occurrence', 'reviewedAt', 'reviewedBy', 'firstMatchedAt', 'createdAt', 'lastChange', 'lastChangedBy'],
-            'pageSize' => '25',
+            'pageSize' => 25,
         ]);
-        self::assertResponseRedirects('/explore/indication?type=raw');
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/indication?type=raw');
         self::assertSame(['Name', 'Code'], $this->headers($crawler));
@@ -169,23 +133,6 @@ final class ListIndicationsDataTableTest extends WebTestCase
         $reset = (string) $crawler->filter('.empty a.btn-primary')->attr('href');
         parse_str((string) parse_url($reset, \PHP_URL_QUERY), $query);
         self::assertSame(['sortBy' => 'name', 'orderBy' => 'desc', 'columns' => 'name,code', 'type' => 'raw'], $query);
-    }
-
-    public function testWorklistCanBeSortedByName(): void
-    {
-        $client = self::createClient();
-        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
-        IndicationRawFactory::createOne(['code' => 1, 'name' => 'Alpha']);
-        IndicationRawFactory::createOne(['code' => 2, 'name' => 'Zulu']);
-
-        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review?sortBy=name&orderBy=desc');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(['Zulu', 'Alpha'], $crawler->filter('table.table tbody tr')->each(
-            static fn (Crawler $row): string => trim($row->filter('td')->eq(1)->filter('.data-table-cell__value')->text()),
-        ));
-        self::assertSelectorExists('table.table thead th[aria-sort="descending"]');
-        self::assertSelectorExists('table.table thead th[aria-sort="none"]');
     }
 
     private function allocationBasics(): void

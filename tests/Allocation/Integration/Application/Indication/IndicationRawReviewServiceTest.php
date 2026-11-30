@@ -13,6 +13,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -21,6 +22,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IndicationRawReviewServiceTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     private IndicationRawReviewService $service;
@@ -33,6 +35,80 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
         self::bootKernel();
         $this->service = self::getContainer()->get(IndicationRawReviewService::class);
         $this->repository = self::getContainer()->get(IndicationRawRepository::class);
+    }
+
+    public function testProposeMatchRecordsTheFirstMatcherAndAwaitsReview(): void
+    {
+        self::mockTime('2026-06-01 08:15:00');
+        $matcher = $this->reviewer();
+        $normalized = IndicationNormalizedFactory::createOne(['code' => 712, 'name' => 'First Norm']);
+        $raw = IndicationRawFactory::createOne(['code' => 712, 'name' => 'First Raw']);
+
+        $this->login($matcher);
+        $this->service->proposeMatch($raw, $normalized, $matcher);
+
+        $reloaded = $this->repository->find($raw->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(
+            [IndicationRawReviewStatus::NeedsReview, $normalized->getId(), $matcher->getId(), '2026-06-01 08:15'],
+            [$reloaded->getReviewStatus(), $reloaded->getTarget()?->getId(), $reloaded->getFirstMatchedBy()?->getId(), $reloaded->getFirstMatchedAt()?->format('Y-m-d H:i')],
+        );
+    }
+
+    public function testApproveMatchAcceptsTheProposalOfAnotherReviewer(): void
+    {
+        self::mockTime('2026-06-02 09:30:00');
+        $proposer = $this->reviewer();
+        $reviewer = $this->reviewer();
+        $normalized = IndicationNormalizedFactory::createOne(['code' => 713, 'name' => 'Approve Norm']);
+        $raw = IndicationRawFactory::createOne([
+            'code' => 713,
+            'name' => 'Approve Raw',
+            'target' => $normalized,
+            'firstMatchedBy' => $proposer,
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+
+        $this->login($reviewer);
+        $this->service->approveMatch($raw, $reviewer, 'Fits');
+
+        $reloaded = $this->repository->find($raw->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(
+            [IndicationRawReviewStatus::Matched, $normalized->getId(), $proposer->getId(), $reviewer->getId(), '2026-06-02 09:30', 'Fits'],
+            [$reloaded->getReviewStatus(), $reloaded->getTarget()?->getId(), $reloaded->getFirstMatchedBy()?->getId(), $reloaded->getReviewedBy()?->getId(), $reloaded->getReviewedAt()?->format('Y-m-d H:i'), $reloaded->getReviewComment()],
+        );
+    }
+
+    public function testAnAdminMatchesAndApprovesInOneStep(): void
+    {
+        self::mockTime('2026-06-03 10:45:00');
+        $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS, UserRole::ADMIN]]);
+        $normalized = IndicationNormalizedFactory::createOne(['code' => 714, 'name' => 'Fast Norm']);
+        $raw = IndicationRawFactory::createOne(['code' => 714, 'name' => 'Fast Raw']);
+
+        $this->login($admin);
+        $this->service->matchAndApprove($raw, $normalized, $admin);
+
+        $reloaded = $this->repository->find($raw->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(
+            [IndicationRawReviewStatus::Matched, $normalized->getId(), $admin->getId(), $admin->getId(), '2026-06-03 10:45', '2026-06-03 10:45'],
+            [$reloaded->getReviewStatus(), $reloaded->getTarget()?->getId(), $reloaded->getFirstMatchedBy()?->getId(), $reloaded->getReviewedBy()?->getId(), $reloaded->getFirstMatchedAt()?->format('Y-m-d H:i'), $reloaded->getReviewedAt()?->format('Y-m-d H:i')],
+        );
+    }
+
+    public function testMatchAndApproveRefusesAClosedItem(): void
+    {
+        $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS, UserRole::ADMIN]]);
+        $normalized = IndicationNormalizedFactory::createOne(['code' => 715, 'name' => 'Closed Norm']);
+        $raw = IndicationRawFactory::createOne(['code' => 715, 'name' => 'Closed Raw', 'reviewStatus' => IndicationRawReviewStatus::Ignored]);
+
+        $this->login($admin);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service->matchAndApprove($raw, $normalized, $admin);
     }
 
     public function testProposeMatchDoesNotOverwriteExistingFirstMatcher(): void
