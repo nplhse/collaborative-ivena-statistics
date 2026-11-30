@@ -28,6 +28,7 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareMetricsQuery;
+use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareSliceQuery;
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -406,5 +407,21 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
 
         $filtered = $fetch(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value));
         self::assertSame([3, 1], [$filtered->sideA->total, $filtered->sideB->total]);
+
+        // The slice (distributions, heatmaps, time series) uses the same filter: the gender buckets add up to the totals.
+        $slice = self::getContainer()->get(InsightCompareSliceQuery::class);
+        $genderTotals = static function (?StatisticsDrawerFilter $drawer) use ($slice, $indicationA, $indicationB, $scope, $period): array {
+            $totals = [0, 0];
+            foreach ($slice->fetch([$indicationA->getId()], [$indicationB->getId()], $scope, $period, $scope, $period, $drawer) as $row) {
+                if ('gender' === $row->dimension) {
+                    $totals[0] += $row->sideACount;
+                    $totals[1] += $row->sideBCount;
+                }
+            }
+
+            return $totals;
+        };
+        self::assertSame([4, 3], $genderTotals(null));
+        self::assertSame([3, 1], $genderTotals(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value)));
     }
 }

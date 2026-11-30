@@ -75,6 +75,24 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
         self::assertSelectorTextNotContains('[data-testid="stats-insights-directory"]', 'Kardio');
     }
 
+    public function testTheOverviewWithholdsListsThatFailTheRuleAfterTheFilter(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $this->arrangeCases();
+
+        $client->request(Request::METHOD_GET, '/statistics/insights?'.self::PERIOD);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
+
+        // Urgency 1 leaves hospital A alone: the specialities list is withheld (the cases carry no indication, so the
+        // indication lists have nothing to show either way).
+        $client->request(Request::METHOD_GET, '/statistics/insights?'.self::PERIOD.'&urgency=1');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="stats-comparison-withheld"]');
+        self::assertSelectorExists('[data-testid="stats-insights-teaser-withheld-specialities"]');
+        self::assertSelectorTextNotContains('[data-testid="stats-insights-teasers"]', 'Kardio');
+    }
+
     /**
      * @return array{int, int} Kardio and Neuro speciality ids
      */
