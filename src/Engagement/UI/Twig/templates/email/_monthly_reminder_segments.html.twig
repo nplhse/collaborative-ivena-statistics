@@ -12,7 +12,7 @@
         <tr>
             <td style="font-size:12px;color:#667382;padding:2px 0;">
                 <span style="display:inline-block;width:8px;height:8px;background:{{ segment.color }};border-radius:2px;margin-right:6px;vertical-align:middle;"></span>
-                {{ segment.label }}: {{ segment.percent }}%
+                {{ segment.label }}: {{ segment.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%
             </td>
         </tr>
     {% endfor %}

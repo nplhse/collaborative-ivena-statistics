@@ -19,7 +19,7 @@
                         <div class="small text-secondary">{{ 'stats.case_flow.dispatch_flow.inflow'|trans({}, 'statistics') }}</div>
                         <div class="h3 mb-0" data-testid="stats-case-flow-flow-inflow-count">{{ flow.inflowCases|number_format(0, ',', '.') }}</div>
                         {% if flow.inflowSharePercent is not null %}
-                            <div class="small">{{ flow.inflowSharePercent }}%</div>
+                            <div class="small">{{ flow.inflowSharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
                         {% endif %}
                     </div>
                     <div class="case-flow-dispatch-sankey-node is-local-origin">
@@ -32,7 +32,7 @@
                         </div>
                         <div class="h3 mb-0" data-testid="stats-case-flow-flow-local-count">{{ flow.localOriginCases()|number_format(0, ',', '.') }}</div>
                         {% if flow.localOriginSharePercent is not null %}
-                            <div class="small">{{ flow.localOriginSharePercent }}%</div>
+                            <div class="small">{{ flow.localOriginSharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
                         {% endif %}
                     </div>
                 </div>
@@ -56,14 +56,14 @@
                             <div class="small text-secondary">{{ 'stats.case_flow.dispatch_flow.inside'|trans({}, 'statistics') }}</div>
                             <div class="h3 mb-0">{{ flow.insideDestinationCases()|number_format(0, ',', '.') }}</div>
                             {% if flow.insideDestinationSharePercent is not null %}
-                                <div class="small">{{ flow.insideDestinationSharePercent }}%</div>
+                                <div class="small">{{ flow.insideDestinationSharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
                             {% endif %}
                         </div>
                         <div class="case-flow-dispatch-sankey-node is-outflow">
                             <div class="small text-secondary">{{ 'stats.case_flow.dispatch_flow.outflow'|trans({}, 'statistics') }}</div>
                             <div class="h3 mb-0">{{ flow.outflowCases|number_format(0, ',', '.') }}</div>
                             {% if flow.outflowSharePercent is not null %}
-                                <div class="small">{{ flow.outflowSharePercent }}%</div>
+                                <div class="small">{{ flow.outflowSharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
                             {% endif %}
                         </div>
                     </div>

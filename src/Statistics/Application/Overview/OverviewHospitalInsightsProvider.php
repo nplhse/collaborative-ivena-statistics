@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Application\Insights\HospitalInsight;
 use App\Statistics\Application\Insights\HospitalInsightSelector;
 use App\Statistics\Application\Insights\HospitalInsightTrend;
@@ -92,7 +93,7 @@ final readonly class OverviewHospitalInsightsProvider
         return new HospitalInsight(
             $this->translator->trans('stats.overview.insight.volume.title', [], 'statistics'),
             $this->translator->trans('stats.overview.insight.volume.body', [
-                'percent' => ($percent >= 0 ? '+' : '').number_format($percent, 1, '.', '').'%',
+                'percent' => LocaleNumberFormat::percent($percent, 1, $this->translator->getLocale(), signed: true),
                 'comparison' => $comparisonLabel,
             ], 'statistics'),
             $percent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,

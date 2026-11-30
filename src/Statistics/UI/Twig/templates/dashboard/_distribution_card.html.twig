@@ -21,7 +21,7 @@
                 {% if row.suppressionLabel|default(null) %}
                     <span class="text-secondary">{{ row.suppressionLabel }}</span>
                 {% else %}
-                    <span class="text-secondary">{{ row.count|number_format(0, ',', '.') }}&nbsp;&nbsp;{{ (row.percent|default(0))|number_format(1, '.', '') }}%</span>
+                    <span class="text-secondary">{{ row.count|number_format(0, ',', '.') }}&nbsp;&nbsp;{{ (row.percent|default(0))|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
                 {% endif %}
             </div>
             <div class="progress progress-sm">

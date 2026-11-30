@@ -24,7 +24,7 @@
                 <span data-testid="stats-case-flow-segment-count">{{ profile.segmentCases|number_format(0, ',', '.') }}</span>
                 {{ 'stats.case_flow.segment.allocations'|trans({}, 'statistics') }}
                 {% if profile.sharePercent is not null %}
-                    · <span data-testid="stats-case-flow-segment-share">{{ profile.sharePercent }}%</span>
+                    · <span data-testid="stats-case-flow-segment-share">{{ profile.sharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
                 {% endif %}
                 {% if profile.showMedianTransport and profile.medianTransportMinutes is not null %}
                     · {{ 'stats.case_flow.kpi.median_transport'|trans({}, 'statistics') }}
