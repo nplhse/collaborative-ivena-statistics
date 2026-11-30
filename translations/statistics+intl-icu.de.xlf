@@ -3177,6 +3177,10 @@
         <source>stats.data_quality.explanation.low_allocation_volume</source>
         <target>Die Statistik ist nur eingeschränkt interpretierbar, weil viele Krankenhäuser zu wenige Fälle haben ({share}% mit ≥ {threshold}).</target>
       </trans-unit>
+      <trans-unit id="statsDqLowVolNoShareDE" resname="stats.data_quality.explanation.low_allocation_volume_without_share">
+        <source>stats.data_quality.explanation.low_allocation_volume_without_share</source>
+        <target>Die Statistik ist nur eingeschränkt interpretierbar, weil viele Krankenhäuser zu wenige Fälle haben.</target>
+      </trans-unit>
       <trans-unit id="De6bcbdf66" resname="stats.data_quality.explanation.low_coverage">
         <source>stats.data_quality.explanation.low_coverage</source>
         <target>Die Statistik ist kaum verlässlich, weil die Abdeckung niedrig ist ({percentage}%).</target>

@@ -3649,6 +3649,10 @@
         <source>stats.data_quality.explanation.low_allocation_volume</source>
         <target>Deployment statistics are limited interpretable because many hospitals have too few cases ({share}% with ≥ {threshold}).</target>
       </trans-unit>
+      <trans-unit id="statsDqLowVolNoShareEN" resname="stats.data_quality.explanation.low_allocation_volume_without_share">
+        <source>stats.data_quality.explanation.low_allocation_volume_without_share</source>
+        <target>Deployment statistics are limited interpretable because many hospitals have too few cases.</target>
+      </trans-unit>
       <trans-unit id="statsEv35" resname="stats.data_quality.drawer.representativeness_title">
         <source>stats.data_quality.drawer.representativeness_title</source>
         <target>Representativeness details</target>

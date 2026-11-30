@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\DataQuality\Application;
 
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\DataQuality\AllocationVolumeDataQualityCalculator;
 use App\Statistics\DataQuality\CoverageDataQualityCalculator;
 use App\Statistics\DataQuality\DataFreshnessCalculator;
@@ -36,6 +37,7 @@ final readonly class DataQualityReportService
         private DataQualityHospitalLastDataDayQuery $lastDataDayQuery,
         private DataFreshnessCalculator $freshnessCalculator,
         private ClockInterface $clock,
+        private CellSuppressionViewer $viewer,
     ) {
     }
 
@@ -83,6 +85,13 @@ final readonly class DataQualityReportService
             $allocationVolume,
         );
 
+        // In a small scope the median and the hospitals per volume band are single hospitals' counts (#1860, #2009).
+        $showsHospitalVolumes = null === $this->viewer->ownHospitalIds($criteria->user);
+        if (!$showsHospitalVolumes && 'stats.data_quality.explanation.low_allocation_volume' === $explanationKey) {
+            $explanationKey = 'stats.data_quality.explanation.low_allocation_volume_without_share';
+            $explanationParameters = [];
+        }
+
         return new DataQualityReport(
             $overallLevel,
             $explanationKey,
@@ -93,8 +102,9 @@ final readonly class DataQualityReportService
             $representativeness,
             $subgroupSupport,
             $allocationVolume,
-            $this->buildDimensionSummaries($coverage, $representativeness, $subgroupSupport, $allocationVolume),
+            $this->buildDimensionSummaries($coverage, $representativeness, $subgroupSupport, $allocationVolume, $showsHospitalVolumes),
             $freshness,
+            $showsHospitalVolumes,
         );
     }
 
@@ -106,6 +116,7 @@ final readonly class DataQualityReportService
         \App\Statistics\DataQuality\Dto\RepresentativenessResult $representativeness,
         \App\Statistics\DataQuality\Dto\SubgroupSupportResult $subgroupSupport,
         \App\Statistics\DataQuality\Dto\AllocationVolumeResult $allocationVolume,
+        bool $showsHospitalVolumes,
     ): array {
         return [
             new DataQualityDimensionResult(
@@ -142,7 +153,7 @@ final readonly class DataQualityReportService
                 'allocation',
                 $allocationVolume->level,
                 'stats.data_quality.dimension.allocation.metric',
-                sprintf('%d %%', (int) round($allocationVolume->shareHospitalsWithSufficientAllocations * 100.0)),
+                $showsHospitalVolumes ? sprintf('%d %%', (int) round($allocationVolume->shareHospitalsWithSufficientAllocations * 100.0)) : '—',
                 DataQualityLevel::High === $allocationVolume->level
                     ? 'stats.data_quality.dimension.allocation.hint_ok'
                     : 'stats.data_quality.dimension.allocation.hint_low',

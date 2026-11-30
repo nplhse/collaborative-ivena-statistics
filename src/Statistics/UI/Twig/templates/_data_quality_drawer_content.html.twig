@@ -214,6 +214,8 @@
                                         <th scope="row">{{ 'stats.data_quality.allocation.mean'|trans({}, 'statistics') }}</th>
                                         <td class="text-end">{{ allocation.meanAllocationsPerHospital|number_format(1, ',', '.') }}</td>
                                     </tr>
+                                    {# Median, sufficient share and histogram describe single hospitals in a small scope (#1860). #}
+                                    {% if dataQualityReport.showsHospitalVolumes %}
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.median'|trans({}, 'statistics') }}</th>
                                         <td class="text-end">{{ allocation.medianAllocationsPerHospital|number_format(0, ',', '.') }}</td>
@@ -225,10 +227,12 @@
                                             <span class="text-secondary small">({{ hospitalsWithSufficientVolume|number_format(0, ',', '.') }} / {{ allocation.participantHospitalCount|number_format(0, ',', '.') }})</span>
                                         </td>
                                     </tr>
+                                    {% endif %}
                                 </tbody>
                             </table>
                         </div>
 
+                        {% if dataQualityReport.showsHospitalVolumes %}
                         <h4 class="h5 mb-1">{{ 'stats.data_quality.allocation.histogram_title'|trans({}, 'statistics') }}</h4>
                         <p class="text-secondary small mb-2">{{ 'stats.data_quality.allocation.histogram_help'|trans(({threshold: allocation.minAllocationsPerHospital}), 'statistics') }}</p>
                         <div class="table-responsive">
@@ -262,6 +266,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
