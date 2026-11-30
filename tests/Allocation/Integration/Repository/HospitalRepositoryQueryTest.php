@@ -33,6 +33,26 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
         $this->repo = $container->get(HospitalRepository::class);
     }
 
+    /**
+     * Four hospitals: three take part (since 2026-04-30, 2026-05-01 and 2026-06-15), one does not.
+     */
+    public function testParticipatingHospitalsAreCountedInTotalAndSinceADate(): void
+    {
+        StateFactory::createOne();
+        DispatchAreaFactory::createOne();
+        HospitalFactory::createSequence([
+            ['isParticipating' => true, 'participatingSince' => new \DateTimeImmutable('2026-04-30 23:59:59')],
+            ['isParticipating' => true, 'participatingSince' => new \DateTimeImmutable('2026-05-01 00:00:00')],
+            ['isParticipating' => true, 'participatingSince' => new \DateTimeImmutable('2026-06-15 08:00:00')],
+            ['isParticipating' => false, 'participatingSince' => null],
+        ]);
+
+        self::assertSame(
+            [3, 2],
+            [$this->repo->countParticipating(), $this->repo->countParticipatingSince(new \DateTimeImmutable('2026-05-01 00:00:00'))],
+        );
+    }
+
     public function testAdminSeesAllHospitals(): void
     {
         $admin = UserFactory::createOne([
