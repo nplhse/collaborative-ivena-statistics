@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Statistics\Application\CellSuppression\CellSuppression;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\Overview\Dto\OverviewTopReportCard;
 use App\Statistics\Application\Overview\Dto\OverviewTopTableRow;
@@ -25,6 +29,8 @@ final readonly class OverviewTopReportsFactory
         private StatisticsScopeResolver $scopeResolver,
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private TranslatorInterface $translator,
+        private CellSuppressionViewer $cellSuppressionViewer,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -45,6 +51,7 @@ final readonly class OverviewTopReportsFactory
             self::TOP_LIMIT,
         );
 
+        $ownHospitalIds = $this->cellSuppressionViewer->ownHospitalIds($context->user);
         $cards = [];
 
         foreach ($this->sections() as $section) {
@@ -60,18 +67,22 @@ final readonly class OverviewTopReportsFactory
                 $sourceRows[] = $row;
             }
 
-            foreach ($sourceRows as $row) {
+            $hidden = $this->hiddenRows($sourceRows, $ownHospitalIds);
+            foreach ($sourceRows as $index => $row) {
+                $label = TopListRanking::localizeLabel(
+                    $row['label'],
+                    $this->translator->trans(TopListRanking::UNKNOWN_TRANSLATION_KEY, [], 'statistics'),
+                );
+                if (isset($hidden[$index])) {
+                    $rows[] = new OverviewTopTableRow($rank, $label, 0, '—', $this->cellSuppressionLabel->label($hidden[$index]));
+                    ++$rank;
+
+                    continue;
+                }
+
                 $count = $row['count'];
                 $share = $denominator > 0 ? round(100 * $count / $denominator, 1) : 0.0;
-                $rows[] = new OverviewTopTableRow(
-                    $rank,
-                    TopListRanking::localizeLabel(
-                        $row['label'],
-                        $this->translator->trans(TopListRanking::UNKNOWN_TRANSLATION_KEY, [], 'statistics'),
-                    ),
-                    $count,
-                    sprintf('%.1f%%', $share),
-                );
+                $rows[] = new OverviewTopTableRow($rank, $label, $count, sprintf('%.1f%%', $share));
                 ++$rank;
             }
 
@@ -89,6 +100,41 @@ final readonly class OverviewTopReportsFactory
         }
 
         return $cards;
+    }
+
+    /**
+     * Small cells hidden from a restricted viewer (#1858). A card with fewer rows than the limit lists every value,
+     * so its rows add up to the total and a single hidden row gets a complementary one.
+     *
+     * @param list<array{label: string, count: int, hospitalIds: list<int>}> $rows
+     * @param list<int>|null                                                 $ownHospitalIds
+     *
+     * @return array<int, CellSuppressionReason>
+     */
+    private function hiddenRows(array $rows, ?array $ownHospitalIds): array
+    {
+        if (null === $ownHospitalIds) {
+            return [];
+        }
+
+        $cells = array_map(
+            static fn (array $row): array => ['cases' => $row['count'], 'hospitalIds' => $row['hospitalIds']],
+            $rows,
+        );
+
+        if (\count($rows) < self::TOP_LIMIT) {
+            return CellSuppression::partition($cells, $ownHospitalIds);
+        }
+
+        $hidden = [];
+        foreach ($cells as $index => $cell) {
+            $reason = CellSuppression::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
+            if ($reason instanceof CellSuppressionReason) {
+                $hidden[$index] = $reason;
+            }
+        }
+
+        return $hidden;
     }
 
     /**

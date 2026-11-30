@@ -10,7 +10,7 @@ final class CaseFlowPrivacyPolicy
 {
     public const int MIN_HOSPITALS_PER_DESTINATION_POOL = ScopePrivacyPolicy::MIN_HOSPITALS;
 
-    public const int MIN_CASES_PER_CELL = 10;
+    public const int MIN_CASES_PER_CELL = ScopePrivacyPolicy::MIN_CASES_PER_CELL;
 
     public const int MIN_CASES_PER_ORIGIN_BAR = 10;
 

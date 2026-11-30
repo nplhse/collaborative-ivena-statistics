@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\TopList;
 
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticWidget;
@@ -22,6 +23,7 @@ final readonly class TopDiagnosesReport implements TopListDefinitionInterface
         private WidgetPayloadNormalizer $widgetPayloadNormalizer,
         private TranslatorInterface $translator,
         private TopListCatalogCrossReference $catalogCrossReference,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -95,11 +97,12 @@ final readonly class TopDiagnosesReport implements TopListDefinitionInterface
         $shareBars = [];
 
         foreach ($ranking->rows as $row) {
+            $hidden = null !== $row->suppression;
             $rows[] = [
                 (string) $row->rank,
                 $row->label,
-                (string) $row->count,
-                sprintf('%.1f%%', $row->share),
+                null !== $row->suppression ? $this->cellSuppressionLabel->label($row->suppression) : (string) $row->count,
+                $hidden ? '—' : sprintf('%.1f%%', $row->share),
             ];
             $labelRowTargets[] = $this->catalogCrossReference->labelRowTarget(
                 $this->key(),
@@ -109,7 +112,7 @@ final readonly class TopDiagnosesReport implements TopListDefinitionInterface
                 $this->key(),
                 $row->entityId,
             );
-            $shareBars[] = $row->share;
+            $shareBars[] = $hidden ? null : $row->share;
         }
 
         $payload = new TableWidgetPayload(
@@ -125,6 +128,7 @@ final readonly class TopDiagnosesReport implements TopListDefinitionInterface
                 'labelRowTargets' => $labelRowTargets,
                 'insightRowTargets' => $insightRowTargets,
                 'shareBars' => $shareBars,
+                'hasSuppressedCells' => $ranking->hasSuppressedRows(),
             ],
         );
 

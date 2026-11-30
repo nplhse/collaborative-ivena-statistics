@@ -27,4 +27,16 @@ final class ScopePrivacyPolicy
      * removed (#1547, D11). Above it the remaining total is in effect that one hospital's figure.
      */
     public const float MAX_FOREIGN_HOSPITAL_SHARE = 0.85;
+
+    /**
+     * Cells of a cross-hospital result with fewer cases are shown as "< 10" instead of the number (#1858). Case Flow
+     * uses the same threshold for its cells.
+     */
+    public const int MIN_CASES_PER_CELL = 10;
+
+    /**
+     * Cells of a cross-hospital result with fewer contributing hospitals (or fewer than MIN_FOREIGN_HOSPITALS foreign
+     * ones) are shown as "< 3 hospitals" instead of the number (#1858).
+     */
+    public const int MIN_HOSPITALS_PER_CELL = self::MIN_HOSPITALS;
 }

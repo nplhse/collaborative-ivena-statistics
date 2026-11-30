@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\TopList;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\GenericAnalysis\Application\Export\TabularExportColumn;
 use App\Statistics\GenericAnalysis\Application\Export\TabularExportDocument;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -12,6 +14,7 @@ final readonly class TopListExportBuilder
 {
     public function __construct(
         private TranslatorInterface $translator,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -95,8 +98,8 @@ final readonly class TopListExportBuilder
                 $periodA,
                 $row->rank,
                 $row->label,
-                $row->count,
-                $row->share,
+                $this->countCell($row->count, $row->suppression),
+                null === $row->suppression ? $row->share : null,
             ];
         }
 
@@ -138,10 +141,10 @@ final readonly class TopListExportBuilder
                 $periodB,
                 $row->label,
                 $row->rankA,
-                $row->countA,
+                $this->countCell($row->countA, $row->suppressionA),
                 $row->shareA,
                 $row->rankB,
-                $row->countB,
+                $this->countCell($row->countB, $row->suppressionB),
                 $row->shareB,
                 $row->deltaCount,
                 $row->deltaShare,
@@ -151,6 +154,14 @@ final readonly class TopListExportBuilder
         }
 
         return new TabularExportDocument($headers, $rows);
+    }
+
+    /**
+     * #1858: a hidden cell carries the same text as on the page instead of its number.
+     */
+    private function countCell(?int $count, ?CellSuppressionReason $suppression): int|string|null
+    {
+        return $suppression instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($suppression) : $count;
     }
 
     private function relativeDelta(?int $countA, ?int $countB): ?float

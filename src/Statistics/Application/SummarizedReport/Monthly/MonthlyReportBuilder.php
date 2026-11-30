@@ -593,7 +593,7 @@ final readonly class MonthlyReportBuilder
     }
 
     /**
-     * @param list<array{label: string, count: int, entityId?: ?int, publicId?: ?string}> $rows
+     * @param list<array{label: string, count: int, entityId?: ?int, publicId?: ?string, hospitalIds?: list<int>}> $rows
      *
      * @return list<MonthlyReportTopRow>
      */

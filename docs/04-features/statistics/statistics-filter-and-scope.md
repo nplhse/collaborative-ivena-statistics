@@ -131,6 +131,29 @@ to its month. Comparison pages and top lists in comparison mode do not offer it,
 widened as one. When no candidate passes (for example because of drawer filters), the action is not shown. **Adjust
 filters** opens the filter drawer on pages that have one.
 
+### Small cells (#1858)
+
+A result that passes the comparison rule can still contain single cells that are too small. For a viewer who is not
+an administrator, each cell (one count of a list, table or distribution) is checked on its own
+(`CellSuppression`, viewer side `CellSuppressionViewer`, constants in `ScopePrivacyPolicy`):
+
+- fewer than 3 contributing hospitals, or fewer than 2 foreign ones: the cell shows "< 3 hospitals"
+  (`MIN_HOSPITALS_PER_CELL`); this reason wins over the next one;
+- fewer than 10 cases: the cell shows "< 10" (`MIN_CASES_PER_CELL`, also used by Case Flow);
+- cells that contain only the viewer's own hospitals, and empty cells, are always shown.
+
+Shares, deltas and share bars of a hidden cell are hidden too; ranks stay. When the cells of a list add up to its
+total (the list shows every value, i.e. fewer rows than the limit) and exactly one cell is hidden, the smallest shown
+cell with foreign hospitals is hidden as well and shows "hidden" (secondary suppression), so the hidden cell cannot be
+recovered by subtraction. Totals stay exact. A table with hidden cells explains the texts below it; the CSV export
+writes the same texts. Populations, numerators, denominators and totals do not change, only how small cells are shown.
+
+Queries deliver the hospitals behind each cell (`DISTINCT_ID_LIST` in DQL, `HospitalIdList::SQL` in DBAL), so the
+query results stay independent of the viewer. A cell with cases but no known hospitals is hidden (fail closed).
+
+Pages that apply it so far: top lists (table, comparison mode, CSV export) and the top-list cards of the overview.
+Distributions, charts, reports and the remaining tables follow in further steps of #1858.
+
 The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
 
 ## Comparison scope
@@ -281,6 +304,7 @@ whole filter state except comparison parameters and the page number stays
 - `src/Statistics/Application/StatisticsScopeResolver.php`
 - `src/Statistics/Application/DTO/StatisticsScopeCriteria.php`
 - `src/Statistics/Application/ComparisonScopeResolver.php`
+- `src/Statistics/Application/CellSuppression/` (small cells, #1858)
 - `src/Statistics/Application/DTO/StatisticsFilterScope.php`
 
 ## Related

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\UI\Twig;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
 use App\Statistics\Application\Insights\InsightValueRow;
 use App\Statistics\Application\TopList\TopListComparisonRow;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Translation\IdentityTranslator;
 
 final class RankingTableRowsTest extends TestCase
 {
@@ -254,7 +256,7 @@ final class RankingTableRowsTest extends TestCase
         $router = $this->createStub(UrlGeneratorInterface::class);
         $router->method('generate')->willReturn('/explore/indications/acs');
         $requestStack = new RequestStack([Request::create('/statistics/top-lists/top_diagnoses')]);
-        $rows = new RankingTableRows(new StatisticsNavigationUrlBuilder($router), $requestStack);
+        $rows = new RankingTableRows(new StatisticsNavigationUrlBuilder($router), $requestStack, new CellSuppressionLabel(new IdentityTranslator()));
 
         $widgetRows = $rows->widgetRows([
             'rows' => [['1', 'ACS', '4', '10.0%']],
@@ -277,6 +279,7 @@ final class RankingTableRowsTest extends TestCase
         $rows = new RankingTableRows(
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
             new RequestStack(),
+            new CellSuppressionLabel(new IdentityTranslator()),
         );
 
         $widgetRows = $rows->widgetRows([
@@ -301,6 +304,7 @@ final class RankingTableRowsTest extends TestCase
         return new RankingTableRows(
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
             new RequestStack(),
+            new CellSuppressionLabel(new IdentityTranslator()),
         );
     }
 

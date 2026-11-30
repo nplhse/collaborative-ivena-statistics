@@ -228,7 +228,7 @@ final class AllocationStatsProjectionRepository extends ServiceEntityRepository 
     /**
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{label:string,count:int,indicationId:int|null,publicId:?string}>
+     * @return list<array{label:string,count:int,indicationId:int|null,publicId:?string,hospitalIds:list<int>}>
      */
     public function fetchTopDiagnosisAggregates(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds, int $limit): array
     {

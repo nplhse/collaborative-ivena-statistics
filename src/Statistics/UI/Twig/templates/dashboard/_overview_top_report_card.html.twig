@@ -26,13 +26,16 @@
                             <tr>
                                 <td>{{ row.rank }}</td>
                                 <td>{{ row.label }}</td>
-                                <td class="text-end">{{ row.count|number_format(0, ',', '.') }}</td>
+                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|number_format(0, ',', '.') }}</td>
                                 <td class="text-end">{{ row.shareDisplay }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+            {% if section.rows|filter(row => row.suppressionLabel is not null) is not empty %}
+                {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'px-3 py-2 border-top'}) }}
+            {% endif %}
         {% endif %}
     </div>
 </div>

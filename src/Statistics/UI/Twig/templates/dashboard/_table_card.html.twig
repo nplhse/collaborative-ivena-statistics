@@ -25,6 +25,11 @@
             }) }}
         {% endif %}
     </div>
+    {% if p.hasSuppressedCells|default(false) %}
+        <div class="card-body border-top py-2">
+            {{ include('@Statistics/_cell_suppression_note.html.twig') }}
+        </div>
+    {% endif %}
     {% if p.limitFooter is defined and p.limitFooter.urls is defined and p.limitFooter.current is defined %}
         {{ include('@Statistics/top_lists/_limit_footer.html.twig', {
             rankingDepthUrls: p.rankingDepth.urls|default({}),

@@ -7925,6 +7925,22 @@
         <source>stats.comparison_withheld.export_notice</source>
         <target>Ergebnis zurückgehalten: Für diese Auswahl tragen zu wenige Kliniken bei.</target>
       </trans-unit>
+      <trans-unit id="DstatsCellSup01" resname="stats.cell_suppression.cases">
+        <source>stats.cell_suppression.cases</source>
+        <target>&lt; {min_cases}</target>
+      </trans-unit>
+      <trans-unit id="DstatsCellSup02" resname="stats.cell_suppression.hospitals">
+        <source>stats.cell_suppression.hospitals</source>
+        <target>&lt; {min_hospitals} Kliniken</target>
+      </trans-unit>
+      <trans-unit id="DstatsCellSup03" resname="stats.cell_suppression.complementary">
+        <source>stats.cell_suppression.complementary</source>
+        <target>verborgen</target>
+      </trans-unit>
+      <trans-unit id="DstatsCellSup04" resname="stats.cell_suppression.note">
+        <source>stats.cell_suppression.note</source>
+        <target>Zum Schutz einzelner Kliniken werden Werte aus weniger als {min_cases} Fällen oder weniger als {min_hospitals} Kliniken nicht angezeigt. Wo sich ein einzelner Wert aus der Summe errechnen ließe, wird ein zweiter Wert ebenfalls verborgen.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

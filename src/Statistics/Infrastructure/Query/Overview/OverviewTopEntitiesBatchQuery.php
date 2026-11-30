@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\Overview;
 
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use Doctrine\DBAL\Connection;
 
 final readonly class OverviewTopEntitiesBatchQuery
@@ -23,7 +24,7 @@ final readonly class OverviewTopEntitiesBatchQuery
     }
 
     /**
-     * @return array<string, list<array{label: string, count: int}>>
+     * @return array<string, list<array{label: string, count: int, hospitalIds: list<int>}>>
      */
     public function __invoke(OverviewQueryCriteria $criteria, int $limitPerDimension): array
     {
@@ -32,10 +33,12 @@ final readonly class OverviewTopEntitiesBatchQuery
         }
 
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
+        $hospitals = str_replace('hospital_id', 'b.hospital_id', HospitalIdList::SQL);
 
         $sql = <<<SQL
 WITH base AS (
     SELECT
+        hospital_id,
         speciality_id,
         department_id,
         assignment_id,
@@ -46,7 +49,7 @@ WITH base AS (
     WHERE {$where}
 )
 (
-    SELECT :dim_speciality AS dimension, COALESCE(s.name, 'Unknown') AS label, COUNT(*)::int AS cnt
+    SELECT :dim_speciality AS dimension, COALESCE(s.name, 'Unknown') AS label, COUNT(*)::int AS cnt, {$hospitals} AS hospitals
     FROM base b
     LEFT JOIN speciality s ON s.id = b.speciality_id
     GROUP BY s.name
@@ -55,7 +58,7 @@ WITH base AS (
 )
 UNION ALL
 (
-    SELECT :dim_department, COALESCE(d.name, 'Unknown'), COUNT(*)::int
+    SELECT :dim_department, COALESCE(d.name, 'Unknown'), COUNT(*)::int, {$hospitals}
     FROM base b
     LEFT JOIN department d ON d.id = b.department_id
     GROUP BY d.name
@@ -64,7 +67,7 @@ UNION ALL
 )
 UNION ALL
 (
-    SELECT :dim_assignment, COALESCE(a.name, 'Unknown'), COUNT(*)::int
+    SELECT :dim_assignment, COALESCE(a.name, 'Unknown'), COUNT(*)::int, {$hospitals}
     FROM base b
     LEFT JOIN assignment a ON a.id = b.assignment_id
     GROUP BY a.name
@@ -73,7 +76,7 @@ UNION ALL
 )
 UNION ALL
 (
-    SELECT :dim_occasion, COALESCE(o.name, 'Unknown'), COUNT(*)::int
+    SELECT :dim_occasion, COALESCE(o.name, 'Unknown'), COUNT(*)::int, {$hospitals}
     FROM base b
     LEFT JOIN occasion o ON o.id = b.occasion_id
     GROUP BY o.name
@@ -82,7 +85,7 @@ UNION ALL
 )
 UNION ALL
 (
-    SELECT :dim_infection, COALESCE(i.name, 'Unknown'), COUNT(*)::int
+    SELECT :dim_infection, COALESCE(i.name, 'Unknown'), COUNT(*)::int, {$hospitals}
     FROM base b
     INNER JOIN infection i ON i.id = b.infection_id
     GROUP BY i.name
@@ -91,13 +94,13 @@ UNION ALL
 )
 UNION ALL
 (
-    SELECT :dim_infection, :presence_total, COUNT(*)::int
+    SELECT :dim_infection, :presence_total, COUNT(*)::int, NULL
     FROM base b
     WHERE b.infection_id IS NOT NULL
 )
 UNION ALL
 (
-    SELECT :dim_secondary, COALESCE(n.name, 'Unknown'), COUNT(*)::int
+    SELECT :dim_secondary, COALESCE(n.name, 'Unknown'), COUNT(*)::int, {$hospitals}
     FROM base b
     INNER JOIN indication_normalized n ON n.id = b.secondary_indication_normalized_id
     GROUP BY n.name
@@ -106,7 +109,7 @@ UNION ALL
 )
 UNION ALL
 (
-    SELECT :dim_secondary, :presence_total, COUNT(*)::int
+    SELECT :dim_secondary, :presence_total, COUNT(*)::int, NULL
     FROM base b
     WHERE b.secondary_indication_normalized_id IS NOT NULL
 )
@@ -120,7 +123,7 @@ SQL;
         $params['dim_secondary'] = self::DIMENSION_SECONDARY_DIAGNOSIS;
         $params['presence_total'] = self::PRESENCE_TOTAL_LABEL;
 
-        /** @var list<array{dimension: string, label: string, cnt: int|string}> $rows */
+        /** @var list<array{dimension: string, label: string, cnt: int|string, hospitals: ?string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params);
 
         $result = $this->emptyResult();
@@ -129,6 +132,7 @@ SQL;
             $result[$dimension][] = [
                 'label' => $row['label'],
                 'count' => (int) $row['cnt'],
+                'hospitalIds' => HospitalIdList::parse($row['hospitals'] ?? null),
             ];
         }
 
@@ -136,7 +140,7 @@ SQL;
     }
 
     /**
-     * @return array<string, list<array{label: string, count: int}>>
+     * @return array<string, list<array{label: string, count: int, hospitalIds: list<int>}>>
      */
     private function emptyResult(): array
     {

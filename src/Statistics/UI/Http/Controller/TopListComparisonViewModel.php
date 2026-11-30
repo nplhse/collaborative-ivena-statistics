@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\TopList\TopListComparisonRow;
 
 final readonly class TopListComparisonViewModel
@@ -23,5 +24,13 @@ final readonly class TopListComparisonViewModel
         public string $sideBSubheading,
         public string $labelColumnTranslationKey,
     ) {
+    }
+
+    public function hasSuppressedRows(): bool
+    {
+        return array_any(
+            [...$this->rowsA, ...$this->rowsB],
+            static fn (TopListComparisonRow $row): bool => $row->suppressionA instanceof CellSuppressionReason || $row->suppressionB instanceof CellSuppressionReason,
+        );
     }
 }
