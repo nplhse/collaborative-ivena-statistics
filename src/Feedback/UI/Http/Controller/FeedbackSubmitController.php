@@ -14,6 +14,7 @@ use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\UI\Form\FeedbackSubmitFormType;
 use App\Feedback\UI\Http\FeedbackRedirectTargetResolver;
 use App\Feedback\UI\Http\FeedbackSubmissionInput;
+use App\Shared\Application\Privacy\KeyedHash;
 use App\User\Domain\Entity\User;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,6 +34,7 @@ final class FeedbackSubmitController extends AbstractController
         private readonly FeedbackSpamRejectLogger $feedbackSpamRejectLogger,
         private readonly ClockInterface $clock,
         private readonly FeedbackSpamHistoryLookupInterface $spamHistoryQuery,
+        private readonly KeyedHash $keyedHash,
     ) {
     }
 
@@ -71,11 +73,10 @@ final class FeedbackSubmitController extends AbstractController
             $userIdPart = null !== $id ? (string) $id : '0';
         }
 
-        $limiterKey = sprintf(
-            'feedback_%s_%s',
-            $guestRequired ? ('ip_'.sha1($request->getClientIp() ?? 'unknown')) : 'user_'.$userIdPart,
-            $request->getClientIp() ?? 'unknown'
-        );
+        // Guests are limited per IP, signed-in users per account; the key holds no raw IP address (#1910, #1982).
+        $limiterKey = $guestRequired
+            ? 'feedback_ip_'.$this->keyedHash->ofIp($request->getClientIp())
+            : 'feedback_user_'.$userIdPart;
         $limit = $feedbackSubmitLimiter->create($limiterKey)->consume(1);
 
         if (!$limit->isAccepted()) {
@@ -110,7 +111,7 @@ final class FeedbackSubmitController extends AbstractController
         }
 
         if ($guestRequired) {
-            $anonymousIpKey = 'anon_ip_'.sha1($request->getClientIp() ?? 'unknown');
+            $anonymousIpKey = 'anon_ip_'.$this->keyedHash->ofIp($request->getClientIp());
             if (!$anonymousIpLimiter->create($anonymousIpKey)->consume(1)->isAccepted()) {
                 $this->logSpamRejected($request, null, $guestEmail, null, 'anonymous_ip');
 
@@ -118,7 +119,7 @@ final class FeedbackSubmitController extends AbstractController
             }
 
             if (null !== $guestEmail) {
-                $anonymousEmailKey = 'anon_email_'.sha1(mb_strtolower($guestEmail));
+                $anonymousEmailKey = 'anon_email_'.$this->keyedHash->of('email', mb_strtolower($guestEmail));
                 if (!$anonymousEmailLimiter->create($anonymousEmailKey)->consume(1)->isAccepted()) {
                     $this->logSpamRejected($request, null, $guestEmail, null, 'anonymous_email');
 

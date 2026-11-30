@@ -23,7 +23,9 @@ The quarantine is built in steps on the integration branch `feature/feedback-qua
    (`feedback-context_controller.js`) fills the page context (`_source_route`, route parameters,
    return path) from the `feedback-return-route*` meta tags. Guests must enter an email address.
 2. `FeedbackSubmitController` (`POST /feedback`) validates the form (CSRF, message 3–4000 characters)
-   and applies the rate limits.
+   and applies the rate limits: `feedback_submit` per IP for guests and per account for signed-in users, plus
+   `feedback_submit_anonymous_ip` and `feedback_submit_anonymous_email` for guests. IP and email enter the keys only as
+   keyed hashes (`KeyedHash`, #1910, #1982).
 3. `FeedbackSpamChecker` decides on one of three outcomes; earlier entries come from
    `FeedbackSpamHistoryQuery` (port `FeedbackSpamHistoryLookupInterface`).
 4. `RecordFeedbackHandler` stores accepted and quarantined entries. A quarantined entry is classified
