@@ -13,9 +13,22 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class StatisticsDrawerFilterFactory
 {
-    public function fromRequest(Request $request): StatisticsDrawerFilter
+    /**
+     * @param list<string> $ignoredKeys drawer keys the page does not offer, e.g. the subject's own dimension on
+     *                                  Insights (#1041); a value in the URL is dropped silently
+     */
+    public function fromRequest(Request $request, array $ignoredKeys = []): StatisticsDrawerFilter
     {
-        return $this->fromQuery($request->query);
+        if ([] === $ignoredKeys) {
+            return $this->fromQuery($request->query);
+        }
+
+        $query = clone $request->query;
+        foreach ($ignoredKeys as $key) {
+            $query->remove($key);
+        }
+
+        return $this->fromQuery($query);
     }
 
     /**

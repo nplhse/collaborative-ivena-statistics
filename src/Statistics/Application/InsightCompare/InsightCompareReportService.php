@@ -48,6 +48,7 @@ final readonly class InsightCompareReportService
             $criteria->periodA,
             $criteria->scopeB,
             $criteria->periodB,
+            $criteria->drawerFilter,
         );
 
         $sliceRows = $this->sliceQuery->fetch(
@@ -57,6 +58,7 @@ final readonly class InsightCompareReportService
             $criteria->periodA,
             $criteria->scopeB,
             $criteria->periodB,
+            $criteria->drawerFilter,
         );
 
         $aggregation = new InsightCompareAggregationResult(

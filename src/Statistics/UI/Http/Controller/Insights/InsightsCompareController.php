@@ -14,6 +14,7 @@ use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\Insights\InsightSubject;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\UI\Http\Controller\InsightCompareChartPayloadFactory;
@@ -47,6 +48,7 @@ final class InsightsCompareController extends AbstractController
         private readonly InsightCompareFilterResolver $comparisonFilterResolver,
         private readonly TranslatorInterface $translator,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -104,15 +106,21 @@ final class InsightsCompareController extends AbstractController
             ));
         }
 
-        $contextA = $this->statisticsContextFactory->create($user, $filter);
-        $contextB = $this->statisticsContextFactory->create($user, $comparisonFilter);
+        // #1041: one drawer filter for both sides; neither subject's own dimension is offered.
+        $hiddenDrawerKeys = array_values(array_unique([
+            ...$subjectA->dimension->coveredDrawerKeys(),
+            ...$subjectB->dimension->coveredDrawerKeys(),
+        ]));
+        $drawerFilter = $this->drawerFilterFactory->fromRequest($request, $hiddenDrawerKeys);
+        $contextA = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
+        $contextB = $this->statisticsContextFactory->create($user, $comparisonFilter, drawerFilter: $drawerFilter);
         $scopeA = $this->statisticsScopeResolver->resolveCriteria($contextA);
         $scopeB = $this->statisticsScopeResolver->resolveCriteria($contextB);
         $periodA = StatisticsPeriodResolver::resolve($filter);
         $periodB = StatisticsPeriodResolver::resolve($comparisonFilter);
         // #1857: each side must pass the comparison rule, otherwise the whole comparison is withheld.
-        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeA, $periodA, null, $subjectA->population)
-            || $this->comparisonPrivacyGate->isWithheld($user, $scopeB, $periodB, null, $subjectB->population);
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeA, $periodA, $drawerFilter, $subjectA->population)
+            || $this->comparisonPrivacyGate->isWithheld($user, $scopeB, $periodB, $drawerFilter, $subjectB->population);
 
         $chrome = $this->chromeFactory->templateVars($request, 'app_stats_insights_compare', $user, $filter);
         $comparisonChrome = $this->chromeFactory->templateVars($request, 'app_stats_insights_compare', $user, $comparisonFilter);
@@ -132,6 +140,7 @@ final class InsightsCompareController extends AbstractController
                 $periodA,
                 $scopeB,
                 $periodB,
+                $drawerFilter,
             ),
             $filterLabelA,
             $filterLabelB,
@@ -155,6 +164,7 @@ final class InsightsCompareController extends AbstractController
 
         return $this->render('@Statistics/insights/compare.html.twig', array_merge(
             $chrome,
+            $this->chromeFactory->drawerVars($request, 'app_stats_insights_compare', $hiddenDrawerKeys),
             [
                 'report' => $report,
                 'comparisonWithheld' => $comparisonWithheld,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\IndicationGroup;
 
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\IndicationDashboard\IndicationSubject;
@@ -33,12 +34,14 @@ final readonly class IndicationGroupMemberCompareService
         IndicationSubject $subject,
         StatisticsScopeCriteria $scope,
         StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): array {
         $rows = $this->memberMetricsQuery->fetch(
             $subject->indicationIds,
             $period->from,
             $period->toExclusive,
             $scope,
+            $drawerFilter,
         );
 
         $groupTotal = array_sum(array_column($rows, 'total'));

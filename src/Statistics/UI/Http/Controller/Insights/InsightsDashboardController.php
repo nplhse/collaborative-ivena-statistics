@@ -14,6 +14,7 @@ use App\Statistics\Application\IndicationGroup\IndicationGroupMemberCompareServi
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
@@ -54,6 +55,7 @@ final class InsightsDashboardController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -96,10 +98,13 @@ final class InsightsDashboardController extends AbstractController
             throw $this->createNotFoundException('Insight value not found.');
         }
 
-        $context = $this->statisticsContextFactory->create($user, $filter);
+        // #1041: the drawer narrows the subject and its baseline; the subject's own dimension is not offered.
+        $hiddenDrawerKeys = $dimensionKey->coveredDrawerKeys();
+        $drawerFilter = $this->drawerFilterFactory->fromRequest($request, $hiddenDrawerKeys);
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
         $scope = $this->statisticsScopeResolver->resolveCriteria($context);
         $period = StatisticsPeriodResolver::resolve($filter);
-        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scope, $period, null, $subject->population);
+        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scope, $period, $drawerFilter, $subject->population);
 
         $result = $this->dashboardService->buildForInsight(
             $subject,
@@ -107,6 +112,7 @@ final class InsightsDashboardController extends AbstractController
             $period,
             TimeSeriesGrainResolver::resolve($filter->period),
             $provider->disabledInsightIds(),
+            $drawerFilter,
         );
 
         if (InsightDimensionKey::IndicationGroups === $dimensionKey && !$result instanceof \App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardResult) {
@@ -124,7 +130,7 @@ final class InsightsDashboardController extends AbstractController
         if (InsightDimensionKey::IndicationGroups === $dimensionKey) {
             $indicationSubject = $this->subjectResolver->resolveGroup($id);
             if ($indicationSubject instanceof \App\Statistics\Application\IndicationDashboard\IndicationSubject) {
-                $memberRows = $this->memberCompareService->buildMemberRows($indicationSubject, $scope, $period);
+                $memberRows = $this->memberCompareService->buildMemberRows($indicationSubject, $scope, $period, $drawerFilter);
                 $compareMemberRows = $this->memberCompareService->buildComparePickerRows($indicationSubject, $memberRows);
                 $memberRows = array_map(function (array $row) use ($request): array {
                     $row['insightUrl'] = $this->navigationUrlBuilder->build($request, 'app_stats_insights_show', [
@@ -166,6 +172,7 @@ final class InsightsDashboardController extends AbstractController
 
         return $this->render('@Statistics/insights/dashboard.html.twig', array_merge(
             $chrome,
+            $this->chromeFactory->drawerVars($request, 'app_stats_insights_show', $hiddenDrawerKeys),
             [
                 'dashboard' => $result,
                 'comparisonWithheld' => $comparisonWithheld,
@@ -177,7 +184,7 @@ final class InsightsDashboardController extends AbstractController
                         $user,
                         $this->statisticsScopeResolver->resolveCriteria($candidate),
                         StatisticsPeriodResolver::resolve($candidate->filter),
-                        null,
+                        $candidate->drawerFilter,
                         $subject->population,
                     ),
                 ) : null,
@@ -206,8 +213,8 @@ final class InsightsDashboardController extends AbstractController
                     $request,
                     'app_stats_isochrone_origin_map',
                     ['indicationId' => null, 'groupId' => null],
-                    // Insights does not read the filter drawer yet (#1041), so neither does its map.
-                    StatisticsQueryKeys::DRAWER_FILTERS,
+                    // The map reads the drawer keys of its URL (#1041), except the ones this page does not offer.
+                    $hiddenDrawerKeys,
                 ),
             ],
         ));

@@ -19,13 +19,16 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareMetricsQuery;
+use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareSliceQuery;
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -344,5 +347,81 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
 
         self::assertSame(5, $result->sideA->total);
         self::assertSame(2, $result->sideB->total);
+    }
+
+    /**
+     * #1041: one drawer filter for both sides. A: 3 emergency, 1 inpatient. B: 1 emergency, 2 inpatient.
+     * With "emergency": 3 against 1 instead of 4 against 3.
+     */
+    public function testTheDrawerNarrowsBothSides(): void
+    {
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'insight-compare-drawer-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'InsightCompareDrawerState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'InsightCompareDrawerDispatch', 'state' => $state]);
+        $hospital = HospitalFactory::createOne(['name' => 'InsightCompareDrawerHospital', 'state' => $state, 'dispatchArea' => $dispatchArea]);
+        SpecialityFactory::createOne(['name' => 'InsightCompareDrawerSpec']);
+        DepartmentFactory::createOne(['name' => 'InsightCompareDrawerDept']);
+        AssignmentFactory::createOne(['name' => 'InsightCompareDrawerAssign']);
+        IndicationRawFactory::createOne(['name' => 'InsightCompareDrawerRaw', 'code' => 912_432]);
+        $import = ImportFactory::createOne(['name' => 'InsightCompareDrawerImport', 'hospital' => $hospital, 'createdBy' => $user]);
+        $cases = static function (int $count, object $indication, AllocationUrgency $urgency) use ($import, $hospital, $state, $dispatchArea): void {
+            if (0 === $count) {
+                return;
+            }
+            AllocationFactory::createMany($count, [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'urgency' => $urgency,
+                'indicationNormalized' => $indication,
+                'createdAt' => new \DateTimeImmutable('2026-03-10 10:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-03-10 10:20:00'),
+            ]);
+        };
+        $indicationA = IndicationNormalizedFactory::createOne(['name' => 'Compare Drawer A']);
+        $indicationB = IndicationNormalizedFactory::createOne(['name' => 'Compare Drawer B']);
+        $cases(3, $indicationA, AllocationUrgency::EMERGENCY);
+        $cases(1, $indicationA, AllocationUrgency::INPATIENT);
+        $cases(1, $indicationB, AllocationUrgency::EMERGENCY);
+        $cases(2, $indicationB, AllocationUrgency::INPATIENT);
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+
+        $scope = new StatisticsScopeCriteria([$hospital->getId()]);
+        $period = new StatisticsPeriodBounds(new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00'));
+        $query = self::getContainer()->get(InsightCompareMetricsQuery::class);
+        $fetch = static fn (?StatisticsDrawerFilter $drawer) => $query->fetch(
+            [$indicationA->getId()],
+            [$indicationB->getId()],
+            $scope,
+            $period,
+            $scope,
+            $period,
+            $drawer,
+        );
+
+        $unfiltered = $fetch(null);
+        self::assertSame([4, 3], [$unfiltered->sideA->total, $unfiltered->sideB->total]);
+
+        $filtered = $fetch(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value));
+        self::assertSame([3, 1], [$filtered->sideA->total, $filtered->sideB->total]);
+
+        // The slice (distributions, heatmaps, time series) uses the same filter: the gender buckets add up to the totals.
+        $slice = self::getContainer()->get(InsightCompareSliceQuery::class);
+        $genderTotals = static function (?StatisticsDrawerFilter $drawer) use ($slice, $indicationA, $indicationB, $scope, $period): array {
+            $totals = [0, 0];
+            foreach ($slice->fetch([$indicationA->getId()], [$indicationB->getId()], $scope, $period, $scope, $period, $drawer) as $row) {
+                if ('gender' === $row->dimension) {
+                    $totals[0] += $row->sideACount;
+                    $totals[1] += $row->sideBCount;
+                }
+            }
+
+            return $totals;
+        };
+        self::assertSame([4, 3], $genderTotals(null));
+        self::assertSame([3, 1], $genderTotals(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value)));
     }
 }

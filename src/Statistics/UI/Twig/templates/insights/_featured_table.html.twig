@@ -1,4 +1,7 @@
-{% if rows is empty %}
+{# rows null: withheld by the comparison rule (#1857). #}
+{% if rows is null %}
+    <twig:Placeholder shape="table" :rows="10" :columns="4" class="py-1" data-testid="{{ emptyTestId }}-withheld" />
+{% elseif rows is empty %}
     <div data-testid="{{ emptyTestId }}">
         <twig:EmptyState
             title="{{ 'stats.insights.empty.title'|trans({}, 'statistics') }}"

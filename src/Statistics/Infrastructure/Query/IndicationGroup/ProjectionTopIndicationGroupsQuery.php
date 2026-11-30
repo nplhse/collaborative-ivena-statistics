@@ -6,7 +6,9 @@ namespace App\Statistics\Infrastructure\Query\IndicationGroup;
 
 use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
+use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterApplier;
 use App\Statistics\Infrastructure\Query\ProjectionFilterApplier;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -15,6 +17,7 @@ final readonly class ProjectionTopIndicationGroupsQuery
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ProjectionFilterApplier $filterApplier,
+        private ProjectionDrawerFilterApplier $drawerFilterApplier,
     ) {
     }
 
@@ -29,6 +32,7 @@ final readonly class ProjectionTopIndicationGroupsQuery
         ?array $hospitalIds,
         int $limit,
         ?int $dispatchAreaId = null,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): array {
         $qb = $this->entityManager->createQueryBuilder()
             ->from(AllocationStatsProjection::class, 'p')
@@ -42,6 +46,9 @@ final readonly class ProjectionTopIndicationGroupsQuery
         $this->filterApplier->applyCreatedAtRange($qb, 'p.createdAt', $from, $toExclusive);
         $this->filterApplier->applyHospitalScope($qb, 'p.hospitalId', $hospitalIds);
         $this->filterApplier->applyDispatchAreaScope($qb, 'p.dispatchAreaId', $dispatchAreaId);
+        if ($drawerFilter instanceof StatisticsDrawerFilter && $drawerFilter->isActive()) {
+            $this->drawerFilterApplier->apply($qb, $drawerFilter);
+        }
 
         /** @var list<array{groupId:int|string,label:string,cnt:numeric-string|int}> $rows */
         $rows = $qb->getQuery()->getArrayResult();

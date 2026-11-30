@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller\Insights;
 
+use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\Insights\InsightValueDirectoryService;
 use App\Statistics\Application\StatisticsContextFactory;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
+use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,6 +33,8 @@ final class InsightsDimensionController extends AbstractController
         private readonly InsightDimensionRegistry $registry,
         private readonly InsightValueDirectoryService $directoryService,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
     ) {
     }
 
@@ -74,7 +79,14 @@ final class InsightsDimensionController extends AbstractController
             ? $this->registry->get(InsightDimensionKey::IndicationGroups)
             : $this->registry->get($dimensionKey);
 
-        $context = $this->statisticsContextFactory->create($user, $filter);
+        // #1041: the list counts the cases the drawer keeps; the dimension's own field is not offered.
+        $hiddenDrawerKeys = $provider->key()->coveredDrawerKeys();
+        $context = $this->statisticsContextFactory->create(
+            $user,
+            $filter,
+            drawerFilter: $this->drawerFilterFactory->fromRequest($request, $hiddenDrawerKeys),
+        );
+        $comparisonWithheld = $this->directoryService->isWithheld($provider, $context);
         $search = trim($request->query->getString('q'));
         $sort = $request->query->getString('sort', 'frequency');
         $page = $request->query->getInt('page', 1);
@@ -97,7 +109,15 @@ final class InsightsDimensionController extends AbstractController
 
         return $this->render('@Statistics/insights/dimension.html.twig', array_merge(
             $this->chromeFactory->templateVars($request, 'app_stats_insights_dimension', $user, $filter),
+            $this->chromeFactory->drawerVars($request, 'app_stats_insights_dimension', $hiddenDrawerKeys),
             [
+                'comparisonWithheld' => $comparisonWithheld,
+                'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
+                    $request,
+                    'app_stats_insights_dimension',
+                    $context,
+                    fn (StatisticsContext $candidate): bool => $this->directoryService->isWithheld($provider, $candidate),
+                ) : null,
                 'provider' => $provider,
                 'dimensionKey' => $provider->key(),
                 'directory' => $directory,

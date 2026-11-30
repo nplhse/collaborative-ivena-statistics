@@ -19,6 +19,7 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -26,6 +27,7 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalLocationProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalTierProjectionCode;
+use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardMetricsQuery;
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
@@ -304,5 +306,61 @@ final class IndicationDashboardMetricsQueryTest extends KernelTestCase
 
         self::assertSame(3, $row->totalIndication);
         self::assertSame(7, $row->totalBaseline);
+    }
+
+    /**
+     * #1041: the drawer narrows the subject and the baseline alike. Target: 3 emergency, 2 inpatient. Other cases
+     * (the baseline): 4 emergency, 6 inpatient. With "emergency": 3 against 4 instead of 5 against 10.
+     */
+    public function testTheDrawerNarrowsSubjectAndBaseline(): void
+    {
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'indication-metrics-drawer-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'IndicationMetricsDrawerState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'IndicationMetricsDrawerDispatch', 'state' => $state]);
+        $hospital = HospitalFactory::createOne(['name' => 'IndicationMetricsDrawerHospital', 'state' => $state, 'dispatchArea' => $dispatchArea]);
+        SpecialityFactory::createOne(['name' => 'IndicationMetricsDrawerSpec']);
+        DepartmentFactory::createOne(['name' => 'IndicationMetricsDrawerDept']);
+        AssignmentFactory::createOne(['name' => 'IndicationMetricsDrawerAssign']);
+        IndicationRawFactory::createOne(['name' => 'IndicationMetricsDrawerRaw', 'code' => 912_431]);
+        $import = ImportFactory::createOne(['name' => 'IndicationMetricsDrawerImport', 'hospital' => $hospital, 'createdBy' => $user]);
+        $cases = static function (int $count, object $indication, AllocationUrgency $urgency) use ($import, $hospital, $state, $dispatchArea): void {
+            if (0 === $count) {
+                return;
+            }
+            AllocationFactory::createMany($count, [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'urgency' => $urgency,
+                'indicationNormalized' => $indication,
+                'createdAt' => new \DateTimeImmutable('2026-03-10 10:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-03-10 10:20:00'),
+            ]);
+        };
+        $target = IndicationNormalizedFactory::createOne(['name' => 'Drawer Target']);
+        $other = IndicationNormalizedFactory::createOne(['name' => 'Drawer Other']);
+        $cases(3, $target, AllocationUrgency::EMERGENCY);
+        $cases(2, $target, AllocationUrgency::INPATIENT);
+        $cases(4, $other, AllocationUrgency::EMERGENCY);
+        $cases(6, $other, AllocationUrgency::INPATIENT);
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+
+        $query = self::getContainer()->get(IndicationDashboardMetricsQuery::class);
+        $fetch = static fn (?StatisticsDrawerFilter $drawer) => $query->fetch(
+            [$target->getId()],
+            new \DateTimeImmutable('2026-03-01 00:00:00'),
+            new \DateTimeImmutable('2026-04-01 00:00:00'),
+            new StatisticsScopeCriteria([$hospital->getId()]),
+            $drawer,
+        );
+
+        $unfiltered = $fetch(null);
+        self::assertSame([5, 10], [$unfiltered->totalIndication, $unfiltered->totalBaseline]);
+
+        $filtered = $fetch(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value));
+        self::assertSame([3, 4], [$filtered->totalIndication, $filtered->totalBaseline]);
     }
 }

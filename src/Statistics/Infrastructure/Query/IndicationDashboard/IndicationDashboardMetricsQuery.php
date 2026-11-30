@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\IndicationDashboard;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
@@ -39,6 +40,7 @@ final readonly class IndicationDashboardMetricsQuery
         ?\DateTimeImmutable $from,
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): IndicationDashboardMetricsRow {
         $population = $indicationIds instanceof InsightPopulationFilter
             ? $indicationIds
@@ -57,7 +59,7 @@ final readonly class IndicationDashboardMetricsQuery
         $pregnantFilter = $hasExtended ? 'is_pregnant = true' : 'false';
         $workAccidentFilter = $hasExtended ? 'is_work_accident = true' : 'false';
 
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope);
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, drawerFilter: $drawerFilter);
         $types['subject_ids'] = ArrayParameterType::INTEGER;
         $params['subject_ids'] = $population->ids;
 

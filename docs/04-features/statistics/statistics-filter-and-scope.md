@@ -98,8 +98,11 @@ Pages that apply it:
 
 - Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report and the transport
   time profile.
-- Insights compare and Benchmarking: each side is checked with its own scope, period and population (Benchmarking also
-  with the drawer, #1041); if one side fails, the whole comparison is withheld.
+- Insights compare and Benchmarking: each side is checked with its own scope, period, drawer (#1041) and population;
+  if one side fails, the whole comparison is withheld.
+- Insights lists (overview cards and the value list of a dimension): each list is checked like a top list, on the
+  cases with a value in the dimension's column after scope, period and drawer (`InsightValueDirectoryService::isWithheld()`).
+  A withheld list renders a placeholder; the overview shows one notice for all its lists.
 - Top lists, also in comparison mode (each side): the check uses the list's scope, period and drawer. Lists over a
   joined entity (infections, secondary diagnoses, secondary transports) only count cases where that entity is set, so
   the check counts the same cases (`TopListDefinitionInterface::requiredProjectionColumn()`). The CSV export of a
@@ -200,8 +203,7 @@ definition and covered by tests.
 **Where it applies.** Every query on Top Lists (including CSV export; the comparison side gets the
 same filter), Case Flow (the public baseline used for insights stays unfiltered) and the Analysis
 Explorer (including export; dropped when `age_group` is a row or column axis) and the monthly report
-(see below), the Overview and Benchmarking (see below). Insights (including Compare) does not read `age_group` yet
-(#1041).
+(see below), the Overview, Benchmarking and Insights (see below).
 
 **Monthly report.** Every drawer filter, not only `age_group`, applies to every number of the report
 (#1039): the allocation count, the shares, the urgency and gender distributions, the mean transport time,
@@ -222,8 +224,8 @@ the filtered count. The comparison rule (#1857) is checked on the filtered cases
 hospitals withholds the figures. The age-group card normally runs the Explorer analysis; the Explorer cannot express
 every drawer filter, so while a filter is active the card draws the Overview's own age-group counts instead (same
 buckets, same population as the tiles), and its link still opens the Explorer with scope and period. The map
-endpoint applies the drawer keys of its URL; Insights and Closed department assignments remove them from the map URL
-until those pages read the drawer.
+endpoint applies the drawer keys of its URL; Closed department assignments removes them from the map URL until that
+page reads the drawer.
 
 **Benchmarking.** Since #1041 Benchmarking has the filter drawer, and it applies to both sides alike (there is no
 separate filter per side): the case counts in the selection card, the KPI tiles with their medians and ratios, all
@@ -231,6 +233,21 @@ distributions, the heatmaps, the indication mix and the insights (`BenchmarkAggr
 Numerator and denominator are both filtered. The minimum case counts (100 on side A, 500 on side B, 20 for ratios)
 are checked on the filtered counts, so a narrow filter shows the low-data notice sooner. The selection dialog keeps
 the drawer keys when the sides change. The comparison rule (#1857) checks each side on the filtered cases.
+
+**Insights.** Since #1041 every Insights page has the filter drawer: the overview, the value list of a dimension, the
+dashboard of one value and the comparison of two values.
+
+- Dashboard: the drawer narrows the subject and the baseline (the other cases of the scope) alike, so every share,
+  ratio, median and automatic insight compares filtered cases with filtered cases. Group member rows and the isochrone
+  map with its origin layer are filtered too.
+- Compare: one drawer filter for both sides.
+- Lists: counts, shares and the frequency order refer to the filtered cases; the share's denominator is the filtered
+  count of cases with a value in the dimension (indication groups: all filtered cases).
+- A page about one value of a dimension does not offer the drawer field of that dimension
+  (`InsightDimensionKey::coveredDrawerKeys()`): specialities hide *Speciality*, departments hide *Department*,
+  infections hide *Infection*. The same applies to the value list of that dimension and, in Compare, to both
+  subjects. Such a key in the URL sets no filter and is not counted. The overview shows several dimensions and hides
+  nothing.
 
 ## Sidebar links
 

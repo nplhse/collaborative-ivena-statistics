@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\IndicationDashboard;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
@@ -35,6 +36,7 @@ final readonly class IndicationDashboardSliceQuery
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): IndicationDashboardSliceData {
         $population = $indicationIds instanceof InsightPopulationFilter
             ? $indicationIds
@@ -48,7 +50,7 @@ final readonly class IndicationDashboardSliceQuery
             return IndicationDashboardSliceData::empty();
         }
 
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope);
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, drawerFilter: $drawerFilter);
         $types['subject_ids'] = ArrayParameterType::INTEGER;
         $params['subject_ids'] = $population->ids;
         $subjectPredicate = $population->sqlInPredicate();
