@@ -106,8 +106,6 @@ final class FeedbackSubmitController extends AbstractController
         if ($guestRequired) {
             $ge = $data['guestEmail'] ?? null;
             $guestEmail = \is_string($ge) && '' !== trim($ge) ? trim($ge) : null;
-        } elseif ($user instanceof User) {
-            $guestEmail = null;
         }
 
         if ($guestRequired) {
