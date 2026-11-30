@@ -8,9 +8,11 @@ final readonly class BenchmarkMetric
 {
     public function __construct(
         public BenchmarkMetricKey $key,
-        public float $primaryValue,
-        public float $comparisonValue,
-        public float $absoluteDelta,
+        /** Null when the side has no value: no cases, or no case with the field (#1788). */
+        public ?float $primaryValue,
+        public ?float $comparisonValue,
+        /** Null when either value is null. */
+        public ?float $absoluteDelta,
         public ?float $relativeDelta,
         public ?float $ratio,
         public BenchmarkMetricFormat $format,

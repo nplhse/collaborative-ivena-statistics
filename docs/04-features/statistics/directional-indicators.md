@@ -66,6 +66,12 @@ report was already `null`). Every consumer treats `null` as "no ratio", never as
 - The indication mix only lists buckets with a ratio (its minimum counts already keep the comparison share above 0).
 - The benchmark insights only use median age and mean transport time when the ratio exists.
 
+**No value on a side (#1788).** A side without cases has no share, and a side without a case with an age or a valid
+transport time has no median age or mean transport time: `BenchmarkMetric::$primaryValue` or `$comparisonValue` is
+`null`, and so are `$absoluteDelta`, `$relativeDelta` and `$ratio`. The tiles show `—` for that side and no
+difference or ratio. Case counts stay values (0 cases). The monthly report and reminder show `—` for their shares
+without allocations.
+
 ## Percentage points
 
 The difference between two shares (20,0 % → 25,0 %) is a change in percentage points (+5,0), not a relative

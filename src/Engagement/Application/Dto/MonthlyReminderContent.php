@@ -23,10 +23,12 @@ final readonly class MonthlyReminderContent
         public ?float $allocationMomPercent,
         public string $lastImportLabel,
         public bool $lastImportStale,
-        public float $withPhysicianPercent,
+        /** Null without allocations in the month (#1788). */
+        public ?float $withPhysicianPercent,
         public ?float $withPhysicianBaselineDeltaPp,
         public ?string $baselinePeriodLabel,
-        public float $meanTransportMinutes,
+        /** Null without a valid transport time in the month (#1788). */
+        public ?float $meanTransportMinutes,
         public ?float $meanTransportBaselineDeltaMinutes,
         public string $trendSummary,
         public array $chartBars,

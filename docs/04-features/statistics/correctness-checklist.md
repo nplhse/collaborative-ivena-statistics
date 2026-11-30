@@ -15,14 +15,14 @@ views only turn a state or cohort scope into hospital IDs; none has time buckets
 
 | Surface | Scope | Drawer filter | Shares | Empty denominator | Export |
 |---|---|---|---|---|---|
-| Overview (page, top reports, self-benchmark) | `StatisticsScopeResolver`: hospital IDs and origin dispatch area | not read | 1 decimal | counts 0, median and mean no value | – |
+| Overview (page, top reports, self-benchmark) | `StatisticsScopeResolver`: hospital IDs and origin dispatch area | not read | 1 decimal | counts 0; shares, median and mean no value (also in the self-benchmark, #1788) | – |
 | Analysis Explorer | resolver plus cohort location/tier codes per row | own filters instead | 2 decimals | `no_data`, "—" | CSV runs the same runner |
 | Insights (detail, compare) | resolver plus cohort codes | not read | 1 decimal | median no value | – |
 | Top Lists (incl. comparison) | hospital IDs and origin dispatch area | applied, both sides | 1 decimal | no rows | CSV uses the same loader |
-| Benchmarking | per side: IDs, dispatch area, cohort codes | not read | charts 1 decimal | see #1788 | – |
+| Benchmarking | per side: IDs, dispatch area, cohort codes | not read | charts 1 decimal | counts 0; KPI shares, median and mean no value ("—", no difference, #1788) | – |
 | Case Flow | own rule, see exceptions | applied, except the public baseline | 1 decimal | no value | – |
 | Closed department assignments | resolver plus cohort codes | not read | 1 decimal | no value | – |
-| Monthly report | resolver | applied to numerator and denominator | 1 decimal | closed share no value | – |
+| Monthly report | resolver | applied to numerator and denominator | 1 decimal | shares no value (#1788) | – |
 | Closure Analytics | own rule, see exceptions | own closure filter | minutes | – | CSV uses the same query |
 | Hospital Population | none | none | – | – | – |
 
@@ -50,7 +50,6 @@ adds its own exception here.
 
 | Issue | Difference |
 |---|---|
-| #1788 | Empty periods show 0.0 instead of no value on Benchmarking, the self-benchmark and the monthly report |
 | #1789 | Overview top reports group by name, the other surfaces by ID |
 | #1790 | Closure Analytics counts allocations from `allocation`, not from the deduplicated projection |
 | #1795 | Allocations without an age: unknown bucket on the Overview, left out in the Explorer, part of the denominator on Benchmarking |

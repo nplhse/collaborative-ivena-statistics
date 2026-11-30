@@ -68,6 +68,22 @@ final class KpiCompareTilesTest extends KernelTestCase
         self::assertStringContainsString('title="Verhältnis nicht berechenbar: Vergleichswert ist 0"', $html);
     }
 
+    public function testMissingValueIsShownAsDashWithoutDifference(): void
+    {
+        // #1788: an empty month has no median age; the comparison month has 40. No "0,0 vs 40", no difference.
+        $html = $this->render('en', [
+            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years),
+        ]);
+        $tile = new Crawler($html)->filter('[data-testid="test-median_age"]');
+
+        self::assertSame(['—', '40,0'], [
+            trim($tile->filter('.h3')->eq(0)->text()),
+            trim($tile->filter('.h3')->eq(1)->text()),
+        ]);
+        self::assertStringNotContainsString('0,0', str_replace('40,0', '', $tile->html()));
+        self::assertStringNotContainsString('ratio-unavailable', $tile->html());
+    }
+
     public function testDefinedRatioIsShown(): void
     {
         // 120 vs. 100 cases: ratio 1,2.

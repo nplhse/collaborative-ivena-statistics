@@ -169,12 +169,13 @@ final readonly class MonthlyReportBuilder
         $physicianHidden = $current?->reason('with_physician', $overviewMetrics->withPhysician);
         $resusHidden = $current?->reason('resus', $overviewMetrics->resus);
 
+        // #1788: a month without allocations has no share, not 0 %.
         $withPhysicianPercent = $hasData
             ? round(100 * $overviewMetrics->withPhysician / $allocationCount, 1)
-            : 0.0;
+            : null;
         $resusPercent = $hasData
             ? round(100 * $overviewMetrics->resus / $allocationCount, 1)
-            : 0.0;
+            : null;
 
         $topDiagnoses = $hasData ? $this->mapTopRows(
             array_map(
@@ -256,7 +257,7 @@ final readonly class MonthlyReportBuilder
                 $previous,
             );
 
-            if ($previousOverviewMetrics->scopedTotal > 0) {
+            if ($previousOverviewMetrics->scopedTotal > 0 && null !== $withPhysicianPercent && null !== $resusPercent) {
                 $previousWithPhysicianPercent = round(
                     100 * $previousOverviewMetrics->withPhysician / $previousOverviewMetrics->scopedTotal,
                     1,

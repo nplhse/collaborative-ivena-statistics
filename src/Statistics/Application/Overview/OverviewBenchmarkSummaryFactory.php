@@ -124,7 +124,7 @@ final readonly class OverviewBenchmarkSummaryFactory
         $ratio = $metric->ratio;
         if (null === $ratio) {
             // Comparison value 0: no ratio (#1252). A positive value is above it, 0 is the same.
-            return $metric->primaryValue > 0.0 ? 'above' : 'within';
+            return null !== $metric->primaryValue && $metric->primaryValue > 0.0 ? 'above' : 'within';
         }
 
         if ($ratio >= self::OVER_RATIO) {
@@ -140,6 +140,10 @@ final readonly class OverviewBenchmarkSummaryFactory
 
     private function formatMetricValue(BenchmarkMetric $metric): string
     {
+        if (null === $metric->primaryValue) {
+            return '—';
+        }
+
         return match ($metric->format) {
             BenchmarkMetricFormat::Percent => number_format($metric->primaryValue, 1, ',', '.').'%',
             BenchmarkMetricFormat::Count => number_format($metric->primaryValue, 0, ',', '.'),

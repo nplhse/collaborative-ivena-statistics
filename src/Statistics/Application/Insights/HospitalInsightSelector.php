@@ -111,15 +111,18 @@ final readonly class HospitalInsightSelector
             return null;
         }
 
-        // A baseline period without cases has no rate, not a rate of 0 % (#1252, #1788).
-        if ($metric->comparisonDenominator <= 0) {
+        // A period without cases has no rate, not a rate of 0 % (#1252, #1788).
+        $primaryValue = $metric->primaryValue;
+        $comparisonValue = $metric->comparisonValue;
+        $absoluteDelta = $metric->absoluteDelta;
+        if ($metric->comparisonDenominator <= 0 || null === $primaryValue || null === $comparisonValue || null === $absoluteDelta) {
             return null;
         }
 
         $ratio = $metric->ratio;
         if (null === $ratio) {
             // Baseline 0 % (#1252): no ratio. Only a positive value is a change worth a hint.
-            if ($metric->primaryValue <= 0.0) {
+            if ($primaryValue <= 0.0) {
                 return null;
             }
         } elseif ($ratio < self::BASELINE_RATIO_HIGH && $ratio > self::BASELINE_RATIO_LOW) {
@@ -137,12 +140,12 @@ final readonly class HospitalInsightSelector
             $this->trans($key.'.title', [], $locale),
             $this->trans($key.'.body', [
                 'period' => $reportingPeriodLabel,
-                'primary_percent' => LocaleNumberFormat::decimal($metric->primaryValue, 1, $this->locale($locale)),
-                'baseline_percent' => LocaleNumberFormat::decimal($metric->comparisonValue, 1, $this->locale($locale)),
-                'delta_pp' => $this->formatSignedPercentagePoints($metric->absoluteDelta, $locale),
+                'primary_percent' => LocaleNumberFormat::decimal($primaryValue, 1, $this->locale($locale)),
+                'baseline_percent' => LocaleNumberFormat::decimal($comparisonValue, 1, $this->locale($locale)),
+                'delta_pp' => $this->formatSignedPercentagePoints($absoluteDelta, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale),
-            $metric->absoluteDelta >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+            $absoluteDelta >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             $benchmarkingUrl,
         );
     }

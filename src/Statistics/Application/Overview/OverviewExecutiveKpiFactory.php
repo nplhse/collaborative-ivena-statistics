@@ -61,8 +61,9 @@ final readonly class OverviewExecutiveKpiFactory
         ?OverviewComparisonPeriod $comparison,
     ): BenchmarkMetric {
         $totalMetric = $this->metricBuilder->metricByKey($report->kpiMetrics, BenchmarkMetricKey::Total);
-        $primaryTotal = $totalMetric instanceof BenchmarkMetric ? $totalMetric->primaryValue : 0.0;
-        $comparisonTotal = $totalMetric instanceof BenchmarkMetric ? $totalMetric->comparisonValue : 0.0;
+        // A case count is always a value: 0 cases are 0 cases per day.
+        $primaryTotal = $totalMetric->primaryValue ?? 0.0;
+        $comparisonTotal = $totalMetric->comparisonValue ?? 0.0;
 
         // A running period counts only the days so far, on both sides (#1071).
         $primaryDays = $comparison instanceof OverviewComparisonPeriod

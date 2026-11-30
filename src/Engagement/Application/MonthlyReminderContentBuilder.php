@@ -118,7 +118,7 @@ final readonly class MonthlyReminderContentBuilder
 
         $withPhysicianPercent = $overviewMetrics->scopedTotal > 0
             ? round(100 * $overviewMetrics->withPhysician / $overviewMetrics->scopedTotal, 1)
-            : 0.0;
+            : null;
 
         $physicianMetric = $this->findMetric($selfReport->kpiMetrics, BenchmarkMetricKey::WithPhysician);
         $transportMetric = $this->findMetric($selfReport->kpiMetrics, BenchmarkMetricKey::MeanTransport);
@@ -232,7 +232,7 @@ final readonly class MonthlyReminderContentBuilder
             withPhysicianPercent: $withPhysicianPercent,
             withPhysicianBaselineDeltaPp: $physicianMetric?->absoluteDelta,
             baselinePeriodLabel: $baselinePeriodLabel,
-            meanTransportMinutes: $transportMetric instanceof \App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric ? $transportMetric->primaryValue : 0.0,
+            meanTransportMinutes: $transportMetric?->primaryValue,
             meanTransportBaselineDeltaMinutes: $transportMetric?->absoluteDelta,
             trendSummary: '' !== $trendKey ? $this->trans($trendKey, [
                 'percent' => LocaleNumberFormat::decimal(abs($this->averageMonthlyChange($allocationSeries)), 1, $locale),
