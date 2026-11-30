@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Research\Infrastructure\Security\Voter;
 
+use App\Research\Application\DataRequest\DataRequestAccess;
 use App\Research\Application\DataRequest\DataRequestCommentService;
 use App\Research\Application\DataRequest\DataRequestReleaseService;
 use App\Research\Application\DataRequest\DataRequestReviewService;
@@ -35,8 +36,9 @@ use Symfony\Component\Workflow\WorkflowInterface;
  *   Exclusions only while the request is under review, that is submitted and not yet decided.
  * - COMMENT: who may write at least one visibility level (DataRequestCommentService).
  * - MANAGE_QUERIES: administrators, once the request is approved.
- * - RELEASE: administrators, once every query passes the check and no other release is open
- *   (DataRequestReleaseService); starting and downloading the export the service decides per release.
+ * - RELEASE: administrators, once at least one query passes the check and no other release is open; queries that do
+ *   not pass are left out of the release (DataRequestAccess). Starting and downloading the export the service decides
+ *   per release.
  *
  * @extends Voter<string, DataRequest>
  */
@@ -71,6 +73,7 @@ final class DataRequestVoter extends Voter
         private readonly DataRequestReviewService $review,
         private readonly DataRequestCommentService $comments,
         private readonly DataRequestReleaseService $releases,
+        private readonly DataRequestAccess $access,
     ) {
     }
 
@@ -119,8 +122,8 @@ final class DataRequestVoter extends Voter
             self::RECORD_EXCLUSION => $admin && $status->isUnderReview(),
             self::RESOLVE => $admin && DataRequestStatus::Stalled === $status,
             self::COMMENT => $this->comments->canComment($user, $subject),
-            self::MANAGE_QUERIES => $admin && DataRequestStatus::Approved === $status,
-            self::RELEASE => $admin && $this->releases->canRelease($user, $subject),
+            self::MANAGE_QUERIES => $this->access->canManageQueries($user, $subject),
+            self::RELEASE => $this->releases->canRelease($user, $subject),
             default => false,
         };
     }

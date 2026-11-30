@@ -302,7 +302,11 @@ the settings page; comments, decisions and the export reach any applicant.
 
 ## Permissions
 
-`DataRequestVoter` decides what the pages offer; the services check the rules again.
+`DataRequestVoter` decides what the pages offer; the services check the rules again. Both take the rules that depend
+only on roles and the state of the request from `DataRequestAccess`, so each rule lives in one place. Roles follow the
+role hierarchy (`security.role_hierarchy`), like `isGranted()`: a role that inherits `ROLE_ADMIN` or `ROLE_BOARD_MEMBER`
+counts as that role. The list of Board members for a new round and for notifications comes from the database and holds
+users with the stored role `ROLE_BOARD_MEMBER` only; no role inherits it today.
 
 | Attribute | Granted to |
 |---|---|
@@ -318,7 +322,7 @@ the settings page; comments, decisions and the export reach any applicant.
 | `DATA_REQUEST_RECORD_EXCLUSION`, `DATA_REQUEST_RESOLVE` | administrators; exclusions only while the request is under review, resolving only while `stalled` |
 | `DATA_REQUEST_COMMENT` | whoever may write at least one level (see above), on a submitted request |
 | `DATA_REQUEST_MANAGE_QUERIES` | administrators, once the request is approved |
-| `DATA_REQUEST_RELEASE` | administrators, once every query passes the check and no other release is open |
+| `DATA_REQUEST_RELEASE` | administrators, once at least one query passes the check and no other release is open; queries that do not pass are left out |
 
 ## Audit
 
