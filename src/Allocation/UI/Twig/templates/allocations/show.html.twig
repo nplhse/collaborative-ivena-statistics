@@ -16,9 +16,9 @@
         <div class="container-xl">
             <twig:Breadcrumbs
                 :items="[
-                    { label: 'link.explore', path: path('app_explore_index') },
-                    { label: 'link.allocations', path: path('app_explore_allocation_list') },
-                    { label: 'title.allocation.show' },
+                    { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                    { label: t('link.allocations', {}, 'shared'), path: path('app_explore_allocation_list') },
+                    { label: t('title.allocation.show', {}, 'allocation') },
                 ]"
             />
 

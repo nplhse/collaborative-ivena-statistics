@@ -15,9 +15,9 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'title.indication.review_worklist', path: path('app_tools_indication_review') },
-                { label: 'title.indication.review_raw' }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('title.indication.review_worklist', {}, 'allocation'), path: path('app_tools_indication_review') },
+                { label: t('title.indication.review_raw', {}, 'allocation') }
             ]"
         />
 

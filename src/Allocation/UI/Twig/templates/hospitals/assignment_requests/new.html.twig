@@ -6,9 +6,9 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'title.hospitals.my', path: path('app_hospitals_index') },
-                { label: 'hospital_assignment_request.title.list', path: path('app_hospital_assignment_request_index'), label_domain: 'allocation' },
-                { label: 'hospital_assignment_request.title.new', label_domain: 'allocation' }
+                { label: t('title.hospitals.my', {}, 'allocation'), path: path('app_hospitals_index') },
+                { label: t('hospital_assignment_request.title.list', {}, 'allocation'), path: path('app_hospital_assignment_request_index') },
+                { label: t('hospital_assignment_request.title.new', {}, 'allocation') }
             ]"
         />
         <div class="page-header d-print-none">

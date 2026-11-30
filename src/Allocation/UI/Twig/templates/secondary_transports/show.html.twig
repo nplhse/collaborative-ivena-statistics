@@ -14,8 +14,8 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                    { label: 'link.explore', path: path('app_explore_index') },
-                    { label: 'title.secondary_transport.list', path: path('app_explore_secondary_transport_list') },
+                    { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                    { label: t('title.secondary_transport.list', {}, 'allocation'), path: path('app_explore_secondary_transport_list') },
                     { label: secondaryTransport.name }
                 ]"
         />

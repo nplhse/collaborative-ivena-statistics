@@ -14,9 +14,9 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'link.explore', path: path('app_explore_index') },
-                { label: 'link.mci_cases', path: path('app_explore_mci_case_list') },
-                { label: 'title.mci_case.show' }
+                { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                { label: t('link.mci_cases', {}, 'shared'), path: path('app_explore_mci_case_list') },
+                { label: t('title.mci_case.show', {}, 'allocation') }
             ]"
         />
 
