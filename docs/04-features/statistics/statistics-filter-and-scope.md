@@ -169,7 +169,7 @@ Pages that apply it so far:
 - Insights highlights compare a subject count with a baseline count (scope minus subject); a highlight is left out
   when either cell is hidden, because the shown rates would give the count away.
 - The overview age-group card always draws the page counts, which carry the rule; it no longer runs the
-  generic analysis (the Analysis Explorer is not covered yet).
+  generic analysis.
 
 - Benchmarking, Insights compare and the self-benchmark frame of the overview (`BenchmarkCellSuppressor`, applied to
   the finished report, side by side): the case count of each side, the KPI tiles (total and cases per day, the rates
@@ -200,9 +200,12 @@ Pages that apply it so far:
   urgency are partitions of each side, resources and clinical features single cells; the difference is left out when
   either side is hidden). The hospitals come from `ClosedDepartmentMetricsQuery::hospitalsByCell()` and
   `ClosedDepartmentSliceQuery::closedHospitalsByCell()`, read only for restricted viewers.
+- The Analysis Explorer and its CSV export (#1859, `ExplorerCellSuppressor`): the result's cells and the row, column
+  and grand totals; a matrix hides complements per row and per column until stable; clinical resources and features
+  are single cells. Rates with a numerator < 10 are hidden on their own. The hospitals data source and per-hospital box
+  plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles. See
+  [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
 
-Not covered yet: small cells in the Analysis Explorer and its exports (second step of #1859); the comparison rule
-already applies there.
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.
 
