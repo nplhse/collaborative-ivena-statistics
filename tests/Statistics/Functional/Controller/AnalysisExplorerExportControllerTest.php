@@ -93,7 +93,9 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
         $this->assertResponseIsSuccessful();
-        self::assertSame(2, substr_count((string) $client->getResponse()->getContent(), 'Not enough hospitals for this selection'), 'Chart card and table.');
+        $html = (string) $client->getResponse()->getContent();
+        $title = static fn (string $locale): string => self::getContainer()->get('translator')->trans('stats.comparison_withheld.title', [], 'statistics', $locale);
+        self::assertSame(2, substr_count($html, $title('en')) + substr_count($html, $title('de')), 'Chart card and table.');
 
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
@@ -107,7 +109,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertIsArray($lines);
 
         self::assertCount(2, $lines);
-        self::assertStringContainsString('too few hospitals', $lines[1]);
+        self::assertMatchesRegularExpression('/too few hospitals|zu wenige Kliniken/i', $lines[1]);
     }
 
     public function testExportRejectsInvalidCsrfToken(): void
@@ -432,7 +434,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         $user = UserFactory::createOne(['username' => 'analysis-explorer-export-test']);
         $state = StateFactory::createOne(['name' => 'Explorer Export State', 'createdBy' => $user]);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'Explorer Export Dispatch']);
-        $hospital = HospitalFactory::createOne(['name' => 'Explorer Export Hospital']);
+        $hospital = HospitalFactory::createOne(['name' => 'Explorer Export Hospital', 'owner' => $user, 'createdBy' => $user]);
         $import = ImportFactory::createOne(['name' => 'Explorer Export Import', 'hospital' => $hospital, 'createdBy' => $user]);
         SpecialityFactory::createOne(['name' => 'Explorer Export Speciality']);
         DepartmentFactory::createOne(['name' => 'Explorer Export Department']);

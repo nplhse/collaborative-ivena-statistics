@@ -93,7 +93,11 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     {
         $client = $this->createClientAsRoleUser();
         $this->seedExplorerSystemViews();
-        HospitalFactory::createOne(['name' => 'Box Plot Hospital', 'beds' => 80]);
+        // Three hospitals of a seed user: the distribution passes the comparison rule for a non-admin viewer (#1859).
+        $owner = UserFactory::createOne();
+        foreach ([80, 120, 300] as $i => $beds) {
+            HospitalFactory::createOne(['name' => 'Box Plot Hospital '.$i, 'beds' => $beds, 'owner' => $owner, 'createdBy' => $owner]);
+        }
         $client->followRedirects(true);
 
         $client->request(
@@ -529,8 +533,6 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $user = UserFactory::createOne(['username' => 'analysis-explorer-test']);
         $state = StateFactory::createOne(['name' => 'Explorer State', 'createdBy' => $user]);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'Explorer Dispatch']);
-        $hospital = HospitalFactory::createOne(['name' => 'Explorer Hospital']);
-        $import = ImportFactory::createOne(['name' => 'Explorer Import', 'hospital' => $hospital, 'createdBy' => $user]);
         SpecialityFactory::createOne(['name' => 'Explorer Speciality']);
         DepartmentFactory::createOne(['name' => 'Explorer Department']);
         AssignmentFactory::createOne(['name' => 'Explorer Assignment']);
@@ -540,8 +542,6 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $normalized = IndicationNormalizedFactory::createOne(['name' => 'Explorer Normalized']);
         $allocationAttributes = [
             'createdAt' => new \DateTimeImmutable('today'),
-            'import' => $import,
-            'hospital' => $hospital,
             'state' => $state,
             'dispatchArea' => $dispatchArea,
             'indicationRaw' => $raw,
@@ -553,8 +553,16 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         if (null !== $requiresResus) {
             $allocationAttributes['requiresResus'] = $requiresResus;
         }
-        AllocationFactory::createOne($allocationAttributes);
+        // One allocation at each of three hospitals: a non-admin viewer's result passes the comparison rule (#1859).
+        // Owned and created by the seed user, so none of them is the viewer's own hospital.
+        $importIds = [];
+        foreach (['Explorer Hospital', 'Explorer Hospital 2', 'Explorer Hospital 3'] as $name) {
+            $hospital = HospitalFactory::createOne(['name' => $name, 'owner' => $user, 'createdBy' => $user]);
+            $import = ImportFactory::createOne(['name' => $name.' Import', 'hospital' => $hospital, 'createdBy' => $user]);
+            $importIds[] = (int) $import->getId();
+            AllocationFactory::createOne([...$allocationAttributes, 'import' => $import, 'hospital' => $hospital]);
+        }
 
-        $this->rebuildProjectionForImports([(int) $import->getId()]);
+        $this->rebuildProjectionForImports($importIds);
     }
 }
