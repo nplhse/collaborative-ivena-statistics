@@ -64,7 +64,7 @@ final readonly class AnalyticsAggregateCommand
     }
 
     /**
-     * @param list<\DateTimeImmutable> $dates
+     * @param non-empty-list<\DateTimeImmutable> $dates
      */
     private function aggregateDates(SymfonyStyle $io, array $dates): void
     {
@@ -137,7 +137,7 @@ final readonly class AnalyticsAggregateCommand
     }
 
     /**
-     * @return list<\DateTimeImmutable>
+     * @return non-empty-list<\DateTimeImmutable>
      */
     private function resolveDates(AnalyticsAggregateInput $input): array
     {
@@ -151,23 +151,19 @@ final readonly class AnalyticsAggregateCommand
         }
 
         $yesterday = AnalyticsCalendar::yesterday();
-        $dates = [];
-        for ($offset = 0; $offset < $days; ++$offset) {
-            $dates[] = $yesterday->sub(new \DateInterval(sprintf('P%dD', $offset)));
+        $dates = [$yesterday];
+        for ($offset = 1; $offset < $days; ++$offset) {
+            array_unshift($dates, $yesterday->sub(new \DateInterval(sprintf('P%dD', $offset))));
         }
 
-        return array_reverse($dates);
+        return $dates;
     }
 
     /**
-     * @param list<\DateTimeImmutable> $dates
+     * @param non-empty-list<\DateTimeImmutable> $dates
      */
     private function formatPeriodSuffix(array $dates): string
     {
-        if ([] === $dates) {
-            return '';
-        }
-
         $first = $dates[0]->format('Y-m-d');
         $last = $dates[\count($dates) - 1]->format('Y-m-d');
 
