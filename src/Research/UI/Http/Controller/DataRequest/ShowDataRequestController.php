@@ -40,6 +40,7 @@ final class ShowDataRequestController extends AbstractController
         private readonly DataRequestCommentService $comments,
         private readonly DataRequestReleaseService $releases,
         private readonly ExportConnection $exportConnection,
+        private readonly DataRequestAccess $access,
     ) {
     }
 
@@ -61,7 +62,7 @@ final class ShowDataRequestController extends AbstractController
             'timeline' => DataRequestTimeline::build($dataRequest, $readable),
             'readableLevels' => $readable,
             'writableLevels' => $this->writable($dataRequest),
-            'boardMembers' => $this->isGranted(DataRequestVoter::RECORD_EXCLUSION, $dataRequest) ? DataRequestAccess::excludableMembers($dataRequest, $this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER])) : [],
+            'boardMembers' => $this->isGranted(DataRequestVoter::RECORD_EXCLUSION, $dataRequest) ? $this->access->excludableMembers($dataRequest, $this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER])) : [],
             'canRelease' => $this->isGranted(DataRequestVoter::RELEASE, $dataRequest),
             'needsSingleCaseConfirmation' => $this->releases->needsSingleCaseConfirmation($dataRequest),
             'releases' => $this->releaseActions($dataRequest),

@@ -17,12 +17,15 @@ use App\User\Domain\Security\UserRole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
 /**
  * Who may read, write and do what on a data extract request (ADR 045).
  *
  * The request belongs to user 1. User 5 is a Board member excluded from it. A release is created on 2026-12-01 09:00
  * (valid until 2027-03-01 09:00); its archive, provided at the same time, is downloadable until 2026-12-08 09:00.
+ * Roles follow a role hierarchy in which ROLE_TEST_HEAD inherits ROLE_ADMIN and ROLE_TEST_CHAIR inherits
+ * ROLE_BOARD_MEMBER.
  */
 #[CoversClass(DataRequestAccess::class)]
 final class DataRequestAccessTest extends TestCase
@@ -33,6 +36,19 @@ final class DataRequestAccessTest extends TestCase
     private const int PARTICIPANT = 4;
     private const int EXCLUDED_BOARD_MEMBER = 5;
     private const string RELEASED_AT = '2026-12-01 09:00';
+    private const string HEAD = 'ROLE_TEST_HEAD';
+    private const string CHAIR = 'ROLE_TEST_CHAIR';
+
+    private DataRequestAccess $access;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->access = new DataRequestAccess(new RoleHierarchy([
+            self::HEAD => [UserRole::ADMIN],
+            self::CHAIR => [UserRole::BOARD_MEMBER],
+        ]));
+    }
 
     /**
      * @return iterable<string, array{int, list<string>, list<Visibility>}>
@@ -40,7 +56,9 @@ final class DataRequestAccessTest extends TestCase
     public static function readableLevels(): iterable
     {
         yield 'an administrator' => [self::ADMIN, [UserRole::ADMIN], [Visibility::Internal, Visibility::Private, Visibility::Public]];
+        yield 'a role that inherits the administrator role' => [self::ADMIN, [self::HEAD], [Visibility::Internal, Visibility::Private, Visibility::Public]];
         yield 'a Board member' => [self::BOARD_MEMBER, [UserRole::BOARD_MEMBER], [Visibility::Internal, Visibility::Private, Visibility::Public]];
+        yield 'a role that inherits the Board member role' => [self::BOARD_MEMBER, [self::CHAIR], [Visibility::Internal, Visibility::Private, Visibility::Public]];
         yield 'an excluded Board member' => [self::EXCLUDED_BOARD_MEMBER, [UserRole::BOARD_MEMBER], [Visibility::Public]];
         yield 'a Board member who is the applicant' => [self::APPLICANT, [UserRole::BOARD_MEMBER], [Visibility::Private, Visibility::Public]];
         yield 'the applicant' => [self::APPLICANT, [UserRole::PARTICIPANT], [Visibility::Private, Visibility::Public]];
@@ -85,6 +103,7 @@ final class DataRequestAccessTest extends TestCase
     {
         yield 'an administrator' => [self::ADMIN, [UserRole::ADMIN], true];
         yield 'a Board member' => [self::BOARD_MEMBER, [UserRole::BOARD_MEMBER], true];
+        yield 'a role that inherits the Board member role' => [self::BOARD_MEMBER, [self::CHAIR], true];
         yield 'an excluded Board member' => [self::EXCLUDED_BOARD_MEMBER, [UserRole::BOARD_MEMBER], false];
         yield 'a Board member who is the applicant' => [self::APPLICANT, [UserRole::BOARD_MEMBER], false];
         yield 'another participant' => [self::PARTICIPANT, [UserRole::PARTICIPANT], false];
@@ -97,6 +116,7 @@ final class DataRequestAccessTest extends TestCase
     {
         yield 'an administrator, approved' => [self::ADMIN, [UserRole::ADMIN], 'approved', true];
         yield 'an administrator, before the approval' => [self::ADMIN, [UserRole::ADMIN], 'in_review', false];
+        yield 'a role that inherits the administrator role, approved' => [self::ADMIN, [self::HEAD], 'approved', true];
         yield 'a Board member, approved' => [self::BOARD_MEMBER, [UserRole::BOARD_MEMBER], 'approved', false];
     }
 
@@ -106,6 +126,7 @@ final class DataRequestAccessTest extends TestCase
     public static function releasers(): iterable
     {
         yield 'an administrator' => [self::ADMIN, [UserRole::ADMIN], true];
+        yield 'a role that inherits the administrator role' => [self::ADMIN, [self::HEAD], true];
         yield 'a Board member' => [self::BOARD_MEMBER, [UserRole::BOARD_MEMBER], false];
         yield 'the applicant' => [self::APPLICANT, [UserRole::PARTICIPANT], false];
     }
@@ -157,7 +178,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $request = $this->submitted();
 
-        $levels = DataRequestAccess::readableLevels($this->user($id, $roles), $request);
+        $levels = $this->access->readableLevels($this->user($id, $roles), $request);
 
         self::assertSame($expected, $levels);
     }
@@ -171,7 +192,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $request = $this->submitted();
 
-        $levels = DataRequestAccess::writableLevels($this->user($id, $roles), $request);
+        $levels = $this->access->writableLevels($this->user($id, $roles), $request);
 
         self::assertSame($expected, $levels);
     }
@@ -184,7 +205,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $draft = $this->draft();
 
-        $levels = DataRequestAccess::writableLevels($this->user($id, $roles), $draft);
+        $levels = $this->access->writableLevels($this->user($id, $roles), $draft);
 
         self::assertSame([], $levels);
     }
@@ -197,7 +218,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $request = $this->submitted();
 
-        $allowed = DataRequestAccess::canComment($this->user($id, $roles), $request);
+        $allowed = $this->access->canComment($this->user($id, $roles), $request);
 
         self::assertSame($expected, $allowed);
     }
@@ -210,7 +231,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $request = $this->submitted();
 
-        $allowed = DataRequestAccess::canCheck($this->user($id, $roles), $request);
+        $allowed = $this->access->canCheck($this->user($id, $roles), $request);
 
         self::assertSame($expected, $allowed);
     }
@@ -220,7 +241,7 @@ final class DataRequestAccessTest extends TestCase
         $request = $this->submitted();
         $member = $this->user(self::BOARD_MEMBER, [UserRole::BOARD_MEMBER]);
 
-        $excludable = DataRequestAccess::excludableMembers($request, [
+        $excludable = $this->access->excludableMembers($request, [
             $member,
             $this->user(self::APPLICANT, [UserRole::BOARD_MEMBER]),
             $this->user(self::EXCLUDED_BOARD_MEMBER, [UserRole::BOARD_MEMBER]),
@@ -238,7 +259,7 @@ final class DataRequestAccessTest extends TestCase
         $request = $this->submitted();
         $request->setMarking($marking);
 
-        $allowed = DataRequestAccess::canManageQueries($this->user($id, $roles), $request);
+        $allowed = $this->access->canManageQueries($this->user($id, $roles), $request);
 
         self::assertSame($expected, $allowed);
     }
@@ -252,7 +273,7 @@ final class DataRequestAccessTest extends TestCase
         $request = $this->approved();
         $this->addCheckedQuery($request, 'q');
 
-        $allowed = DataRequestAccess::canRelease($this->user($id, $roles), $request, new \DateTimeImmutable(self::RELEASED_AT));
+        $allowed = $this->access->canRelease($this->user($id, $roles), $request, new \DateTimeImmutable(self::RELEASED_AT));
 
         self::assertSame($expected, $allowed);
     }
@@ -262,7 +283,7 @@ final class DataRequestAccessTest extends TestCase
         $request = $this->submitted();
         $this->addCheckedQuery($request, 'q');
 
-        $allowed = DataRequestAccess::canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
+        $allowed = $this->access->canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
 
         self::assertFalse($allowed);
     }
@@ -271,7 +292,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $request = $this->approved();
 
-        $allowed = DataRequestAccess::canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
+        $allowed = $this->access->canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
 
         self::assertFalse($allowed);
     }
@@ -281,7 +302,7 @@ final class DataRequestAccessTest extends TestCase
         $request = $this->approved();
         $this->addUncheckedQuery($request, 'q');
 
-        $allowed = DataRequestAccess::canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
+        $allowed = $this->access->canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
 
         self::assertFalse($allowed);
     }
@@ -293,7 +314,7 @@ final class DataRequestAccessTest extends TestCase
         $this->addCheckedQuery($request, 'q');
         $this->addUncheckedQuery($request, 'unchecked');
 
-        $allowed = DataRequestAccess::canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
+        $allowed = $this->access->canRelease($this->admin(), $request, new \DateTimeImmutable(self::RELEASED_AT));
 
         self::assertTrue($allowed);
     }
@@ -303,7 +324,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $release = $this->release();
 
-        $allowed = DataRequestAccess::canRelease($this->admin(), $release->getRequest(), new \DateTimeImmutable($at));
+        $allowed = $this->access->canRelease($this->admin(), $release->getRequest(), new \DateTimeImmutable($at));
 
         self::assertSame($expected, $allowed);
     }
@@ -316,7 +337,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $release = $this->release();
 
-        $allowed = DataRequestAccess::canRevoke($this->user($id, $roles), $release);
+        $allowed = $this->access->canRevoke($this->user($id, $roles), $release);
 
         self::assertSame($expected, $allowed);
     }
@@ -325,7 +346,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $run = $this->queuedRun();
 
-        $allowed = DataRequestAccess::canRevoke($this->admin(), $run->getRelease());
+        $allowed = $this->access->canRevoke($this->admin(), $run->getRelease());
 
         self::assertFalse($allowed);
     }
@@ -338,7 +359,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $run = $this->queuedRun();
 
-        $allowed = DataRequestAccess::canRetry($this->user($id, $roles), $run->getRelease());
+        $allowed = $this->access->canRetry($this->user($id, $roles), $run->getRelease());
 
         self::assertSame($expected, $allowed);
     }
@@ -347,7 +368,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $release = $this->release();
 
-        $allowed = DataRequestAccess::canRetry($this->admin(), $release);
+        $allowed = $this->access->canRetry($this->admin(), $release);
 
         self::assertFalse($allowed);
     }
@@ -360,7 +381,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $run = $this->availableRun();
 
-        $allowed = DataRequestAccess::canDownload($this->user($id, $roles), $run, new \DateTimeImmutable($at));
+        $allowed = $this->access->canDownload($this->user($id, $roles), $run, new \DateTimeImmutable($at));
 
         self::assertSame($expected, $allowed);
     }
@@ -369,7 +390,7 @@ final class DataRequestAccessTest extends TestCase
     {
         $run = $this->queuedRun();
 
-        $allowed = DataRequestAccess::canDownload($this->user(self::APPLICANT, [UserRole::PARTICIPANT]), $run, new \DateTimeImmutable('2026-12-02 09:00'));
+        $allowed = $this->access->canDownload($this->user(self::APPLICANT, [UserRole::PARTICIPANT]), $run, new \DateTimeImmutable('2026-12-02 09:00'));
 
         self::assertFalse($allowed);
     }

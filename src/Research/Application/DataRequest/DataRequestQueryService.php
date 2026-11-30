@@ -34,12 +34,13 @@ final readonly class DataRequestQueryService
         private ClockInterface $clock,
         private QueryCheckerInterface $checker,
         private QueryDryRunnerInterface $dryRunner,
+        private DataRequestAccess $access,
     ) {
     }
 
     public function canManage(User $user, DataRequest $request): bool
     {
-        return DataRequestAccess::canManageQueries($user, $request);
+        return $this->access->canManageQueries($user, $request);
     }
 
     /**

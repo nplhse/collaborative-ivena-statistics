@@ -44,6 +44,7 @@ final readonly class DataRequestReviewService
         #[Target('data_request.state_machine')]
         private WorkflowInterface $stateMachine,
         private UserRepository $users,
+        private DataRequestAccess $access,
         #[Autowire(param: 'app.research.vote_period_days')]
         private int $votePeriodDays,
     ) {
@@ -52,7 +53,7 @@ final readonly class DataRequestReviewService
     /** Board members and administrators who may do the formal check: not the applicant, not excluded. */
     public function canCheck(User $actor, DataRequest $request): bool
     {
-        return DataRequestAccess::canCheck($actor, $request);
+        return $this->access->canCheck($actor, $request);
     }
 
     /**
@@ -94,7 +95,7 @@ final readonly class DataRequestReviewService
             throw new DataRequestRefused(DataRequestRefused::NO_OPEN_ROUND);
         }
 
-        if (!$this->isBoardMember($member) || !$round->isEligible($member) || $request->isExcluded($member)) {
+        if (!$this->access->isBoardMember($member) || !$round->isEligible($member) || $request->isExcluded($member)) {
             throw new DataRequestRefused(DataRequestRefused::NOT_ELIGIBLE);
         }
 
@@ -129,11 +130,11 @@ final readonly class DataRequestReviewService
     public function declareExclusion(User $actor, DataRequest $request, User $member, string $reason): void
     {
         $self = null !== $actor->getId() && $actor->getId() === $member->getId();
-        if ((!$self || !$this->isBoardMember($actor)) && !$this->isAdmin($actor)) {
+        if ((!$self || !$this->access->isBoardMember($actor)) && !$this->access->isAdmin($actor)) {
             throw new DataRequestRefused(DataRequestRefused::NOT_ALLOWED);
         }
 
-        if (!$this->isBoardMember($member) || !$request->getStatus()->isUnderReview()) {
+        if (!$this->access->isBoardMember($member) || !$request->getStatus()->isUnderReview()) {
             throw new DataRequestRefused(DataRequestRefused::NOT_ALLOWED);
         }
 
@@ -160,7 +161,7 @@ final readonly class DataRequestReviewService
      */
     public function resolveStall(User $admin, DataRequest $request, string $action, ?string $message): void
     {
-        if (!$this->isAdmin($admin) || DataRequestStatus::Stalled !== $request->getStatus()) {
+        if (!$this->access->isAdmin($admin) || DataRequestStatus::Stalled !== $request->getStatus()) {
             throw new DataRequestRefused(DataRequestRefused::NOT_ALLOWED);
         }
 
@@ -259,9 +260,9 @@ final readonly class DataRequestReviewService
     private function open(DataRequest $request, RoundKind $kind, ?User $actor, string $transition): DataRequestRound
     {
         $eligible = [];
-        foreach ($this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER]) as $member) {
+        foreach ($this->access->excludableMembers($request, $this->users->findEnabledVerifiedUsersWithRoles([UserRole::BOARD_MEMBER])) as $member) {
             $id = $member->getId();
-            if (null !== $id && !$request->isRequestedBy($member) && !$request->isExcluded($member)) {
+            if (null !== $id) {
                 $eligible[] = $id;
             }
         }
@@ -357,16 +358,6 @@ final readonly class DataRequestReviewService
         }
 
         $this->stateMachine->apply($request, $transition);
-    }
-
-    private function isBoardMember(User $user): bool
-    {
-        return \in_array(UserRole::BOARD_MEMBER, $user->getRoles(), true);
-    }
-
-    private function isAdmin(User $user): bool
-    {
-        return \in_array(UserRole::ADMIN, $user->getRoles(), true);
     }
 
     /**

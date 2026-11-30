@@ -27,24 +27,25 @@ final readonly class DataRequestCommentService
         private DataRequestChangeAnnouncer $changes,
         private AuditContext $auditContext,
         private ClockInterface $clock,
+        private DataRequestAccess $access,
     ) {
     }
 
     /** @return list<Visibility> */
     public function readableLevels(User $user, DataRequest $request): array
     {
-        return DataRequestAccess::readableLevels($user, $request);
+        return $this->access->readableLevels($user, $request);
     }
 
     /** @return list<Visibility> */
     public function writableLevels(User $user, DataRequest $request): array
     {
-        return DataRequestAccess::writableLevels($user, $request);
+        return $this->access->writableLevels($user, $request);
     }
 
     public function canComment(User $user, DataRequest $request): bool
     {
-        return DataRequestAccess::canComment($user, $request);
+        return $this->access->canComment($user, $request);
     }
 
     /**

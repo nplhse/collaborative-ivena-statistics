@@ -212,7 +212,7 @@ final class DataRequestReleaseTest extends TestCase
         $request->addQuery('q', 'Description', QueryKind::Aggregated, 'SELECT 1', null, new \DateTimeImmutable(self::AT));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('A release needs at least one query.');
+        $this->expectExceptionMessage('No query of this request passes the allowlist check.');
 
         $request->release(null, false, null, new \DateTimeImmutable(self::AT));
     }

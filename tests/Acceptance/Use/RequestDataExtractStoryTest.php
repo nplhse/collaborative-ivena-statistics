@@ -16,7 +16,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * administrator adds the query and releases it, and I download the export after accepting the conditions.
  *
  * Five hospitals have six allocations in all (ExportFixtureTrait), so the query of all allocations reaches the
- * minimum of five hospitals and its file holds the count 6.
+ * minimum of three hospitals and its file holds the count 6.
  */
 #[Group('acceptance')]
 #[ResetDatabase]

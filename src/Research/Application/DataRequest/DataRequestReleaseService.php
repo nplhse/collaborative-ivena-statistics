@@ -24,7 +24,6 @@ use App\Research\Domain\Exception\DataRequestException;
 use App\Shared\Application\Locale\SupportedLocales;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
-use App\User\Domain\Security\UserRole;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
@@ -56,6 +55,7 @@ final readonly class DataRequestReleaseService
         private ExportDataStateInterface $dataState,
         private ExportPackage $package,
         private UrlGeneratorInterface $urls,
+        private DataRequestAccess $access,
         #[Autowire(param: 'kernel.default_locale')]
         private string $defaultLocale,
         #[Autowire(param: 'app.version')]
@@ -65,7 +65,7 @@ final readonly class DataRequestReleaseService
 
     public function canRelease(User $user, DataRequest $request): bool
     {
-        return DataRequestAccess::canRelease($user, $request, $this->clock->now());
+        return $this->access->canRelease($user, $request, $this->clock->now());
     }
 
     public function needsSingleCaseConfirmation(DataRequest $request): bool
@@ -143,7 +143,7 @@ final readonly class DataRequestReleaseService
 
     public function canRevoke(User $user, DataRequestRelease $release): bool
     {
-        return DataRequestAccess::canRevoke($user, $release);
+        return $this->access->canRevoke($user, $release);
     }
 
     /**
@@ -229,7 +229,7 @@ final readonly class DataRequestReleaseService
 
     public function canRetry(User $user, DataRequestRelease $release): bool
     {
-        return DataRequestAccess::canRetry($user, $release);
+        return $this->access->canRetry($user, $release);
     }
 
     /**
@@ -237,7 +237,7 @@ final readonly class DataRequestReleaseService
      */
     public function retry(User $admin, DataRequestExportRun $run): void
     {
-        if (!$this->isAdmin($admin)) {
+        if (!$this->access->isAdmin($admin)) {
             throw new DataRequestRefused(DataRequestRefused::NOT_ALLOWED);
         }
 
@@ -329,7 +329,7 @@ final readonly class DataRequestReleaseService
 
     public function canDownload(User $user, DataRequestExportRun $run): bool
     {
-        return DataRequestAccess::canDownload($user, $run, $this->clock->now());
+        return $this->access->canDownload($user, $run, $this->clock->now());
     }
 
     /**
@@ -422,11 +422,6 @@ final readonly class DataRequestReleaseService
         $now = $this->clock->now();
         $run->fail($error, $record, $now);
         $run->getRelease()->getRequest()->recordEvent(TimelineEventType::ExportFailed, null, Visibility::Internal, $now, ['release' => $run->getRelease()->getNumber()]);
-    }
-
-    private function isAdmin(User $user): bool
-    {
-        return \in_array(UserRole::ADMIN, $user->getRoles(), true);
     }
 
     private function flush(string $intent, DataRequest $request): void
