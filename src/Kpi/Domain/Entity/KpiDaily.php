@@ -130,22 +130,6 @@ class KpiDaily
         return $this->updatedAt;
     }
 
-    public function updateMetrics(
-        int $importsCount,
-        int $successfulImportsCount,
-        int $recordsTotal,
-        int $recordsProcessed,
-        int $recordsRejected,
-        int $failedImportsCount,
-    ): void {
-        $this->importsCount = $importsCount;
-        $this->successfulImportsCount = $successfulImportsCount;
-        $this->recordsTotal = $recordsTotal;
-        $this->recordsProcessed = $recordsProcessed;
-        $this->recordsRejected = $recordsRejected;
-        $this->failedImportsCount = $failedImportsCount;
-    }
-
     #[ORM\PreUpdate]
     public function onPreUpdate(): void
     {
