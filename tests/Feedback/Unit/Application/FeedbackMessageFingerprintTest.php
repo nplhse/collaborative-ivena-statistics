@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace App\Tests\Feedback\Unit\Application;
 
 use App\Feedback\Application\FeedbackMessageFingerprint;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class FeedbackMessageFingerprintTest extends TestCase
 {
-    public function testFingerprintIgnoresCaseLinksDigitsAndSpacing(): void
+    /** @return iterable<string, array{string}> */
+    public static function variantsOfOneMessage(): iterable
     {
-        $expected = hash('sha256', 'read the news and earn $ , per month');
+        yield 'with a link' => ['Read the news and earn $50,000 per month https://telegra.ph/a-1'];
+        yield 'other case, digits, spacing and link' => ["READ  the news and earn \$70,000\nper month www.example.test/b"];
+    }
 
-        self::assertSame($expected, FeedbackMessageFingerprint::fromMessage('Read the news and earn $50,000 per month https://telegra.ph/a-1'));
-        self::assertSame($expected, FeedbackMessageFingerprint::fromMessage("READ  the news and earn \$70,000\nper month www.example.test/b"));
+    #[DataProvider('variantsOfOneMessage')]
+    public function testFingerprintIgnoresCaseLinksDigitsAndSpacing(string $message): void
+    {
+        $fingerprint = FeedbackMessageFingerprint::fromMessage($message);
+
+        self::assertSame(hash('sha256', 'read the news and earn $ , per month'), $fingerprint);
     }
 
     public function testDifferentWordsGiveDifferentFingerprints(): void

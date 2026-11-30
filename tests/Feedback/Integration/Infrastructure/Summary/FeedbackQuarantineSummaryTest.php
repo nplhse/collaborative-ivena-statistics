@@ -21,11 +21,34 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Mime\Email;
 
+/**
+ * Now is 2026-11-16 08:00:00. Automatic quarantines happened on 2026-11-10 08:00:00, a reviewer's on 09:00:00; an
+ * entry "already reported" was covered by the summary of 2026-11-09.
+ */
 final class FeedbackQuarantineSummaryTest extends DatabaseKernelTestCase
 {
     use ClockSensitiveTrait;
 
     private const string TYPE = AdminFeedbackQuarantineSummaryNotification::TYPE;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime('2026-11-16 08:00:00');
+    }
+
+    public function testCountsOnlyAutomaticQuarantinesNoSummaryCoveredYet(): void
+    {
+        $this->feedback('Spam one', automatic: true, manual: false);
+        $this->feedback('Spam two', automatic: true, manual: false);
+        $this->feedback('Spam already reported', automatic: true, manual: false, reported: true);
+        $this->feedback('Spam moved by a reviewer', automatic: false, manual: true);
+        $this->feedback('Normal feedback', automatic: false, manual: false);
+
+        $pending = $this->summary()->countPending();
+
+        self::assertSame(2, $pending);
+    }
 
     public function testNothingNewSendsNothing(): void
     {
@@ -33,64 +56,70 @@ final class FeedbackQuarantineSummaryTest extends DatabaseKernelTestCase
         $this->feedback('Normal feedback', automatic: false, manual: false);
         $this->feedback('Known spam', automatic: false, manual: true);
 
-        self::assertSame(0, $this->summary()->countPending());
-        self::assertSame(0, $this->summary()->send());
+        $reported = $this->summary()->send();
+
+        self::assertSame(0, $reported);
         self::assertSame(0, $this->notificationCount());
         self::assertEmailCount(0);
     }
 
-    public function testReportsNewAutomaticQuarantinesOnceToOptedInAdmins(): void
+    public function testReportsNewAutomaticQuarantinesToOptedInAdminsOnly(): void
     {
-        self::mockTime('2026-11-16 08:00:00');
         $optedIn = $this->optedInAdmin('admin-summary@example.test');
         $notOptedIn = UserFactory::new()->asAdmin()->create(['email' => 'admin-quiet@example.test']);
-        $first = $this->feedback('Spam one https://spam.example.test', automatic: true, manual: false);
-        $second = $this->feedback('Spam two', automatic: true, manual: false);
-        $third = $this->feedback('Spam three', automatic: true, manual: false);
-        $manual = $this->feedback('Spam moved by a reviewer', automatic: false, manual: true);
+        $this->feedback('Spam one https://spam.example.test', automatic: true, manual: false);
+        $this->feedback('Spam two', automatic: true, manual: false);
+        $this->feedback('Spam three', automatic: true, manual: false);
+        $this->feedback('Spam moved by a reviewer', automatic: false, manual: true);
         $this->feedback('Normal feedback', automatic: false, manual: false);
 
-        self::assertSame(3, $this->summary()->countPending());
-        self::assertSame(3, $this->summary()->send());
+        $reported = $this->summary()->send();
 
+        self::assertSame(3, $reported);
         $rows = $this->connection()->fetchAllAssociative('SELECT * FROM notification WHERE type = ?', [self::TYPE]);
         self::assertCount(1, $rows, 'only the admin who switched the type on gets it');
         self::assertSame($optedIn->getId(), (int) $rows[0]['recipient_id']);
         self::assertSame(['count' => 3, 'total' => 4], json_decode((string) $rows[0]['parameters'], true), 'counts only, no content');
         self::assertSame(FeedbackQuarantineSummary::QUARANTINE_ROUTE, $rows[0]['action_route']);
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM notification WHERE recipient_id = ?', [$notOptedIn->getId()]));
-
         self::assertEmailCount(1);
         $email = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $email);
         $html = (string) $email->getHtmlBody();
         self::assertStringNotContainsString('spam.example.test', $html);
         self::assertStringNotContainsString('Spam one', $html);
+    }
 
-        $reportedAt = $this->connection()->fetchAllKeyValue('SELECT id, quarantine_reported_at FROM feedback ORDER BY id');
-        foreach ([$first, $second, $third] as $id) {
-            self::assertSame('2026-11-16 08:00:00', $reportedAt[$id]);
-        }
-        self::assertSame('2026-11-10 09:00:00', $reportedAt[$manual], 'a reviewer\'s quarantine keeps its own time');
+    public function testMarksTheReportedEntriesAndKeepsTheTimeOfAReviewersQuarantine(): void
+    {
+        $this->optedInAdmin('admin-marks@example.test');
+        $first = $this->feedback('Spam one', automatic: true, manual: false);
+        $second = $this->feedback('Spam two', automatic: true, manual: false);
+        $manual = $this->feedback('Spam moved by a reviewer', automatic: false, manual: true);
+        $normal = $this->feedback('Normal feedback', automatic: false, manual: false);
 
-        self::mockTime('2026-11-23 08:00:00');
-        self::assertSame(0, $this->summary()->send(), 'a later run never reports the same entries again');
-        self::assertSame(1, $this->notificationCount());
+        $this->summary()->send();
+
+        self::assertSame(
+            [$first => '2026-11-16 08:00:00', $second => '2026-11-16 08:00:00', $manual => '2026-11-10 09:00:00', $normal => null],
+            $this->connection()->fetchAllKeyValue('SELECT id, quarantine_reported_at FROM feedback ORDER BY id'),
+        );
     }
 
     public function testOnlyEntriesAfterThePreviousSummaryAreReported(): void
     {
         $this->optedInAdmin('admin-weekly@example.test');
-        $this->feedback('Spam week one', automatic: true, manual: false);
-        self::assertSame(1, $this->summary()->send());
-
+        $this->feedback('Spam week one', automatic: true, manual: false, reported: true);
         $this->feedback('Spam week two a', automatic: true, manual: false);
         $this->feedback('Spam week two b', automatic: true, manual: false);
-        self::assertSame(2, $this->summary()->send());
 
-        $parameters = $this->connection()->fetchFirstColumn('SELECT parameters FROM notification WHERE type = ? ORDER BY id', [self::TYPE]);
-        self::assertSame(['count' => 1, 'total' => 1], json_decode((string) $parameters[0], true));
-        self::assertSame(['count' => 2, 'total' => 3], json_decode((string) $parameters[1], true));
+        $reported = $this->summary()->send();
+
+        self::assertSame(2, $reported);
+        self::assertSame(
+            ['count' => 2, 'total' => 3],
+            json_decode((string) $this->connection()->fetchOne('SELECT parameters FROM notification WHERE type = ?', [self::TYPE]), true),
+        );
     }
 
     public function testReleasedEntriesAreNotReported(): void
@@ -103,18 +132,42 @@ final class FeedbackQuarantineSummaryTest extends DatabaseKernelTestCase
         $feedback->release($admin, new \DateTimeImmutable('2026-11-12 10:00:00'));
         $entityManager->flush();
 
-        self::assertSame(0, $this->summary()->send());
+        $reported = $this->summary()->send();
+
+        self::assertSame(0, $reported);
     }
 
-    public function testAFailedRunMarksNothingAndTheNextRunReportsTheEntries(): void
+    public function testAFailedRunSurfacesTheFailureSoTheJobIsRetried(): void
     {
         $this->optedInAdmin('admin-retry@example.test');
         $this->feedback('Spam during an outage', automatic: true, manual: false);
 
-        $failing = new FeedbackQuarantineSummary(
+        $this->expectExceptionObject(new \RuntimeException('queue unavailable'));
+
+        $this->failingSummary()->send();
+    }
+
+    public function testAFailedRunMarksNothing(): void
+    {
+        $this->optedInAdmin('admin-retry@example.test');
+        $this->feedback('Spam during an outage', automatic: true, manual: false);
+
+        try {
+            $this->failingSummary()->send();
+        } catch (\RuntimeException) {
+            // The failure itself is covered above.
+        }
+
+        self::assertNull($this->connection()->fetchOne('SELECT quarantine_reported_at FROM feedback'));
+    }
+
+    private function failingSummary(): FeedbackQuarantineSummary
+    {
+        return new FeedbackQuarantineSummary(
             $this->connection(),
             self::getContainer()->get(AdminNotificationRecipientResolverInterface::class),
             new class implements NotificationPublisherInterface {
+                #[\Override]
                 public function publish(NotificationRequest $request): void
                 {
                     throw new \RuntimeException('queue unavailable');
@@ -122,17 +175,6 @@ final class FeedbackQuarantineSummaryTest extends DatabaseKernelTestCase
             },
             self::getContainer()->get(ClockInterface::class),
         );
-
-        try {
-            $failing->send();
-            self::fail('the failure must surface so the job is retried');
-        } catch (\RuntimeException $e) {
-            self::assertSame('queue unavailable', $e->getMessage());
-        }
-
-        self::assertSame(1, $this->summary()->countPending(), 'nothing was marked');
-        self::assertSame(1, $this->summary()->send());
-        self::assertSame(1, $this->notificationCount());
     }
 
     private function summary(): FeedbackQuarantineSummary
@@ -150,7 +192,7 @@ final class FeedbackQuarantineSummaryTest extends DatabaseKernelTestCase
         return $admin;
     }
 
-    private function feedback(string $message, bool $automatic, bool $manual): int
+    private function feedback(string $message, bool $automatic, bool $manual, bool $reported = false): int
     {
         $feedback = new Feedback()
             ->setCategory(FeedbackCategory::BUG)
@@ -158,6 +200,9 @@ final class FeedbackQuarantineSummaryTest extends DatabaseKernelTestCase
             ->setPageUrl('https://example.test/');
         if ($automatic) {
             $feedback->quarantine(['missing_page_context', 'token_only_message'], 7, null, new \DateTimeImmutable('2026-11-10 08:00:00'));
+            if ($reported) {
+                $feedback->markQuarantineReported(new \DateTimeImmutable('2026-11-09 08:00:00'));
+            }
         } elseif ($manual) {
             $feedback->quarantine(['manual'], null, UserFactory::new()->asAdmin()->create(), new \DateTimeImmutable('2026-11-10 09:00:00'));
         }

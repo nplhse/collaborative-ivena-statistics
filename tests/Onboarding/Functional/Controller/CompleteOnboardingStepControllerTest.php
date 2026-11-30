@@ -17,6 +17,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Access rules of the endpoint. Which step can be marked and that marking twice stores one entry is covered by
+ * OnboardingProgressServiceTest and OnboardingStepRulesTest.
+ */
 #[ResetDatabase]
 final class CompleteOnboardingStepControllerTest extends WebTestCase
 {
@@ -27,56 +31,31 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
         $client = self::createClient();
         $user = $this->participantOwningAHospital();
         $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/');
 
-        $token = $this->csrfToken($client, 'onboarding_complete_'.OnboardingStepKey::VerifyOwnClinic->value);
-
-        $client->request(Request::METHOD_POST, '/onboarding/steps/verify_own_clinic/complete', [
-            '_token' => $token,
-        ]);
+        $this->complete($client, OnboardingStepKey::VerifyOwnClinic);
 
         self::assertResponseRedirects('/');
-        $repo = $client->getContainer()->get(UserOnboardingStepRepository::class);
-        self::assertNotNull($repo->findForUserAndStep($user, OnboardingStepKey::VerifyOwnClinic));
+        self::assertNotNull(self::getContainer()->get(UserOnboardingStepRepository::class)->findForUserAndStep($user, OnboardingStepKey::VerifyOwnClinic));
     }
 
-    public function testRequestStepCannotBeMarkedCompleteWithoutClinicAccess(): void
+    public function testRequestStepCannotBeMarkedComplete(): void
     {
         $client = self::createClient();
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/');
 
-        $token = $this->csrfToken($client, 'onboarding_complete_'.OnboardingStepKey::RequestClinicAccess->value);
-        $client->request(Request::METHOD_POST, '/onboarding/steps/request_clinic_access/complete', [
-            '_token' => $token,
-        ]);
+        $this->complete($client, OnboardingStepKey::RequestClinicAccess);
 
         self::assertResponseStatusCodeSame(403);
-        $repo = $client->getContainer()->get(UserOnboardingStepRepository::class);
-        self::assertNull($repo->findForUserAndStep($user, OnboardingStepKey::RequestClinicAccess));
+        self::assertNull(self::getContainer()->get(UserOnboardingStepRepository::class)->findForUserAndStep($user, OnboardingStepKey::RequestClinicAccess));
     }
 
     public function testCannotMarkStepThreeBeforeStepTwo(): void
     {
         $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
-        ]);
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/');
+        $client->loginUser($this->participantOwningAHospital());
 
-        $token = $this->csrfToken($client, 'onboarding_complete_'.OnboardingStepKey::StartFirstImport->value);
-
-        $client->request(Request::METHOD_POST, '/onboarding/steps/start_first_import/complete', [
-            '_token' => $token,
-        ]);
+        $this->complete($client, OnboardingStepKey::StartFirstImport);
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -84,8 +63,7 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
     public function testInvalidCsrfIsRejected(): void
     {
         $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $client->loginUser($user);
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
 
         $client->request(Request::METHOD_POST, '/onboarding/steps/view_explore_data/complete', [
             '_token' => 'invalid',
@@ -97,8 +75,7 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
     public function testUnknownStepReturnsNotFound(): void
     {
         $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $client->loginUser($user);
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
 
         $client->request(Request::METHOD_POST, '/onboarding/steps/unknown_step/complete', [
             '_token' => 'invalid',
@@ -107,61 +84,10 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testRecompletingAlreadyPersistedStepIsIdempotent(): void
-    {
-        $client = self::createClient();
-        $user = $this->participantOwningAHospital();
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/');
-
-        $token = $this->csrfToken($client, 'onboarding_complete_'.OnboardingStepKey::VerifyOwnClinic->value);
-        $client->request(Request::METHOD_POST, '/onboarding/steps/verify_own_clinic/complete', [
-            '_token' => $token,
-        ]);
-        self::assertResponseRedirects('/');
-
-        $client->request(Request::METHOD_GET, '/');
-        $token = $this->csrfToken($client, 'onboarding_complete_'.OnboardingStepKey::VerifyOwnClinic->value);
-        $client->request(Request::METHOD_POST, '/onboarding/steps/verify_own_clinic/complete', [
-            '_token' => $token,
-        ]);
-
-        self::assertResponseRedirects('/');
-        $repo = $client->getContainer()->get(UserOnboardingStepRepository::class);
-        self::assertCount(1, $repo->findCompletedByUser($user));
-        self::assertNotNull($repo->findForUserAndStep($user, OnboardingStepKey::VerifyOwnClinic));
-    }
-
-    public function testAutoCompletedStepIsRejectedWithoutPersisting(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
-        ]);
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/');
-
-        $token = $this->csrfToken($client, 'onboarding_complete_'.OnboardingStepKey::RequestClinicAccess->value);
-        $client->request(Request::METHOD_POST, '/onboarding/steps/request_clinic_access/complete', [
-            '_token' => $token,
-        ]);
-
-        self::assertResponseStatusCodeSame(403);
-        $repo = $client->getContainer()->get(UserOnboardingStepRepository::class);
-        self::assertNull($repo->findForUserAndStep($user, OnboardingStepKey::RequestClinicAccess));
-    }
-
     public function testCompleteIsForbiddenWithoutParticipantRole(): void
     {
         $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER']]);
-        $client->loginUser($user);
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
 
         $client->request(Request::METHOD_POST, '/onboarding/steps/request_clinic_access/complete', [
             '_token' => 'unused',
@@ -174,10 +100,9 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
         HospitalFactory::createOne([
             'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
+            'dispatchArea' => DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]),
             'owner' => $user,
             'state' => $state,
         ]);
@@ -185,17 +110,32 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
         return $user;
     }
 
+    private function complete(KernelBrowser $client, OnboardingStepKey $step): void
+    {
+        $client->request(Request::METHOD_POST, \sprintf('/onboarding/steps/%s/complete', $step->value), [
+            '_token' => $this->csrfToken($client, 'onboarding_complete_'.$step->value),
+        ]);
+    }
+
+    /**
+     * Stores the token in the session that loginUser() opened, as the dashboard does when it renders the step, so the
+     * test needs no page request.
+     */
     private function csrfToken(KernelBrowser $client, string $tokenId): string
     {
-        $requestStack = $client->getContainer()->get('request_stack');
-        $request = $client->getRequest();
-        $requestStack->push($request);
+        $container = $client->getContainer();
+        $session = $container->get('session.factory')->createSession();
+        $session->setId((string) $client->getCookieJar()->get($session->getName())?->getValue());
+        $request = new Request();
+        $request->setSession($session);
+        $container->get('request_stack')->push($request);
         try {
-            $token = $client->getContainer()->get('security.csrf.token_manager')->getToken($tokenId);
+            $token = (string) $container->get('security.csrf.token_manager')->getToken($tokenId)->getValue();
+            $session->save();
         } finally {
-            $requestStack->pop();
+            $container->get('request_stack')->pop();
         }
 
-        return (string) $token->getValue();
+        return $token;
     }
 }

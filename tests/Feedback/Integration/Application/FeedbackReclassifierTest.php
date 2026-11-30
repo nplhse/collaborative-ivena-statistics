@@ -47,12 +47,12 @@ final class FeedbackReclassifierTest extends DatabaseKernelTestCase
         self::assertSame(9, $this->rowCount('message_fingerprint IS NULL'), 'no fingerprints written');
     }
 
-    public function testApplyQuarantinesMatchesWithoutReportingThem(): void
+    public function testApplyQuarantinesAMatchWithoutReportingIt(): void
     {
         $this->legacyRows();
         self::mockTime('2026-11-13 09:00:00');
 
-        self::assertCount(4, $this->reclassifier()->reclassify(true));
+        $this->reclassifier()->reclassify(true);
 
         $row = $this->connection()->fetchAssociative('SELECT classification, classification_reasons, spam_score, classified_at, classified_by_id, quarantine_reported_at FROM feedback WHERE id = ?', [$this->ids['token']]);
         self::assertIsArray($row);
@@ -62,26 +62,57 @@ final class FeedbackReclassifierTest extends DatabaseKernelTestCase
         self::assertSame('2026-11-13 09:00:00', $row['classified_at'], 'retention counts from the reclassification');
         self::assertNull($row['classified_by_id']);
         self::assertSame('2026-11-13 09:00:00', $row['quarantine_reported_at'], 'reviewed by whoever applied it');
+    }
 
-        self::assertSame(5, $this->rowCount("classification = 'quarantined'"));
+    public function testApplyQuarantinesTheMatchesOnly(): void
+    {
+        $this->legacyRows();
+
+        $this->reclassifier()->reclassify(true);
+
+        self::assertSame([
+            $this->ids['bug report'] => 'normal',
+            $this->ids['password'] => 'normal',
+            $this->ids['price first'] => 'normal',
+            $this->ids['price again'] => 'quarantined',
+            $this->ids['price other address'] => 'normal',
+            $this->ids['token'] => 'quarantined',
+            $this->ids['telegra'] => 'quarantined',
+            $this->ids['screenshot'] => 'normal',
+            $this->ids['already quarantined'] => 'quarantined',
+            $this->ids['price duplicate'] => 'quarantined',
+        ], $this->connection()->fetchAllKeyValue('SELECT id, classification FROM feedback ORDER BY id'));
+    }
+
+    public function testApplyFillsInMissingFingerprints(): void
+    {
+        $this->legacyRows();
+
+        $this->reclassifier()->reclassify(true);
+
         self::assertSame(0, $this->rowCount('message_fingerprint IS NULL'));
         self::assertSame(
             FeedbackMessageFingerprint::fromMessage('Hola, quería saber tu precio.'),
             $this->connection()->fetchOne('SELECT message_fingerprint FROM feedback WHERE id = ?', [$this->ids['price duplicate']]),
         );
-        foreach (['bug report', 'password', 'price first', 'price other address', 'screenshot'] as $legit) {
-            self::assertSame('normal', $this->connection()->fetchOne('SELECT classification FROM feedback WHERE id = ?', [$this->ids[$legit]]), $legit);
-        }
-
-        self::assertSame([], $this->reclassifier()->reclassify(true), 'a second run finds nothing');
     }
 
-    public function testCommandIsADryRunUnlessApplied(): void
+    public function testASecondRunFindsNothing(): void
     {
         $this->legacyRows();
-        $tester = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('app:feedback:reclassify'));
+        $this->reclassifier()->reclassify(true);
 
-        $tester->execute([]);
+        $results = $this->reclassifier()->reclassify(true);
+
+        self::assertSame([], $results);
+    }
+
+    public function testCommandListsTheMatchesWithoutContentAndChangesNothing(): void
+    {
+        $this->legacyRows();
+
+        $tester = $this->command([]);
+
         $tester->assertCommandIsSuccessful();
         $display = $tester->getDisplay();
         self::assertStringContainsString('Dry run: 4 entries would move into quarantine.', $display);
@@ -89,12 +120,35 @@ final class FeedbackReclassifierTest extends DatabaseKernelTestCase
         self::assertStringNotContainsString('MEYJTJ679293MARTHHDF', $display, 'no message content');
         self::assertStringNotContainsString('telegra.ph', $display);
         self::assertSame(1, $this->rowCount("classification = 'quarantined'"));
+    }
 
-        $tester->execute(['--apply' => true]);
+    public function testCommandMovesTheMatchesWithApply(): void
+    {
+        $this->legacyRows();
+
+        $tester = $this->command(['--apply' => true]);
+
+        $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Moved 4 entries into quarantine.', $tester->getDisplay());
+    }
 
-        $tester->execute([]);
+    public function testCommandWithoutMatchesSaysSo(): void
+    {
+        $this->row('bug report', '2026-09-01 10:00:00', 'Table shows no data although there should be results.', null, 'app_explore_allocation_list', UserFactory::new()->create());
+
+        $tester = $this->command([]);
+
+        $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('No normal feedback matches the spam rules.', $tester->getDisplay());
+    }
+
+    /** @param array<string, bool> $input */
+    private function command(array $input): CommandTester
+    {
+        $tester = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('app:feedback:reclassify'));
+        $tester->execute($input);
+
+        return $tester;
     }
 
     private function legacyRows(): void

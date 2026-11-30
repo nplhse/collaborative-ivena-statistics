@@ -13,6 +13,7 @@ use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Onboarding\Application\Dto\OnboardingStepView;
 use App\Onboarding\Application\OnboardingStepCatalog;
 use App\Onboarding\Domain\Enum\ClinicAccessStatus;
 use App\Onboarding\Domain\Enum\OnboardingStepKey;
@@ -21,6 +22,10 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 
+/**
+ * Looking up the access, the request state and the links. Which step is open or done for which access is covered by
+ * OnboardingStepRulesTest.
+ */
 final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
 {
     private OnboardingStepCatalog $catalog;
@@ -32,160 +37,94 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
         $this->catalog = self::getContainer()->get(OnboardingStepCatalog::class);
     }
 
-    public function testParticipantWithoutClinicSeesAllStepsWithMiddleOnesLocked(): void
+    public function testNonParticipantGetsNoSteps(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER']]);
 
         $steps = $this->catalog->buildStepsForUser($user, []);
 
-        self::assertCount(5, $steps);
-        self::assertTrue($this->findStep($steps, OnboardingStepKey::RequestClinicAccess)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::VerifyOwnClinic)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::StartFirstImport)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::ViewExploreData)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::ViewOverviewStatistics)->isActionable);
+        self::assertSame([], $steps);
     }
 
-    public function testOwnerSeesVerifyAndImportStepsWithoutAccessRequest(): void
+    public function testParticipantWithoutHospitalCanOnlyRequestAccess(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
-        ]);
+        $user = $this->participant();
 
         $steps = $this->catalog->buildStepsForUser($user, []);
 
-        self::assertTrue($this->findStep($steps, OnboardingStepKey::RequestClinicAccess)->isCompleted);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::RequestClinicAccess)->isActionable);
-        self::assertTrue($this->findStep($steps, OnboardingStepKey::VerifyOwnClinic)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::StartFirstImport)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::ViewExploreData)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::ViewOverviewStatistics)->isActionable);
+        self::assertSame([
+            'request_clinic_access' => true,
+            'verify_own_clinic' => false,
+            'start_first_import' => false,
+            'view_explore_data' => false,
+            'view_overview_statistics' => false,
+        ], $this->actionable($steps));
     }
 
-    public function testImportStepUnlocksAfterVerifyClinicCompleted(): void
+    public function testOwnerWithEveryPreviousStepDoneCanOpenEveryFurtherStep(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
-        ]);
+        $owner = $this->ownerWithHospital();
 
-        $persisted = [
-            OnboardingStepKey::VerifyOwnClinic->value => true,
-        ];
-
-        $steps = $this->catalog->buildStepsForUser($user, $persisted);
-
-        self::assertTrue($this->findStep($steps, OnboardingStepKey::StartFirstImport)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::ViewExploreData)->isActionable);
-    }
-
-    public function testStatisticsStepUnlocksAfterExploreCompleted(): void
-    {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
-        ]);
-
-        $persisted = [
+        $steps = $this->catalog->buildStepsForUser($owner, [
             OnboardingStepKey::VerifyOwnClinic->value => true,
             OnboardingStepKey::StartFirstImport->value => true,
             OnboardingStepKey::ViewExploreData->value => true,
-        ];
+        ]);
 
-        $steps = $this->catalog->buildStepsForUser($user, $persisted);
-
-        self::assertTrue($this->findStep($steps, OnboardingStepKey::ViewOverviewStatistics)->isActionable);
+        self::assertSame([
+            'request_clinic_access' => null,
+            'verify_own_clinic' => '/hospitals',
+            'start_first_import' => '/import/new',
+            'view_explore_data' => '/explore/allocation?hospitalFilter=my_hospitals',
+            'view_overview_statistics' => '/statistics/',
+        ], $this->actionUrls($steps));
     }
 
-    public function testGranteeWithViewOnlySeesImportStepAsLocked(): void
+    public function testGranteeWithViewOnlyMayVerifyTheHospitalButNotImport(): void
     {
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $owner]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $owner, 'state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'createdBy' => $owner,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $owner,
-            'state' => $state,
-        ]);
+        $owner = $this->participant();
+        $grantee = $this->participant();
         HospitalAccessGrantFactory::createOne([
-            'hospital' => $hospital,
+            'hospital' => HospitalFactory::createOne(['owner' => $owner]),
             'user' => $grantee,
             'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
             'createdBy' => $owner,
         ]);
 
-        $steps = $this->catalog->buildStepsForUser($grantee, []);
+        $steps = $this->catalog->buildStepsForUser($grantee, [OnboardingStepKey::VerifyOwnClinic->value => true]);
 
-        self::assertTrue($this->findStep($steps, OnboardingStepKey::VerifyOwnClinic)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::StartFirstImport)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::ViewExploreData)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::ViewOverviewStatistics)->isActionable);
+        self::assertSame([
+            'request_clinic_access' => null,
+            'verify_own_clinic' => '/explore/hospital',
+            'start_first_import' => null,
+            'view_explore_data' => null,
+            'view_overview_statistics' => null,
+        ], $this->actionUrls($steps));
     }
 
-    public function testRequestClinicAccessIsAutoCompletedWhenClinicAccessExists(): void
+    public function testAccessGrantWithoutOwnershipCountsAsClinicAccess(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
+        $owner = $this->participant();
+        $grantee = $this->participant();
+        HospitalAccessGrantFactory::createOne([
+            'hospital' => HospitalFactory::createOne(['owner' => $owner]),
+            'user' => $grantee,
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
+            'createdBy' => $owner,
         ]);
 
-        self::assertTrue($this->catalog->isAutoCompletedForUser($user, OnboardingStepKey::RequestClinicAccess));
-    }
+        $state = $this->catalog->resolveClinicAccessState($grantee);
 
-    public function testExploreStepUnlocksAfterPriorStepsAreCompleted(): void
-    {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $state = StateFactory::createOne(['createdBy' => $user]);
-        $dispatchArea = DispatchAreaFactory::createOne(['createdBy' => $user, 'state' => $state]);
-        HospitalFactory::createOne([
-            'createdBy' => $user,
-            'dispatchArea' => $dispatchArea,
-            'owner' => $user,
-            'state' => $state,
-        ]);
-
-        $persisted = [
-            OnboardingStepKey::VerifyOwnClinic->value => true,
-            OnboardingStepKey::StartFirstImport->value => true,
-        ];
-
-        $steps = $this->catalog->buildStepsForUser($user, $persisted);
-        $exploreStep = $this->findStep($steps, OnboardingStepKey::ViewExploreData);
-
-        self::assertTrue($exploreStep->isActionable);
-        self::assertSame('/explore/allocation?hospitalFilter=my_hospitals', $exploreStep->actionUrl);
+        self::assertSame(ClinicAccessStatus::Granted, $state->status);
     }
 
     public function testParticipantWithoutRequestIsAskedToSendOne(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $user = $this->participant();
 
-        $step = $this->findStep($this->catalog->buildStepsForUser($user, []), OnboardingStepKey::RequestClinicAccess);
+        $step = $this->requestStep($user);
 
-        self::assertSame(ClinicAccessStatus::NoRequest, $this->catalog->resolveClinicAccessState($user)->status);
+        self::assertSame(ClinicAccessStatus::NoRequest, $step->clinicAccess?->status);
         self::assertSame('/hospitals/requests/new', $step->actionUrl);
         self::assertNull($step->actionLabel);
         self::assertNull($step->secondaryActionUrl);
@@ -194,19 +133,17 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
 
     public function testPendingRequestLinksToTheRequest(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $user = $this->participant();
         $request = $this->storeRequest($user, $this->otherHospital('St. Example'), '2026-11-20');
 
-        $state = $this->catalog->resolveClinicAccessState($user);
-        $step = $this->findStep($this->catalog->buildStepsForUser($user, []), OnboardingStepKey::RequestClinicAccess);
+        $step = $this->requestStep($user);
 
-        self::assertSame(ClinicAccessStatus::Pending, $state->status);
-        self::assertSame('St. Example', $state->hospitalLabel);
-        self::assertSame('/hospitals/requests#request-'.$request->getPublicIdString(), $state->requestUrl);
+        self::assertSame(ClinicAccessStatus::Pending, $step->clinicAccess?->status);
+        self::assertSame('St. Example', $step->clinicAccess->hospitalLabel);
         self::assertTrue($step->isActionable);
         self::assertFalse($step->isCompleted);
         self::assertFalse($step->canMarkComplete);
-        self::assertSame($state->requestUrl, $step->actionUrl);
+        self::assertSame('/hospitals/requests#request-'.$request->getPublicIdString(), $step->actionUrl);
         self::assertSame('onboarding.steps.request_clinic_access.pending.description', $step->description->getMessage());
         self::assertSame(['hospital' => 'St. Example'], $step->description->getParameters());
         self::assertNull($step->secondaryActionUrl);
@@ -214,15 +151,14 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
 
     public function testRejectedRequestLinksToTheRequestAndToANewOne(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $user = $this->participant();
         $request = $this->storeRequest($user, $this->otherHospital('St. Example'), '2026-11-20');
         $request->reject(UserFactory::new()->asAdmin()->create(), 'Wrong hospital', new \DateTimeImmutable('2026-11-21'));
         $this->entityManager()->flush();
 
-        $state = $this->catalog->resolveClinicAccessState($user);
-        $step = $this->findStep($this->catalog->buildStepsForUser($user, []), OnboardingStepKey::RequestClinicAccess);
+        $step = $this->requestStep($user);
 
-        self::assertSame(ClinicAccessStatus::Rejected, $state->status);
+        self::assertSame(ClinicAccessStatus::Rejected, $step->clinicAccess?->status);
         self::assertSame('/hospitals/requests#request-'.$request->getPublicIdString(), $step->actionUrl);
         self::assertSame('/hospitals/requests/new', $step->secondaryActionUrl);
         self::assertSame('onboarding.steps.request_clinic_access.rejected.description', $step->description->getMessage());
@@ -230,7 +166,7 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
 
     public function testPendingRequestWinsOverANewerRejectedOne(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $user = $this->participant();
         $pending = $this->storeRequest($user, $this->otherHospital('Pending Hospital'), '2026-11-10');
         $rejected = $this->storeRequest($user, $this->otherHospital('Rejected Hospital'), '2026-11-20');
         $rejected->reject(UserFactory::new()->asAdmin()->create(), null, new \DateTimeImmutable('2026-11-21'));
@@ -245,49 +181,74 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
 
     public function testWithdrawnRequestCountsAsNoRequest(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $user = $this->participant();
         $request = $this->storeRequest($user, $this->otherHospital('Withdrawn Hospital'), '2026-11-20');
         $request->withdraw(new \DateTimeImmutable('2026-11-21'));
         $this->entityManager()->flush();
 
-        self::assertSame(ClinicAccessStatus::NoRequest, $this->catalog->resolveClinicAccessState($user)->status);
+        $state = $this->catalog->resolveClinicAccessState($user);
+
+        self::assertSame(ClinicAccessStatus::NoRequest, $state->status);
     }
 
     public function testRequestForAHospitalNotInTheListShowsTheEnteredName(): void
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $user = $this->participant();
         $this->storeRequest($user, null, '2026-11-20', 'Unlisted Clinic');
 
-        self::assertSame('Unlisted Clinic', $this->catalog->resolveClinicAccessState($user)->hospitalLabel);
+        $state = $this->catalog->resolveClinicAccessState($user);
+
+        self::assertSame('Unlisted Clinic', $state->hospitalLabel);
     }
 
-    public function testStoredCompletionOfTheRequestStepIsIgnoredWithoutAccess(): void
+    private function participant(): User
     {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-
-        $steps = $this->catalog->buildStepsForUser($user, [
-            OnboardingStepKey::RequestClinicAccess->value => true,
-            OnboardingStepKey::VerifyOwnClinic->value => true,
-        ]);
-
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::RequestClinicAccess)->isCompleted);
-        self::assertTrue($this->findStep($steps, OnboardingStepKey::RequestClinicAccess)->isActionable);
-        self::assertFalse($this->findStep($steps, OnboardingStepKey::StartFirstImport)->isActionable);
+        return UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
     }
 
-    public function testAccessGrantWithoutOwnershipCountsAsClinicAccess(): void
+    private function ownerWithHospital(): User
     {
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        HospitalAccessGrantFactory::createOne([
-            'hospital' => HospitalFactory::createOne(['owner' => $owner]),
-            'user' => $grantee,
-            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
+        $owner = $this->participant();
+        $state = StateFactory::createOne(['createdBy' => $owner]);
+        HospitalFactory::createOne([
             'createdBy' => $owner,
+            'dispatchArea' => DispatchAreaFactory::createOne(['createdBy' => $owner, 'state' => $state]),
+            'owner' => $owner,
+            'state' => $state,
         ]);
 
-        self::assertSame(ClinicAccessStatus::Granted, $this->catalog->resolveClinicAccessState($grantee)->status);
-        self::assertTrue($this->findStep($this->catalog->buildStepsForUser($grantee, []), OnboardingStepKey::RequestClinicAccess)->isCompleted);
+        return $owner;
+    }
+
+    private function requestStep(User $user): OnboardingStepView
+    {
+        return $this->catalog->buildStepsForUser($user, [])[0];
+    }
+
+    /**
+     * @param list<OnboardingStepView> $steps
+     *
+     * @return array<string, bool>
+     */
+    private function actionable(array $steps): array
+    {
+        return array_combine(
+            array_map(static fn (OnboardingStepView $step): string => $step->key->value, $steps),
+            array_map(static fn (OnboardingStepView $step): bool => $step->isActionable, $steps),
+        );
+    }
+
+    /**
+     * @param list<OnboardingStepView> $steps
+     *
+     * @return array<string, ?string>
+     */
+    private function actionUrls(array $steps): array
+    {
+        return array_combine(
+            array_map(static fn (OnboardingStepView $step): string => $step->key->value, $steps),
+            array_map(static fn (OnboardingStepView $step): ?string => $step->actionUrl, $steps),
+        );
     }
 
     /**
@@ -310,19 +271,5 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
     private function entityManager(): EntityManagerInterface
     {
         return self::getContainer()->get(EntityManagerInterface::class);
-    }
-
-    /**
-     * @param list<\App\Onboarding\Application\Dto\OnboardingStepView> $steps
-     */
-    private function findStep(array $steps, OnboardingStepKey $key): \App\Onboarding\Application\Dto\OnboardingStepView
-    {
-        foreach ($steps as $step) {
-            if ($step->key === $key) {
-                return $step;
-            }
-        }
-
-        self::fail(sprintf('Step %s not found.', $key->value));
     }
 }

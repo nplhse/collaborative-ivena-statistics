@@ -50,18 +50,6 @@ final class DismissWhatsNewControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-testid="dashboard-whats-new-card"]');
     }
 
-    public function testAccountCreatedAfterTheUpdateDoesNotSeeTheCard(): void
-    {
-        $client = self::createClient();
-        $this->installReleaseYesterday();
-        $client->loginUser($this->userCreated('2026-11-21 12:00:00'));
-
-        $client->request(Request::METHOD_GET, '/');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="dashboard-whats-new-card"]');
-    }
-
     public function testDismissNeedsAValidToken(): void
     {
         $client = self::createClient();

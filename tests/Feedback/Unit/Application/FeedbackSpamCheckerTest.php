@@ -163,11 +163,20 @@ final class FeedbackSpamCheckerTest extends TestCase
         self::assertSame(FeedbackSpamVerdict::ACCEPT, $result->verdict);
     }
 
-    public function testTokenRuleNeedsLettersAndDigits(): void
+    /** @return iterable<string, array{string}> */
+    public static function messagesThatAreNoToken(): iterable
     {
-        self::assertNotContains('token_only_message', $this->check('Dankeschoenvielmals')->getReasons());
-        self::assertNotContains('token_only_message', $this->check('123456789012345')->getReasons());
-        self::assertNotContains('token_only_message', $this->check('Fehler 4711 im Export')->getReasons());
+        yield 'letters only' => ['Dankeschoenvielmals'];
+        yield 'digits only' => ['123456789012345'];
+        yield 'several words' => ['Fehler 4711 im Export'];
+    }
+
+    #[DataProvider('messagesThatAreNoToken')]
+    public function testTokenRuleNeedsLettersAndDigitsInOneWord(string $message): void
+    {
+        $result = $this->check($message);
+
+        self::assertNotContains('token_only_message', $result->getReasons());
     }
 
     public function testSignedInUsersGetABonusAndAHigherThreshold(): void
