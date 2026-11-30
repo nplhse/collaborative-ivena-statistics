@@ -50,7 +50,6 @@ adds its own exception here.
 
 | Issue | Difference |
 |---|---|
-| #1785 | Overview frames fall back to the rolling 12 months when the page shows the whole history without `period` in the URL |
 | #1786 | The share in the Overview hospital summary tile is always 100 % |
 | #1787 | Mean transport time includes negative durations, the time buckets do not |
 | #1788 | Empty periods show 0.0 instead of no value on Benchmarking, the self-benchmark and the monthly report |

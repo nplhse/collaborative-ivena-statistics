@@ -139,12 +139,17 @@ final class DashboardController extends AbstractController
             $cells,
         );
 
+        // #1785: lazy frames resolve their own filter, so they get the period this page resolved when the URL has none.
+        $frameQuery = $request->query->has(StatisticsQueryKeys::PERIOD)
+            ? []
+            : [StatisticsQueryKeys::PERIOD => $filter->period->value];
+
         return $this->render('@Statistics/dashboard/index.html.twig', [
             'dataQualityLazyLoad' => true,
-            'dataQualityDrawerUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_data_quality_drawer'),
-            'overviewTopReportsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_top_reports'),
-            'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark'),
-            'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map'),
+            'dataQualityDrawerUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_data_quality_drawer', $frameQuery),
+            'overviewTopReportsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_top_reports', $frameQuery),
+            'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark', $frameQuery),
+            'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map', $frameQuery),
             'executiveDashboard' => $executiveDashboard,
             'comparisonWithheld' => $comparisonWithheld,
             'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(

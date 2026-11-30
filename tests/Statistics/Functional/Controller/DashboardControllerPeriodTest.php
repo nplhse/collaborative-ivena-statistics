@@ -20,6 +20,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 
 final class DashboardControllerPeriodTest extends DashboardControllerTestCase
@@ -182,6 +183,60 @@ final class DashboardControllerPeriodTest extends DashboardControllerTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringNotContainsString('period=last_12_months', $client->getRequest()->getUri());
         $this->assertSelectorTextContains('[data-testid="stats-analysis-context-period-summary"]', 'All time');
+    }
+
+    /**
+     * #1785: without period in the URL the page keeps the whole history, and the lazy frames count the same window.
+     * An administrator sees every frame (no comparison withholding).
+     */
+    public function testOverviewFramesUseTheResolvedAllTimePeriod(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        $this->seedDefaultPeriodScenario(3);
+
+        $client->request(Request::METHOD_GET, '/statistics/?scope=public');
+
+        $this->assertResponseIsSuccessful();
+        $frameUrls = $this->frameUrls($client->getCrawler());
+        self::assertSame(['data quality', 'top reports', 'self benchmark'], array_keys($frameUrls));
+        foreach ($frameUrls as $frame => $url) {
+            self::assertStringContainsString('period=all', $url, $frame);
+        }
+    }
+
+    public function testOverviewFramesKeepAnExplicitPeriod(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        $this->seedDefaultPeriodScenario(3);
+
+        $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=last_12_months');
+
+        $this->assertResponseIsSuccessful();
+        $frameUrls = $this->frameUrls($client->getCrawler());
+        self::assertCount(3, $frameUrls);
+        foreach ($frameUrls as $frame => $url) {
+            self::assertStringContainsString('period=last_12_months', $url, $frame);
+        }
+    }
+
+    /**
+     * Frame URLs present on the page; top reports and self benchmark are missing while the comparison is withheld.
+     *
+     * @return array<string, string>
+     */
+    private function frameUrls(Crawler $crawler): array
+    {
+        $urls = [
+            'data quality' => (string) $crawler->filter('[data-data-quality-indicator-url-value]')->attr('data-data-quality-indicator-url-value'),
+        ];
+        foreach (['top reports' => 'stats-overview-top-reports', 'self benchmark' => 'stats-overview-self-benchmark'] as $frame => $id) {
+            $node = $crawler->filter('turbo-frame#'.$id);
+            if ($node->count() > 0) {
+                $urls[$frame] = (string) $node->attr('src');
+            }
+        }
+
+        return $urls;
     }
 
     private function seedDefaultPeriodScenario(int $monthCount): void
