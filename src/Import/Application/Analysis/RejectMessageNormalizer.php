@@ -132,7 +132,10 @@ final readonly class RejectMessageNormalizer
         return str_contains($lower, 'not be blank')
             || str_contains($lower, 'should not be null')
             || str_contains($lower, 'cannot be empty')
-            || str_contains($lower, 'is required');
+            || str_contains($lower, 'is required')
+            // #127: import.reject.* messages for values missing in the source row
+            || str_contains($lower, 'the row has no ')
+            || str_contains($lower, 'the row names no ');
     }
 
     /**

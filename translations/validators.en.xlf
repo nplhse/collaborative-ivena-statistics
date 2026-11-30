@@ -697,6 +697,18 @@
         <source>arrivalAt cannot be before createdAt</source>
         <target>The Time of an Arrival cannot be before Creation</target>
       </trans-unit>
+      <trans-unit id="imp127pzc" resname="import.reject.pzc_missing">
+        <source>import.reject.pzc_missing</source>
+        <target>The row has no valid PZC, so urgency and indication code are missing.</target>
+      </trans-unit>
+      <trans-unit id="imp127ind" resname="import.reject.indication_missing">
+        <source>import.reject.indication_missing</source>
+        <target>The row has no indication text (PZC and text).</target>
+      </trans-unit>
+      <trans-unit id="imp127dep" resname="import.reject.department_missing">
+        <source>import.reject.department_missing</source>
+        <target>The row names no department, and none can be derived from its speciality.</target>
+      </trans-unit>
       <trans-unit id="XVreFZm" resname="label.import.mimeTypes">
         <source>label.import.mimeTypes</source>
         <target>Mime Types</target>

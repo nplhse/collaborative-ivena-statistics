@@ -223,7 +223,7 @@ class MciCase
 
     public function setAge(?int $age): static
     {
-        if (null !== $age && ($age < 1 || $age > 99)) {
+        if (null !== $age && ($age < 0 || $age > 99)) {
             throw new \InvalidArgumentException('age is out of range');
         }
 

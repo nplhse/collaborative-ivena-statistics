@@ -53,7 +53,10 @@ final class TransformerHintGenerator
         return str_contains($reasonLower, 'not be blank')
             || str_contains($reasonLower, 'should not be null')
             || str_contains($reasonLower, 'cannot be empty')
-            || str_contains($reasonLower, 'is required');
+            || str_contains($reasonLower, 'is required')
+            // #127: import.reject.* messages for values missing in the source row
+            || str_contains($reasonLower, 'the row has no ')
+            || str_contains($reasonLower, 'the row names no ');
     }
 
     private function isDateOrNumberFormatIssue(string $reasonLower): bool

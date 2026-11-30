@@ -38,8 +38,9 @@ final class MciCaseRowDTO
     #[Assert\Choice(choices: ['M', 'F', 'X'])]
     public ?string $gender = null;
 
+    /** 0 = infants under one year (#127). */
     #[Assert\Type('integer')]
-    #[Assert\Range(min: 1, max: 99)]
+    #[Assert\Range(min: 0, max: 99)]
     public ?int $age = null;
 
     #[Assert\Type('bool')]
