@@ -15,5 +15,6 @@
 | [reference-catalog-format.md](reference-catalog-format.md) | JSON package: sections, fields, identity, validation rules |
 | [reference-catalog-inventory.md](reference-catalog-inventory.md) | Reference types, field classification, dependent tables, geography (ADR 020) |
 | [repair-indication-corruption.md](repair-indication-corruption.md) | Issue 521: what broke, why STEMIs vanished from stats, production runbook (merge vs UI-match + backfill) |
+| [repair-lost-line-breaks.md](repair-lost-line-breaks.md) | #1006: restore line breaks in remarks and notes stored before the #1003 reader fix |
 
 **Reading order:** import-pipeline → import-runs → batch-requeue (when needed) → reject-analysis (for diagnostics) → [reference-catalog.md](reference-catalog.md) (stammdaten gaps) → repair-indication-corruption (ops repair only, including production STEMI verification)
