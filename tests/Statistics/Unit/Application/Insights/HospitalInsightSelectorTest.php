@@ -293,6 +293,27 @@ final class HospitalInsightSelectorTest extends TestCase
         self::assertStringContainsString('Chest pain', $insights[0]->body);
     }
 
+    public function testIndicationBucketWithoutShareIsSkipped(): void
+    {
+        // #1788: a bucket whose side has no cases has no share; it is no deviation (12 % vs. no value).
+        $selector = new HospitalInsightSelector($this->translator());
+
+        $insights = $selector->select(
+            null,
+            null,
+            [],
+            new BenchmarkDistribution(BenchmarkMetricKey::IndicationMix, [
+                new \App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket('a', 'Chest pain', 10, 0, 12.0, null, null),
+            ]),
+            null,
+            'https://example.test/stats',
+            'your last 12 months',
+            'May 2026',
+        );
+
+        self::assertSame([], $insights);
+    }
+
     public function testSelectPassesExplicitLocaleToTranslator(): void
     {
         $capturedLocale = null;
