@@ -31,6 +31,12 @@ final readonly class IndicationRawReviewService
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
+        // A new proposal on an item awaiting review would let a second person replace the target and then
+        // approve it alone (#1868). Disagreeing reviewers reject first.
+        if (IndicationRawReviewStatus::Unreviewed !== $raw->getReviewStatus()) {
+            throw new \InvalidArgumentException('Only unreviewed indications can get a proposed match.');
+        }
+
         if (!$raw->getFirstMatchedBy() instanceof User) {
             $raw->setFirstMatchedBy($user);
             $raw->setFirstMatchedAt($this->clock->now());
@@ -68,7 +74,11 @@ final readonly class IndicationRawReviewService
         }
     }
 
-    public function approveMatch(IndicationRaw $raw, User $user, ?string $comment = null): void
+    /**
+     * @param IndicationNormalized|null $confirmedTarget the target the reviewer saw; approval fails if it differs
+     *                                                   from the proposal (#1868)
+     */
+    public function approveMatch(IndicationRaw $raw, User $user, ?string $comment = null, ?IndicationNormalized $confirmedTarget = null): void
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
@@ -78,6 +88,10 @@ final readonly class IndicationRawReviewService
 
         if (!$raw->getTarget() instanceof IndicationNormalized) {
             throw new \InvalidArgumentException('Indication raw has no proposed target.');
+        }
+
+        if ($confirmedTarget instanceof IndicationNormalized && $confirmedTarget !== $raw->getTarget()) {
+            throw new \InvalidArgumentException('The approved target differs from the proposed one.');
         }
 
         $raw->setReviewStatus(IndicationRawReviewStatus::Matched);

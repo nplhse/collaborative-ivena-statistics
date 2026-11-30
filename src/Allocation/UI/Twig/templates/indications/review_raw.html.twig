@@ -50,7 +50,7 @@
 {% block page_content %}
     {% import _self as review %}
     {% set show_approval = raw.reviewStatus.value == 'needs_review' %}
-    {% set show_assignment = can_edit_match and raw.reviewStatus.value in ['unreviewed', 'needs_review'] %}
+    {% set show_assignment = can_edit_match and raw.reviewStatus.value == 'unreviewed' %}
     {% set show_close_without_match = can_review and raw.reviewStatus.value in ['unreviewed', 'needs_review'] %}
     {% set show_reject = show_approval and can_review %}
     {% set show_propose = can_edit_match and not is_admin and raw.reviewStatus.value == 'unreviewed' %}
@@ -93,9 +93,13 @@
                         <ul class="list-unstyled">
                             {% for suggestion in suggestions %}
                                 <li class="mb-1">
-                                    <button type="button" class="btn btn-sm btn-ghost-secondary suggestion-pick" data-label="{{ suggestion.label }}" data-id="{{ suggestion.id }}">
-                                        {{ suggestion.label }}
-                                    </button>
+                                    {% if show_assignment %}
+                                        <button type="button" class="btn btn-sm btn-ghost-secondary suggestion-pick" data-label="{{ suggestion.label }}" data-id="{{ suggestion.id }}">
+                                            {{ suggestion.label }}
+                                        </button>
+                                    {% else %}
+                                        <span class="text-secondary">{{ suggestion.label }}</span>
+                                    {% endif %}
                                 </li>
                             {% endfor %}
                         </ul>

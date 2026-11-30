@@ -130,6 +130,54 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         self::assertSame(IndicationRawReviewStatus::Matched, $reloaded->getReviewStatus());
     }
 
+    /**
+     * A second reviewer must not swap the proposed target by posting another id with any button (#1868).
+     */
+    #[DataProvider('tamperedTargetProvider')]
+    public function testAPostedTargetDoesNotReplaceTheProposal(string $button): void
+    {
+        $client = self::createClient();
+        $reviewerRoles = [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS];
+        $proposed = IndicationNormalizedFactory::createOne(['code' => 223, 'name' => 'Proposed Norm']);
+        $swapped = IndicationNormalizedFactory::createOne(['code' => 224, 'name' => 'Swapped Norm']);
+        $raw = IndicationRawFactory::createOne([
+            'code' => 223,
+            'name' => 'Swap Raw',
+            'target' => $proposed,
+            'firstMatchedBy' => UserFactory::createOne(['roles' => $reviewerRoles]),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $client->loginUser(UserFactory::createOne(['roles' => $reviewerRoles]));
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        self::assertResponseIsSuccessful();
+        // The proposal is shown read-only (D1 of #1868).
+        self::assertSelectorExists('input[name="indication_raw_review[target_label]"][disabled]');
+        $form = $crawler->selectButton($button)->form();
+        $form['indication_raw_review[target]'] = (string) $swapped->getId();
+        $client->submit($form);
+
+        $reloaded = self::getContainer()->get(IndicationRawRepository::class)->find($raw->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(
+            [IndicationRawReviewStatus::NeedsReview, $proposed->getId(), $proposed->getId()],
+            [$reloaded->getReviewStatus(), $reloaded->getTarget()?->getId(), $reloaded->getNormalized()?->getId()],
+        );
+    }
+
+    /**
+     * @return array<string, array{button: string}>
+     */
+    public static function tamperedTargetProvider(): array
+    {
+        return [
+            'accept' => ['button' => 'indication_raw_review_approve'],
+            'save comment' => ['button' => 'indication_raw_review_saveComment'],
+            'propose (hidden button)' => ['button' => 'indication_raw_review_propose'],
+        ];
+    }
+
     public function testAdminCanMatchAndApproveInOneStep(): void
     {
         $client = self::createClient();
