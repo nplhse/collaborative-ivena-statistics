@@ -26,7 +26,8 @@ use Symfony\Component\HttpFoundation\Request;
  *   CellFew:   A 1, B 1, C 1 =  3 cases, 3 hospitals → "< 10"
  *   CellAlone: A 4            =  4 cases, 1 hospital  → "< 3 hospitals"
  * The whole result passes the comparison rule (A 10, B 6, C 6 cases). Only the four CellAlone cases of A are CPR
- * cases, so the CPR cell of the overview and the insights dashboard has one hospital.
+ * cases, so the CPR cell of the overview and the insights dashboard has one hospital. The CellFew cases have their
+ * own indication (3 cases, 3 hospitals); the other 19 cases share one.
  */
 final class CellSuppressionControllerTest extends DashboardControllerTestCase
 {
@@ -96,6 +97,14 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('< 3 hospitals', $crawler->filter('[data-testid="stats-overview-features"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+        // The sidebar lists both indications (19 + 3 = 22, fewer rows than its limit): the 3 is too small, so the 19
+        // is hidden as well.
+        self::assertSame(
+            [['CellSuppressionNorm', 'hidden'], ['CellSuppressionFewNorm', '< 10']],
+            $crawler->filter('[data-testid="stats-executive-indications"] tbody tr')->each(
+                static fn (\Symfony\Component\DomCrawler\Crawler $row): array => [trim($row->filter('td')->eq(1)->text()), trim($row->filter('td')->eq(2)->text())],
+            ),
+        );
     }
 
     public function testInsightsDashboardHidesTheCprCellOfOneHospital(): void
@@ -164,6 +173,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         AssignmentFactory::createOne(['name' => 'CellSuppressionAssign']);
         IndicationRawFactory::createOne(['name' => 'CellSuppressionRaw']);
         $indication = IndicationNormalizedFactory::createOne(['name' => 'CellSuppressionNorm']);
+        $fewIndication = IndicationNormalizedFactory::createOne(['name' => 'CellSuppressionFewNorm']);
         $big = DepartmentFactory::createOne(['name' => 'CellBig']);
         $few = DepartmentFactory::createOne(['name' => 'CellFew']);
         $alone = DepartmentFactory::createOne(['name' => 'CellAlone']);
@@ -200,7 +210,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
                         'dispatchArea' => $dispatchArea,
                         'department' => $department,
                         'isCPR' => $department === $alone,
-                        'indicationNormalized' => $indication,
+                        'indicationNormalized' => $department === $few ? $fewIndication : $indication,
                         'createdAt' => $createdAt,
                         'arrivalAt' => $createdAt->modify('+20 minutes'),
                     ]);
