@@ -205,6 +205,43 @@ final class PostgresToolsTest extends KernelTestCase
         self::assertSame([], glob($temporary.'/*'), 'The list file is removed.');
     }
 
+    #[DataProvider('modes')]
+    public function testARestoreFailsBeforeAnyToolRunsWhenTheTemporaryDirectoryIsMissing(string $mode): void
+    {
+        $missing = $this->fixture->path.'/no-such-tmp';
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, $mode, $this->fixture->path, $missing);
+
+        try {
+            $tools->restore($this->fixture->file('database.dump', 10), "1; 0 0 TABLE public x app\n");
+            self::fail('A missing temporary directory should fail.');
+        } catch (BackupFailed $failure) {
+            // The unreachable connection would fail any tool call with "The database is not reachable."
+            self::assertSame(sprintf('The restore list file cannot be written to %s.', $missing), $failure->getMessage());
+        }
+    }
+
+    public function testARestoreFailsBeforeAnyToolRunsWhenTheTemporaryDirectoryIsNotWritable(): void
+    {
+        if (\function_exists('posix_getuid') && 0 === posix_getuid()) {
+            self::markTestSkipped('Permissions are not enforced for root.');
+        }
+
+        $readOnly = $this->fixture->directory('tmp');
+        chmod($readOnly, 0o500);
+        $tools = new PostgresTools($this->unreachableConnection(), self::URL, PostgresTools::LOCAL, $this->fixture->path, $readOnly);
+
+        try {
+            $tools->restore($this->fixture->file('database.dump', 10), "1; 0 0 TABLE public x app\n");
+            self::fail('A read-only temporary directory should fail.');
+        } catch (BackupFailed $failure) {
+            self::assertSame(sprintf('The restore list file cannot be written to %s.', $readOnly), $failure->getMessage());
+        } finally {
+            chmod($readOnly, 0o700);
+        }
+
+        self::assertSame([], glob($readOnly.'/*'));
+    }
+
     private function connection(): Connection
     {
         self::bootKernel();

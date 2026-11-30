@@ -52,6 +52,12 @@ How it behaves:
   `BACKUP_PG_TOOLS=local` (default) uses `pg_dump` on `PATH`; `BACKUP_PG_TOOLS=docker` runs it in the Compose
   service `database` (from a git worktree also set `COMPOSE_PROJECT_NAME` to the main checkout's project).
   `make backup` picks `docker` when that service is running.
+- **Time limit.** Each call of `pg_dump`, `pg_restore`, `docker compose cp` or `tar` may run at most
+  `BACKUP_TOOL_TIMEOUT` seconds, **30 minutes** by default (#1890). A complete backup or restore takes a few
+  minutes, so the limit only stops a tool that hangs (lost connection, a lock held by another session, a stuck
+  container). The run then fails with "<tool> was stopped after 1800 seconds." and behaves like any other failure;
+  a restore keeps the guarantees described below. Raise the value only if a run really needs longer; `0` removes
+  the limit.
 
 ## Verify command
 

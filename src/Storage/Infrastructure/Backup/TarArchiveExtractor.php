@@ -7,7 +7,7 @@ namespace App\Storage\Infrastructure\Backup;
 use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Application\Contract\ArchiveExtractorInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
-use Symfony\Component\Process\Process;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Extracts a component archive with the system tar (ADR 038, "Restore").
@@ -20,12 +20,16 @@ use Symfony\Component\Process\Process;
 #[AsAlias(ArchiveExtractorInterface::class)]
 final readonly class TarArchiveExtractor implements ArchiveExtractorInterface
 {
+    public function __construct(
+        #[Autowire(param: 'app.backup.tool_timeout')]
+        private int $toolTimeout = BackupProcess::DEFAULT_TIMEOUT,
+    ) {
+    }
+
     #[\Override]
     public function extract(string $archiveFile, string $targetDirectory): void
     {
-        $process = new Process(['tar', '-xzf', $archiveFile, '-C', $targetDirectory, '--no-same-owner'], $targetDirectory);
-        $process->setTimeout(null);
-        $process->run();
+        $process = BackupProcess::run(BackupProcess::create(['tar', '-xzf', $archiveFile, '-C', $targetDirectory, '--no-same-owner'], $targetDirectory, $this->toolTimeout), 'tar');
 
         if (!$process->isSuccessful()) {
             throw new BackupFailed(sprintf('tar could not extract %s (exit code %d): %s', basename($archiveFile), (int) $process->getExitCode(), mb_substr(trim($process->getErrorOutput()), 0, 500)), 'Check the free disk space and the permissions of the target directory.');

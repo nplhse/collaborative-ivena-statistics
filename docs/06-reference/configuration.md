@@ -57,6 +57,7 @@ Each has a working default in `app.yaml`; set one only to change it.
 | `STORAGE_CAPACITY_SOURCE` | Capacity reference | no | `budget` (default) or `filesystem` (only on a dedicated server or VPS) |
 | `BACKUP_DIR` | Default target directory of `app:backup:create` | no | default `var/backups`; on a Deployer host set a directory outside the deploy path, e.g. `~/backups`. See [../05-operations/backup-restore.md](../05-operations/backup-restore.md) |
 | `BACKUP_PG_TOOLS` | Where the PostgreSQL client tools run for backups | no | `local` (default, `pg_dump` on `PATH`) or `docker` (Compose service `database`, local development); ADR 038 |
+| `BACKUP_TOOL_TIMEOUT` | Longest run of one backup tool call (`pg_dump`, `pg_restore`, `docker compose cp`, `tar`) in seconds | no | default `1800` (30 minutes; a complete backup takes a few minutes); `0`: no limit. See [../05-operations/backup-restore.md](../05-operations/backup-restore.md) |
 
 ## Development, test and demo variables
 

@@ -50,6 +50,8 @@ readonly class PostgresTools
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
         ?string $temporaryDirectory = null,
+        #[Autowire(param: 'app.backup.tool_timeout')]
+        private int $toolTimeout = BackupProcess::DEFAULT_TIMEOUT,
     ) {
         $this->temporaryDirectory = $temporaryDirectory ?? sys_get_temp_dir();
     }
@@ -74,7 +76,8 @@ readonly class PostgresTools
     public function version(string $tool): string
     {
         $process = $this->process([...$this->prefix(), $tool, '--version']);
-        $process->run();
+        $process->setTimeout(BackupProcess::SHORT_TIMEOUT);
+        BackupProcess::run($process, $tool.' --version');
         if (!$process->isSuccessful()) {
             throw new BackupFailed(sprintf('%s could not be run (%s mode).', $tool, $this->mode()), self::LOCAL === $this->mode ? sprintf('Install the PostgreSQL client tools (%s on PATH, same major version as the server or newer), or set BACKUP_PG_TOOLS=docker for the local Docker database.', $tool) : 'Start the database with "docker compose up -d database"; from a git worktree also set COMPOSE_PROJECT_NAME to the project of the main checkout.');
         }
@@ -103,7 +106,7 @@ readonly class PostgresTools
                 $this->mustRun([...$this->prefix(), 'pg_dump', ...$this->connectionArguments()->docker(), ...$arguments, '--file='.$containerFile], 'pg_dump');
                 $this->mustRun(['docker', 'compose', 'cp', self::DOCKER_SERVICE.':'.$containerFile, $targetFile], 'docker compose cp');
             } finally {
-                $this->process([...$this->prefix(), 'rm', '-f', $containerFile])->run();
+                BackupProcess::runQuietly($this->process([...$this->prefix(), 'rm', '-f', $containerFile]));
             }
 
             return;
@@ -127,7 +130,7 @@ readonly class PostgresTools
 
                 return $this->mustRun([...$this->prefix(), 'pg_restore', '--list', $containerFile], 'pg_restore');
             } finally {
-                $this->process([...$this->prefix(), 'rm', '-f', $containerFile])->run();
+                BackupProcess::runQuietly($this->process([...$this->prefix(), 'rm', '-f', $containerFile]));
             }
         }
 
@@ -145,9 +148,7 @@ readonly class PostgresTools
     public function restore(string $dumpFile, string $list): void
     {
         $arguments = ['--no-owner', '--no-acl', '--no-password', '--exit-on-error', '--single-transaction'];
-        $listFile = (string) tempnam($this->temporaryDirectory, 'ivena-restore-');
-        chmod($listFile, 0o600);
-        file_put_contents($listFile, $list);
+        $listFile = $this->writeListFile($list);
 
         try {
             if (self::DOCKER === $this->mode()) {
@@ -159,7 +160,7 @@ readonly class PostgresTools
                     $this->mustRun(['docker', 'compose', 'cp', $listFile, self::DOCKER_SERVICE.':'.$containerList], 'docker compose cp');
                     $this->mustRun([...$this->prefix(), 'pg_restore', ...$this->connectionArguments()->docker(), ...$arguments, '--use-list='.$containerList, $containerDump], 'pg_restore');
                 } finally {
-                    $this->process([...$this->prefix(), 'rm', '-f', $containerDump, $containerList])->run();
+                    BackupProcess::runQuietly($this->process([...$this->prefix(), 'rm', '-f', $containerDump, $containerList]));
                 }
 
                 return;
@@ -170,6 +171,25 @@ readonly class PostgresTools
         } finally {
             @unlink($listFile);
         }
+    }
+
+    /**
+     * Writes the restore list to a private temporary file before any tool runs.
+     *
+     * @throws BackupFailed when the file cannot be created or written
+     */
+    private function writeListFile(string $list): string
+    {
+        // tempnam() falls back to the system temp directory when the given one is missing or not writable; check
+        // first. It creates the file with mode 0600.
+        $listFile = is_dir($this->temporaryDirectory) && is_writable($this->temporaryDirectory) ? @tempnam($this->temporaryDirectory, 'ivena-restore-') : false;
+        if (false === $listFile || false === @file_put_contents($listFile, $list)) {
+            @unlink((string) $listFile); // '' when tempnam() failed: nothing to remove
+
+            throw new BackupFailed(sprintf('The restore list file cannot be written to %s.', $this->temporaryDirectory), 'Check that the temporary directory exists, is writable by the user running the restore (sys_get_temp_dir(), TMPDIR) and has free space.');
+        }
+
+        return $listFile;
     }
 
     /**
@@ -202,8 +222,7 @@ readonly class PostgresTools
      */
     private function mustRun(array $command, string $label, array $environment = []): string
     {
-        $process = $this->process($command, $environment);
-        $process->run();
+        $process = BackupProcess::run($this->process($command, $environment), $label);
         if (!$process->isSuccessful()) {
             throw new BackupFailed(sprintf('%s failed with exit code %d: %s', $label, (int) $process->getExitCode(), $this->excerpt($process->getErrorOutput())), 'Check that the database is reachable and that the client tools match the server version.');
         }
@@ -217,10 +236,7 @@ readonly class PostgresTools
      */
     private function process(array $command, array $environment = []): Process
     {
-        $process = new Process($command, $this->projectDir, $environment);
-        $process->setTimeout(null);
-
-        return $process;
+        return BackupProcess::create($command, $this->projectDir, $this->toolTimeout, $environment);
     }
 
     private function excerpt(string $errorOutput): string
