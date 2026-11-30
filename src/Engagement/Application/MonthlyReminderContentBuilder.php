@@ -10,6 +10,7 @@ use App\Engagement\Application\Dto\MonthlyReminderContent;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Application\ChartBucketMapper;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -214,7 +215,7 @@ final readonly class MonthlyReminderContentBuilder
         $preheader = $this->trans('monthly_reminder.preheader', [
             'period' => $reportingPeriodLabel,
             'count' => $reportingAllocations,
-            'delta' => null !== $allocationMom ? $this->formatSignedPercent($allocationMom) : '—',
+            'delta' => null !== $allocationMom ? $this->formatSignedPercent($allocationMom, $locale) : '—',
             'upload_month' => $uploadMonthLabel,
         ], $locale);
 
@@ -234,7 +235,7 @@ final readonly class MonthlyReminderContentBuilder
             meanTransportMinutes: $transportMetric instanceof \App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric ? $transportMetric->primaryValue : 0.0,
             meanTransportBaselineDeltaMinutes: $transportMetric?->absoluteDelta,
             trendSummary: '' !== $trendKey ? $this->trans($trendKey, [
-                'percent' => number_format(abs($this->averageMonthlyChange($allocationSeries)), 1, '.', ''),
+                'percent' => LocaleNumberFormat::decimal(abs($this->averageMonthlyChange($allocationSeries)), 1, $locale),
             ], $locale) : '',
             chartBars: $chartBars,
             urgencySegments: $this->distributionSegments->urgencySegments(
@@ -336,9 +337,9 @@ final readonly class MonthlyReminderContentBuilder
         return $this->translator->trans($id, $parameters, 'engagement', $locale);
     }
 
-    private function formatSignedPercent(float $value): string
+    private function formatSignedPercent(float $value, string $locale): string
     {
-        return ($value >= 0 ? '+' : '').number_format($value, 1, '.', '').'%';
+        return LocaleNumberFormat::percent($value, 1, $locale, signed: true);
     }
 
     /**
@@ -346,7 +347,7 @@ final readonly class MonthlyReminderContentBuilder
      */
     private function formatSignedPercentagePoints(float $value, string $locale): string
     {
-        return ($value >= 0 ? '+' : '').number_format($value, 1, '.', '').' '.$this->trans('monthly_reminder.unit.percentage_points', [], $locale);
+        return LocaleNumberFormat::decimal($value, 1, $locale, signed: true).' '.$this->trans('monthly_reminder.unit.percentage_points', [], $locale);
     }
 
     private function rejectionRateDelta(
@@ -383,7 +384,7 @@ final readonly class MonthlyReminderContentBuilder
 
             return $this->trans('monthly_reminder.urgency.benchmark', [
                 'urgency' => $this->translator->trans(AllocationUrgency::EMERGENCY->label(), [], 'messages', $locale),
-                'percent' => number_format($bucket->primaryShare, 1, '.', ''),
+                'percent' => LocaleNumberFormat::decimal($bucket->primaryShare, 1, $locale),
                 'delta' => $this->formatSignedPercentagePoints($bucket->primaryShare - $bucket->comparisonShare, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale);

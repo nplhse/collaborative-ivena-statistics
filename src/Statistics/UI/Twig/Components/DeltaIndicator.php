@@ -84,7 +84,8 @@ final class DeltaIndicator
 
         $extra = trim($this->extraClass);
 
-        return '' === $extra ? $tone : $tone.' '.$extra;
+        // "-1,7 %-Punkte" must not break at the hyphen of the unit (#1608).
+        return ('' === $extra ? $tone : $tone.' '.$extra).' text-nowrap';
     }
 
     public function getAriaLabel(): string

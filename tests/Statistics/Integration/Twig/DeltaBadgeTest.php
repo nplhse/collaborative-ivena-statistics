@@ -40,7 +40,7 @@ final class DeltaBadgeTest extends KernelTestCase
             'ariaKey' => 'stats.top_lists.comparison.delta.aria',
         ]);
 
-        self::assertStringContainsString('class="text-red"', $html);
+        self::assertStringContainsString('class="text-red text-nowrap"', $html);
         self::assertMatchesRegularExpression('/-3\s*</', $html);
         self::assertStringNotContainsString('badge', $html);
     }
@@ -73,7 +73,7 @@ final class DeltaBadgeTest extends KernelTestCase
             'ariaKey' => 'stats.case_flow.segment.delta.aria',
         ]);
 
-        self::assertStringContainsString('class="text-secondary"', $html);
+        self::assertStringContainsString('class="text-secondary text-nowrap"', $html);
         self::assertStringContainsString('0,0%', $html);
         self::assertStringNotContainsString('text-green', $html);
         self::assertStringNotContainsString('text-red', $html);
@@ -210,6 +210,7 @@ final class DeltaBadgeTest extends KernelTestCase
         ]);
 
         self::assertMatchesRegularExpression('/>-2,5 %-Punkte\s*</', $html);
+        self::assertStringContainsString('text-nowrap', $html, 'the unit must not wrap at its hyphen (#1608)');
         self::assertStringContainsString('title="Regulär: 8,0 %"', $html);
         self::assertStringContainsString('aria-label="-2,5 Prozentpunkte (Differenz zweier Anteile) gegenüber der Grundgesamtheit"', $html);
     }

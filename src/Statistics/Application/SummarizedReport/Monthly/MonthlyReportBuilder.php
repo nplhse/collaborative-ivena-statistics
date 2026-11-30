@@ -9,6 +9,7 @@ use App\Allocation\Domain\Entity\Occasion;
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -185,16 +186,19 @@ final readonly class MonthlyReportBuilder
                 $this->topDiagnosesQuery->fetch($monthContext, self::TOP_LIMIT, $allocationCount)['rows'],
             ),
             $allocationCount,
+            $locale,
             $cells,
         ) : [];
         $topOccasions = $hasData ? $this->mapTopRows(
             $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT, 'occasionId', Occasion::class, $allocationCount)['rows'],
             $allocationCount,
+            $locale,
             $cells,
         ) : [];
         $topDepartments = $hasData ? $this->mapTopRows(
             $this->topEntityQuery->fetch($monthContext, self::TOP_LIMIT, 'departmentId', Department::class, $allocationCount)['rows'],
             $allocationCount,
+            $locale,
             $cells,
         ) : [];
 
@@ -694,7 +698,7 @@ final readonly class MonthlyReportBuilder
      *
      * @return list<MonthlyReportTopRow>
      */
-    private function mapTopRows(array $rows, int $total, ?CellSuppressionContext $cells = null): array
+    private function mapTopRows(array $rows, int $total, string $locale, ?CellSuppressionContext $cells = null): array
     {
         // #1858: a list shorter than its limit shows every value, so its rows add up and get a complement.
         $hidden = [];
@@ -729,7 +733,7 @@ final readonly class MonthlyReportBuilder
                     $rank,
                     $row['label'],
                     $row['count'],
-                    sprintf('%.1f%%', $share),
+                    LocaleNumberFormat::percent($share, 1, $locale),
                 );
             ++$rank;
         }

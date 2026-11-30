@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Application\CellSuppression\CellSuppression;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
@@ -83,7 +84,7 @@ final readonly class OverviewIndicationSectionFactory
                 $rank,
                 $row['label'],
                 $count,
-                sprintf('%.1f%%', $share),
+                LocaleNumberFormat::percent($share, 1, $request->getLocale()),
                 $trendDisplay,
                 $trendTone,
                 $row['indicationId'] ?? null,

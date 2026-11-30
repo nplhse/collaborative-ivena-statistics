@@ -54,6 +54,46 @@ final class HospitalInsightSelectorTest extends TestCase
         self::assertSame('https://example.test/stats', $insights[0]->linkUrl);
     }
 
+    /**
+     * #1242: a German reader gets decimal commas: 15.9 % against 13.4 %, +2.5 points, volume +12.3 %.
+     */
+    public function testGermanInsightsUseDecimalCommas(): void
+    {
+        $selector = new HospitalInsightSelector($this->translator());
+
+        $insights = $selector->select(
+            12.25,
+            null,
+            [
+                new BenchmarkMetric(
+                    BenchmarkMetricKey::WithPhysician,
+                    15.9,
+                    13.4,
+                    2.5,
+                    18.7,
+                    1.19,
+                    BenchmarkMetricFormat::Percent,
+                    159,
+                    1000,
+                    134,
+                    1000,
+                ),
+            ],
+            new BenchmarkDistribution(BenchmarkMetricKey::IndicationMix, []),
+            null,
+            'https://example.test/stats',
+            'Ihre letzten 12 Monate',
+            'Mai 2026',
+            'de',
+        );
+
+        self::assertCount(2, $insights);
+        self::assertStringContainsString('percent=+12,3%', $insights[0]->body);
+        self::assertStringContainsString('primary_percent=15,9', $insights[1]->body);
+        self::assertStringContainsString('baseline_percent=13,4', $insights[1]->body);
+        self::assertStringContainsString('delta_pp=+2,5 monthly_reminder.unit.percentage_points', $insights[1]->body);
+    }
+
     public function testMetricInsideBaselineBandProducesNoInsight(): void
     {
         $selector = new HospitalInsightSelector($this->translator());
@@ -319,6 +359,7 @@ final class HospitalInsightSelectorTest extends TestCase
                 return $id.' ['.implode(', ', $parts).']';
             },
         );
+        $translator->method('getLocale')->willReturn('en');
 
         return $translator;
     }

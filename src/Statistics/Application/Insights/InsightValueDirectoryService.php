@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\Insights;
 
 use App\Allocation\Application\Explore\ExploreShowUrlResolver;
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\StatisticsPeriodResolver;
@@ -84,8 +85,8 @@ final readonly class InsightValueDirectoryService
         foreach ($entities as $entity) {
             $count = $countsById[$entity['id']] ?? 0;
             $shareDisplay = $totalAllocations > 0
-                ? sprintf('%.1f%%', round(100 * $count / $totalAllocations, 1))
-                : '0.0%';
+                ? LocaleNumberFormat::percent(100 * $count / $totalAllocations, 1, $request->getLocale())
+                : LocaleNumberFormat::percent(0.0, 1, $request->getLocale());
 
             $rows[] = new InsightValueRow(
                 $entity['id'],

@@ -14,7 +14,7 @@
                 <div class="subheader">{{ 'stats.case_flow.kpi.regional_share'|trans({}, 'statistics') }}</div>
                 <div class="h1 mt-2 mb-0">
                     {% if dashboard.kpis.regionalSharePercent is not null %}
-                        {{ dashboard.kpis.regionalSharePercent }}%
+                        {{ dashboard.kpis.regionalSharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%
                     {% else %}
                         —
                     {% endif %}
