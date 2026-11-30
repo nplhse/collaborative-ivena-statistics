@@ -39,6 +39,7 @@ final readonly class ExplorerAllocationQueryMapper implements ExplorerAnalysisQu
             visualMetricKey: $visualMetricKey,
             filters: $query->filters,
             referenceHospitalIds: $query->referenceHospitalIds,
+            excludedHospitalIds: $query->excludedHospitalIds,
         );
 
         // The comparison (#1346) takes the series slot; the policy has already reduced it to the effective references.

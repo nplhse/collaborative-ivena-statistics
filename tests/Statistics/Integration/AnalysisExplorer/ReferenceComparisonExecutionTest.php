@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\HospitalPermissionMask;
+use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Statistics\AnalysisExplorer\Application\AnalysisExecution;
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
@@ -17,6 +20,8 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerChartRowLimit;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
+use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -37,6 +42,8 @@ use Zenstruck\Foundry\Test\Factories;
  *
  * Without comparison X = 7, Y = 5. Reference A: A X 3 (75 %), Y 1 (25 %); others X 4 (50 %), Y 4 (50 %).
  * References A and B: B X 1 (33.33 %), Y 2 (66.67 %); others (C+D+E) X 3 (60 %), Y 2 (40 %).
+ *
+ * The comparison rule (#1859) is checked with a participant who holds Statistics on A (and Benchmarking) and on B.
  */
 #[ResetDatabase]
 final class ReferenceComparisonExecutionTest extends KernelTestCase
@@ -116,14 +123,26 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
 
     public function testAReferenceWithoutCasesHasNoShare(): void
     {
-        // April: only C has a case, so A is an empty group.
-        $this->insert(['C' => [self::X => 1]], '2024-04-05');
+        // April: C, D and E have one case each, so A is an empty group.
+        $this->insert(['C' => [self::X => 1], 'D' => [self::X => 1], 'E' => [self::X => 1]], '2024-04-05');
         $rows = $this->execute($this->config(['A'], month: 4))->result->rows;
         $a = (string) $this->hospitals['A'];
 
         self::assertSame([(string) self::X => 0], $this->counts($rows, $a));
         self::assertSame([(string) self::X => null], $this->shares($rows, $a));
+        self::assertSame([(string) self::X => 3], $this->counts($rows, 'others'));
         self::assertSame([(string) self::X => 100.0], $this->shares($rows, 'others'));
+    }
+
+    public function testTooFewOtherHospitalsInThePeriodDropTheComparison(): void
+    {
+        // #1859: five hospitals in scope, but in April only C and D have cases besides the reference.
+        $this->insert(['A' => [self::X => 2], 'C' => [self::X => 1], 'D' => [self::X => 1]], '2024-04-05');
+        $execution = $this->execute($this->config(['A'], month: 4));
+
+        self::assertSame('stats.analysis_explorer.reference_comparison.unavailable', $execution->warningKey);
+        self::assertSame([], $execution->config->referenceHospitalIds);
+        self::assertSame([(string) self::X => 4], $this->counts($execution->result->rows, null));
     }
 
     public function testTheChartLimitDoesNotChangeTheShares(): void
@@ -157,9 +176,83 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
         self::assertSame([(string) $this->hospitals['A'], 'others'], $series);
     }
 
-    private function execute(AnalysisViewConfig $config): \App\Statistics\AnalysisExplorer\Application\DTO\AnalysisExecutionResult
+    public function testTheViewersOtherOwnHospitalsAreLeftOutOfTheComparison(): void
     {
-        return self::getContainer()->get(AnalysisExecution::class)->execute($config, $this->admin);
+        // Reference A for the owner of A and B: B is neither a reference nor one of the others (#1859).
+        $execution = $this->execute($this->config(['A']), $this->owner());
+        $rows = $execution->result->rows;
+
+        self::assertNull($execution->emptyReason);
+        self::assertSame([(string) self::X => 3, (string) self::Y => 1], $this->counts($rows, (string) $this->hospitals['A']));
+        self::assertSame([(string) self::X => 3, (string) self::Y => 2], $this->counts($rows, 'others'), 'C + D + E only.');
+        self::assertSame([(string) self::X => 60.0, (string) self::Y => 40.0], $this->shares($rows, 'others'));
+    }
+
+    public function testAResultWithTooFewForeignHospitalsIsWithheld(): void
+    {
+        // April: A (own) and C contribute, only one foreign hospital.
+        $this->insert(['A' => [self::X => 2], 'C' => [self::X => 1]], '2024-04-05');
+
+        $withheld = $this->execute($this->config([], month: 4), $this->owner());
+        self::assertSame('withheld', $withheld->emptyReason);
+        self::assertSame([], $withheld->result->rows);
+        self::assertSame([], $withheld->chartSpecs);
+
+        self::assertNull($this->execute($this->config([], month: 4))->emptyReason, 'Administrators are exempt.');
+    }
+
+    public function testAResultWhereOneForeignHospitalDominatesIsWithheld(): void
+    {
+        // April: foreign C holds 18 of 20 foreign cases (90 % > 85 %), D and E one each.
+        $this->insert(['A' => [self::X => 1], 'C' => [self::X => 18], 'D' => [self::X => 1], 'E' => [self::X => 1]], '2024-04-05');
+
+        self::assertSame('withheld', $this->execute($this->config([], month: 4), $this->owner())->emptyReason);
+
+        // May: C 17 of 20 (85 %) is still shown.
+        $this->insert(['A' => [self::X => 1], 'C' => [self::X => 17], 'D' => [self::X => 2], 'E' => [self::X => 1]], '2024-05-05');
+        self::assertNull($this->execute($this->config([], month: 5), $this->owner())->emptyReason);
+    }
+
+    public function testAResultOfOwnHospitalsOnlyIsShown(): void
+    {
+        $this->insert(['A' => [self::X => 1], 'B' => [self::X => 1]], '2024-04-05');
+
+        $execution = $this->execute($this->config([], month: 4), $this->owner());
+
+        self::assertNull($execution->emptyReason);
+        self::assertSame([(string) self::X => 2], $this->counts($execution->result->rows, null));
+    }
+
+    public function testTheRuleCountsTheFilteredPopulation(): void
+    {
+        // April, urgency 1: A, C and D; urgency 2 only A and C. Unfiltered: foreign C and D, shown.
+        $this->insert(['A' => [self::X => 2], 'C' => [self::X => 1], 'D' => [self::X => 1]], '2024-04-05');
+        $this->insert(['A' => [self::X => 1], 'C' => [self::X => 2]], '2024-04-06', urgency: 2);
+        $config = $this->config([], month: 4);
+
+        self::assertNull($this->execute($config, $this->owner())->emptyReason);
+
+        $filtered = $config->withFilters([new AnalysisFilter('urgency', AnalysisFilterOperator::Equals, 2)]);
+        self::assertSame('withheld', $this->execute($filtered, $this->owner())->emptyReason, 'Urgency 2: only foreign C.');
+    }
+
+    private function owner(): User
+    {
+        $viewer = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        foreach (['A' => [HospitalPermission::Benchmarking], 'B' => []] as $letter => $extra) {
+            HospitalAccessGrantFactory::createOne([
+                'hospital' => HospitalFactory::find($this->hospitals[$letter]),
+                'user' => $viewer,
+                'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View, HospitalPermission::Statistics, ...$extra]),
+            ]);
+        }
+
+        return $viewer;
+    }
+
+    private function execute(AnalysisViewConfig $config, ?User $viewer = null): \App\Statistics\AnalysisExplorer\Application\DTO\AnalysisExecutionResult
+    {
+        return self::getContainer()->get(AnalysisExecution::class)->execute($config, $viewer ?? $this->admin);
     }
 
     /**
@@ -188,7 +281,7 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
     /**
      * @param array<string, array<int, int>> $casesByHospital indication => number of cases, by hospital letter
      */
-    private function insert(array $casesByHospital, string $day): void
+    private function insert(array $casesByHospital, string $day, int $urgency = 1): void
     {
         $connection = self::getContainer()->get(Connection::class);
         $id = (int) $connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM allocation_stats_projection');
@@ -219,7 +312,7 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
                         'day_time_bucket_code' => 1,
                         'shift_bucket_code' => 1,
                         'transport_time_minutes' => 20,
-                        'urgency_code' => 1,
+                        'urgency_code' => $urgency,
                     ]);
                 }
             }

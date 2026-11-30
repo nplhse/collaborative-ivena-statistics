@@ -7,6 +7,7 @@ namespace App\Statistics\AnalysisExplorer\UI\Http\Controller;
 use App\Shared\Application\RateLimit\ClientRateLimit;
 use App\Statistics\AnalysisExplorer\Application\AnalysisRunnerRegistry;
 use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigNormalizer;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
@@ -39,6 +40,7 @@ final class AnalysisExplorerExportController extends AbstractController
         private readonly ExplorerResultsTableExportBuilder $exportBuilder,
         private readonly AnalysisExportServiceInterface $exportService,
         private readonly LoggerInterface $logger,
+        private readonly ExplorerComparisonGate $comparisonGate,
     ) {
     }
 
@@ -84,6 +86,8 @@ final class AnalysisExplorerExportController extends AbstractController
         try {
             $query = $this->queryFactory->create($normalizedConfig, $user);
             $result = $this->runnerRegistry->run($normalizedConfig, $query);
+            // The same comparison rule as the page (#1859): a withheld result exports its header and a notice.
+            $withheld = [] !== $result->rows && $this->comparisonGate->isWithheld($query, $user);
         } catch (UnsupportedAnalysisException) {
             return new Response('Unsupported analysis configuration.', Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (\Throwable $exception) {
@@ -94,7 +98,9 @@ final class AnalysisExplorerExportController extends AbstractController
             return new Response('Analysis export failed.', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
-        $document = $this->exportBuilder->build($normalizedConfig, $result);
+        $document = $withheld
+            ? $this->exportBuilder->buildWithheld($normalizedConfig, $result)
+            : $this->exportBuilder->build($normalizedConfig, $result);
 
         return $this->exportService->exportTable($document, 'csv', $result->title);
     }

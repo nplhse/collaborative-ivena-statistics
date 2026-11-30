@@ -18,6 +18,8 @@ final readonly class AnalysisQuery
      * @param list<AnalysisMetricKey> $metricKeys
      * @param list<AnalysisFilter>    $filters
      * @param list<int>               $referenceHospitalIds effective reference hospitals of the comparison (#1346)
+     * @param list<int>               $excludedHospitalIds  the viewer's own hospitals that are not references: left out
+     *                                                      of a reference comparison entirely (#1859)
      */
     public function __construct(
         public AnalysisDataSourceKey $dataSourceKey,
@@ -30,6 +32,7 @@ final readonly class AnalysisQuery
         public ExplorerHospitalPopulationMode $hospitalPopulationMode = ExplorerHospitalPopulationMode::Participating,
         public array $filters = [],
         public array $referenceHospitalIds = [],
+        public array $excludedHospitalIds = [],
     ) {
     }
 

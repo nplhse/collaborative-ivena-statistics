@@ -228,6 +228,32 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertStringContainsString("Total,4,6,10\n", $csv);
     }
 
+    public function testAWithheldMatrixKeepsTheAxisHeaderButNoBucketLabelAndHasOneNoticeRow(): void
+    {
+        // #1859: the series labels of the withheld result (here a gender) must not reach the file.
+        $columnAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender);
+        $document = $this->createBuilder()->buildWithheld(
+            $this->viewConfig(columnAxis: $columnAxis, tableLayout: TableLayout::Matrix),
+            new AnalysisRunResult(
+                title: 'Gender matrix',
+                metricKeys: [AnalysisMetricKey::AllocationCount],
+                visualMetricKey: AnalysisMetricKey::AllocationCount,
+                rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                columnAxis: $columnAxis,
+                rows: [new AnalysisResultRow('2024-06', 'Jun 2024', 'male', 'Male', ['allocation_count' => 4])],
+                totals: new AnalysisTotals(grand: ['allocation_count' => 4], byColumn: ['male' => ['allocation_count' => 4]]),
+            ),
+        );
+
+        $csv = $this->exportToString($document);
+
+        self::assertCount(1, $document->rows);
+        self::assertStringStartsWith('Month', ltrim($csv, "\xEF\xBB\xBF"));
+        self::assertStringContainsString('Result withheld', $csv);
+        self::assertStringNotContainsString('Male', $csv);
+        self::assertStringNotContainsString('Jun 2024', $csv);
+    }
+
     public function testMatrixLayoutWithPercentExportsInterleavedColumns(): void
     {
         $builder = $this->createBuilder();
@@ -443,6 +469,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
             ['stats.analysis_explorer.box_plot.column.distribution_median', [], 'statistics', null, 'Median'],
             ['stats.analysis_explorer.box_plot.column.distribution_p75', [], 'statistics', null, 'P75'],
             ['stats.analysis_explorer.box_plot.column.distribution_max', [], 'statistics', null, 'Max'],
+            ['stats.comparison_withheld.export_notice', [], 'statistics', null, 'Result withheld'],
         ]);
         $metricRegistry = new MetricRegistry();
         $metricValueFormatter = new MetricValueFormatter($metricRegistry);

@@ -5,13 +5,16 @@
     {% set emptyDescription = 'stats.analysis_explorer.empty_state.no_source_help'|trans({}, 'statistics') %}
 {% elseif reason == 'no_data' %}
     {% set emptyDescription = 'stats.analysis_explorer.empty_state.no_data_help'|trans({}, 'statistics') %}
+{% elseif reason == 'withheld' %}
+    {# The comparison rule (#1859): the same texts as every other withheld comparison. #}
+    {% set emptyDescription = 'stats.comparison_withheld.text'|trans({}, 'statistics') %}
 {% else %}
     {% set emptyDescription = null %}
 {% endif %}
 <twig:EmptyState
-    title="{{ ('stats.analysis_explorer.empty_state.' ~ reason)|trans({}, 'statistics') }}"
+    title="{{ reason == 'withheld' ? 'stats.comparison_withheld.title'|trans({}, 'statistics') : ('stats.analysis_explorer.empty_state.' ~ reason)|trans({}, 'statistics') }}"
     description="{{ emptyDescription }}"
-    icon="{{ reason == 'filtered' ? 'tabler:search' : (reason == 'no_source' ? 'tabler:database' : 'tabler:chart-grid-dots-filled') }}"
+    icon="{{ reason == 'filtered' ? 'tabler:search' : (reason == 'no_source' ? 'tabler:database' : (reason == 'withheld' ? 'tabler:lock' : 'tabler:chart-grid-dots-filled')) }}"
 >
     <twig:block name="actions">
         {% if reason == 'no_source' and canImport|default(false) %}
@@ -20,7 +23,7 @@
             <a class="btn" href="{{ path('app_default') }}" target="_top">{{ 'empty.onboarding.cta'|trans({}, 'shared') }}</a>
         {% elseif reason == 'filtered' %}
             <button type="button" class="btn btn-primary" data-action="live#action" data-live-action-param="clearAnalysisFilters">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</button>
-        {% elseif reason == 'no_data' %}
+        {% elseif reason in ['no_data', 'withheld'] %}
             <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
         {% endif %}
     </twig:block>

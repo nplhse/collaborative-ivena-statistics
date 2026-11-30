@@ -85,6 +85,31 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertStringContainsString('.csv', $disposition);
     }
 
+    public function testAWithheldResultShowsThePlaceholderAndExportsOnlyTheHeaderAndANotice(): void
+    {
+        // One contributing hospital fails the comparison rule for a non-admin viewer (#1859).
+        $client = $this->createClientAsRoleUser();
+        $this->seedProjectionWithAllocation();
+
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
+        $this->assertResponseIsSuccessful();
+        self::assertSame(2, substr_count((string) $client->getResponse()->getContent(), 'Not enough hospitals for this selection'), 'Chart card and table.');
+
+        $filter = new StatisticsFilter(
+            scope: StatisticsFilterScope::Public,
+            hospitalId: null,
+            cohortType: null,
+            period: StatisticsFilterPeriod::Last12Months,
+        );
+        $state = self::getContainer()->get(ExplorerConfigMapper::class)
+            ->toStateArray(self::getContainer()->get(DefaultAnalysisViewFactory::class)->createDefault($filter));
+        $lines = preg_split('/\R/', trim($this->stripBom($this->exportCsv($client, $state))));
+        self::assertIsArray($lines);
+
+        self::assertCount(2, $lines);
+        self::assertStringContainsString('too few hospitals', $lines[1]);
+    }
+
     public function testExportRejectsInvalidCsrfToken(): void
     {
         $client = $this->createClientAsRoleUser();

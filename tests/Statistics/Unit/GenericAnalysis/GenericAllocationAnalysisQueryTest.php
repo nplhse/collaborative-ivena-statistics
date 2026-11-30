@@ -90,6 +90,23 @@ final class GenericAllocationAnalysisQueryTest extends TestCase
         self::assertSame(12.5, $analysisResult->rows[0]->bucket);
     }
 
+    public function testCasesPerHospitalMapsRowsAndSkipsAnEmptyScope(): void
+    {
+        $result = self::createStub(\Doctrine\DBAL\Result::class);
+        $result->method('fetchAllAssociative')->willReturn([
+            ['bucket' => '3', 'series' => 'others', 'hospital_id' => '12', 'cases' => '4'],
+        ]);
+        $connection = self::createStub(Connection::class);
+        $connection->method('executeQuery')->willReturn($result);
+        $query = new GenericAllocationAnalysisQuery($connection, $this->createSqlBuilder(), new MetricRegistry());
+
+        self::assertSame(
+            [['bucket' => 3, 'series' => 'others', 'hospitalId' => 12, 'cases' => 4]],
+            $query->casesPerHospital(new AnalysisQuery('month', StatisticsScopeCriteria::public(), new StatisticsPeriodBounds(null))),
+        );
+        self::assertSame([], $query->casesPerHospital(new AnalysisQuery('month', new StatisticsScopeCriteria([]), new StatisticsPeriodBounds(null))));
+    }
+
     private function createSqlBuilder(): GenericAllocationAnalysisSqlBuilder
     {
         return new GenericAllocationAnalysisSqlBuilder(

@@ -47,6 +47,22 @@ final class GenericHospitalAnalysisSqlBuilderTest extends TestCase
         self::assertSame([], $params);
     }
 
+    public function testCasesPerHospitalCountsEveryHospitalOnce(): void
+    {
+        [$sql] = $this->builder->buildCasesPerHospital(new AnalysisQuery(
+            primaryDimensionKey: 'hospital_tier',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+            metricKeys: ['max_beds'],
+            dataSource: AnalysisDataSource::Hospitals,
+        ));
+
+        self::assertStringContainsString('h.id AS hospital_id', $sql);
+        self::assertStringContainsString('1 AS cases', $sql);
+        self::assertStringContainsString('GROUP BY bucket, h.id', $sql);
+        self::assertStringNotContainsString('MAX(h.beds)', $sql);
+    }
+
     public function testParticipatingModeFiltersHospitals(): void
     {
         [$sql] = $this->builder->build(new AnalysisQuery(

@@ -31,6 +31,25 @@ final readonly class GenericHospitalAnalysisSqlBuilder
      */
     public function build(AnalysisQuery $query): array
     {
+        return $this->compose($query, false);
+    }
+
+    /**
+     * Hospitals per bucket and series of the same hospital population as {@see self::build()} (#1859):
+     * selects bucket, series (when set), hospital_id and cases = 1: master data counts every hospital of the population once.
+     *
+     * @return SqlBuildResult
+     */
+    public function buildCasesPerHospital(AnalysisQuery $query): array
+    {
+        return $this->compose($query, true);
+    }
+
+    /**
+     * @return SqlBuildResult
+     */
+    private function compose(AnalysisQuery $query, bool $perHospital): array
+    {
         $primary = $this->dimensionRegistry->get($query->primaryDimensionKey);
         $series = null !== $query->seriesDimensionKey
             ? $this->dimensionRegistry->get($query->seriesDimensionKey)
@@ -51,7 +70,14 @@ final readonly class GenericHospitalAnalysisSqlBuilder
             $groupParts[] = 'series';
         }
 
-        foreach ($this->sqlAggregateMetricKeys($query) as $metricKey) {
+        if ($perHospital) {
+            $selectParts[] = 'h.id AS hospital_id';
+            $selectParts[] = '1 AS cases';
+            // h.id, not the alias: GROUP BY prefers the input column alloc.hospital_id, which is null without cases.
+            $groupParts[] = 'h.id';
+        }
+
+        foreach ($perHospital ? [] : $this->sqlAggregateMetricKeys($query) as $metricKey) {
             $metric = $this->metricRegistry->get($metricKey);
             if (null === $metric->sqlSelectExpression) {
                 continue;
