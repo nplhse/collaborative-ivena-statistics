@@ -55,12 +55,6 @@ final class ShowOccasionControllerTest extends WebTestCase
         $client = $this->createClientAsAreaUser();
         $state = StateFactory::createOne(['name' => 'Hessen']);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'Frankfurt', 'state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'name' => 'Year Hospital',
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-        ]);
-        $import = ImportFactory::createOne(['hospital' => $hospital, 'name' => 'Year Import']);
         $occasion = OccasionFactory::createOne(['name' => 'Domestic emergency']);
         AssignmentFactory::createOne(['name' => 'Year Assignment']);
         DepartmentFactory::createOne(['name' => 'Year Department']);
@@ -68,20 +62,25 @@ final class ShowOccasionControllerTest extends WebTestCase
         IndicationRawFactory::createOne(['name' => 'Year Indication']);
         IndicationNormalizedFactory::createOne(['name' => 'Year Indication']);
 
-        AllocationFactory::createMany(5, [
-            'hospital' => $hospital,
-            'import' => $import,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-            'occasion' => $occasion,
-            'createdAt' => new \DateTimeImmutable('2024-06-15 10:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2024-06-15 10:20:00'),
-        ]);
+        // Five allocations at three hospitals (2, 2, 1): the year passes the catalog rule (#1860).
+        foreach (['Year Hospital A' => 2, 'Year Hospital B' => 2, 'Year Hospital C' => 1] as $name => $count) {
+            $hospital = HospitalFactory::createOne(['name' => $name, 'state' => $state, 'dispatchArea' => $dispatchArea]);
+            $import = ImportFactory::createOne(['hospital' => $hospital, 'name' => $name.' Import']);
+            AllocationFactory::createMany($count, [
+                'hospital' => $hospital,
+                'import' => $import,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'occasion' => $occasion,
+                'createdAt' => new \DateTimeImmutable('2024-06-15 10:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2024-06-15 10:20:00'),
+            ]);
 
-        $importId = $import->getId();
-        self::assertNotNull($importId);
-        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)
-            ->rebuildForImport($importId);
+            $importId = $import->getId();
+            self::assertNotNull($importId);
+            self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)
+                ->rebuildForImport($importId);
+        }
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/occasion/'.$occasion->getPublicIdString());
 

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Functional\Controller;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
  * #578: the drawer names the hospitals whose data stop before the end of a finished period.
+ * #1860: the volume figures that describe single hospitals (median, sufficient share, histogram) are for admins only.
  */
 final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
 {
@@ -35,6 +37,27 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
         self::assertSelectorTextContains('[data-testid="stats-data-quality-freshness-list"]', 'Klinikum Stopped');
         self::assertSelectorTextContains('[data-testid="stats-data-quality-freshness-list"]', 'data up to 13.10.2026');
         self::assertSelectorTextNotContains('[data-testid="stats-data-quality-freshness-list"]', 'Klinikum Complete');
+    }
+
+    public function testOnlyAdministratorsSeeTheVolumeFiguresOfSingleHospitals(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createClientAsRoleUser();
+        foreach (['Klinikum A', 'Klinikum B'] as $name) {
+            $this->cases((int) HospitalFactory::createOne(['name' => $name, 'isParticipating' => true])->getId(), ['2026-10-02']);
+        }
+        $url = '/statistics/data-quality/drawer?scope=public&period=month&year=2026&month=10';
+
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="stats-data-quality-allocation-histogram"]');
+        self::assertStringNotContainsString('Median per hospital', (string) $client->getResponse()->getContent());
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="stats-data-quality-allocation-histogram"]');
+        self::assertStringContainsString('Median per hospital', (string) $client->getResponse()->getContent());
     }
 
     /**

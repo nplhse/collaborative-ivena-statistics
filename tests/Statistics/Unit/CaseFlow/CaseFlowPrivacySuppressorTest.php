@@ -86,8 +86,11 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
 
     public function testSuppressDestinationPoolsMergesSmallPools(): void
     {
+        // Pool 1 (5 cases, 1 hospital) alone would be one hospital's count; the smallest shown pool 2 joins it:
+        // 35 cases at 5 hospitals (#1860).
         $rows = [
             new CaseFlowDestinationPoolRow('3', 100, 5),
+            new CaseFlowDestinationPoolRow('2', 30, 4),
             new CaseFlowDestinationPoolRow('1', 5, 1),
         ];
 
@@ -102,13 +105,30 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
         self::assertCount(2, $slices);
         self::assertSame((string) AllocationStatsHospitalTierProjectionCode::Full->value, $slices[0]->poolKey);
         self::assertSame(CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY, $slices[1]->poolKey);
+        self::assertSame(35, $slices[1]->caseCount);
+        self::assertSame(5, $slices[1]->hospitalCount);
+    }
+
+    public function testAMergedPoolThatStaysTooSmallTakesEveryPool(): void
+    {
+        // 25 cases at 2 hospitals fail; pool 3 joins (65 cases, 5 hospitals). Nothing is left to show on its own.
+        $slices = $this->suppressor->suppressDestinationPools([
+            new CaseFlowDestinationPoolRow('3', 40, 3),
+            new CaseFlowDestinationPoolRow('1', 25, 2),
+        ], []);
+
+        self::assertCount(1, $slices);
+        self::assertSame(65, $slices[0]->caseCount);
+        self::assertTrue($slices[0]->suppressed);
     }
 
     public function testSuppressDestinationPoolsNeedsThreeHospitalsPerPool(): void
     {
-        // Both pools have enough cases; only the hospital count decides (#934).
+        // All pools have enough cases; only the hospital count decides (#934). The merged pool needs three hospitals
+        // as well, so pool 2 joins pool 1 (#1860).
         $rows = [
             new CaseFlowDestinationPoolRow('3', 40, 3),
+            new CaseFlowDestinationPoolRow('2', 30, 3),
             new CaseFlowDestinationPoolRow('1', 25, 2),
         ];
 
@@ -124,7 +144,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
         self::assertSame((string) AllocationStatsHospitalTierProjectionCode::Full->value, $slices[0]->poolKey);
         self::assertSame(40, $slices[0]->caseCount);
         self::assertSame(CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY, $slices[1]->poolKey);
-        self::assertSame(25, $slices[1]->caseCount);
+        self::assertSame(55, $slices[1]->caseCount);
     }
 
     public function testSuppressDestinationHospitalsDropsSmallNPins(): void

@@ -671,7 +671,7 @@
       </trans-unit>
       <trans-unit id="CatCovSupEn" resname="catalog.coverage.suppressed">
         <source>catalog.coverage.suppressed</source>
-        <target>Detailed metrics are not shown when fewer than {threshold} allocations are available.</target>
+        <target>Detailed metrics are not shown when fewer than {threshold} allocations or fewer than {min_hospitals} hospitals are available, or when one hospital holds almost all of them.</target>
       </trans-unit>
       <trans-unit id="CatCovSenEn" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>

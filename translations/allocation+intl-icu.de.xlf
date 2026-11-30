@@ -783,7 +783,7 @@
       </trans-unit>
       <trans-unit id="CatCovSupDe" resname="catalog.coverage.suppressed">
         <source>catalog.coverage.suppressed</source>
-        <target>Kennzahlen werden bei weniger als {threshold} Einsätzen nicht detailliert ausgewiesen.</target>
+        <target>Kennzahlen werden nicht detailliert ausgewiesen, wenn weniger als {threshold} Einsätze oder weniger als {min_hospitals} Krankenhäuser beitragen oder ein Krankenhaus fast alle Einsätze stellt.</target>
       </trans-unit>
       <trans-unit id="CatCovSenDe" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>
