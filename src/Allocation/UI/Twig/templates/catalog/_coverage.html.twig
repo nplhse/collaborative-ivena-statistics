@@ -4,7 +4,10 @@
 
             {% if coverage.suppressed %}
                 <twig:Alert type="warning" class="mb-0" data-testid="catalog-coverage-suppressed">
-                    {{ 'catalog.coverage.suppressed'|trans({threshold: constant('App\\Allocation\\Application\\Explore\\Catalog\\CatalogPrivacyPolicy::MIN_ALLOCATIONS')}, 'allocation') }}
+                    {{ 'catalog.coverage.suppressed'|trans({
+                        threshold: constant('App\\Allocation\\Application\\Explore\\Catalog\\CatalogPrivacyPolicy::MIN_ALLOCATIONS'),
+                        min_hospitals: constant('App\\Allocation\\Application\\Explore\\Catalog\\CatalogPrivacyPolicy::MIN_HOSPITALS'),
+                    }, 'allocation') }}
                 </twig:Alert>
             {% elseif not coverage.hasData %}
                 {% set hospitalCoverage = coverageLayout is defined and coverageLayout == 'hospital' %}

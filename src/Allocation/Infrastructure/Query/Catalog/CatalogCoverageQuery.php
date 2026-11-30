@@ -77,12 +77,16 @@ final readonly class CatalogCoverageQuery
             return CatalogCoverage::empty();
         }
 
+        // The hospital page describes one hospital on purpose (View permission): no small-cell rule for its years.
+        $years = array_map(static fn (array $row): array => ['year' => $row['year'], 'count' => $row['count'], 'hidden' => false], $years);
+
         if (!$revealSensitiveMetrics) {
             // Keep year presence for the heatmap, but drop all volume from the DTO.
             $years = array_map(
                 static fn (array $row): array => [
                     'year' => $row['year'],
                     'count' => $row['count'] > 0 ? 1 : 0,
+                    'hidden' => false,
                 ],
                 $years,
             );
@@ -121,17 +125,22 @@ final readonly class CatalogCoverageQuery
      * @param array{
      *     allocation_count: int|string|null,
      *     hospital_count: int|string|null,
+     *     largest_hospital_count?: int|string|null,
      *     dispatch_area_count: int|string|null,
      *     state_count: int|string|null,
      *     first_at: string|\DateTimeInterface|null,
      *     last_at: string|\DateTimeInterface|null
      * } $summary
-     * @param list<array{year: int, count: int}> $years
+     * @param list<array{year: int, count: int, hidden: bool}> $years
      */
     private function buildCoverage(array $summary, int $total, array $years): CatalogCoverage
     {
         $allocationCount = (int) $summary['allocation_count'];
-        $suppressed = $allocationCount > 0 && $allocationCount < CatalogPrivacyPolicy::MIN_ALLOCATIONS;
+        $suppressed = CatalogPrivacyPolicy::isSuppressed(
+            $allocationCount,
+            (int) $summary['hospital_count'],
+            (int) ($summary['largest_hospital_count'] ?? 0),
+        );
 
         $firstAt = $this->parseDateTime($summary['first_at']);
         $lastAt = $this->parseDateTime($summary['last_at']);
@@ -173,6 +182,7 @@ final readonly class CatalogCoverageQuery
      * @return array{
      *     allocation_count: int|string|null,
      *     hospital_count: int|string|null,
+     *     largest_hospital_count?: int|string|null,
      *     dispatch_area_count: int|string|null,
      *     state_count: int|string|null,
      *     first_at: string|\DateTimeInterface|null,
@@ -189,7 +199,8 @@ SELECT
     COUNT(DISTINCT dispatch_area_id)::int AS dispatch_area_count,
     COUNT(DISTINCT state_id)::int AS state_count,
     MIN(created_at) AS first_at,
-    MAX(created_at) AS last_at
+    MAX(created_at) AS last_at,
+    (SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM allocation_stats_projection WHERE {$column} = :entityId GROUP BY hospital_id) h)::int AS largest_hospital_count
 FROM allocation_stats_projection
 WHERE {$column} = :entityId
 SQL;
@@ -197,6 +208,7 @@ SQL;
         /** @var array{
          *     allocation_count: int|string|null,
          *     hospital_count: int|string|null,
+         *     largest_hospital_count?: int|string|null,
          *     dispatch_area_count: int|string|null,
          *     state_count: int|string|null,
          *     first_at: string|\DateTimeInterface|null,
@@ -225,6 +237,7 @@ SQL;
      * @return array{
      *     allocation_count: int|string|null,
      *     hospital_count: int|string|null,
+     *     largest_hospital_count?: int|string|null,
      *     dispatch_area_count: int|string|null,
      *     state_count: int|string|null,
      *     first_at: string|\DateTimeInterface|null,
@@ -240,7 +253,8 @@ SELECT
     COUNT(DISTINCT dispatch_area_id)::int AS dispatch_area_count,
     COUNT(DISTINCT state_id)::int AS state_count,
     MIN(created_at) AS first_at,
-    MAX(created_at) AS last_at
+    MAX(created_at) AS last_at,
+    (SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM allocation_stats_projection WHERE indication_normalized_id IN (:indicationIds) GROUP BY hospital_id) h)::int AS largest_hospital_count
 FROM allocation_stats_projection
 WHERE indication_normalized_id IN (:indicationIds)
 SQL;
@@ -248,6 +262,7 @@ SQL;
         /** @var array{
          *     allocation_count: int|string|null,
          *     hospital_count: int|string|null,
+         *     largest_hospital_count?: int|string|null,
          *     dispatch_area_count: int|string|null,
          *     state_count: int|string|null,
          *     first_at: string|\DateTimeInterface|null,
@@ -280,21 +295,25 @@ SQL;
     }
 
     /**
-     * @return list<array{year: int, count: int}>
+     * @return list<array{year: int, count: int, hidden: bool}>
      */
     private function fetchYears(CatalogDimensionKey $dimension, int $entityId): array
     {
         $column = $dimension->projectionColumn();
         $sql = <<<SQL
-SELECT created_year AS year, COUNT(*)::int AS count
-FROM allocation_stats_projection
-WHERE {$column} = :entityId
-  AND created_year IS NOT NULL
-GROUP BY created_year
-ORDER BY created_year ASC
+SELECT year, SUM(c)::int AS count, COUNT(*)::int AS hospitals, MAX(c)::int AS largest
+FROM (
+    SELECT created_year AS year, hospital_id, COUNT(*) AS c
+    FROM allocation_stats_projection
+    WHERE {$column} = :entityId
+      AND created_year IS NOT NULL
+    GROUP BY created_year, hospital_id
+) per_hospital
+GROUP BY year
+ORDER BY year ASC
 SQL;
 
-        /** @var list<array{year: int|string, count: int|string}> $rows */
+        /** @var list<array{year: int|string, count: int|string, hospitals: int|string, largest: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, ['entityId' => $entityId]);
 
         return $this->mapYearRows($rows);
@@ -303,20 +322,24 @@ SQL;
     /**
      * @param list<int> $indicationIds
      *
-     * @return list<array{year: int, count: int}>
+     * @return list<array{year: int, count: int, hidden: bool}>
      */
     private function fetchYearsForIndicationIds(array $indicationIds): array
     {
         $sql = <<<'SQL'
-SELECT created_year AS year, COUNT(*)::int AS count
-FROM allocation_stats_projection
-WHERE indication_normalized_id IN (:indicationIds)
-  AND created_year IS NOT NULL
-GROUP BY created_year
-ORDER BY created_year ASC
+SELECT year, SUM(c)::int AS count, COUNT(*)::int AS hospitals, MAX(c)::int AS largest
+FROM (
+    SELECT created_year AS year, hospital_id, COUNT(*) AS c
+    FROM allocation_stats_projection
+    WHERE indication_normalized_id IN (:indicationIds)
+      AND created_year IS NOT NULL
+    GROUP BY created_year, hospital_id
+) per_hospital
+GROUP BY year
+ORDER BY year ASC
 SQL;
 
-        /** @var list<array{year: int|string, count: int|string}> $rows */
+        /** @var list<array{year: int|string, count: int|string, hospitals: int|string, largest: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             $sql,
             ['indicationIds' => $indicationIds],
@@ -327,9 +350,11 @@ SQL;
     }
 
     /**
-     * @param list<array{year: int|string, count: int|string}> $rows
+     * A year with too few cases or hospitals, or one dominating hospital, keeps its presence but not its count (#1860).
      *
-     * @return list<array{year: int, count: int}>
+     * @param list<array{year: int|string, count: int|string, hospitals: int|string, largest: int|string}> $rows
+     *
+     * @return list<array{year: int, count: int, hidden: bool}>
      */
     private function mapYearRows(array $rows): array
     {
@@ -337,6 +362,7 @@ SQL;
             static fn (array $row): array => [
                 'year' => (int) $row['year'],
                 'count' => (int) $row['count'],
+                'hidden' => CatalogPrivacyPolicy::isSuppressed((int) $row['count'], (int) $row['hospitals'], (int) $row['largest']),
             ],
             $rows,
         );

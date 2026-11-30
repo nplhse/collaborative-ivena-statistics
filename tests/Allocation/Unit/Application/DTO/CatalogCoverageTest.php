@@ -58,6 +58,29 @@ final class CatalogCoverageTest extends TestCase
         self::assertTrue($hasData);
     }
 
+    public function testAHiddenYearShowsItsPresenceButNotItsCountAndDoesNotSetTheScale(): void
+    {
+        // #1860: 2023 is hidden (3 of one hospital); 2024 with 40 is the peak of the shown years.
+        $coverage = new CatalogCoverage(70, 100, 3, 1, 1, null, null, [
+            ['year' => 2023, 'count' => 3, 'hidden' => true],
+            ['year' => 2024, 'count' => 40, 'hidden' => false],
+            ['year' => 2025, 'count' => 27, 'hidden' => false],
+        ], false, currentYear: 2025);
+
+        $cells = array_merge(...$coverage->yearHeatmap(2023, 3));
+
+        self::assertSame([0, true, 0.55], [$cells[0]['count'], $cells[0]['countHidden'], $cells[0]['intensity']]);
+        self::assertSame([40, false, 1.0], [$cells[1]['count'], $cells[1]['countHidden'], $cells[1]['intensity']]);
+        self::assertSame(0.675, $cells[2]['intensity']);
+    }
+
+    public function testAYearHeatmapOfHiddenYearsOnly(): void
+    {
+        $coverage = new CatalogCoverage(9, 100, 3, 1, 1, null, null, [['year' => 2025, 'count' => 9, 'hidden' => true]], false, currentYear: 2025);
+
+        self::assertTrue($coverage->yearHeatmap(2025, 1)[0][0]['countHidden']);
+    }
+
     public function testYearHeatmapUsesTheCurrentYearOfTheCoverage(): void
     {
         $coverage = new CatalogCoverage(
