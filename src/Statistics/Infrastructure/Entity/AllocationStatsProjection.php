@@ -135,8 +135,9 @@ class AllocationStatsProjection
     #[ORM\Column(type: \Doctrine\DBAL\Types\Types::SMALLINT)]
     private int $shiftBucketCode;
 
-    #[ORM\Column]
-    private int $transportTimeMinutes;
+    /** NULL when the duration is negative (#1787). */
+    #[ORM\Column(nullable: true)]
+    private ?int $transportTimeMinutes = null;
 
     #[ORM\Column(nullable: true)]
     private ?int $age = null;
@@ -301,7 +302,7 @@ class AllocationStatsProjection
         return $this->shiftBucketCode;
     }
 
-    public function getTransportTimeMinutes(): int
+    public function getTransportTimeMinutes(): ?int
     {
         return $this->transportTimeMinutes;
     }

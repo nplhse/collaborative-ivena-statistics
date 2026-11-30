@@ -33,10 +33,10 @@ final class GenericAllocationDistributionSqlBuilderTest extends TestCase
         ));
 
         self::assertStringContainsString('urgency_code AS bucket', $sql);
-        self::assertStringContainsString('EXTRACT(EPOCH FROM (arrival_at - created_at)) / 60.0 AS value', $sql);
+        self::assertStringContainsString('CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at)) / 60.0 END AS value', $sql);
         self::assertStringContainsString('FROM allocation_stats_projection', $sql);
-        self::assertStringContainsString('arrival_at IS NOT NULL', $sql);
-        self::assertStringContainsString('created_at IS NOT NULL', $sql);
+        // #1787: negative durations are left out of the distribution.
+        self::assertStringContainsString('arrival_at >= created_at', $sql);
         self::assertSame([], $params);
     }
 

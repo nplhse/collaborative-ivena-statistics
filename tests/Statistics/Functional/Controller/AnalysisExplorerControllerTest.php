@@ -117,7 +117,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     {
         $client = $this->createClientAsRoleUser();
         $this->seedExplorerSystemViews();
-        $this->seedProjectionWithAllocation(arrivalAt: new \DateTimeImmutable('2026-01-15 10:00:00'));
+        $this->seedProjectionWithAllocation(arrivalAt: new \DateTimeImmutable('today 00:20'));
         $client->followRedirects(true);
 
         $client->request(

@@ -260,6 +260,37 @@ final class AllocationStatsProjectionRebuilderTest extends KernelTestCase
         self::assertSame(2, $count);
     }
 
+    /**
+     * #1787: a negative duration is a missing transport time, also when it rounds to 0 minutes.
+     */
+    public function testTransportTimeIsNullForNegativeDurations(): void
+    {
+        self::bootKernel();
+
+        $graph = $this->seedReferenceGraph();
+        $durations = ['zero' => '+0 seconds', 'minus_20_seconds' => '-20 seconds', 'minus_10_minutes' => '-10 minutes', 'plus_15_minutes' => '+15 minutes'];
+        $ids = [];
+        foreach ($durations as $key => $offset) {
+            $createdAt = new \DateTimeImmutable('2025-03-01 08:00:00');
+            $ids[$key] = AllocationFactory::createOne(array_merge($this->allocationDefaults($graph), [
+                'createdAt' => $createdAt,
+                'arrivalAt' => $createdAt->modify($offset),
+            ]))->getId();
+        }
+
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($graph['import']->getId());
+
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get('doctrine.dbal.default_connection');
+        $minutes = [];
+        foreach ($ids as $key => $id) {
+            $value = $connection->fetchOne('SELECT transport_time_minutes FROM allocation_stats_projection WHERE id = :id', ['id' => $id]);
+            $minutes[$key] = null === $value ? null : (int) $value;
+        }
+
+        self::assertSame(['zero' => 0, 'minus_20_seconds' => null, 'minus_10_minutes' => null, 'plus_15_minutes' => 15], $minutes);
+    }
+
     public function testDeleteForImportRemovesOnlyMatchingRowsAndIsIdempotent(): void
     {
         self::bootKernel();

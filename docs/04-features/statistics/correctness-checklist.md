@@ -50,7 +50,6 @@ adds its own exception here.
 
 | Issue | Difference |
 |---|---|
-| #1787 | Mean transport time includes negative durations, the time buckets do not |
 | #1788 | Empty periods show 0.0 instead of no value on Benchmarking, the self-benchmark and the monthly report |
 | #1789 | Overview top reports group by name, the other surfaces by ID |
 | #1790 | Closure Analytics counts allocations from `allocation`, not from the deduplicated projection |

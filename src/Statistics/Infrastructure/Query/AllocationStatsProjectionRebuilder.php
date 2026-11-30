@@ -181,7 +181,7 @@ SELECT
         WHEN EXTRACT(HOUR FROM a.created_at)::INT < 14 THEN 2
         ELSE 3
     END,
-    ROUND(EXTRACT(EPOCH FROM (a.arrival_at - a.created_at)) / 60)::INT,
+    CASE WHEN a.arrival_at >= a.created_at THEN ROUND(EXTRACT(EPOCH FROM (a.arrival_at - a.created_at)) / 60)::INT END,
     a.age,
     CASE UPPER(a.gender)
         WHEN 'M' THEN 1

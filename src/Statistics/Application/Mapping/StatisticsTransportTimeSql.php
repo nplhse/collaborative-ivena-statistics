@@ -7,12 +7,14 @@ namespace App\Statistics\Application\Mapping;
 /**
  * Precise transport duration in minutes from projection timestamps (for KPI aggregates).
  *
- * Distribution charts continue to use {@see StatisticsTransportTimeBucketSql} on rounded
- * {@code transport_time_minutes}.
+ * A transport time is valid when both timestamps exist and arrival is not before creation (#1787). Negative durations
+ * yield NULL, so AVG and PERCENTILE_CONT leave them out like missing values; the time buckets
+ * ({@see StatisticsTransportTimeBucketSql}) read the projection column `transport_time_minutes`, which is NULL for
+ * the same rows.
  */
 final class StatisticsTransportTimeSql
 {
-    public const string PRECISE_MINUTES_EXPRESSION = 'EXTRACT(EPOCH FROM (arrival_at - created_at)) / 60.0';
+    public const string PRECISE_MINUTES_EXPRESSION = 'CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at)) / 60.0 END';
 
     public static function preciseMinutesExpression(?string $tableAlias = null): string
     {
@@ -21,9 +23,19 @@ final class StatisticsTransportTimeSql
         }
 
         return sprintf(
-            'EXTRACT(EPOCH FROM (%1$sarrival_at - %1$screated_at)) / 60.0',
+            'CASE WHEN %1$sarrival_at >= %1$screated_at THEN EXTRACT(EPOCH FROM (%1$sarrival_at - %1$screated_at)) / 60.0 END',
             $tableAlias.'.',
         );
+    }
+
+    /**
+     * Row condition for a valid transport time, for queries that read single durations instead of aggregates.
+     */
+    public static function validCondition(?string $tableAlias = null): string
+    {
+        $prefix = null === $tableAlias || '' === $tableAlias ? '' : $tableAlias.'.';
+
+        return sprintf('%1$sarrival_at >= %1$screated_at', $prefix);
     }
 
     public static function medianPreciseMinutes(?string $tableAlias = null): string
