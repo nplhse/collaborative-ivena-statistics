@@ -15,7 +15,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Query\ListImportsQuery;
 use App\Import\UI\Http\DTO\ListImportQueryParametersDTO;
-use App\Tests\Import\Doubles\Service\StubImportTypeExtension;
+use App\Tests\Import\Doubles\StubImportTypeExtension;
 use App\Tests\Support\Pagination\PaginatesQueries;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;

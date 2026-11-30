@@ -16,7 +16,7 @@ use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\DoctrineClosureIntervalPersister;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
-use App\Tests\Import\Doubles\Service\Adapter\InMemoryRowReader;
+use App\Tests\Import\Doubles\InMemoryRowReader;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
