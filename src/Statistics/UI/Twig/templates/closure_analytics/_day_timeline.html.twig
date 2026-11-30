@@ -10,7 +10,7 @@
     </div>
 <div class="closure-timeline-scroll" data-testid="closure-event-timeline" data-closure-event-timeline-target="scroller">
     {% for day in timelineDays %}
-        <div class="closure-timeline-day">{{ day.dayKey|date('l, d.m.Y') }}</div>
+        <div class="closure-timeline-day">{{ day.dayKey|format_date(pattern: 'EEEE, dd.MM.yyyy') }}</div>
         <div class="closure-timeline-ruler" aria-hidden="true">
             <div class="closure-timeline-label"></div>
             <div class="closure-timeline-hours">
@@ -21,7 +21,7 @@
             <div class="closure-timeline-lane">
                 <div class="closure-timeline-label">
                     <strong><a href="{{ lane.segments[0].url }}">{{ lane.departmentName }}</a></strong>
-                    <small>{{ lane.specialityName }} · {{ ('stats.closure.care_level.' ~ lane.careLevel)|trans({}, 'statistics') }}</small>
+                    <small>{{ lane.specialityName }} · {{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: lane.careLevel}) }}</small>
                 </div>
                 <div class="closure-timeline-track">
                     {% for segment in lane.segments %}

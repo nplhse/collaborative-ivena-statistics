@@ -638,7 +638,7 @@ final readonly class MonthlyReportBuilder
         $segments = [];
         foreach (AllocationUrgency::cases() as $case) {
             $segments[] = $this->distributionSegment(
-                $this->translator->trans($case->label(), [], 'messages', $locale),
+                $this->translator->trans('stats.closed_department.urgency.sk'.$case->value, [], 'statistics', $locale),
                 $urgencyCounts[$case->value] ?? 0,
                 $total,
                 $previousUrgencyCounts[$case->value] ?? 0,

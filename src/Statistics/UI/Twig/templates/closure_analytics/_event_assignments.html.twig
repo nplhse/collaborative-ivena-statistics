@@ -46,7 +46,8 @@
                        href="{{ path(app.request.attributes.get('_route'), eventParams|merge({assignmentList: choice.value, assignmentPage: null})) }}"
                        data-turbo-frame="{{ frameId }}"
                        data-testid="closure-event-assignment-list-{{ choice.value }}">
-                        {{ choice.label|trans({}, 'statistics') }}
+                        {% set choiceCareLevel = {sk1: 'emergency', sk2: 'inpatient', sk3: 'outpatient'}[choice.value] ?? null %}
+                        {% if choiceCareLevel %}{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: choiceCareLevel}) }}{% else %}{{ choice.label|trans({}, 'statistics') }}{% endif %}
                     </a>
                 {% endfor %}
                 {% if assignmentListFilter.value != 'all' %}
@@ -78,7 +79,7 @@
             { key: 'context', type: 'custom', label: 'stats.closure.event.assignments.column.context', labelDomain: 'statistics', cellTemplate: '@Statistics/closure_analytics/_event_assignment_context.html.twig' },
             { key: 'speciality', type: 'text', label: 'stats.closure.event.assignments.column.speciality', labelDomain: 'statistics', property: 'specialityName' },
             { key: 'department', type: 'text', label: 'stats.closure.event.assignments.column.department', labelDomain: 'statistics', property: 'departmentName' },
-            { key: 'urgency', type: 'badge', label: 'label.urgency', labelDomain: 'messages', property: 'urgency', badgePalette: 'allocation_urgency' },
+            { key: 'urgency', type: 'custom', label: 'label.urgency', labelDomain: 'messages', nowrap: true, cellTemplate: '@Statistics/closure_analytics/_event_assignment_urgency.html.twig' },
         ]"
     />
 </div>

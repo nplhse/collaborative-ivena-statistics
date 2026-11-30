@@ -38,7 +38,7 @@
                             </td>
                             <td>{{ allocation.departmentName }}</td>
                             <td>{{ allocation.indicationName ?: '—' }}</td>
-                            <td>{{ allocation.urgency.skLabel() }} · {{ allocation.urgency.label()|trans({}, 'messages') }}</td>
+                            <td>{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {urgency: allocation.urgency.value}) }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

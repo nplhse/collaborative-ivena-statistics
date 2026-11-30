@@ -1,0 +1,3 @@
+<span class="badge {{ data_table_badge('allocation_urgency', row.urgency.value).cssClass }}" data-testid="closure-event-assignment-urgency">
+    {{- include('@Statistics/closure_analytics/_care_level_label.html.twig', {urgency: row.urgency.value}) -}}
+</span>

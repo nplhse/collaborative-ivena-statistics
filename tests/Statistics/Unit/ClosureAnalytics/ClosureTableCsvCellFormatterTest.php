@@ -60,7 +60,7 @@ final class ClosureTableCsvCellFormatterTest extends TestCase
         self::assertSame('Source group; demo', $formatter->format($row, $this->column('event')));
         self::assertSame('Trauma; Orthopedics', $formatter->format($row, $this->column('departments')));
         self::assertSame(2, $formatter->format($row, $this->column('closureCount', 'number')));
-        self::assertSame('Emergency; Inpatient', $formatter->format($row, $this->column('careLevels')));
+        self::assertSame('Emergency care (SK1); Inpatient care (SK2)', $formatter->format($row, $this->column('careLevels')));
         self::assertSame('4 h', $formatter->format($row, $this->column('summedMinutes')));
         self::assertSame('No beds', $formatter->format($row, $this->column('reasons')));
         self::assertStringNotContainsString('<', (string) $formatter->format($row, $this->column('event')));
@@ -87,7 +87,7 @@ final class ClosureTableCsvCellFormatterTest extends TestCase
 
         self::assertSame('Single', $formatter->format($row, $this->column('event')));
         self::assertSame('Trauma', $formatter->format($row, $this->column('department')));
-        self::assertSame('Emergency', $formatter->format($row, $this->column('careLevel')));
+        self::assertSame('Emergency care (SK1)', $formatter->format($row, $this->column('careLevel')));
         self::assertSame('2 h', $formatter->format($row, $this->column('durationMinutes')));
         self::assertSame('No beds', $formatter->format($row, $this->column('reason')));
         self::assertSame('Ward 1', $formatter->format($row, $this->column('closureUnit')));
@@ -100,8 +100,8 @@ final class ClosureTableCsvCellFormatterTest extends TestCase
             static fn (string $id, array $parameters = [], ?string $domain = null): string => match ($id) {
                 'stats.closure.events.source_group' => 'Source group',
                 'stats.closure.events.single' => 'Single',
-                'label.urgency.emergency' => 'Emergency',
-                'label.urgency.inpatient' => 'Inpatient',
+                'stats.closure.care_level.emergency' => 'Emergency care (SK1)',
+                'stats.closure.care_level.inpatient' => 'Inpatient care (SK2)',
                 'stats.closure.reason.no_bed_capacity' => 'No beds',
                 default => $id,
             },

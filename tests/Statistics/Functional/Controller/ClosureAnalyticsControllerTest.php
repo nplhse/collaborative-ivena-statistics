@@ -712,7 +712,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .dropdown');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Functional Closure Department A');
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .bg-red-lt');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Emergency Care');
+        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Emergency care (SK1)');
         $sortUrl = $client->getCrawler()->filter('[data-testid="stats-closure-intervals"] th[aria-sort="descending"] a')->attr('href');
         self::assertNotNull($sortUrl);
         self::assertStringContainsString('sortBy=startsAt', $sortUrl);
@@ -1035,7 +1035,7 @@ SQL,
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .dropdown');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Functional Cluster Department A');
         $this->assertSelectorExists('[data-testid="closure-event-facet-departments"] .bg-red-lt');
-        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Emergency Care');
+        $this->assertSelectorTextContains('[data-testid="closure-event-facet-departments"]', 'Emergency care (SK1)');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-specialities"]', 'Functional Cluster Speciality');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-reasons"]', 'No bed capacity');
         $this->assertSelectorTextContains('[data-testid="closure-event-facet-closureUnits"]', 'Cluster unit');
@@ -1167,6 +1167,46 @@ SQL,
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="closure-event-title"]', 'Same Day Department');
         $this->assertSelectorTextContains('body', '14:00');
+    }
+
+    /**
+     * #1021: German readers see a German weekday and the urgency as "Notfallversorgung (SK1)", shortened to "SK1"
+     * on very narrow screens. 12 August 2026 is a Wednesday.
+     */
+    public function testEventDetailShowsGermanWeekdayAndUrgencyWithSkCode(): void
+    {
+        $client = self::createClient();
+        $user = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
+        $client->followRedirects(true);
+        $client->loginUser($user);
+        $hospital = HospitalFactory::createOne(['name' => 'Weekday Hospital']);
+        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+        self::getContainer()->get(Connection::class)->insert('closure_interval', [
+            'hospital_id' => $hospital->getId(),
+            'import_id' => $import->getId(),
+            'speciality_id' => SpecialityFactory::createOne()->getId(),
+            'department_id' => DepartmentFactory::createOne(['name' => 'Weekday Department'])->getId(),
+            'starts_at' => '2026-08-12 10:00:00',
+            'ends_at' => '2026-08-12 12:00:00',
+            'care_level' => 'emergency',
+            'reason' => 'no_bed_capacity',
+            'facility_kind' => 'clinic',
+            'source_group_id' => 'weekday-group',
+            'source_recorded_at' => '2026-08-12 09:00:00',
+            'source_changed_at' => '2026-08-12 09:00:00',
+        ]);
+        $this->rebuildClosureAnalysis();
+
+        $eventKey = rawurlencode((string) $this->closureEventId((int) $hospital->getId(), 'weekday-group'));
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/closure-analytics/events/'.$eventKey.'?scope=public&period=all', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', 'Mittwoch, 12.08.2026');
+        $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', 'Notfallversorgung (SK1)');
+        $short = $crawler->filter('[data-testid="closure-event-timeline"] .d-sm-none');
+        self::assertGreaterThan(0, $short->count());
+        self::assertSame('SK1', $short->first()->text());
+        self::assertSame('Notfallversorgung (SK1)', $short->first()->attr('title'));
     }
 
     public function testEventAndIntervalDetailListOverlappingAllocationsByDepartmentWindow(): void

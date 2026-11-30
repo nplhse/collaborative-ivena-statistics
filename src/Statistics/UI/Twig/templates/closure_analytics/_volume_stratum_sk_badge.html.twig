@@ -1,5 +1,4 @@
-{# Maps closure care levels to SK1–3 labels and palette colours used elsewhere on closure analytics. #}
-{% set stratumKey = careLevel == 'emergency' ? 'sk1' : (careLevel == 'inpatient' ? 'sk2' : (careLevel == 'outpatient' ? 'sk3' : null)) %}
-{% if stratumKey %}
-    <span class="badge {{ data_table_badge('closure_care_level', careLevel).cssClass }}">{{ ('stats.closure.volume.stratum.' ~ stratumKey)|trans({}, 'statistics') }}</span>
+{# Badge of a closure care level SK1–3 in the palette colours used elsewhere on closure analytics; "other" shows none. #}
+{% if careLevel in ['emergency', 'inpatient', 'outpatient'] %}
+    <span class="badge {{ data_table_badge('closure_care_level', careLevel).cssClass }}">{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: careLevel}) }}</span>
 {% endif %}

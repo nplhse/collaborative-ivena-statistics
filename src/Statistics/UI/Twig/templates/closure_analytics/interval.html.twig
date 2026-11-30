@@ -64,7 +64,7 @@
                     <dt class="col-sm-4">{{ 'stats.closure.breakdown.speciality'|trans({}, 'statistics') }}</dt>
                     <dd class="col-sm-8">{{ interval.specialityName }}</dd>
                     <dt class="col-sm-4">SK</dt>
-                    <dd class="col-sm-8">{{ ('stats.closure.care_level.' ~ interval.careLevel)|trans({}, 'statistics') }}</dd>
+                    <dd class="col-sm-8">{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: interval.careLevel}) }}</dd>
                     <dt class="col-sm-4">{{ 'stats.closure.intervals.reason'|trans({}, 'statistics') }}</dt>
                     <dd class="col-sm-8">{{ ('stats.closure.reason.' ~ interval.reason)|trans({}, 'statistics') }}</dd>
                     <dt class="col-sm-4">{{ 'stats.closure.breakdown.closure_unit'|trans({}, 'statistics') }}</dt>

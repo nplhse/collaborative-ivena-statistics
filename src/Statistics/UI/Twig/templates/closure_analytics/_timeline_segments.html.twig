@@ -5,7 +5,7 @@
         {% if currentDay != row.dayKey %}
             {% set currentDay = row.dayKey %}
             {% set currentGroup = null %}
-            <div class="closure-timeline-day">{{ row.dayKey|date('l, d.m.Y') }}</div>
+            <div class="closure-timeline-day">{{ row.dayKey|format_date(pattern: 'EEEE, dd.MM.yyyy') }}</div>
             <div class="closure-timeline-ruler" aria-hidden="true">
                 <div class="closure-timeline-label"></div>
                 <div class="closure-timeline-hours">
@@ -25,7 +25,7 @@
         {% endif %}
         <div class="closure-timeline-lane">
             <div class="closure-timeline-label">
-                <strong>{{ ('stats.closure.care_level.' ~ row.careLevelName)|trans({}, 'statistics') }}</strong>
+                <strong>{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: row.careLevelName}) }}</strong>
             </div>
             <div class="closure-timeline-track">
                 {% for segment in row.segments %}
