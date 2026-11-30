@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ClinicalFeaturesProvider;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
@@ -54,6 +56,7 @@ final class DashboardController extends AbstractController
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -107,12 +110,17 @@ final class DashboardController extends AbstractController
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
         $periodBounds = StatisticsPeriodResolver::resolve($filter);
         $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $periodBounds, $context->drawerFilter);
-        $overviewMetrics = ($this->overviewDashboardMetricsQuery)(OverviewQueryCriteria::fromPeriodBounds(
+        $metricsCriteria = OverviewQueryCriteria::fromPeriodBounds(
             $periodBounds,
             $scopeCriteria->hospitalIds,
             $scopeCriteria->dispatchAreaId,
             drawerFilter: $context->drawerFilter,
-        ));
+        );
+        $overviewMetrics = ($this->overviewDashboardMetricsQuery)($metricsCriteria);
+        // #1858: small cells are hidden from restricted viewers.
+        $cells = $comparisonWithheld
+            ? CellSuppressionContext::none()
+            : $this->cellSuppressionViewer->context($user)->with($overviewMetrics->hospitalsByCell);
         $pageViewModel = $this->statisticsPageViewModelFactory->create(
             $request,
             'app_stats_dashboard',
@@ -128,6 +136,7 @@ final class DashboardController extends AbstractController
             $request,
             $context,
             $overviewMetrics,
+            $cells,
         );
 
         return $this->render('@Statistics/dashboard/index.html.twig', [
@@ -151,8 +160,8 @@ final class DashboardController extends AbstractController
             ) : null,
             'overviewPortalLinks' => $this->overviewPortalNavigationFactory->build(),
             'overviewKpiMetricLabelKeys' => $this->overviewKpiPresentationFactory->metricLabelKeys($filter),
-            'hospitalSummaryWidgets' => $this->hospitalSummaryProvider->build($context, $overviewMetrics),
-            'clinicalFeatureWidgets' => $this->clinicalFeaturesProvider->build($context, $overviewMetrics),
+            'hospitalSummaryWidgets' => $this->hospitalSummaryProvider->build($context, $overviewMetrics, $cells),
+            'clinicalFeatureWidgets' => $this->clinicalFeaturesProvider->build($context, $overviewMetrics, $cells),
             'statisticsFilter' => $pageViewModel->filter,
             'statsScopeUrls' => $pageViewModel->scopeUrls,
             'statsHospitalUrls' => $pageViewModel->hospitalUrls,

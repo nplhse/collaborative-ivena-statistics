@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Statistics\Application\CellSuppression\CellSuppression;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\Overview\Dto\OverviewIndicationRow;
 use App\Statistics\Application\StatisticsContextFactory;
@@ -25,6 +29,7 @@ final readonly class OverviewIndicationSectionFactory
         private StatisticsContextFactory $statisticsContextFactory,
         private StatisticsPeriodNavigation $periodNavigation,
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -35,17 +40,35 @@ final readonly class OverviewIndicationSectionFactory
      *     insightsUrl: string
      * }
      */
-    public function build(Request $request, StatisticsContext $context, int $scopedTotal): array
+    public function build(Request $request, StatisticsContext $context, int $scopedTotal, ?CellSuppressionContext $cells = null): array
     {
         $current = $this->topDiagnosesQuery->fetch($context, self::SIDEBAR_TOP_LIMIT, $scopedTotal);
         $previousCounts = $this->fetchPreviousCounts($context);
+        $hidden = $this->hiddenRows($current['rows'], $cells?->ownHospitalIds);
 
         $rows = [];
         $rank = 1;
         $donutLabels = [];
         $donutValues = [];
 
-        foreach ($current['rows'] as $row) {
+        foreach ($current['rows'] as $index => $row) {
+            if (isset($hidden[$index])) {
+                $rows[] = new OverviewIndicationRow(
+                    $rank,
+                    $row['label'],
+                    0,
+                    '—',
+                    null,
+                    null,
+                    $row['indicationId'] ?? null,
+                    null,
+                    $this->cellSuppressionLabel->label($hidden[$index]),
+                );
+                ++$rank;
+
+                continue;
+            }
+
             $count = $row['count'];
             $total = $current['totalAllocations'];
             $share = $total > 0 ? round(100 * $count / $total, 1) : 0.0;
@@ -98,6 +121,37 @@ final readonly class OverviewIndicationSectionFactory
             ],
             'insightsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_insights'),
         ];
+    }
+
+    /**
+     * Small cells hidden from a restricted viewer (#1858). A list shorter than its limit shows every indication, so
+     * its rows add up to the total and a single hidden row gets a complementary one.
+     *
+     * @param list<array{count: int, hospitalIds: list<int>, ...}> $rows
+     * @param list<int>|null                                       $ownHospitalIds
+     *
+     * @return array<int, CellSuppressionReason>
+     */
+    private function hiddenRows(array $rows, ?array $ownHospitalIds): array
+    {
+        if (null === $ownHospitalIds) {
+            return [];
+        }
+
+        $cells = array_map(static fn (array $row): array => ['cases' => $row['count'], 'hospitalIds' => $row['hospitalIds']], $rows);
+        if (\count($rows) < self::SIDEBAR_TOP_LIMIT) {
+            return CellSuppression::partition($cells, $ownHospitalIds);
+        }
+
+        $hidden = [];
+        foreach ($cells as $index => $cell) {
+            $reason = CellSuppression::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
+            if ($reason instanceof CellSuppressionReason) {
+                $hidden[$index] = $reason;
+            }
+        }
+
+        return $hidden;
     }
 
     /**

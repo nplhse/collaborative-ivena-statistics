@@ -43,8 +43,9 @@ final class EmbeddedAnalysisChart
     public bool $withheld = false;
 
     /**
-     * Counts of the embedding page (#1041). With an active filter drawer the explorer cannot express every drawer
-     * filter, so the card draws these rows instead of running the analysis; the link still opens the explorer.
+     * Counts of the embedding page (#1041). When given, the card draws these rows instead of running the analysis;
+     * the link still opens the explorer. The overview always passes them: the explorer cannot express every drawer
+     * filter, and the page rows carry the small-cell rule (#1858).
      *
      * @var list<IndicationDistributionRow>|null
      */

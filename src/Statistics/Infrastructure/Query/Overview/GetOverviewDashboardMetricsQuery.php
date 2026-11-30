@@ -10,9 +10,14 @@ use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\Connection;
 
+/**
+ * Counts of the overview page. They are read per hospital and added up here, so the hospitals behind each count are
+ * known for the small-cell rule (#1858) at no extra scan; median age and mean transport time need their own scan.
+ */
 final readonly class GetOverviewDashboardMetricsQuery
 {
     public function __construct(
@@ -27,163 +32,108 @@ final readonly class GetOverviewDashboardMetricsQuery
             return OverviewDashboardMetricsResult::empty();
         }
 
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-        $scopedHospitalSql = $this->scopedHospitalSql($criteria->hospitalIds);
-
-        $shockExpr = $hasExtended
-            ? $this->scopedCountFilter('is_shock = true', $scopedHospitalSql)
-            : '0';
-        $pregnantExpr = $hasExtended
-            ? $this->scopedCountFilter('is_pregnant = true', $scopedHospitalSql)
-            : '0';
-        $workAccidentExpr = $hasExtended
-            ? $this->scopedCountFilter('is_work_accident = true', $scopedHospitalSql)
-            : '0';
-
-        $genderSelects = [];
-        foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
-            $alias = match ($code) {
-                AllocationStatsGenderProjectionCode::Male => 'gender_m',
-                AllocationStatsGenderProjectionCode::Female => 'gender_f',
-                AllocationStatsGenderProjectionCode::Other => 'gender_x',
-            };
-            $genderSelects[] = sprintf(
-                '%s::int AS %s',
-                $this->scopedCountFilter(sprintf('gender_code = %d', $code->value), $scopedHospitalSql),
-                $alias,
-            );
-        }
-
-        $urgencySelects = [];
-        foreach (AllocationStatsUrgencyProjectionCode::cases() as $code) {
-            $urgencySelects[] = sprintf(
-                '%s::int AS urgency_%d',
-                $this->scopedCountFilter(sprintf('urgency_code = %d', $code->value), $scopedHospitalSql),
-                $code->value,
-            );
-        }
-
-        $ageGroupSelects = [];
-        $ageBucketCase = StatisticsAgeGroupBucketSql::CASE_EXPRESSION;
-        foreach (StatisticsAgeGroupBucketSql::BUCKET_KEYS as $bucketKey) {
-            $alias = 'age_group_'.str_replace('-', '_', $bucketKey);
-            $ageGroupSelects[] = sprintf(
-                '%s::int AS %s',
-                $this->scopedCountFilter(sprintf('(%s) = %s', $ageBucketCase, $this->connection->quote($bucketKey)), $scopedHospitalSql),
-                $alias,
-            );
-        }
-
-        $nightCode = AllocationStatsDayTimeBucketProjectionCode::Night->value;
-        $medianAgeExpr = 'PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY age) FILTER (WHERE age IS NOT NULL)';
-        $meanTransportExpr = sprintf(
-            '%s FILTER (WHERE arrival_at IS NOT NULL AND created_at IS NOT NULL)',
-            StatisticsTransportTimeSql::meanPreciseMinutes(),
-        );
-
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
+        $fromWhere = 'FROM allocation_stats_projection WHERE '.$where;
 
-        $sql = sprintf(
-            <<<'SQL'
-SELECT
-    COUNT(*)::int AS platform_total,
-    %s::int AS scoped_total,
-    %s::int AS with_physician,
-    %s::int AS cpr,
-    %s::int AS ventilated,
-    %s::int AS shock,
-    %s::int AS pregnant,
-    %s::int AS work_accident,
-    %s::int AS infectious,
-    %s::int AS cathlab,
-    %s::int AS resus,
-    %s::int AS night_daytime,
-    %s::int AS weekend,
-    %s AS median_age,
-    %s AS mean_transport_minutes,
-    %s
-FROM allocation_stats_projection
-WHERE %s
-SQL,
-            $this->scopedCountFilter('true', $scopedHospitalSql),
-            $this->scopedCountFilter('is_with_physician = true', $scopedHospitalSql),
-            $this->scopedCountFilter('is_cpr = true', $scopedHospitalSql),
-            $this->scopedCountFilter('is_ventilated = true', $scopedHospitalSql),
-            $shockExpr,
-            $pregnantExpr,
-            $workAccidentExpr,
-            $this->scopedCountFilter('infection_id IS NOT NULL', $scopedHospitalSql),
-            $this->scopedCountFilter('requires_cathlab = true', $scopedHospitalSql),
-            $this->scopedCountFilter('requires_resus = true', $scopedHospitalSql),
-            $this->scopedCountFilter(sprintf('day_time_bucket_code = %d', $nightCode), $scopedHospitalSql),
-            $this->scopedCountFilter('created_weekday IN (6, 7)', $scopedHospitalSql),
-            $medianAgeExpr,
-            $meanTransportExpr,
-            implode(",\n    ", [...$genderSelects, ...$urgencySelects, ...$ageGroupSelects]),
-            $where,
+        $casesByHospital = HospitalBreakdown::fetch(
+            $this->connection,
+            array_map(static fn (string $condition): string => sprintf('COUNT(*) FILTER (WHERE %s)', $condition), $this->cellConditions()),
+            $fromWhere,
+            $params,
         );
+        $count = static fn (string $key): int => array_sum($casesByHospital[$key] ?? []);
 
-        $fetched = $this->connection->fetchAssociative($sql, $params);
-        /** @var array<string, int|string|null> $row */
-        $row = false === $fetched ? [] : $fetched;
+        $fetched = $this->connection->fetchAssociative(
+            sprintf(
+                'SELECT %s AS median_age, %s AS mean_transport_minutes %s',
+                'PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY age) FILTER (WHERE age IS NOT NULL)',
+                StatisticsTransportTimeSql::meanPreciseMinutes().' FILTER (WHERE arrival_at IS NOT NULL AND created_at IS NOT NULL)',
+                $fromWhere,
+            ),
+            $params,
+        );
+        /** @var array<string, int|string|float|null> $averages */
+        $averages = false === $fetched ? [] : $fetched;
 
         $ageGroupCounts = [];
         foreach (StatisticsAgeGroupBucketSql::BUCKET_KEYS as $bucketKey) {
-            $alias = 'age_group_'.str_replace('-', '_', $bucketKey);
-            $ageGroupCounts[$bucketKey] = (int) ($row[$alias] ?? 0);
+            $ageGroupCounts[$bucketKey] = $count('age_group.'.$bucketKey);
         }
 
+        // The WHERE clause already limits the cases to the scope, so the platform and the scoped total are equal.
+        $total = $count('scoped_total');
+
         return new OverviewDashboardMetricsResult(
-            (int) ($row['platform_total'] ?? 0),
-            (int) ($row['scoped_total'] ?? 0),
-            (int) ($row['with_physician'] ?? 0),
-            (int) ($row['cpr'] ?? 0),
-            (int) ($row['ventilated'] ?? 0),
-            (int) ($row['shock'] ?? 0),
-            (int) ($row['pregnant'] ?? 0),
-            (int) ($row['work_accident'] ?? 0),
-            (int) ($row['infectious'] ?? 0),
-            (int) ($row['cathlab'] ?? 0),
-            (int) ($row['resus'] ?? 0),
+            $total,
+            $total,
+            $count('with_physician'),
+            $count('cpr'),
+            $count('ventilated'),
+            $count('shock'),
+            $count('pregnant'),
+            $count('work_accident'),
+            $count('infectious'),
+            $count('cathlab'),
+            $count('resus'),
             [
-                'M' => (int) ($row['gender_m'] ?? 0),
-                'F' => (int) ($row['gender_f'] ?? 0),
-                'X' => (int) ($row['gender_x'] ?? 0),
+                'M' => $count('gender.M'),
+                'F' => $count('gender.F'),
+                'X' => $count('gender.X'),
             ],
             [
-                AllocationStatsUrgencyProjectionCode::Emergency->value => (int) ($row['urgency_1'] ?? 0),
-                AllocationStatsUrgencyProjectionCode::Inpatient->value => (int) ($row['urgency_2'] ?? 0),
-                AllocationStatsUrgencyProjectionCode::Outpatient->value => (int) ($row['urgency_3'] ?? 0),
+                AllocationStatsUrgencyProjectionCode::Emergency->value => $count('urgency.'.AllocationStatsUrgencyProjectionCode::Emergency->value),
+                AllocationStatsUrgencyProjectionCode::Inpatient->value => $count('urgency.'.AllocationStatsUrgencyProjectionCode::Inpatient->value),
+                AllocationStatsUrgencyProjectionCode::Outpatient->value => $count('urgency.'.AllocationStatsUrgencyProjectionCode::Outpatient->value),
             ],
-            (int) ($row['night_daytime'] ?? 0),
-            (int) ($row['weekend'] ?? 0),
-            $this->toFloatOrNull($row['median_age'] ?? null),
-            $this->toFloatOrNull($row['mean_transport_minutes'] ?? null),
+            $count('night_daytime'),
+            $count('weekend'),
+            $this->toFloatOrNull($averages['median_age'] ?? null),
+            $this->toFloatOrNull($averages['mean_transport_minutes'] ?? null),
             $ageGroupCounts,
+            HospitalBreakdown::hospitalIds($casesByHospital),
         );
     }
 
     /**
-     * @param list<int>|null $hospitalIds
+     * Cell key => condition: "scoped_total", the keys of {@see OverviewDashboardMetricsResult::clinicalCounts()} and
+     * {@see OverviewDashboardMetricsResult::resourceCounts()}, "night_daytime", "weekend", "gender.M|F|X",
+     * "urgency.1|2|3" and "age_group.<bucket>".
+     *
+     * @return array<string, string>
      */
-    private function scopedHospitalSql(?array $hospitalIds): ?string
+    private function cellConditions(): array
     {
-        if (null === $hospitalIds) {
-            return null;
+        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
+        $conditions = [
+            'scoped_total' => 'true',
+            'with_physician' => 'is_with_physician = true',
+            'cpr' => 'is_cpr = true',
+            'ventilated' => 'is_ventilated = true',
+            'shock' => $hasExtended ? 'is_shock = true' : 'false',
+            'pregnant' => $hasExtended ? 'is_pregnant = true' : 'false',
+            'work_accident' => $hasExtended ? 'is_work_accident = true' : 'false',
+            'infectious' => 'infection_id IS NOT NULL',
+            'cathlab' => 'requires_cathlab = true',
+            'resus' => 'requires_resus = true',
+            'night_daytime' => sprintf('day_time_bucket_code = %d', AllocationStatsDayTimeBucketProjectionCode::Night->value),
+            'weekend' => 'created_weekday IN (6, 7)',
+        ];
+        foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
+            $letter = match ($code) {
+                AllocationStatsGenderProjectionCode::Male => 'M',
+                AllocationStatsGenderProjectionCode::Female => 'F',
+                AllocationStatsGenderProjectionCode::Other => 'X',
+            };
+            $conditions['gender.'.$letter] = sprintf('gender_code = %d', $code->value);
+        }
+        foreach (AllocationStatsUrgencyProjectionCode::cases() as $code) {
+            $conditions['urgency.'.$code->value] = sprintf('urgency_code = %d', $code->value);
+        }
+        foreach (StatisticsAgeGroupBucketSql::BUCKET_KEYS as $bucketKey) {
+            $conditions['age_group.'.$bucketKey] = sprintf('(%s) = %s', StatisticsAgeGroupBucketSql::CASE_EXPRESSION, $this->connection->quote($bucketKey));
         }
 
-        $ids = array_map(static fn (int $id): int => $id, $hospitalIds);
-
-        return 'hospital_id IN ('.implode(',', $ids).')';
-    }
-
-    private function scopedCountFilter(string $condition, ?string $scopedHospitalSql): string
-    {
-        if (null === $scopedHospitalSql) {
-            return sprintf('COUNT(*) FILTER (WHERE %s)', $condition);
-        }
-
-        return sprintf('COUNT(*) FILTER (WHERE %s AND %s)', $condition, $scopedHospitalSql);
+        return $conditions;
     }
 
     private function toFloatOrNull(mixed $value): ?float

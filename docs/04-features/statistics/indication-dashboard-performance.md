@@ -44,6 +44,13 @@ Hospital (and location/tier) filters use `IN (:array)` with `ArrayParameterType:
 | `idx_asp_indication_weekday_shift (indication_normalized_id, created_weekday, shift_bucket_code)` | Shift heatmap |
 | `idx_asp_indication_weekday_daytime (...)` | Day-time heatmap |
 
+### Small cells (#1858)
+
+For restricted viewers the dashboard reads the hospitals behind its counts: the slice query groups per hospital first
+(`withHospitals`), and `IndicationDashboardMetricsQuery::hospitalsByCell()` adds two scans grouped by hospital (scope
+and subject; the baseline hospitals are those whose scope count exceeds their subject count). Administrators keep the
+previous queries.
+
 ## Verification
 
 Run on production-like data:

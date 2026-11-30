@@ -7,6 +7,8 @@
                 {% if withheld %}
                     <twig:Placeholder shape="kpi" data-testid="kpi-withheld" />
                     <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
+                {% elseif dashboard.summaryDeck.caseCountSuppressionLabel %}
+                <div class="h1 mt-2 mb-0" data-testid="stats-indication-case-count">{{ dashboard.summaryDeck.caseCountSuppressionLabel }}</div>
                 {% else %}
                 <div class="h1 mt-2 mb-0" data-testid="stats-indication-case-count">
                     {{ dashboard.summaryDeck.caseCount|number_format(0, ',', '.') }}
@@ -42,7 +44,7 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.count|number_format(0, ',', '.') }} ({{ seg.percent }}%)</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|number_format(0, ',', '.') ~ ' (' ~ seg.percent ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>
@@ -70,7 +72,7 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.count|number_format(0, ',', '.') }} ({{ seg.percent }}%)</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|number_format(0, ',', '.') ~ ' (' ~ seg.percent ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>

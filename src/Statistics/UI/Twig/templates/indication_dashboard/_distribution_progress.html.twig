@@ -7,7 +7,7 @@
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="{{ labelClass|default('small') }}">{{ row.labelTranslationKey|trans({}, statistics_label_domain(row.labelTranslationKey)) }}</span>
                 <span class="text-secondary {{ labelClass|default('small') }} text-nowrap ms-2">
-                    {{ row.count|number_format(0, ',', '.') }}&nbsp;·&nbsp;{{ row.percent|number_format(1, '.', '') }}%
+                    {% if row.suppressionLabel %}{{ row.suppressionLabel }}{% else %}{{ row.count|number_format(0, ',', '.') }}&nbsp;·&nbsp;{{ row.percent|number_format(1, '.', '') }}%{% endif %}
                 </span>
             </div>
             <div class="progress progress-sm">

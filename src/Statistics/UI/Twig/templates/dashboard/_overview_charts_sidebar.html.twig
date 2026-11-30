@@ -14,10 +14,12 @@
 
     {% set transportTimeLabels = [] %}
     {% set transportTimeValues = [] %}
+    {% set transportTimeSuppressed = [] %}
     {% if not comparisonWithheld|default(false) %}
         {% for row in executiveDashboard.charts.transportTimeDistribution %}
             {% set transportTimeLabels = transportTimeLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
-            {% set transportTimeValues = transportTimeValues|merge([row.count]) %}
+            {% set transportTimeValues = transportTimeValues|merge([row.suppressionLabel ? null : row.count]) %}
+            {% set transportTimeSuppressed = transportTimeSuppressed|merge([row.suppressionLabel]) %}
         {% endfor %}
     {% endif %}
     <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" data-testid="stats-overview-transport-time">
@@ -31,7 +33,8 @@
         <div class="chart-sm"
              data-indication-dashboard-charts-target="transportTimeChart"
              data-transport-time-labels="{{ transportTimeLabels|json_encode|e('html_attr') }}"
-             data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"></div>
+             data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"
+             data-transport-time-suppressed="{{ transportTimeSuppressed|json_encode|e('html_attr') }}"></div>
     </twig:ChartCard>
 
     {{ include('@Statistics/dashboard/_indications_sidebar.html.twig') }}

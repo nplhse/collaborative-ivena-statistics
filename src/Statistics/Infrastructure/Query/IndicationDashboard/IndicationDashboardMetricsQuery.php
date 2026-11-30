@@ -13,6 +13,7 @@ use App\Statistics\Application\Mapping\AllocationStatsTransportTypeProjectionCod
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -109,11 +110,87 @@ SQL;
         return $this->mergeRows($scopeRow, $indicationRow);
     }
 
+    /**
+     * The hospitals behind each count of {@see self::fetch()} (#1858), by count alias ("total", "cpr", "male", ...):
+     * for the subject and for the baseline (scope minus subject, per hospital).
+     *
+     * @param list<int>|InsightPopulationFilter $indicationIds
+     *
+     * @return array{subject: array<string, list<int>>, baseline: array<string, list<int>>}
+     */
+    public function hospitalsByCell(
+        array|InsightPopulationFilter $indicationIds,
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        ?StatisticsDrawerFilter $drawerFilter = null,
+    ): array {
+        $population = $indicationIds instanceof InsightPopulationFilter
+            ? $indicationIds
+            : InsightPopulationFilter::indications($indicationIds);
+
+        if ($population->isEmpty() || (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds)) {
+            return ['subject' => [], 'baseline' => []];
+        }
+
+        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
+        $expressions = $this->countExpressions(
+            $hasExtended ? 'is_shock = true' : 'false',
+            $hasExtended ? 'is_pregnant = true' : 'false',
+            $hasExtended ? 'is_work_accident = true' : 'false',
+        );
+
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, drawerFilter: $drawerFilter);
+        $types['subject_ids'] = ArrayParameterType::INTEGER;
+        $params['subject_ids'] = $population->ids;
+
+        $scopeCases = HospitalBreakdown::fetch($this->connection, $expressions, 'FROM allocation_stats_projection WHERE '.$where, $params, $types);
+        $subjectCases = HospitalBreakdown::fetch(
+            $this->connection,
+            $expressions,
+            'FROM allocation_stats_projection WHERE '.$where.' AND '.$population->sqlInPredicate(),
+            $params,
+            $types,
+        );
+
+        $baselineCases = [];
+        foreach ($scopeCases as $alias => $casesByHospital) {
+            $baselineCases[$alias] = [];
+            foreach ($casesByHospital as $hospitalId => $cases) {
+                $remaining = $cases - ($subjectCases[$alias][$hospitalId] ?? 0);
+                if ($remaining > 0) {
+                    $baselineCases[$alias][$hospitalId] = $remaining;
+                }
+            }
+        }
+
+        return [
+            'subject' => HospitalBreakdown::hospitalIds($subjectCases),
+            'baseline' => HospitalBreakdown::hospitalIds($baselineCases),
+        ];
+    }
+
     private function countMetricSelectSql(
         string $shockFilter,
         string $pregnantFilter,
         string $workAccidentFilter,
     ): string {
+        $selects = [];
+        foreach ($this->countExpressions($shockFilter, $pregnantFilter, $workAccidentFilter) as $alias => $expression) {
+            $selects[] = sprintf('    %s::int AS %s', $expression, $alias);
+        }
+
+        return implode(",\n", $selects);
+    }
+
+    /**
+     * @return array<string, string> count alias => SQL count expression
+     */
+    private function countExpressions(
+        string $shockFilter,
+        string $pregnantFilter,
+        string $workAccidentFilter,
+    ): array {
         $nightCode = AllocationStatsDayTimeBucketProjectionCode::Night->value;
         $maleCode = AllocationStatsGenderProjectionCode::Male->value;
         $femaleCode = AllocationStatsGenderProjectionCode::Female->value;
@@ -123,28 +200,28 @@ SQL;
         $groundCode = AllocationStatsTransportTypeProjectionCode::Ground->value;
         $airCode = AllocationStatsTransportTypeProjectionCode::Air->value;
 
-        return <<<SQL
-    COUNT(*)::int AS total,
-    COUNT(*) FILTER (WHERE is_with_physician = true)::int AS with_physician,
-    COUNT(*) FILTER (WHERE requires_resus = true)::int AS resus,
-    COUNT(*) FILTER (WHERE requires_cathlab = true)::int AS cathlab,
-    COUNT(*) FILTER (WHERE urgency_code = {$emergencyCode})::int AS urgency_emergency,
-    COUNT(*) FILTER (WHERE infection_id IS NOT NULL)::int AS infectious,
-    COUNT(*) FILTER (WHERE is_cpr = true)::int AS cpr,
-    COUNT(*) FILTER (WHERE is_ventilated = true)::int AS ventilated,
-    COUNT(*) FILTER (WHERE {$shockFilter})::int AS shock,
-    COUNT(*) FILTER (WHERE {$pregnantFilter})::int AS pregnant,
-    COUNT(*) FILTER (WHERE {$workAccidentFilter})::int AS work_accident,
-    COUNT(*) FILTER (WHERE day_time_bucket_code = {$nightCode})::int AS night_daytime,
-    COUNT(*) FILTER (WHERE created_weekday IN (6, 7))::int AS weekend,
-    COUNT(*) FILTER (WHERE age >= 80)::int AS age_80_plus,
-    COUNT(*) FILTER (WHERE gender_code = {$maleCode})::int AS male,
-    COUNT(*) FILTER (WHERE gender_code = {$femaleCode})::int AS female,
-    COUNT(*) FILTER (WHERE transport_type_code = {$groundCode})::int AS ground_transport,
-    COUNT(*) FILTER (WHERE transport_type_code = {$airCode})::int AS air_transport,
-    COUNT(*) FILTER (WHERE urgency_code = {$inpatientCode})::int AS urgency_inpatient,
-    COUNT(*) FILTER (WHERE urgency_code = {$outpatientCode})::int AS urgency_outpatient
-SQL;
+        return [
+            'total' => 'COUNT(*)',
+            'with_physician' => 'COUNT(*) FILTER (WHERE is_with_physician = true)',
+            'resus' => 'COUNT(*) FILTER (WHERE requires_resus = true)',
+            'cathlab' => 'COUNT(*) FILTER (WHERE requires_cathlab = true)',
+            'urgency_emergency' => "COUNT(*) FILTER (WHERE urgency_code = {$emergencyCode})",
+            'infectious' => 'COUNT(*) FILTER (WHERE infection_id IS NOT NULL)',
+            'cpr' => 'COUNT(*) FILTER (WHERE is_cpr = true)',
+            'ventilated' => 'COUNT(*) FILTER (WHERE is_ventilated = true)',
+            'shock' => "COUNT(*) FILTER (WHERE {$shockFilter})",
+            'pregnant' => "COUNT(*) FILTER (WHERE {$pregnantFilter})",
+            'work_accident' => "COUNT(*) FILTER (WHERE {$workAccidentFilter})",
+            'night_daytime' => "COUNT(*) FILTER (WHERE day_time_bucket_code = {$nightCode})",
+            'weekend' => 'COUNT(*) FILTER (WHERE created_weekday IN (6, 7))',
+            'age_80_plus' => 'COUNT(*) FILTER (WHERE age >= 80)',
+            'male' => "COUNT(*) FILTER (WHERE gender_code = {$maleCode})",
+            'female' => "COUNT(*) FILTER (WHERE gender_code = {$femaleCode})",
+            'ground_transport' => "COUNT(*) FILTER (WHERE transport_type_code = {$groundCode})",
+            'air_transport' => "COUNT(*) FILTER (WHERE transport_type_code = {$airCode})",
+            'urgency_inpatient' => "COUNT(*) FILTER (WHERE urgency_code = {$inpatientCode})",
+            'urgency_outpatient' => "COUNT(*) FILTER (WHERE urgency_code = {$outpatientCode})",
+        ];
     }
 
     /**

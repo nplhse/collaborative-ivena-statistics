@@ -6,6 +6,7 @@ namespace App\Statistics\Application\IndicationDashboard;
 
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
@@ -87,6 +88,7 @@ final readonly class IndicationDashboardService
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
         array $disabledInsightIds = [],
         ?StatisticsDrawerFilter $drawerFilter = null,
+        ?CellSuppressionContext $cells = null,
     ): ?IndicationDashboardResult {
         if ($subject->population->isEmpty()) {
             return null;
@@ -97,9 +99,17 @@ final readonly class IndicationDashboardService
 
         // #1041: the drawer narrows the subject and the scope baseline alike.
         $metrics = $this->metricsQuery->fetch($subject->population, $from, $toExclusive, $scope, $drawerFilter);
-        $slice = $this->sliceQuery->fetch($subject->population, $from, $toExclusive, $scope, $timeSeriesGrain, $drawerFilter);
+        $slice = $this->sliceQuery->fetch($subject->population, $from, $toExclusive, $scope, $timeSeriesGrain, $drawerFilter, $cells?->isActive() ?? false);
 
         $total = $metrics->totalIndication;
+
+        // #1858: small cells are hidden from restricted viewers; the hospitals behind them are read only for them.
+        $baselineCells = null;
+        if ($cells instanceof CellSuppressionContext && $cells->isActive()) {
+            $hospitals = $this->metricsQuery->hospitalsByCell($subject->population, $from, $toExclusive, $scope, $drawerFilter);
+            $baselineCells = new CellSuppressionContext($cells->ownHospitalIds, $hospitals['baseline']);
+            $cells = $cells->with($hospitals['subject'])->with($slice->hospitalsByCell);
+        }
 
         return new IndicationDashboardResult(
             new IndicationDashboardHeader(
@@ -111,16 +121,16 @@ final readonly class IndicationDashboardService
                 $subject->dimension->value,
                 'stats.insights.dimension.'.$this->dimensionTranslationSuffix($subject->dimension).'.label',
             ),
-            $this->assembler->buildSummaryDeck($slice->genderCounts, $metrics),
-            $this->insightEngine->build($metrics, $disabledInsightIds),
-            $this->assembler->buildTimeSeries($slice->monthlyRows, $timeSeriesGrain, $period),
-            $this->assembler->buildDayTimeHeatmap($slice->dayTimeHeatmapCells),
-            $this->assembler->buildShiftHeatmap($slice->shiftHeatmapCells),
-            $this->assembler->buildResourcesDistribution($metrics),
-            $this->assembler->buildTransportDistribution($metrics),
-            $this->assembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total),
-            $this->assembler->buildClinicalFeatures($metrics),
-            $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $total),
+            $this->assembler->buildSummaryDeck($slice->genderCounts, $metrics, $cells),
+            $this->insightEngine->build($metrics, $disabledInsightIds, $cells, $baselineCells),
+            $this->assembler->buildTimeSeries($slice->monthlyRows, $timeSeriesGrain, $period, cells: $cells),
+            $this->assembler->buildDayTimeHeatmap($slice->dayTimeHeatmapCells, $cells),
+            $this->assembler->buildShiftHeatmap($slice->shiftHeatmapCells, $cells),
+            $this->assembler->buildResourcesDistribution($metrics, $cells),
+            $this->assembler->buildTransportDistribution($metrics, $cells),
+            $this->assembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells),
+            $this->assembler->buildClinicalFeatures($metrics, $cells),
+            $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $total, $cells),
             $metrics->medianAgeIndication,
             $metrics,
         );

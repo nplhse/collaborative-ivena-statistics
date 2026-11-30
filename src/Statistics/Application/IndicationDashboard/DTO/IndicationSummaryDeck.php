@@ -14,6 +14,8 @@ final readonly class IndicationSummaryDeck
         public int $caseCount,
         public array $genderSegments,
         public array $urgencySegments,
+        /** Text shown instead of the case count when it is hidden (#1858). */
+        public ?string $caseCountSuppressionLabel = null,
     ) {
     }
 }

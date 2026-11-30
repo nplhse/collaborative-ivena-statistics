@@ -58,7 +58,7 @@
     <twig:Statistics:EmbeddedAnalysisChart
         :statisticsFilter="statisticsFilter"
         :withheld="comparisonWithheld|default(false)"
-        :rows="statsFilterDrawer.activeCount|default(0) > 0 ? executiveDashboard.charts.ageGroupDistribution : null"
+        :rows="comparisonWithheld|default(false) ? null : executiveDashboard.charts.ageGroupDistribution"
     />
 
     {% if comparisonWithheld|default(false) %}

@@ -10,8 +10,11 @@ use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
+use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardSliceData;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
+use App\Statistics\Infrastructure\Query\Privacy\SliceBranchSql;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -37,6 +40,7 @@ final readonly class IndicationDashboardSliceQuery
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
         ?StatisticsDrawerFilter $drawerFilter = null,
+        bool $withHospitals = false,
     ): IndicationDashboardSliceData {
         $population = $indicationIds instanceof InsightPopulationFilter
             ? $indicationIds
@@ -60,16 +64,25 @@ final readonly class IndicationDashboardSliceQuery
         $maleCode = AllocationStatsGenderProjectionCode::Male->value;
         $femaleCode = AllocationStatsGenderProjectionCode::Female->value;
         $otherCode = AllocationStatsGenderProjectionCode::Other->value;
-        $timeSeriesDim3 = TimeSeriesGrain::Day === $timeSeriesGrain
-            ? 'created_day::text'
-            : 'NULL::text';
-        $timeSeriesGroupBy = TimeSeriesGrain::Day === $timeSeriesGrain
-            ? 'created_year, created_month, created_day'
-            : 'created_year, created_month';
+
+        $timeSeriesColumns = ['y' => 'created_year', 'm' => 'created_month'];
+        if (TimeSeriesGrain::Day === $timeSeriesGrain) {
+            $timeSeriesColumns['d'] = 'created_day';
+        }
+        $genderCase = "CASE gender_code WHEN {$maleCode} THEN 'male' WHEN {$femaleCode} THEN 'female' WHEN {$otherCode} THEN 'other' ELSE 'unknown' END";
+        $unions = implode("\nUNION ALL\n", [
+            SliceBranchSql::sql('gender', ['gender' => $genderCase], ['gender'], $withHospitals),
+            SliceBranchSql::sql('time_series', $timeSeriesColumns, ['y::text', 'm::text', isset($timeSeriesColumns['d']) ? 'd::text' : 'NULL::text'], $withHospitals),
+            SliceBranchSql::sql('age_group', ['bucket' => $ageBucketCase], ['bucket'], $withHospitals),
+            SliceBranchSql::sql('transport_time', ['bucket' => $transportBucketCase], ['bucket'], $withHospitals),
+            SliceBranchSql::sql('day_time_heatmap', ['w' => 'created_weekday', 'b' => 'day_time_bucket_code'], ['w::text', 'b::text'], $withHospitals),
+            SliceBranchSql::sql('shift_heatmap', ['w' => 'created_weekday', 'b' => 'shift_bucket_code'], ['w::text', 'b::text'], $withHospitals),
+        ]);
 
         $sql = <<<SQL
 WITH slice AS (
     SELECT
+        hospital_id,
         created_year,
         created_month,
         created_day,
@@ -82,44 +95,21 @@ WITH slice AS (
     FROM allocation_stats_projection
     WHERE {$where} AND {$subjectPredicate}
 )
-SELECT 'gender' AS slice_kind, 'male' AS dim1, NULL::text AS dim2, NULL::text AS dim3, COUNT(*)::int AS count
-FROM slice WHERE gender_code = {$maleCode}
-UNION ALL
-SELECT 'gender', 'female', NULL, NULL, COUNT(*)::int FROM slice WHERE gender_code = {$femaleCode}
-UNION ALL
-SELECT 'gender', 'other', NULL, NULL, COUNT(*)::int FROM slice WHERE gender_code = {$otherCode}
-UNION ALL
-SELECT 'gender', 'unknown', NULL, NULL, COUNT(*)::int FROM slice WHERE gender_code IS NULL
-UNION ALL
-SELECT 'time_series', created_year::text, created_month::text, {$timeSeriesDim3}, COUNT(*)::int
-FROM slice GROUP BY {$timeSeriesGroupBy}
-UNION ALL
-SELECT 'age_group', bucket, NULL, NULL, COUNT(*)::int
-FROM (SELECT {$ageBucketCase} AS bucket FROM slice) grouped
-GROUP BY bucket
-UNION ALL
-SELECT 'transport_time', bucket, NULL, NULL, COUNT(*)::int
-FROM (SELECT {$transportBucketCase} AS bucket FROM slice) grouped
-GROUP BY bucket
-UNION ALL
-SELECT 'day_time_heatmap', created_weekday::text, day_time_bucket_code::text, NULL, COUNT(*)::int
-FROM slice GROUP BY created_weekday, day_time_bucket_code
-UNION ALL
-SELECT 'shift_heatmap', created_weekday::text, shift_bucket_code::text, NULL, COUNT(*)::int
-FROM slice GROUP BY created_weekday, shift_bucket_code
+{$unions}
 SQL;
 
-        /** @var list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string}> $rows */
+        /** @var list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string,hospitals:?string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);
 
-        return $this->parseRows($rows);
+        return $this->parseRows($rows, $timeSeriesGrain, $withHospitals);
     }
 
     /**
-     * @param list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string}> $rows
+     * @param list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string,hospitals:?string}> $rows
      */
-    private function parseRows(array $rows): IndicationDashboardSliceData
+    private function parseRows(array $rows, TimeSeriesGrain $grain, bool $withHospitals): IndicationDashboardSliceData
     {
+        $hospitalsByCell = [];
         $monthlyRows = [];
         /** @var array{male: int, female: int, other: int, unknown: int} $genderCounts */
         $genderCounts = ['male' => 0, 'female' => 0, 'other' => 0, 'unknown' => 0];
@@ -134,6 +124,19 @@ SQL;
             $dim1 = $row['dim1'] ?? '';
             $dim2 = $row['dim2'] ?? '';
             $dim3 = $row['dim3'] ?? '';
+
+            $cellKey = match ($kind) {
+                'gender' => 'gender.'.$dim1,
+                'time_series' => 'time_series.'.TimeSeriesAxisFiller::isoKeyFromRow($this->timeSeriesRow($dim1, $dim2, $dim3, $count), $grain),
+                'age_group' => 'age_group.'.$dim1,
+                'transport_time' => 'transport_time.'.$dim1,
+                'day_time_heatmap' => 'day_time.'.$dim1.'.'.$dim2,
+                'shift_heatmap' => 'shift.'.$dim1.'.'.$dim2,
+                default => null,
+            };
+            if (null !== $cellKey && $withHospitals) {
+                $hospitalsByCell[$cellKey] = HospitalIdList::parse($row['hospitals'] ?? null);
+            }
 
             match ($kind) {
                 'gender' => match ($dim1) {
@@ -171,6 +174,7 @@ SQL;
             $transportTimeBucketCounts,
             $dayTimeHeatmapCells,
             $shiftHeatmapCells,
+            $hospitalsByCell,
         );
     }
 
