@@ -144,11 +144,6 @@ final readonly class OnboardingStepCatalog
         );
     }
 
-    public function isAutoCompletedForUser(User $user, OnboardingStepKey $stepKey): bool
-    {
-        return OnboardingStepRules::isAutoCompleted($stepKey, $this->hasClinicAccess($user));
-    }
-
     private function isParticipant(User $user): bool
     {
         return \in_array(UserRole::PARTICIPANT, $user->getRoles(), true);
