@@ -32,6 +32,7 @@ final class ResetPasswordController extends AbstractController
     use ResetPasswordControllerTrait;
 
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly ResetPasswordHelperInterface $resetPasswordHelper,
         private readonly EntityManagerInterface $entityManager,
         private readonly TransactionalMailer $transactionalMailer,
@@ -52,7 +53,7 @@ final class ResetPasswordController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if (!ClientRateLimit::acceptIp($resetPasswordRequestLimiter, 'reset_password_request', $request)) {
+            if (!$this->clientRateLimit->acceptIp($resetPasswordRequestLimiter, 'reset_password_request', $request)) {
                 // Same UX as success — avoid account/IP enumeration via distinct responses.
                 return $this->redirectToRoute('app_check_email');
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Functional\Controller;
 
+use App\Shared\Application\Privacy\KeyedHash;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\User\Domain\Entity\User;
@@ -114,7 +115,10 @@ final class LoginLinkTest extends WebTestCase
         // The limit (3 per identifier and 15 minutes) is used up beforehand; the replaced limiter only lives as long
         // as the kernel, so the client must not reboot it between requests.
         $this->client->disableReboot();
-        $this->denyRateLimiter('limiter.login_link_request_identifier', sha1('link-user@example.test'));
+        $this->denyRateLimiter(
+            'limiter.login_link_request_identifier',
+            self::getContainer()->get(KeyedHash::class)->of('identifier', 'link-user@example.test'),
+        );
 
         $this->requestLink('Link-User@example.test');
 

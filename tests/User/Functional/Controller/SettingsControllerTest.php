@@ -162,6 +162,20 @@ final class SettingsControllerTest extends WebTestCase
         $browser->assertSee('Please wait before requesting another verification email.');
     }
 
+    /** #1982: the limit counts per account; the IP address is not part of the key, so another one does not reset it. */
+    public function testResendVerificationLimitHoldsFromAnotherIpAddress(): void
+    {
+        $browser = $this->signedIn(['isVerified' => false])->visit('/settings/account');
+
+        $browser->click('Resend verification email')->assertSee('Verification email sent.');
+        $browser->click('Resend verification email')->assertSee('Verification email sent.');
+        $browser->click('Resend verification email')->assertSee('Verification email sent.');
+        $browser->client()->setServerParameter('REMOTE_ADDR', '198.51.100.9');
+        $browser->click('Resend verification email');
+
+        $browser->assertSee('Please wait before requesting another verification email.');
+    }
+
     /** The address was confirmed in another tab after the page was loaded. */
     public function testResendVerificationForVerifiedUserReturnsToAccountPage(): void
     {

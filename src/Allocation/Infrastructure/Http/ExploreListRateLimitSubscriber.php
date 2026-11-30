@@ -28,6 +28,7 @@ final readonly class ExploreListRateLimitSubscriber
     private const string EXPLORE_PATH_PREFIX = '/explore';
 
     public function __construct(
+        private ClientRateLimit $clientRateLimit,
         #[Autowire(service: 'limiter.explore_list')]
         private RateLimiterFactory $exploreListLimiter,
         private TokenStorageInterface $tokenStorage,
@@ -49,7 +50,7 @@ final readonly class ExploreListRateLimitSubscriber
         $user = $this->tokenStorage->getToken()?->getUser();
         $userKey = $user instanceof UserInterface ? $user->getUserIdentifier() : 'anon';
         // User and IP are hashed like in every other limiter key (#1675): the cache keeps no raw IP address.
-        if (ClientRateLimit::acceptUserAndIp($this->exploreListLimiter, 'explore_list', $userKey, $request)) {
+        if ($this->clientRateLimit->acceptUserAndIp($this->exploreListLimiter, 'explore_list', $userKey, $request)) {
             return;
         }
 

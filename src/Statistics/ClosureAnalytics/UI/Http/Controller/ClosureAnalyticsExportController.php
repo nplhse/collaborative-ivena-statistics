@@ -31,6 +31,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ClosureAnalyticsExportController extends AbstractController
 {
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly ClosureAnalyticsCriteriaFactory $criteriaFactory,
         private readonly DataTablePreferenceService $dataTablePreferences,
         private readonly ClosureEventTableColumns $eventTableColumns,
@@ -55,7 +56,7 @@ final class ClosureAnalyticsExportController extends AbstractController
         $userKey = $user instanceof User && null !== $user->getId()
             ? (string) $user->getId()
             : 'anon';
-        if (!ClientRateLimit::acceptUserAndIp($closureAnalyticsExportLimiter, 'closure_analytics_export', $userKey, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($closureAnalyticsExportLimiter, 'closure_analytics_export', $userKey, $request)) {
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 

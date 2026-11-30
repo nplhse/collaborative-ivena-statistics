@@ -31,6 +31,7 @@ final class DownloadAllocationsExportController extends AbstractController
     private const string CSRF_TOKEN_ID = 'export_allocations_csv';
 
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly ExportOrchestrator $exportOrchestrator,
         private readonly OwnHospitalAllocationsExportFilterMapper $filterMapper,
         private readonly ExportHospitalFormOptionsProvider $exportHospitalFormOptionsProvider,
@@ -49,7 +50,7 @@ final class DownloadAllocationsExportController extends AbstractController
             throw new \LogicException('Authenticated user has no ID.');
         }
 
-        if (!ClientRateLimit::acceptUserAndIp($allocationsExportLimiter, 'allocations_export', (string) $userId, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($allocationsExportLimiter, 'allocations_export', (string) $userId, $request)) {
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 

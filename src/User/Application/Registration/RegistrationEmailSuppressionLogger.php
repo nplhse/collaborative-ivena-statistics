@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\Application\Registration;
 
+use App\Shared\Application\Privacy\KeyedHash;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -13,6 +14,7 @@ final readonly class RegistrationEmailSuppressionLogger
     public function __construct(
         #[Autowire(service: 'monolog.logger')]
         private LoggerInterface $logger,
+        private KeyedHash $keyedHash,
     ) {
     }
 
@@ -20,7 +22,7 @@ final readonly class RegistrationEmailSuppressionLogger
     {
         $this->logger->info('registration suppressed by blocked email domain', [
             'email_hash' => sha1(mb_strtolower(trim($email))),
-            'client_ip_hash' => sha1($clientIp ?? 'unknown'),
+            'client_ip_hash' => $this->keyedHash->ofIp($clientIp),
             'matched_suffix' => $matchedSuffix,
         ]);
     }

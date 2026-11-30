@@ -27,6 +27,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class EstimateAllocationsExportController extends AbstractController
 {
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly ExportOrchestrator $exportOrchestrator,
         private readonly OwnHospitalAllocationsExportFilterMapper $filterMapper,
         private readonly ExportHospitalFormOptionsProvider $exportHospitalFormOptionsProvider,
@@ -45,7 +46,7 @@ final class EstimateAllocationsExportController extends AbstractController
             throw new \LogicException('Authenticated user has no ID.');
         }
 
-        if (!ClientRateLimit::acceptUserAndIp($allocationsExportLimiter, 'allocations_export', (string) $userId, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($allocationsExportLimiter, 'allocations_export', (string) $userId, $request)) {
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 

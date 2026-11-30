@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Feedback\Application;
 
+use App\Shared\Application\Privacy\KeyedHash;
 use App\User\Domain\Entity\User;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,6 +15,7 @@ final readonly class FeedbackSpamRejectLogger
     public function __construct(
         #[Autowire(service: 'monolog.logger')]
         private LoggerInterface $logger,
+        private KeyedHash $keyedHash,
     ) {
     }
 
@@ -51,6 +53,6 @@ final readonly class FeedbackSpamRejectLogger
 
     private function hashClientIp(?string $clientIp): string
     {
-        return sha1($clientIp ?? 'unknown');
+        return $this->keyedHash->ofIp($clientIp);
     }
 }

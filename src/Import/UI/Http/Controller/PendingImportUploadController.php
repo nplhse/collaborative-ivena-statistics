@@ -35,6 +35,7 @@ final class PendingImportUploadController extends AbstractController
     public const string CSRF_TOKEN_ID = 'import_upload';
 
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly PendingImportUploadStore $store,
         private readonly ValidatorInterface $validator,
         private readonly TranslatorInterface $translator,
@@ -51,7 +52,7 @@ final class PendingImportUploadController extends AbstractController
     ): JsonResponse {
         $userId = $this->authorizedUserId($request);
 
-        if (!ClientRateLimit::acceptUserAndIp($importUploadLimiter, 'import_upload', (string) $userId, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($importUploadLimiter, 'import_upload', (string) $userId, $request)) {
             return $this->error('flash.import.rate_limited', 'import', Response::HTTP_TOO_MANY_REQUESTS);
         }
 

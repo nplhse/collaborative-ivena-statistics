@@ -36,6 +36,7 @@ use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
 final class RegistrationController extends AbstractController
 {
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly EmailVerifier $emailVerifier,
@@ -64,7 +65,7 @@ final class RegistrationController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if (!ClientRateLimit::acceptIp($registerLimiter, 'register', $request)) {
+            if (!$this->clientRateLimit->acceptIp($registerLimiter, 'register', $request)) {
                 $this->addFlash('warning', new TranslatableMessage('flash.registration.rate_limited', domain: 'user'));
 
                 return $this->render('@User/registration/register.html.twig', [

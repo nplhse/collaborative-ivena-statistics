@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\User\UI\Http\Controller;
 
 use App\Shared\Application\Locale\LocaleResolver;
+use App\Shared\Application\Privacy\KeyedHash;
 use App\Shared\Infrastructure\Consent\CookieConsentService;
 use App\Shared\Infrastructure\Mail\TransactionalMailer;
 use App\User\Domain\Entity\User;
@@ -49,6 +50,7 @@ final class LoginLinkController extends AbstractController
         private readonly PropertyAccessorInterface $propertyAccessor,
         #[Autowire(param: 'kernel.secret')]
         private readonly string $secret,
+        private readonly KeyedHash $keyedHash,
     ) {
     }
 
@@ -83,8 +85,8 @@ final class LoginLinkController extends AbstractController
             return $this->redirectToRoute('app_login_link_request');
         }
 
-        $ipAccepted = $ipLimiter->create(sha1($request->getClientIp() ?? 'unknown'))->consume()->isAccepted();
-        $identifierAccepted = $identifierLimiter->create(sha1(mb_strtolower($identifier)))->consume()->isAccepted();
+        $ipAccepted = $ipLimiter->create($this->keyedHash->ofIp($request->getClientIp()))->consume()->isAccepted();
+        $identifierAccepted = $identifierLimiter->create($this->keyedHash->of('identifier', mb_strtolower($identifier)))->consume()->isAccepted();
         if (!$ipAccepted || !$identifierAccepted) {
             $this->logger->warning('security.login_link.rate_limited', [
                 'identifier_hash' => hash('sha256', mb_strtolower($identifier)),
