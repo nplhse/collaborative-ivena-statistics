@@ -110,6 +110,10 @@ Pages that apply it:
 - Closed-department assignments and their frames: both the assignments to closed departments and all assignments in
   scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`), both after the drawer filter.
   Frames called directly return an empty frame.
+- The Analysis Explorer, its saved and public views and its CSV export (#1859): every result is checked on its own
+  population after scope, period, analysis filters and the reference comparison (`ExplorerComparisonGate`, see
+  [analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). The hospitals data source counts each hospital
+  once. A withheld result shows the empty state `withheld`; the CSV keeps its header and carries one notice row.
 
 **Scope choices (#1857, step 3).** For a viewer who is not an administrator, a state, dispatch area or cohort is only
 blocked, in the choice lists and from the URL, when its cases of the last 12 months
@@ -197,7 +201,8 @@ Pages that apply it so far:
   either side is hidden). The hospitals come from `ClosedDepartmentMetricsQuery::hospitalsByCell()` and
   `ClosedDepartmentSliceQuery::closedHospitalsByCell()`, read only for restricted viewers.
 
-Not covered: the Analysis Explorer and its exports, which have their own minimum for reference hospital comparisons.
+Not covered yet: small cells in the Analysis Explorer and its exports (second step of #1859); the comparison rule
+already applies there.
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.
 
@@ -205,7 +210,7 @@ The overview metrics are read grouped by hospital and added up, so the hospitals
 the Insights metrics read them in two extra grouped scans (scope and subject) for restricted viewers only; the
 Insights baseline hospitals are those whose scope count exceeds their subject count.
 
-The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
+The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own), and after period and filters at least 3 hospitals with cases among "other hospitals" (#1859). For non-admins the viewer's other own hospitals are left out of the comparison entirely. See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
 
 ## Comparison scope
 
