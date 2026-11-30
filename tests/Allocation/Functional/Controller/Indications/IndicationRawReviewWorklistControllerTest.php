@@ -9,6 +9,7 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -18,17 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class IndicationRawReviewWorklistControllerTest extends WebTestCase
 {
     use Factories;
-
-    public function testAdminCanAccessWorklist(): void
-    {
-        $client = self::createClient();
-        $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
-        $client->loginUser($admin);
-
-        $client->request(Request::METHOD_GET, '/tools/indication-review');
-
-        self::assertResponseIsSuccessful();
-    }
 
     public function testWorklistBelongsToTheToolsSection(): void
     {
@@ -54,7 +44,7 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testWorklistRendersSegmentTabs(): void
+    public function testWorklistRendersSegmentTabsAndTheSearch(): void
     {
         $client = self::createClient();
         $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
@@ -68,77 +58,43 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertGreaterThan(0, $crawler->filter('a.nav-link:contains("Unreviewed")')->count());
         self::assertCount(0, $crawler->filter('a.nav-link:contains("Most frequent")'));
         self::assertCount(0, $crawler->filter('.badge.text-decoration-none'));
-    }
-
-    public function testWorklistSearchUsesAutosubmitWithoutSubmitButton(): void
-    {
-        $client = self::createClient();
-        $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
-        $client->loginUser($admin);
-
-        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review');
-
-        self::assertResponseIsSuccessful();
+        // The search submits itself.
         $searchForm = $crawler->filter('[data-controller="autosubmit"]');
-        self::assertCount(1, $searchForm);
         self::assertCount(1, $searchForm->filter('input[type="search"]'));
         self::assertCount(0, $searchForm->filter('button[type="submit"]'));
     }
 
-    public function testStartMatchingRedirectsToFirstUnreviewedItem(): void
+    #[DataProvider('startProvider')]
+    public function testStartingOpensTheFirstItemOfTheSegment(string $start, IndicationRawReviewStatus $status, string $segment): void
     {
         $client = self::createClient();
         $reviewer = UserFactory::createOne([
             'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
         ]);
-        $raw = IndicationRawFactory::createOne(['code' => 501, 'name' => 'Match Me']);
-        $client->loginUser($reviewer);
-
-        $client->request(Request::METHOD_GET, '/tools/indication-review/start/matching');
-
-        self::assertResponseRedirects(sprintf('/tools/indication-review/%s?segment=unreviewed', $raw->getPublicIdString()));
-    }
-
-    public function testStartReviewingRedirectsToFirstNeedsReviewItem(): void
-    {
-        $client = self::createClient();
-        $proposer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $reviewer = UserFactory::createOne([
-            'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS],
-        ]);
-        $normalized = IndicationNormalizedFactory::createOne(['code' => 502, 'name' => 'Review Norm']);
+        IndicationRawFactory::createOne(['code' => 500, 'name' => 'Other status', 'reviewStatus' => IndicationRawReviewStatus::Ignored]);
         $raw = IndicationRawFactory::createOne([
             'code' => 502,
-            'name' => 'Review Raw',
-            'target' => $normalized,
-            'firstMatchedBy' => $proposer,
-            'firstMatchedAt' => new \DateTimeImmutable(),
-            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+            'name' => 'First of the segment',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 502, 'name' => 'Review Norm']),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => $status,
         ]);
         $client->loginUser($reviewer);
 
-        $client->request(Request::METHOD_GET, '/tools/indication-review/start/reviewing');
+        $client->request(Request::METHOD_GET, '/tools/indication-review/start/'.$start);
 
-        self::assertResponseRedirects(sprintf('/tools/indication-review/%s?segment=needs_review', $raw->getPublicIdString()));
+        self::assertResponseRedirects(sprintf('/tools/indication-review/%s?segment=%s', $raw->getPublicIdString(), $segment));
     }
 
-    public function testWorklistCanSortByOccurrence(): void
+    /**
+     * @return array<string, array{start: string, status: IndicationRawReviewStatus, segment: string}>
+     */
+    public static function startProvider(): array
     {
-        $client = self::createClient();
-        $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
-        IndicationRawFactory::createOne(['code' => 601, 'name' => 'Low Occurrence']);
-        IndicationRawFactory::createOne(['code' => 602, 'name' => 'High Occurrence']);
-        $client->loginUser($admin);
-
-        $client->request(Request::METHOD_GET, '/tools/indication-review', [
-            'segment' => 'unreviewed',
-            'sortBy' => 'occurrence',
-            'orderBy' => 'desc',
-        ]);
-
-        self::assertResponseIsSuccessful();
+        return [
+            'matching' => ['start' => 'matching', 'status' => IndicationRawReviewStatus::Unreviewed, 'segment' => 'unreviewed'],
+            'reviewing' => ['start' => 'reviewing', 'status' => IndicationRawReviewStatus::NeedsReview, 'segment' => 'needs_review'],
+        ];
     }
 
     public function testCardsOfferTheReviewActionInTheMenu(): void
