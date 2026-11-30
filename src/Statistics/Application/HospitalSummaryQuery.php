@@ -27,7 +27,6 @@ final readonly class HospitalSummaryQuery
             && null === $criteria->dispatchAreaId;
 
         return $this->buildDataFromDistributions(
-            $metrics->platformTotal,
             $metrics->scopedTotal,
             $metrics->genderCounts,
             $metrics->urgencyCounts,
@@ -40,7 +39,6 @@ final readonly class HospitalSummaryQuery
      * @param array<int, int>    $urgencyRaw
      */
     private function buildDataFromDistributions(
-        int $totalAllocations,
         int $userAllocations,
         array $genderRaw,
         array $urgencyRaw,
@@ -58,7 +56,6 @@ final readonly class HospitalSummaryQuery
         ];
 
         return new HospitalSummaryData(
-            $totalAllocations,
             $userAllocations,
             $genderCounts,
             $urgencyCounts,

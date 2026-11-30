@@ -119,7 +119,6 @@ final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
         $gender = $legacy->gender()($scopedCriteria);
         $urgency = $legacy->urgency()($scopedCriteria);
 
-        self::assertSame($totals->platformTotal, $bundle->platformTotal);
         self::assertSame($totals->scopedTotal, $bundle->scopedTotal);
         self::assertSame($summary->total, $bundle->scopedTotal);
         self::assertSame($summary->withPhysician, $bundle->withPhysician);

@@ -116,7 +116,7 @@ final class ComparisonWithheldTemplateTest extends KernelTestCase
         $segment = ['labelTranslationKey' => 'Female', 'barClass' => 'bg-primary', 'count' => self::SENTINEL, 'percent' => 100];
 
         return new StatisticWidget(StatisticWidgetType::SummaryDeck, 'summary', [
-            'kpi' => ['subheaderTranslationKey' => 'Allocations', 'value' => self::SENTINEL, 'mutedTranslationKey' => 'share', 'percent' => 1, 'totalCount' => self::SENTINEL],
+            'kpi' => ['subheaderTranslationKey' => 'Allocations', 'value' => self::SENTINEL],
             'gender' => ['titleTranslationKey' => 'Gender', 'segments' => [$segment], 'actions' => []],
             'urgency' => ['titleTranslationKey' => 'Urgency', 'segments' => [$segment], 'actions' => []],
         ]);

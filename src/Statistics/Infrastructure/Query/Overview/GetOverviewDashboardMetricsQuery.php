@@ -60,12 +60,8 @@ final readonly class GetOverviewDashboardMetricsQuery
             $ageGroupCounts[$bucketKey] = $count('age_group.'.$bucketKey);
         }
 
-        // The WHERE clause already limits the cases to the scope, so the platform and the scoped total are equal.
-        $total = $count('scoped_total');
-
         return new OverviewDashboardMetricsResult(
-            $total,
-            $total,
+            $count('scoped_total'),
             $count('with_physician'),
             $count('cpr'),
             $count('ventilated'),

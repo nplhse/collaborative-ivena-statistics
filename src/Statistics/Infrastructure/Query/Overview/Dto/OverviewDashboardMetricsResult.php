@@ -13,7 +13,6 @@ final readonly class OverviewDashboardMetricsResult
      * @param array<string, list<int>> $hospitalsByCell hospitals behind each count (#1858), keys as in GetOverviewDashboardMetricsQuery
      */
     public function __construct(
-        public int $platformTotal,
         public int $scopedTotal,
         public int $withPhysician,
         public int $cpr,
@@ -37,7 +36,7 @@ final readonly class OverviewDashboardMetricsResult
 
     public static function empty(): self
     {
-        return new self(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, [], [], 0, 0, null, null, []);
+        return new self(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, [], [], 0, 0, null, null, []);
     }
 
     public function toSummaryResult(): OverviewSummaryResult
