@@ -230,6 +230,28 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
     }
 
+    /**
+     * Buckets: 3 cases under 10 minutes (CellFew, 3 hospitals) and 19 at 20–30 minutes. The small bucket is hidden,
+     * and the other one with it, because together they add up to the known total; their columns and chart bars are hidden.
+     */
+    public function testTransportTimeProfileHidesTheColumnsOfHiddenBuckets(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed(fewArrivesEarly: true);
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/reports/transport_time_profile?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        $page = (string) preg_replace('/\s+/', ' ', $crawler->filter('body')->text());
+        // The bucket counts and the rankings: each hidden column keeps its ranked names, not their figures.
+        self::assertStringContainsString('Cases < 10 0 hidden', $page);
+        self::assertStringContainsString('CellFew < 10', $page);
+        self::assertStringContainsString('CellBig hidden', $page);
+        $specs = (string) $crawler->filter('[data-generic-analysis-chart-specs-value]')->attr('data-generic-analysis-chart-specs-value');
+        self::assertStringContainsString('"suppressedLabels"', $specs);
+    }
+
     public function testAdministratorSeesTheCprCount(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
@@ -273,8 +295,12 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         );
     }
 
-    /** @return int the normalized indication id */
-    private function seed(): int
+    /**
+     * @param bool $fewArrivesEarly the 3 CellFew cases take 5 minutes instead of 20, so they form their own bucket
+     *
+     * @return int the normalized indication id
+     */
+    private function seed(bool $fewArrivesEarly = false): int
     {
         $user = UserFactory::createOne(['username' => 'cell-suppression-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne(['name' => 'CellSuppressionState']);
@@ -324,7 +350,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
                         'departmentWasClosed' => $department !== $few,
                         'indicationNormalized' => $department === $few ? $fewIndication : $indication,
                         'createdAt' => $createdAt,
-                        'arrivalAt' => $createdAt->modify('+20 minutes'),
+                        'arrivalAt' => $createdAt->modify($fewArrivesEarly && $department === $few ? '+5 minutes' : '+20 minutes'),
                     ]);
                 }
             }
