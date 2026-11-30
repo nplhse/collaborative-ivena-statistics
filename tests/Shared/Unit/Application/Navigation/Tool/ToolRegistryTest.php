@@ -14,13 +14,40 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ToolRegistryTest extends TestCase
 {
-    public function testWithoutToolsTheRegistryIsEmpty(): void
+    public function testWithoutToolsNoToolIsAvailable(): void
     {
         $registry = new ToolRegistry([$this->provider()], $this->translator());
 
-        self::assertSame([], $registry->availableTools());
-        self::assertSame([], $registry->groupedByCategory());
-        self::assertFalse($registry->hasTools());
+        $tools = $registry->availableTools();
+
+        self::assertSame([], $tools);
+    }
+
+    public function testWithoutToolsThereAreNoGroups(): void
+    {
+        $registry = new ToolRegistry([$this->provider()], $this->translator());
+
+        $groups = $registry->groupedByCategory();
+
+        self::assertSame([], $groups);
+    }
+
+    public function testWithoutToolsTheRegistryHasNoTools(): void
+    {
+        $registry = new ToolRegistry([$this->provider()], $this->translator());
+
+        $hasTools = $registry->hasTools();
+
+        self::assertFalse($hasTools);
+    }
+
+    public function testWithAToolTheRegistryHasTools(): void
+    {
+        $registry = new ToolRegistry([$this->provider($this->tool('prep', ToolCategory::DataPreparation))], $this->translator());
+
+        $hasTools = $registry->hasTools();
+
+        self::assertTrue($hasTools);
     }
 
     public function testToolsAreOrderedByCategoryThenByTranslatedTitleInTheLocale(): void
@@ -31,12 +58,13 @@ final class ToolRegistryTest extends TestCase
             $this->provider($this->tool('abgleich', ToolCategory::Matching)),
         ], $this->translator('de', ['zuordnung' => 'Zuordnung', 'aerzte' => 'Ärzte-Review', 'abgleich' => 'Abgleich', 'prep' => 'Aufbereitung']));
 
+        $tools = $registry->availableTools();
+
         self::assertSame(
             ['abgleich', 'aerzte', 'zuordnung', 'prep'],
-            array_map(static fn (Tool $tool): string => $tool->key, $registry->availableTools()),
+            array_map(static fn (Tool $tool): string => $tool->key, $tools),
             'German collation puts "Ärzte" after "Abgleich", not after "Zuordnung" as a byte sort would.',
         );
-        self::assertTrue($registry->hasTools());
     }
 
     public function testEqualTitlesFallBackToTheKey(): void
@@ -45,7 +73,9 @@ final class ToolRegistryTest extends TestCase
             $this->provider($this->tool('b', ToolCategory::Matching), $this->tool('a', ToolCategory::Matching)),
         ], $this->translator('en', ['a' => 'Review', 'b' => 'Review']));
 
-        self::assertSame(['a', 'b'], array_map(static fn (Tool $tool): string => $tool->key, $registry->availableTools()));
+        $tools = $registry->availableTools();
+
+        self::assertSame(['a', 'b'], array_map(static fn (Tool $tool): string => $tool->key, $tools));
     }
 
     public function testGroupsFollowTheCategoryOrderAndSkipEmptyCategories(): void
@@ -69,26 +99,33 @@ final class ToolRegistryTest extends TestCase
             $this->provider($this->tool('plain', ToolCategory::Matching)),
         ], $this->translator());
 
+        $topics = $registry->availableTopics();
+
         self::assertSame(
             [ToolTopic::Allocations, ToolTopic::Encounters, ToolTopic::Imports],
-            $registry->availableTopics(),
+            $topics,
             'Indications is no topic of any tool and stays out; the others follow the order of ToolTopic.',
         );
     }
 
     public function testATopicKeepsOnlyItsToolsAndDropsCategoriesLeftEmpty(): void
     {
-        $registry = new ToolRegistry([
-            $this->provider($this->tool('prep', ToolCategory::DataPreparation, ToolTopic::Imports)),
-            $this->provider($this->tool('review', ToolCategory::Matching, ToolTopic::Allocations), $this->tool('conflicts', ToolCategory::Matching)),
-        ], $this->translator());
+        $registry = $this->registryWithTopics();
 
         $groups = $registry->groupedByCategory(ToolTopic::Allocations);
 
         self::assertCount(1, $groups);
         self::assertSame(ToolCategory::Matching, $groups[0]->category);
         self::assertSame(['review'], array_map(static fn (Tool $tool): string => $tool->key, $groups[0]->tools));
-        self::assertCount(2, $registry->groupedByCategory(), 'Without a topic every tool is listed.');
+    }
+
+    public function testWithoutATopicEveryCategoryIsListed(): void
+    {
+        $registry = $this->registryWithTopics();
+
+        $groups = $registry->groupedByCategory();
+
+        self::assertCount(2, $groups, 'Without a topic every tool is listed.');
     }
 
     public function testDuplicateKeysAreRejected(): void
@@ -102,6 +139,14 @@ final class ToolRegistryTest extends TestCase
         $this->expectExceptionMessage('Tool key "review" is registered more than once.');
 
         $registry->availableTools();
+    }
+
+    private function registryWithTopics(): ToolRegistry
+    {
+        return new ToolRegistry([
+            $this->provider($this->tool('prep', ToolCategory::DataPreparation, ToolTopic::Imports)),
+            $this->provider($this->tool('review', ToolCategory::Matching, ToolTopic::Allocations), $this->tool('conflicts', ToolCategory::Matching)),
+        ], $this->translator());
     }
 
     private function tool(string $key, ToolCategory $category, ToolTopic ...$topics): Tool

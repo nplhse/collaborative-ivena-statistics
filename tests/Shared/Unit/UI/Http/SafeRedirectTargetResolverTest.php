@@ -57,13 +57,24 @@ final class SafeRedirectTargetResolverTest extends TestCase
         );
     }
 
-    public function testResolveReturnsFallbackWhenUnsafeOrEmpty(): void
+    #[DataProvider('unsafeCandidateProvider')]
+    public function testResolveReturnsFallbackWhenUnsafeOrEmpty(?string $candidate): void
     {
         $request = Request::create('https://app.example/current');
 
-        self::assertSame('/fallback', $this->resolver->resolve('https://evil.example/x', $request, '/fallback'));
-        self::assertSame('/fallback', $this->resolver->resolve(null, $request, '/fallback'));
-        self::assertSame('/fallback', $this->resolver->resolve('', $request, '/fallback'));
-        self::assertSame('/fallback', $this->resolver->resolve('//evil.example', $request, '/fallback'));
+        $target = $this->resolver->resolve($candidate, $request, '/fallback');
+
+        self::assertSame('/fallback', $target);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function unsafeCandidateProvider(): iterable
+    {
+        yield 'external absolute' => ['https://evil.example/x'];
+        yield 'null' => [null];
+        yield 'empty' => [''];
+        yield 'protocol relative' => ['//evil.example'];
     }
 }

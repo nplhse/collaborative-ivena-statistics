@@ -39,26 +39,27 @@ final class LocaleResolverTest extends TestCase
         self::assertSame('de', $this->resolver->resolve($request, $user));
     }
 
+    /**
+     * @param array<string, string> $headers
+     */
     #[DataProvider('acceptLanguageProvider')]
-    public function testAcceptLanguageResolution(?string $acceptLanguage, string $expected): void
+    public function testAcceptLanguageResolution(array $headers, string $expected): void
     {
         $request = Request::create('/');
-        if (null !== $acceptLanguage) {
-            $request->headers->set('Accept-Language', $acceptLanguage);
-        }
+        $request->headers->add($headers);
 
         self::assertSame($expected, $this->resolver->resolve($request, null));
     }
 
     /**
-     * @return iterable<string, array{0: ?string, 1: string}>
+     * @return iterable<string, array{0: array<string, string>, 1: string}>
      */
     public static function acceptLanguageProvider(): iterable
     {
-        yield 'german browser' => ['de-DE,de;q=0.9', 'de'];
-        yield 'german prefix' => ['de', 'de'];
-        yield 'french browser' => ['fr-FR,fr;q=0.9', 'en'];
-        yield 'missing header' => [null, 'en'];
+        yield 'german browser' => [['Accept-Language' => 'de-DE,de;q=0.9'], 'de'];
+        yield 'german prefix' => [['Accept-Language' => 'de'], 'de'];
+        yield 'french browser' => [['Accept-Language' => 'fr-FR,fr;q=0.9'], 'en'];
+        yield 'missing header' => [[], 'en'];
     }
 
     public function testNullUserLocaleAndInvalidCookieFallsBackToAcceptLanguage(): void
@@ -79,12 +80,23 @@ final class LocaleResolverTest extends TestCase
 
     public function testResolveAutomaticDefaultIgnoresUserLocale(): void
     {
+        $request = Request::create('/');
+        $request->headers->set('Accept-Language', 'de-DE');
+
+        $locale = $this->resolver->resolveAutomaticDefault($request);
+
+        self::assertSame('de', $locale);
+    }
+
+    public function testUserLocaleTakesPriorityOverAcceptLanguage(): void
+    {
         $user = $this->createUserWithLocale('en');
         $request = Request::create('/');
         $request->headers->set('Accept-Language', 'de-DE');
 
-        self::assertSame('de', $this->resolver->resolveAutomaticDefault($request));
-        self::assertSame('en', $this->resolver->resolve($request, $user));
+        $locale = $this->resolver->resolve($request, $user);
+
+        self::assertSame('en', $locale);
     }
 
     public function testResolveForUserReturnsExplicitLocale(): void

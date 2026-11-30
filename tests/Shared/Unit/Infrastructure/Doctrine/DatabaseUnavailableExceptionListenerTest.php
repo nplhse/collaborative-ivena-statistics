@@ -40,13 +40,22 @@ final class DatabaseUnavailableExceptionListenerTest extends TestCase
         self::assertSame($wrapped, $event->getThrowable()->getPrevious(), 'the original exception is kept');
     }
 
-    public function testOtherErrorsAndHttpExceptionsStayAsTheyAre(): void
+    public function testOtherErrorsStayAsTheyAre(): void
     {
         $other = new \LogicException('A bug.');
-        self::assertSame($other, $this->handle($other)->getThrowable());
 
+        $event = $this->handle($other);
+
+        self::assertSame($other, $event->getThrowable());
+    }
+
+    public function testHttpExceptionsStayAsTheyAreEvenWithAConnectionErrorInside(): void
+    {
         $notFound = new NotFoundHttpException('Gone.', $this->connectionException());
-        self::assertSame($notFound, $this->handle($notFound)->getThrowable());
+
+        $event = $this->handle($notFound);
+
+        self::assertSame($notFound, $event->getThrowable());
     }
 
     private function handle(\Throwable $throwable): ExceptionEvent

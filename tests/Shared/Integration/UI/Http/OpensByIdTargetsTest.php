@@ -21,10 +21,33 @@ use App\Shared\UI\Http\Controller\OpensByIdTargets;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
-/** Every Explore detail page is marked with #[OpensById], so an admin can open it by its numeric ID (#1354). */
+/**
+ * Every Explore detail page is marked with #[OpensById], so an admin can open it by its numeric ID (#1354).
+ *
+ * The type map is cached in a file and only scanned from the routes when that file is missing. The class uses its
+ * own empty cache directory, so the first test always scans the routes (instead of depending on the state of
+ * var/cache/test) and the scan, which takes over a second, runs once per class rather than once per test.
+ */
 final class OpensByIdTargetsTest extends KernelTestCase
 {
+    private static string $cacheDir;
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        self::$cacheDir = sys_get_temp_dir().'/opens-by-id-'.bin2hex(random_bytes(4));
+    }
+
+    #[\Override]
+    public static function tearDownAfterClass(): void
+    {
+        new Filesystem()->remove(self::$cacheDir);
+        parent::tearDownAfterClass();
+    }
+
     /**
      * @return iterable<string, array{string, string, class-string, string}>
      */
@@ -53,7 +76,7 @@ final class OpensByIdTargetsTest extends KernelTestCase
     public function testEveryExploreDetailPageOpensById(string $type, string $route, string $entity, string $parameter): void
     {
         self::bootKernel();
-        $targets = self::getContainer()->get(OpensByIdTargets::class);
+        $targets = $this->targets();
 
         $target = $targets->find($type);
 
@@ -61,5 +84,32 @@ final class OpensByIdTargetsTest extends KernelTestCase
         self::assertSame($route, $target->route);
         self::assertSame($entity, $target->entity);
         self::assertSame($parameter, $target->parameter);
+    }
+
+    public function testAnObjectTypeWithoutDetailPageHasNoTarget(): void
+    {
+        self::bootKernel();
+
+        $target = $this->targets()->find('unknown');
+
+        self::assertNull($target);
+    }
+
+    public function testTheSecondLookupReadsTheCachedMap(): void
+    {
+        self::bootKernel();
+        $this->targets()->find('hospital');
+
+        $target = $this->targets()->find('hospital');
+
+        self::assertSame('app_explore_hospital_show', $target?->route);
+        self::assertFileExists(self::$cacheDir.'/opens_by_id_targets.php');
+    }
+
+    private function targets(): OpensByIdTargets
+    {
+        $container = self::getContainer();
+
+        return new OpensByIdTargets($container->get('router'), $container->get('config_cache_factory'), self::$cacheDir);
     }
 }

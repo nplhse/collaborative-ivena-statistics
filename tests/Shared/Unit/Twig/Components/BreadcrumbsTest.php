@@ -5,17 +5,25 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Unit\Twig\Components;
 
 use App\Shared\UI\Twig\Components\Breadcrumbs;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class BreadcrumbsTest extends TestCase
 {
+    public function testTheFirstItemLinksToTheHomePage(): void
+    {
+        $component = new Breadcrumbs($this->urlGenerator());
+
+        $items = $component->getFullItems();
+
+        self::assertSame('link.home', $items[0]['label']);
+        self::assertSame('/route/app_default', $items[0]['path'] ?? null);
+    }
+
     public function testSitemapTitleIsTranslatedFromSharedDomain(): void
     {
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->with('app_default')->willReturn('/');
-
-        $component = new Breadcrumbs($urlGenerator);
+        $component = new Breadcrumbs($this->urlGenerator());
         $component->items = [
             ['label' => 'sitemap.title'],
         ];
@@ -28,25 +36,29 @@ final class BreadcrumbsTest extends TestCase
         self::assertNotSame(false, $items[1]['translatable'] ?? true);
     }
 
-    public function testCatalogListTitlesResolveToAllocationDomain(): void
+    #[DataProvider('catalogListTitleProvider')]
+    public function testCatalogListTitlesResolveToAllocationDomain(string $label): void
     {
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->with('app_default')->willReturn('/');
-
-        $component = new Breadcrumbs($urlGenerator);
+        $component = new Breadcrumbs($this->urlGenerator());
         $component->items = [
-            ['label' => 'title.speciality.list'],
-            ['label' => 'title.assignment.list'],
-            ['label' => 'title.occasion.list'],
-            ['label' => 'title.department.list'],
-            ['label' => 'title.dispatch_area.list'],
+            ['label' => $label],
         ];
 
         $items = $component->getFullItems();
 
-        foreach (array_slice($items, 1) as $item) {
-            self::assertSame('allocation', $item['label_domain'], $item['label']);
-        }
+        self::assertSame('allocation', $items[1]['label_domain']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function catalogListTitleProvider(): iterable
+    {
+        yield 'specialities' => ['title.speciality.list'];
+        yield 'assignments' => ['title.assignment.list'];
+        yield 'occasions' => ['title.occasion.list'];
+        yield 'departments' => ['title.department.list'];
+        yield 'dispatch areas' => ['title.dispatch_area.list'];
     }
 
     public function testExplicitDomainMarksAnUnlistedPrefixAsTranslationKey(): void
@@ -84,13 +96,15 @@ final class BreadcrumbsTest extends TestCase
             ['label' => 'St. Marien', 'label_domain' => 'allocation', 'translatable' => false],
         ];
 
-        self::assertFalse($component->getFullItems()[1]['translatable']);
+        $items = $component->getFullItems();
+
+        self::assertFalse($items[1]['translatable']);
     }
 
     private function urlGenerator(): UrlGeneratorInterface
     {
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
-        $urlGenerator->method('generate')->willReturn('/');
+        $urlGenerator->method('generate')->willReturnCallback(static fn (string $name): string => '/route/'.$name);
 
         return $urlGenerator;
     }

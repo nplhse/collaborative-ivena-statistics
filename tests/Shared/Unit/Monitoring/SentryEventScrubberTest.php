@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Unit\Monitoring;
 
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryEventScrubber;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sentry\Breadcrumb;
 use Sentry\Event;
@@ -194,22 +195,37 @@ final class SentryEventScrubberTest extends TestCase
         self::assertStringContainsString('Key (email)=([Filtered])', $value, 'the column names stay');
     }
 
-    public function testOtherDatabaseDetailsAreRemovedAsWell(): void
+    #[DataProvider('otherDatabaseDetails')]
+    public function testOtherDatabaseDetailsAreRemovedAsWell(string $message): void
     {
-        $messages = [
-            "SQLSTATE[23502]: Not null violation: 7 ERROR:  null value in column \"arrival_at\"\nDETAIL:  Failing row contains (17, 4711, Musterstadt, null).",
-            "SQLSTATE[23503]: Foreign key violation: 7 ERROR:  insert or update violates foreign key constraint\nDETAIL:  Some other text quoting 4711.",
-            'An exception occurred while executing a query with params ["4711", "someone@example.test"]: SQLSTATE[42P01]',
-        ];
+        $scrubbed = $this->scrubber->scrubMessage($message);
 
-        foreach ($messages as $message) {
-            $scrubbed = $this->scrubber->scrubMessage($message);
-            self::assertStringNotContainsString('4711', $scrubbed, $message);
-            self::assertStringNotContainsString('someone@example.test', $scrubbed, $message);
-        }
+        self::assertStringNotContainsString('4711', $scrubbed);
+        self::assertStringNotContainsString('someone@example.test', $scrubbed);
+    }
 
-        self::assertSame('Nothing to remove.', $this->scrubber->scrubMessage('Nothing to remove.'));
-        self::assertSame(1025, mb_strlen($this->scrubber->scrubMessage(str_repeat('x', 2000))), 'cut to 1024 plus the ellipsis');
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function otherDatabaseDetails(): iterable
+    {
+        yield 'not null violation' => ["SQLSTATE[23502]: Not null violation: 7 ERROR:  null value in column \"arrival_at\"\nDETAIL:  Failing row contains (17, 4711, Musterstadt, null)."];
+        yield 'foreign key violation' => ["SQLSTATE[23503]: Foreign key violation: 7 ERROR:  insert or update violates foreign key constraint\nDETAIL:  Some other text quoting 4711."];
+        yield 'query params' => ['An exception occurred while executing a query with params ["4711", "someone@example.test"]: SQLSTATE[42P01]'];
+    }
+
+    public function testAMessageWithoutDetailsStaysAsItIs(): void
+    {
+        $scrubbed = $this->scrubber->scrubMessage('Nothing to remove.');
+
+        self::assertSame('Nothing to remove.', $scrubbed);
+    }
+
+    public function testALongMessageIsCut(): void
+    {
+        $scrubbed = $this->scrubber->scrubMessage(str_repeat('x', 2000));
+
+        self::assertSame(1025, mb_strlen($scrubbed), 'cut to 1024 plus the ellipsis');
     }
 
     public function testTheEventMessageLosesValuesAndParameters(): void

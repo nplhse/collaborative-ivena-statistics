@@ -29,11 +29,22 @@ final class CsvFormulaEscaperTest extends TestCase
         yield 'cr' => ["\rformula", "'\rformula"];
     }
 
-    public function testLeavesSafeValuesUnchanged(): void
+    #[DataProvider('provideSafeValues')]
+    public function testLeavesSafeValuesUnchanged(string $value): void
     {
-        self::assertSame('', CsvFormulaEscaper::escape(''));
-        self::assertSame('hello', CsvFormulaEscaper::escape('hello'));
-        self::assertSame('42', CsvFormulaEscaper::escape('42'));
-        self::assertSame('Normal text', CsvFormulaEscaper::escape('Normal text'));
+        $escaped = CsvFormulaEscaper::escape($value);
+
+        self::assertSame($value, $escaped);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideSafeValues(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'word' => ['hello'];
+        yield 'number' => ['42'];
+        yield 'text with space' => ['Normal text'];
     }
 }

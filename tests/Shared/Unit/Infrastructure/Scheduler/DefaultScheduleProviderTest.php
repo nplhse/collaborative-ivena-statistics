@@ -30,27 +30,33 @@ final class DefaultScheduleProviderTest extends TestCase
         ]);
 
         $recurringMessages = $provider->getSchedule()->getRecurringMessages();
-        self::assertCount(3, $recurringMessages);
 
-        $byCron = [];
-        foreach ($recurringMessages as $recurringMessage) {
-            self::assertInstanceOf(RecurringMessage::class, $recurringMessage);
-            $trigger = $recurringMessage->getTrigger();
-            self::assertInstanceOf(CronExpressionTrigger::class, $trigger);
-            $messageProvider = $recurringMessage->getProvider();
-            self::assertInstanceOf(StaticMessageProvider::class, $messageProvider);
-            $messages = iterator_to_array($messageProvider->getMessages(new MessageContext(
-                name: 'default',
-                id: 'test-'.(string) $trigger,
-                trigger: $trigger,
-                triggeredAt: new \DateTimeImmutable('2026-11-27 10:00:00'),
-            )));
-            self::assertCount(1, $messages);
-            $byCron[(string) $trigger] = $messages[0];
-        }
+        self::assertSame([
+            ['0 */6 * * *', CronExpressionTrigger::class, StaticMessageProvider::class, [GenerateDailyKpisMessage::class]],
+            ['0 8 * * *', CronExpressionTrigger::class, StaticMessageProvider::class, [SendMonthlySubmissionRemindersMessage::class]],
+            ['15 2 * * *', CronExpressionTrigger::class, StaticMessageProvider::class, [AggregateDailyAnalyticsMessage::class]],
+        ], array_values(array_map($this->describe(...), $recurringMessages)));
+    }
 
-        self::assertInstanceOf(GenerateDailyKpisMessage::class, $byCron['0 */6 * * *'] ?? null);
-        self::assertInstanceOf(SendMonthlySubmissionRemindersMessage::class, $byCron['0 8 * * *'] ?? null);
-        self::assertInstanceOf(AggregateDailyAnalyticsMessage::class, $byCron['15 2 * * *'] ?? null);
+    /**
+     * @return array{string, class-string, class-string, list<class-string>}
+     */
+    private function describe(RecurringMessage $recurringMessage): array
+    {
+        $trigger = $recurringMessage->getTrigger();
+        $messageProvider = $recurringMessage->getProvider();
+        $messages = $messageProvider->getMessages(new MessageContext(
+            name: 'default',
+            id: 'test-'.(string) $trigger,
+            trigger: $trigger,
+            triggeredAt: new \DateTimeImmutable('2026-11-27 10:00:00'),
+        ));
+
+        return [
+            (string) $trigger,
+            $trigger::class,
+            $messageProvider::class,
+            array_values(array_map(static fn (object $message): string => $message::class, iterator_to_array($messages, false))),
+        ];
     }
 }

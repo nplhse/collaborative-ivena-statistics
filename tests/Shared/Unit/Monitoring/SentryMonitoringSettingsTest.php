@@ -10,13 +10,23 @@ use PHPUnit\Framework\TestCase;
 
 final class SentryMonitoringSettingsTest extends TestCase
 {
-    public function testDisabledWithoutDsn(): void
+    #[DataProvider('missingDsns')]
+    public function testDisabledWithoutDsn(?string $dsn): void
     {
-        foreach ([null, '', '  '] as $dsn) {
-            $settings = new SentryMonitoringSettings($dsn, 'eu');
-            self::assertFalse($settings->isEnabled());
-            self::assertNull($settings->location());
-        }
+        $settings = new SentryMonitoringSettings($dsn, 'eu');
+
+        self::assertFalse($settings->isEnabled());
+        self::assertNull($settings->location());
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function missingDsns(): iterable
+    {
+        yield 'null' => [null];
+        yield 'empty' => [''];
+        yield 'blank' => ['  '];
     }
 
     #[DataProvider('dsnHosts')]
@@ -38,7 +48,15 @@ final class SentryMonitoringSettingsTest extends TestCase
 
     public function testAConfiguredLocationWins(): void
     {
-        self::assertSame('eu', new SentryMonitoringSettings('https://abc@sentry.example.org/7', 'EU')->location());
-        self::assertSame('self_hosted', new SentryMonitoringSettings('https://abc@sentry.example.org/7', 'unknown')->location(), 'Unknown values fall back to the DSN host.');
+        $settings = new SentryMonitoringSettings('https://abc@sentry.example.org/7', 'EU');
+
+        self::assertSame('eu', $settings->location());
+    }
+
+    public function testAnUnknownConfiguredLocationFallsBackToTheDsnHost(): void
+    {
+        $settings = new SentryMonitoringSettings('https://abc@sentry.example.org/7', 'unknown');
+
+        self::assertSame('self_hosted', $settings->location());
     }
 }

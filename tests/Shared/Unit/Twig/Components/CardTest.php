@@ -141,25 +141,33 @@ final class CardTest extends TestCase
         yield 'whitespace' => ['   '];
     }
 
-    public function testRegionClassesAppendExtrasAndIgnoreBlanks(): void
-    {
+    #[DataProvider('regionClassProvider')]
+    public function testRegionClassesAppendExtrasAndIgnoreBlanks(
+        ?string $headerClass,
+        ?string $bodyClass,
+        ?string $footerClass,
+        string $padding,
+        string $expectedHeader,
+        string $expectedBody,
+        string $expectedFooter,
+    ): void {
         $card = new Card();
-        $card->headerClass = 'py-2';
-        $card->bodyClass = 'pt-2';
-        $card->footerClass = 'mt-auto';
-        $card->padding = 'none';
+        $card->headerClass = $headerClass;
+        $card->bodyClass = $bodyClass;
+        $card->footerClass = $footerClass;
+        $card->padding = $padding;
 
-        self::assertSame('card-header py-2', $card->getHeaderCssClass());
-        self::assertSame('card-body p-0 pt-2', $card->getBodyCssClass());
-        self::assertSame('card-footer mt-auto', $card->getFooterCssClass());
+        $classes = [$card->getHeaderCssClass(), $card->getBodyCssClass(), $card->getFooterCssClass()];
 
-        $card->headerClass = '  ';
-        $card->bodyClass = '';
-        $card->footerClass = null;
-        $card->padding = 'default';
+        self::assertSame([$expectedHeader, $expectedBody, $expectedFooter], $classes);
+    }
 
-        self::assertSame('card-header', $card->getHeaderCssClass());
-        self::assertSame('card-body', $card->getBodyCssClass());
-        self::assertSame('card-footer', $card->getFooterCssClass());
+    /**
+     * @return iterable<string, array{?string, ?string, ?string, string, string, string, string}>
+     */
+    public static function regionClassProvider(): iterable
+    {
+        yield 'extras are appended' => ['py-2', 'pt-2', 'mt-auto', 'none', 'card-header py-2', 'card-body p-0 pt-2', 'card-footer mt-auto'];
+        yield 'blanks are ignored' => ['  ', '', null, 'default', 'card-header', 'card-body', 'card-footer'];
     }
 }

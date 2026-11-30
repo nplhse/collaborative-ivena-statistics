@@ -19,36 +19,37 @@ use Symfony\Component\Uid\UuidV7;
 
 final class AuditRequestSubscriberTest extends TestCase
 {
+    /**
+     * @param array<string, string> $headers
+     */
     #[DataProvider('headerCases')]
-    public function testRequestIdIsAlwaysGeneratedAndValidHeaderIsKeptAsUpstream(?string $header, ?string $expectedUpstream): void
+    public function testRequestIdIsAlwaysGeneratedAndValidHeaderIsKeptAsUpstream(array $headers, ?string $expectedUpstream): void
     {
         $context = new AuditContext();
         $subscriber = new AuditRequestSubscriber($context, $this->createStub(Security::class));
         $request = Request::create('/');
-        if (null !== $header) {
-            $request->headers->set('X-Request-Id', $header);
-        }
+        $request->headers->add($headers);
 
         $subscriber->onKernelRequest($this->requestEvent($request));
 
         $requestId = $context->getRequestId();
         self::assertNotNull($requestId);
         self::assertInstanceOf(UuidV7::class, Uuid::fromString($requestId));
-        self::assertNotSame($header, $requestId);
+        self::assertNotContains($requestId, $headers);
         self::assertSame($expectedUpstream, $context->getUpstreamRequestId());
         self::assertSame(AuditContext::ORIGIN_HTTP, $context->getOrigin());
     }
 
     /**
-     * @return iterable<string, array{?string, ?string}>
+     * @return iterable<string, array{array<string, string>, ?string}>
      */
     public static function headerCases(): iterable
     {
-        yield 'no header' => [null, null];
-        yield 'valid header' => ['proxy-req.42_A', 'proxy-req.42_A'];
-        yield 'uuid header from a client is not trusted as request id' => ['0193a4b2-6f1e-7c55-9d3e-2a1b0c9d8e7f', '0193a4b2-6f1e-7c55-9d3e-2a1b0c9d8e7f'];
-        yield 'invalid characters' => ['bad id;drop', null];
-        yield 'too long' => [str_repeat('a', 129), null];
+        yield 'no header' => [[], null];
+        yield 'valid header' => [['X-Request-Id' => 'proxy-req.42_A'], 'proxy-req.42_A'];
+        yield 'uuid header from a client is not trusted as request id' => [['X-Request-Id' => '0193a4b2-6f1e-7c55-9d3e-2a1b0c9d8e7f'], '0193a4b2-6f1e-7c55-9d3e-2a1b0c9d8e7f'];
+        yield 'invalid characters' => [['X-Request-Id' => 'bad id;drop'], null];
+        yield 'too long' => [['X-Request-Id' => str_repeat('a', 129)], null];
     }
 
     public function testResponseCarriesTheGeneratedId(): void

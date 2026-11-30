@@ -18,11 +18,18 @@ final class DemoEnvironmentGuardTest extends TestCase
     private const string DEV_URL = 'postgresql://app:password@127.0.0.1:5432/app?serverVersion=18&charset=utf8';
 
     #[DoesNotPerformAssertions]
-    public function testLetsCommandsAndRequestsReachALocalDemoDatabase(): void
+    public function testLetsCommandsReachALocalDemoDatabase(): void
     {
         $guard = new DemoEnvironmentGuard(self::DEMO_URL);
 
         $guard->onConsoleCommand();
+    }
+
+    #[DoesNotPerformAssertions]
+    public function testLetsMainRequestsReachALocalDemoDatabase(): void
+    {
+        $guard = new DemoEnvironmentGuard(self::DEMO_URL);
+
         $guard->onKernelRequest($this->requestEvent(HttpKernelInterface::MAIN_REQUEST));
     }
 
