@@ -1275,7 +1275,7 @@
       </trans-unit>
       <trans-unit id="Rsc00BD1097" resname="data_request.export.readme.citation">
         <source>data_request.export.readme.citation</source>
-        <target>{source}, Datenauszug zu Antrag Nr. {number}, Datenstand {data_as_of}, abgerufen am {retrieved}. {url}</target>
+        <target>{source} ({source_url}), Datenauszug zu Antrag Nr. {number}, Datenstand {data_as_of}, abgerufen am {retrieved}. {url}</target>
       </trans-unit>
       <trans-unit id="RscE97B7293" resname="data_request.export.connection.disabled">
         <source>data_request.export.connection.disabled</source>

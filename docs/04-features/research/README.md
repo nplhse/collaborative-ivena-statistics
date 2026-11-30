@@ -254,10 +254,13 @@ worker does nothing.
 - **Failure:** a technical error or an exceeded limit ends in `failed` with the error for administrators; they may queue
   the same run again.
 - **Archive** (`ExportStorage`, `ExportPackage`): `data-request-<number>-release-<n>/` with the CSV files,
-  `manifest.json` (request number and URL, data state, rows, hospitals and SHA-256 per file) and `LIESMICH.txt` or
-  `README.txt` in the recipient's language (title and version, query descriptions, creation date, latest finished
+  `manifest.json` (source, request number and URL, data state, rows, hospitals and SHA-256 per file) and `LIESMICH.txt`
+  or `README.txt` in the recipient's language (title and version, query descriptions, creation date, latest finished
   import as data state, hospitals per file, the minimum, the pseudonymisation note and a citation). Neither names a
-  person. The archive lies in `var/research/exports` under a random name, is served only by the download route, and is
+  person. The source is the installation itself: `"source": {"name": …, "url": …}` in the manifest holds `app.title`
+  (`APP_TITLE`) and the absolute URL of the home page, built from `APP_URL`. The read-me heading names it, and the
+  citation reads "{name} ({url}), data extract for request no. …". Set `APP_TITLE` so that recipients cite the right
+  source. The archive lies in `var/research/exports` under a random name, is served only by the download route, and is
   downloadable for seven days by the recipient and by administrators; each download is recorded
   (`DataRequestExportDownload`).
 - **Cleanup** (scheduler job `research_export_cleanup`, daily at 04:50 Europe/Berlin): lets active releases expire
