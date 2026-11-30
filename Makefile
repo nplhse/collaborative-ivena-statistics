@@ -30,7 +30,8 @@ PHP_CS_FIXER  = ./vendor/bin/php-cs-fixer
 PSALM         = ./vendor/bin/psalm
 RECTOR        = ./vendor/bin/rector
 DEPTRAC       = ./vendor/bin/deptrac
-SWISS_KNIFE   = ./vendor/bin/swiss-knife
+# Swiss Knife parses every file at once: about 1.3 GB peak (2026-12), and Xdebug's stack limit aborts it (#2001).
+SWISS_KNIFE   = XDEBUG_MODE=off php -d memory_limit=2G ./vendor/bin/swiss-knife
 SWISS_KNIFE_FINALIZE_OPTS = --skip-mocked --skip-file 'src/**/Domain/Entity/*' --skip-file 'src/**/Infrastructure/Entity/*'
 TWIG_CS_FIXER = ./vendor/bin/twig-cs-fixer
 PARATEST      = ./vendor/bin/paratest
