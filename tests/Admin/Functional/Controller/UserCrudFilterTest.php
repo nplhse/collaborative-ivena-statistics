@@ -49,6 +49,18 @@ final class UserCrudFilterTest extends WebTestCase
         self::assertStringContainsString('01.09.2026 08:00', $crawler->filter('table tbody')->text());
     }
 
+    public function testTheRolesColumnIsNotSortable(): void
+    {
+        $client = $this->createAdminClient();
+        $this->createUser('participant', '2026-10-01 10:00', [UserRole::PARTICIPANT]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/user?sort[roles]=ASC');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('table thead th[data-column="roles"] a'), 'Column header is no sort link.');
+        self::assertSame(['filter-admin', 'participant'], $this->usernames($crawler));
+    }
+
     /**
      * @param list<string> $expected
      */
