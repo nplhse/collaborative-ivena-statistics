@@ -32,7 +32,7 @@ final readonly class RepairIndicationCorruptionCommand
         SymfonyStyle $io,
         #[MapInput] RepairIndicationCorruptionInput $input,
     ): int {
-        $since = $this->parseSince($input->since);
+        $since = $input->sinceDate();
         if (!$since instanceof \DateTimeImmutable) {
             $io->error(sprintf('Invalid --since date "%s". Use YYYY-MM-DD.', $input->since));
 
@@ -154,20 +154,5 @@ final readonly class RepairIndicationCorruptionCommand
             ];
         }
         $io->table(['Import ID', 'Hospital', 'Name', 'File', 'Rejects', 'Source'], $rows);
-    }
-
-    private function parseSince(string $since): ?\DateTimeImmutable
-    {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $since);
-        if (!$date instanceof \DateTimeImmutable) {
-            return null;
-        }
-
-        $errors = \DateTimeImmutable::getLastErrors();
-        if (\is_array($errors) && (0 !== $errors['warning_count'] || 0 !== $errors['error_count'])) {
-            return null;
-        }
-
-        return $date;
     }
 }

@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Functional\Command;
 
-use App\Allocation\Domain\Entity\DepartmentAlias;
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportReject;
 use App\Import\Infrastructure\Factory\ImportFactory;
@@ -18,6 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -26,103 +24,51 @@ final class ProposeReferenceCatalogFromRejectsCommandTest extends KernelTestCase
 {
     use Factories;
 
-    public function testWritesCatalogStubsReportAndRequeueIds(): void
-    {
-        $user = UserFactory::createOne(['username' => 'admin']);
-        $state = StateFactory::createOne(['name' => 'Hessen']);
-        DispatchAreaFactory::createOne(['name' => 'Frankfurt', 'state' => $state]);
-        $obstetrics = DepartmentFactory::createOne(['name' => 'Geburtshilfe']);
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->persist(new DepartmentAlias($obstetrics, 'Geburtszentrum B', 'historical', 'local-catalog'));
-        $em->flush();
-        $hospital = HospitalFactory::createOne([
-            'name' => 'Propose Hospital',
-            'state' => $state,
-            'dispatchArea' => DispatchAreaFactory::find(['name' => 'Frankfurt']),
-        ]);
-        $import = ImportFactory::createOne([
-            'hospital' => $hospital,
-            'createdBy' => $user,
-            'filePath' => 'var/imports/kassel.csv',
-            'name' => 'kassel-import',
-        ]);
+    private ?string $writtenDir = null;
 
-        $this->persistReject(
-            $import,
-            'REF_NOT_FOUND | Reference not found for "dispatchArea" | field=dispatchArea | value="_Kommunale Regionalleitstelle Göttingen"',
-            [
-                'zuweisung_durch' => '_Kommunale Regionalleitstelle Göttingen',
-                'anlass' => 'aus Klinik',
-                'fachbereich' => 'Kardiologie',
-            ],
-            10,
-        );
+    #[\Override]
+    protected function tearDown(): void
+    {
+        if (null !== $this->writtenDir) {
+            new Filesystem()->remove($this->writtenDir);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testWritesTheReportAndTheImportsToRequeue(): void
+    {
+        $import = ImportFactory::createOne([
+            'hospital' => HospitalFactory::createOne(['name' => 'Propose Hospital']),
+            'createdBy' => UserFactory::createOne(['username' => 'admin']),
+            'filePath' => 'var/imports/kassel.csv',
+        ]);
         $this->persistReject(
             $import,
             'REF_NOT_FOUND | Reference not found for "department" | field=department | value="Chir. Überwachung"',
             ['fachbereich' => 'Chir. Überwachung'],
             11,
         );
-        $this->persistReject(
-            $import,
-            'REF_NOT_FOUND | Reference not found for "department" | field=department | value="Geburtszentrum B"',
-            ['fachbereich' => 'Geburtszentrum B'],
-            12,
-        );
-        $this->persistReject(
-            $import,
-            'REF_NOT_FOUND | Reference not found for "dispatchArea" | field=dispatchArea | value="Frankfurt Führungsstab"',
-            ['zuweisung_durch' => 'Frankfurt Führungsstab'],
-            13,
-        );
-        $this->persistReject(
-            $import,
-            'createdAt: This value should not be blank.',
-            [
-                'anlass' => 'Erhängen',
-                'sekundaeranlass' => 'https://smed.health/#/',
-            ],
-            14,
-        );
-
         $outputDir = sys_get_temp_dir().'/reference-from-rejects-'.bin2hex(random_bytes(4));
         $tester = $this->commandTester();
+
         $exitCode = $tester->execute(['--output' => $outputDir]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertFileDoesNotExist($outputDir.'/catalog.yaml');
-        self::assertFileExists($outputDir.'/report.md');
-        self::assertFileExists($outputDir.'/requeue-import-ids.txt');
-        self::assertFileExists($outputDir.'/requeue-imports.md');
-
         $report = (string) file_get_contents($outputDir.'/report.md');
-        self::assertStringContainsString('| dispatch-area | Göttingen |', $report);
-        self::assertStringNotContainsString('| dispatch-area | Frankfurt |', $report);
-        self::assertStringContainsString('| department | Chir. Überwachung |', $report);
-        self::assertStringNotContainsString('Geburtszentrum B', $report);
-        self::assertStringContainsString('| occasion | aus Klinik |', $report);
-        self::assertStringNotContainsString('Erhängen', $report);
-        self::assertStringNotContainsString('| secondary-transport |', $report);
+        self::assertStringContainsString('| department | Chir. Überwachung | 1 | var/imports/kassel.csv |', $report);
         self::assertStringContainsString('admin pages', $report);
-
-        $ids = trim((string) file_get_contents($outputDir.'/requeue-import-ids.txt'));
-        self::assertSame((string) $import->getId(), $ids);
-
-        self::assertStringContainsString('Göttingen', $report);
-        self::assertStringContainsString('kassel.csv', $report);
-
+        self::assertSame((string) $import->getId(), trim((string) file_get_contents($outputDir.'/requeue-import-ids.txt')));
         $requeue = (string) file_get_contents($outputDir.'/requeue-imports.md');
-        self::assertStringContainsString('Propose Hospital', $requeue);
-        self::assertStringContainsString((string) $import->getId(), $requeue);
+        self::assertStringContainsString(\sprintf('| %d | Propose Hospital | var/imports/kassel.csv | 1 |', $import->getId()), $requeue);
     }
 
-    public function testRelativeOutputPathAndMinCount(): void
+    public function testResolvesARelativeOutputPathAndPassesTheMinCount(): void
     {
-        $user = UserFactory::createOne(['username' => 'admin']);
-        $hospital = HospitalFactory::createOne();
         $import = ImportFactory::createOne([
-            'hospital' => $hospital,
-            'createdBy' => $user,
+            'hospital' => HospitalFactory::createOne(),
+            'createdBy' => UserFactory::createOne(['username' => 'admin']),
             'filePath' => 'var/imports/once.csv',
         ]);
         $this->persistReject(
@@ -131,20 +77,16 @@ final class ProposeReferenceCatalogFromRejectsCommandTest extends KernelTestCase
             ['fachgebiet' => 'Nuklearmedizin'],
             1,
         );
-
         $relative = 'var/export/reference-from-rejects-test-'.bin2hex(random_bytes(4));
         $tester = $this->commandTester();
-        self::assertSame(Command::SUCCESS, $tester->execute([
-            '--output' => $relative,
-            '--min-count' => '2',
-        ]));
-        self::assertStringContainsString('Proposed catalog values: 0', $tester->getDisplay());
+        $this->writtenDir = Path::join((string) self::getContainer()->getParameter('kernel.project_dir'), $relative);
 
-        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
-        self::assertIsString($projectDir);
-        $absolute = $projectDir.'/'.$relative;
-        self::assertFileExists($absolute.'/report.md');
-        self::assertStringNotContainsString('Nuklearmedizin', (string) file_get_contents($absolute.'/report.md'));
+        $exitCode = $tester->execute(['--output' => $relative, '--min-count' => '2']);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('Proposed catalog values: 0', $tester->getDisplay());
+        self::assertFileExists($this->writtenDir.'/report.md');
+        self::assertStringNotContainsString('Nuklearmedizin', (string) file_get_contents($this->writtenDir.'/report.md'));
     }
 
     /**

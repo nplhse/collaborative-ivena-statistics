@@ -21,6 +21,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -38,39 +39,35 @@ final class StartImportCommandTest extends KernelTestCase
         self::bootKernel();
     }
 
-    public function testStartCommandDispatchesAllocationAndClosureImports(): void
+    #[DataProvider('importTypeProvider')]
+    public function testStartCommandDispatchesTheImportJobOfItsType(ImportType $type): void
     {
         $seed = $this->seedReferenceGraph();
-        $allocation = ImportFactory::createOne([
+        $import = ImportFactory::createOne([
             'hospital' => $seed['hospital'],
             'createdBy' => $seed['user'],
-            'type' => ImportType::ALLOCATION,
+            'type' => $type,
         ]);
-        $closure = ImportFactory::createOne([
-            'hospital' => $seed['hospital'],
-            'createdBy' => $seed['user'],
-            'type' => ImportType::CLOSURE,
-        ]);
-
+        $importId = $import->getId();
+        self::assertNotNull($importId);
         $tester = $this->commandTester();
-        $allocationId = $allocation->getId();
-        $closureId = $closure->getId();
-        self::assertNotNull($allocationId);
-        self::assertNotNull($closureId);
 
-        $allocationExit = $tester->execute(['importId' => (string) $allocationId]);
-        self::assertSame(ImportDispatchExitCode::SUCCESS, $allocationExit);
+        $exitCode = $tester->execute(['importId' => (string) $importId]);
+
+        self::assertSame(ImportDispatchExitCode::SUCCESS, $exitCode);
         self::assertStringContainsString(
-            sprintf('Dispatched Allocation import job for Import #%d', $allocationId),
+            sprintf('Dispatched %s import job for Import #%d', $type->value, $importId),
             $tester->getDisplay(),
         );
+    }
 
-        $closureExit = $tester->execute(['importId' => (string) $closureId]);
-        self::assertSame(ImportDispatchExitCode::SUCCESS, $closureExit);
-        self::assertStringContainsString(
-            sprintf('Dispatched Closure import job for Import #%d', $closureId),
-            $tester->getDisplay(),
-        );
+    /**
+     * @return iterable<string, array{ImportType}>
+     */
+    public static function importTypeProvider(): iterable
+    {
+        yield 'allocation' => [ImportType::ALLOCATION];
+        yield 'closure' => [ImportType::CLOSURE];
     }
 
     public function testNotifyUserIsStoredAsRunInitiator(): void

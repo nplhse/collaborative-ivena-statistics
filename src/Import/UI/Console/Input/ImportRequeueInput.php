@@ -40,4 +40,29 @@ final class ImportRequeueInput
 
     #[Option(description: 'Username of the user who started these runs and is told about their outcome', name: 'notify-user')]
     public ?string $notifyUser = null;
+
+    /**
+     * Parses --only-ids: null when the option is missing or blank, otherwise the
+     * numeric ids in order; tokens that are not plain digits are skipped.
+     *
+     * @return list<int>|null
+     */
+    public function onlyIdList(): ?array
+    {
+        if (null === $this->onlyIds || '' === trim($this->onlyIds)) {
+            return null;
+        }
+
+        $ids = [];
+        foreach (explode(',', $this->onlyIds) as $part) {
+            $part = trim($part);
+            if ('' === $part || !ctype_digit($part)) {
+                continue;
+            }
+
+            $ids[] = (int) $part;
+        }
+
+        return $ids;
+    }
 }

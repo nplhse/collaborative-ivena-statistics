@@ -27,4 +27,23 @@ final class RepairIndicationCorruptionInput
 
     #[Option(description: 'Skip projection rebuild for merge-affected imports', name: 'skip-projection')]
     public bool $skipProjection = false;
+
+    /**
+     * Parses --since as a strict YYYY-MM-DD date at midnight; null when it is not a valid
+     * calendar date (for example 2025-02-30 or free text).
+     */
+    public function sinceDate(): ?\DateTimeImmutable
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->since);
+        if (!$date instanceof \DateTimeImmutable) {
+            return null;
+        }
+
+        $errors = \DateTimeImmutable::getLastErrors();
+        if (\is_array($errors) && (0 !== $errors['warning_count'] || 0 !== $errors['error_count'])) {
+            return null;
+        }
+
+        return $date;
+    }
 }
