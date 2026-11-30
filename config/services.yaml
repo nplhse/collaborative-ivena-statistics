@@ -94,6 +94,7 @@ services:
     App\Import\Application\Contracts\ImportSourceRangeReaderInterface: '@App\Import\Infrastructure\Query\DoctrineImportSourceRangeReader'
     App\Import\Application\Contracts\ImportCoverageReaderInterface: '@App\Import\Infrastructure\Query\DoctrineImportCoverageReader'
     App\Import\Application\Contracts\ImportCycleReaderInterface: '@App\Import\Infrastructure\Query\ImportCycleQuery'
+    App\Import\Application\Contracts\LostLineBreakTextStoreInterface: '@App\Import\Infrastructure\Query\LostLineBreakTextQuery'
 
     Symfony\Component\Lock\LockFactory: '@app.lock.factory'
 
