@@ -19,7 +19,6 @@ final class FileChecksumCalculatorTest extends TestCase
 
     protected function setUp(): void
     {
-        // Arrange
         $this->projectDir = sys_get_temp_dir().'/proj_'.bin2hex(random_bytes(4));
         $this->fs = new Filesystem();
         $this->fs->mkdir($this->projectDir, 0775);
@@ -27,10 +26,7 @@ final class FileChecksumCalculatorTest extends TestCase
 
     protected function tearDown(): void
     {
-        // Arrange
-        if (is_dir($this->projectDir)) {
-            $this->fs->remove($this->projectDir);
-        }
+        $this->fs->remove($this->projectDir);
         parent::tearDown();
     }
 
@@ -40,17 +36,13 @@ final class FileChecksumCalculatorTest extends TestCase
         $abs = Path::join($this->projectDir, 'var', 'imports', 'x.txt');
         $this->fs->mkdir(\dirname($abs));
         file_put_contents($abs, 'hello');
-
-        $rel = Path::makeRelative($abs, $this->projectDir);
-        $rel = str_replace('\\', '/', $rel);
-
         $calc = new FileChecksumCalculator($this->createFileStorage(), 'sha256');
 
         // Act
-        $hash = $calc->forPath($rel);
+        $hash = $calc->forPath('var/imports/x.txt');
 
-        // Assert
-        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $hash);
+        // Assert: sha256 of "hello"
+        self::assertSame('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', $hash);
     }
 
     public function testComputesHashForAbsolutePath(): void
@@ -65,8 +57,8 @@ final class FileChecksumCalculatorTest extends TestCase
         // Act
         $hash = $calc->forPath($abs);
 
-        // Assert
-        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $hash);
+        // Assert: sha256 of "data"
+        self::assertSame('3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7', $hash);
     }
 
     public function testThrowsOnAbsolutePathOutsideImportsBase(): void
@@ -77,6 +69,7 @@ final class FileChecksumCalculatorTest extends TestCase
         $calc = new FileChecksumCalculator($this->createFileStorage(), 'sha256');
 
         $this->expectException(ImportFilePathOutsideBaseException::class);
+
         $calc->forPath($abs);
     }
 
@@ -88,6 +81,7 @@ final class FileChecksumCalculatorTest extends TestCase
 
         // Act + Assert
         $this->expectException(\RuntimeException::class);
+
         $calc->forPath($rel);
     }
 

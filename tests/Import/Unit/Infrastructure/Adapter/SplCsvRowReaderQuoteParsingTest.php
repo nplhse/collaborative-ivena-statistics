@@ -20,6 +20,7 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
     public function testQuotedStemiRowKeepsColumnAlignment(string $pzcUndTextCsvCell, string $expectedIndicationCell): void
     {
         $path = $this->writeFixture($pzcUndTextCsvCell);
+
         $row = $this->readFirstAssocRow($path);
 
         self::assertSame('332731', $row['pzc']);
@@ -43,12 +44,7 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
 
     public function testQuotedLineBreakStaysInsideTheField(): void
     {
-        $header = 'kurzname;bemerkung;typ';
-        $body = "Sana Klinikum, Offenbach;\"Hinweis:\n<br />weiter\";Klinik\nAndere Zeile;kurz;Klinik\n";
-        $path = tempnam(sys_get_temp_dir(), 'ivena_csv_');
-        self::assertNotFalse($path);
-        file_put_contents($path, $header."\n".$body);
-        $this->tempFiles[] = $path;
+        $path = $this->writeRaw("kurzname;bemerkung;typ\nSana Klinikum, Offenbach;\"Hinweis:\n<br />weiter\";Klinik\nAndere Zeile;kurz;Klinik\n");
 
         $rows = iterator_to_array($this->createReader($path)->rowsAssoc(), false);
 
@@ -66,20 +62,17 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
     #[DataProvider('provideLineCounts')]
     public function testLongMultiLineFieldStaysOneRecord(int $lineCount): void
     {
-        $lines = [];
-        for ($i = 1; $i <= $lineCount; ++$i) {
-            $lines[] = 'Fachbereich '.$i;
-        }
+        $cell = implode("\n", array_map(static fn (int $i): string => 'Fachbereich '.$i, range(1, $lineCount)));
         $path = $this->writeRaw(
             "kurzname;fachbereich;typ\r\n"
-            .'Klinikum Beispiel;"'.implode("\n", $lines)."\";Klinik\r\n"
+            .'Klinikum Beispiel;"'.$cell."\";Klinik\r\n"
             ."Klinikum Beispiel;Kardiologie;Klinik\r\n",
         );
 
         $rows = iterator_to_array($this->createReader($path)->rowsAssoc(), false);
 
         self::assertCount(2, $rows);
-        self::assertSame(implode("\n", $lines), $rows[0]['fachbereich']);
+        self::assertSame($cell, $rows[0]['fachbereich']);
         self::assertSame('Klinik', $rows[0]['typ']);
         self::assertSame('Kardiologie', $rows[1]['fachbereich']);
     }
@@ -128,6 +121,7 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
             new EncodingDetector(),
             new SplCsvStreamFactory(new Logger('test', [new TestHandler()])),
         );
+
         $rows = iterator_to_array($reader->rowsAssoc(), false);
 
         self::assertCount(1, $rows);
@@ -169,6 +163,7 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
     public function testUnquotedUtf8FixtureStillReads(): void
     {
         $path = \dirname(__DIR__, 5).'/tests/Import/Fixtures/csv/utf8.csv';
+
         $row = $this->readFirstAssocRow($path);
 
         self::assertSame('ja', $row['aerztlich_begleitet']);
@@ -176,10 +171,7 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
 
     public function testEmptyFileIsRejected(): void
     {
-        $path = tempnam(sys_get_temp_dir(), 'ivena_empty_');
-        self::assertNotFalse($path);
-        file_put_contents($path, '');
-        $this->tempFiles[] = $path;
+        $path = $this->writeRaw('');
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('CSV appears to be empty or header row could not be read.');

@@ -6,6 +6,7 @@ namespace App\Tests\Import\Unit\Application\Mapping;
 
 use App\Import\Application\Exception\ImportException;
 use App\Import\Application\Mapping\ClosureHospitalGuard;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ClosureHospitalGuardTest extends TestCase
@@ -114,7 +115,7 @@ final class ClosureHospitalGuardTest extends TestCase
         $this->guard->assertRow($profile, 'Klinikum Beispiel');
     }
 
-    public function testMultipleNamesKeepOnlyTheExactSelectedHospital(): void
+    public function testMultipleNamesInTheFileAreListedInTheProfile(): void
     {
         $names = [
             1 => 'Klinikum Beispiel',
@@ -126,23 +127,50 @@ final class ClosureHospitalGuardTest extends TestCase
             ['krankenhaus_kurzname' => 'Andere Klinik'],
             ['krankenhaus_kurzname' => ''],
         ];
+
         $profile = $this->guard->profile(1, $names, $this->guard->distinctShortNames($rows));
 
         self::assertTrue($profile->multiple);
         self::assertSame(['Klinikum Beispiel', 'Andere Klinik'], $profile->distinctDisplays);
-        $this->guard->assertRow($profile, 'Klinikum Beispiel');
+    }
 
+    public function testMultipleNamesKeepRowsOfTheExactSelectedHospital(): void
+    {
+        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
+
+        $this->expectNotToPerformAssertions();
+
+        $this->guard->assertRow($profile, 'Klinikum Beispiel');
+    }
+
+    public function testMultipleNamesRejectRowsOfAnotherHospital(): void
+    {
+        $profile = $this->guard->profile(1, [1 => 'Klinikum Beispiel', 9 => 'Klinikum Weststadt'], ['Klinikum Beispiel', 'Andere Klinik']);
+
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessageMatches('/"Andere Klinik".*Split the file/');
         try {
             $this->guard->assertRow($profile, 'Andere Klinik');
-            self::fail('Expected a mismatch for the other hospital.');
         } catch (ImportException $e) {
             self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
-            self::assertStringContainsString('Andere Klinik', $e->getMessage());
-            self::assertStringContainsString('Split the file', $e->getMessage());
+            throw $e;
         }
     }
 
-    public function testMultipleNamesThatMissTheSelectedCatalogNameRejectEveryRow(): void
+    public function testMultipleNamesThatMissTheSelectedCatalogNameAreListedInTheProfile(): void
+    {
+        $names = [
+            7 => 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
+            9 => 'Klinikum Weststadt',
+        ];
+
+        $profile = $this->guard->profile(7, $names, ['Universitätsklinikum Südstadt', 'Klinikum Weststadt']);
+
+        self::assertTrue($profile->multiple);
+    }
+
+    #[DataProvider('shortNamesMissingTheSelectedCatalogNameProvider')]
+    public function testMultipleNamesThatMissTheSelectedCatalogNameRejectEveryRow(string $shortName): void
     {
         $names = [
             7 => 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt',
@@ -150,17 +178,23 @@ final class ClosureHospitalGuardTest extends TestCase
         ];
         $profile = $this->guard->profile(7, $names, ['Universitätsklinikum Südstadt', 'Klinikum Weststadt']);
 
-        self::assertTrue($profile->multiple);
-
-        foreach (['Universitätsklinikum Südstadt', 'Klinikum Weststadt'] as $shortName) {
-            try {
-                $this->guard->assertRow($profile, $shortName);
-                self::fail('Expected a mismatch for '.$shortName);
-            } catch (ImportException $e) {
-                self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
-                self::assertStringContainsString('Split the file', $e->getMessage());
-            }
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessage('Split the file');
+        try {
+            $this->guard->assertRow($profile, $shortName);
+        } catch (ImportException $e) {
+            self::assertSame('HOSPITAL_MISMATCH', $e->getCodeStr());
+            throw $e;
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function shortNamesMissingTheSelectedCatalogNameProvider(): iterable
+    {
+        yield 'short name of the selected hospital' => ['Universitätsklinikum Südstadt'];
+        yield 'name of another catalog hospital' => ['Klinikum Weststadt'];
     }
 
     public function testMissingSelectedHospitalIsRejected(): void

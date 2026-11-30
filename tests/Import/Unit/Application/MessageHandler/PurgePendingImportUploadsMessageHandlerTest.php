@@ -14,23 +14,40 @@ use Symfony\Component\Filesystem\Filesystem;
 
 final class PurgePendingImportUploadsMessageHandlerTest extends TestCase
 {
+    private string $baseDir;
+    private Filesystem $filesystem;
+
+    protected function setUp(): void
+    {
+        $this->baseDir = sys_get_temp_dir().'/pending-upload-purge-'.bin2hex(random_bytes(4));
+        $this->filesystem = new Filesystem();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->filesystem->remove($this->baseDir);
+    }
+
     public function testTheJobRunRecordsHowManyFilesWereDeleted(): void
     {
-        $baseDir = sys_get_temp_dir().'/pending-upload-purge-'.bin2hex(random_bytes(4));
         $clock = new MockClock('2026-11-20 12:00:00');
-        $filesystem = new Filesystem();
+        $twentyFiveHoursAgo = $clock->now()->getTimestamp() - 25 * 3600;
         // One abandoned upload of two files, 25 hours old.
-        foreach (['upload', 'json'] as $extension) {
-            $path = $baseDir.'/pending/3/'.str_repeat('a', 32).'.'.$extension;
-            $filesystem->dumpFile($path, 'x');
-            touch($path, $clock->now()->getTimestamp() - 25 * 3600);
-        }
-
+        $this->dumpPendingFile(str_repeat('a', 32).'.upload', $twentyFiveHoursAgo);
+        $this->dumpPendingFile(str_repeat('a', 32).'.json', $twentyFiveHoursAgo);
         $jobRun = new CurrentJobRun();
         $jobRun->begin();
-        new PurgePendingImportUploadsMessageHandler(new PendingImportUploadStore($baseDir, $filesystem, $clock), $jobRun)(new PurgePendingImportUploadsMessage());
+        $handler = new PurgePendingImportUploadsMessageHandler(new PendingImportUploadStore($this->baseDir, $this->filesystem, $clock), $jobRun);
+
+        $handler(new PurgePendingImportUploadsMessage());
 
         self::assertSame(['deleted_files' => 2], $jobRun->metrics());
-        $filesystem->remove($baseDir);
+    }
+
+    private function dumpPendingFile(string $name, int $modifiedAt): void
+    {
+        $path = $this->baseDir.'/pending/3/'.$name;
+        $this->filesystem->dumpFile($path, 'x');
+        touch($path, $modifiedAt);
     }
 }

@@ -17,18 +17,31 @@ final class CaseIdHasherTest extends TestCase
         $this->hasher = new CaseIdHasher('$ecretf0rt3st');
     }
 
-    public function testHashFromReturnsNullForNullOrEmptyInput(): void
+    #[DataProvider('inputsWithoutDigits')]
+    public function testHashFromReturnsNullForInputWithoutDigits(?string $input): void
     {
-        self::assertNull($this->hasher->hashFrom(null));
-        self::assertNull($this->hasher->hashFrom(''));
-        self::assertNull($this->hasher->hashFrom('   '));
-        self::assertNull($this->hasher->hashFrom('abc'));
+        $hash = $this->hasher->hashFrom($input);
+
+        self::assertNull($hash);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function inputsWithoutDigits(): iterable
+    {
+        yield 'null' => [null];
+        yield 'empty' => [''];
+        yield 'only spaces' => ['   '];
+        yield 'only letters' => ['abc'];
     }
 
     #[DataProvider('normalizeProvider')]
     public function testNormalizeKeepsDigitsOnly(?string $input, ?string $expected): void
     {
-        self::assertSame($expected, $this->hasher->normalize($input));
+        $normalized = $this->hasher->normalize($input);
+
+        self::assertSame($expected, $normalized);
     }
 
     /**
@@ -42,28 +55,25 @@ final class CaseIdHasherTest extends TestCase
         yield 'empty after strip' => ['---', null];
     }
 
-    public function testHashFromIsDeterministicForSameInput(): void
+    /**
+     * The same digits always give the same hash, whatever separators surround them.
+     */
+    #[DataProvider('spellingsOf123456')]
+    public function testHashFromIsTheRawHmacOfTheDigitsWithTheKey(string $input): void
     {
-        $first = $this->hasher->hashFrom('123456');
-        $second = $this->hasher->hashFrom('123456');
-
-        self::assertNotNull($first);
-        self::assertSame($first, $second);
-    }
-
-    public function testHashFromNormalizesBeforeHashing(): void
-    {
-        self::assertSame(
-            $this->hasher->hashFrom('123456'),
-            $this->hasher->hashFrom('ENR-123-456'),
-        );
-    }
-
-    public function testHashFromIsTheRawHmacOfTheDigitsWithTheKey(): void
-    {
-        $hash = $this->hasher->hashFrom('ENR 123-456');
+        $hash = $this->hasher->hashFrom($input);
 
         self::assertSame(hash_hmac('sha256', '123456', '$ecretf0rt3st', true), $hash);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function spellingsOf123456(): iterable
+    {
+        yield 'digits only' => ['123456'];
+        yield 'with dashes' => ['ENR-123-456'];
+        yield 'with space and dash' => ['ENR 123-456'];
     }
 
     public function testHashFromReturnsThirtyTwoRawBytes(): void

@@ -12,6 +12,7 @@ use App\Import\UI\Http\Presenter\Coverage\ImportCoverageCell;
 use App\Import\UI\Http\Presenter\Coverage\ImportCoverageState;
 use App\Import\UI\Http\Presenter\Coverage\ImportCoverageView;
 use App\Import\UI\Http\Presenter\Coverage\ImportCoverageViewFactory;
+use App\Import\UI\Http\Presenter\Coverage\ImportCoverageWeek;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -107,7 +108,7 @@ final class ImportCoverageViewFactoryTest extends TestCase
         ])));
 
         $labels = array_values(array_filter(array_map(
-            static fn (\App\Import\UI\Http\Presenter\Coverage\ImportCoverageWeek $week): ?string => $week->month?->format('Y-m'),
+            static fn (ImportCoverageWeek $week): ?string => $week->month?->format('Y-m'),
             $view->weeks,
         )));
         self::assertSame(['2026-09', '2026-10'], $labels);
@@ -130,14 +131,10 @@ final class ImportCoverageViewFactoryTest extends TestCase
     #[Test]
     public function listsAllGapsAndOmitsTheCalendarForLongPeriods(): void
     {
-        $days = [];
-        $day = new \DateTimeImmutable('2025-01-01');
-        for ($i = 0; $i < 210; ++$i) {
-            $days[$day->format('Y-m-d')] = 1;
-            $day = $day->modify('+2 days');
-        }
+        // 210 days with one record each, every other day from 2025-01-01: 209 one-day gaps.
+        $import = $this->import(ImportType::ALLOCATION, ImportStatus::COMPLETED, self::coverage($this->everyOtherDay('2025-01-01', 210)));
 
-        $view = new ImportCoverageViewFactory()->create($this->import(ImportType::ALLOCATION, ImportStatus::COMPLETED, self::coverage($days)));
+        $view = new ImportCoverageViewFactory()->create($import);
 
         self::assertSame(419, $view->periodDays);
         self::assertCount(209, $view->gaps, 'All gaps are listed.');
@@ -155,6 +152,21 @@ final class ImportCoverageViewFactoryTest extends TestCase
         $import->applyDataCoverage($coverage);
 
         return $import;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function everyOtherDay(string $firstDay, int $days): array
+    {
+        $dailyCounts = [];
+        $day = new \DateTimeImmutable($firstDay);
+        for ($i = 0; $i < $days; ++$i) {
+            $dailyCounts[$day->format('Y-m-d')] = 1;
+            $day = $day->modify('+2 days');
+        }
+
+        return $dailyCounts;
     }
 
     /**

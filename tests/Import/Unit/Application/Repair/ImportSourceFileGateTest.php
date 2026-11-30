@@ -7,6 +7,7 @@ namespace App\Tests\Import\Unit\Application\Repair;
 use App\Import\Application\Repair\ImportSourceFileGate;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Domain\Enum\ImportSourceFileStatus;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
@@ -35,9 +36,7 @@ final class ImportSourceFileGateTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->filesystem->exists($this->projectDir)) {
-            $this->filesystem->remove($this->projectDir);
-        }
+        $this->filesystem->remove($this->projectDir);
 
         parent::tearDown();
     }
@@ -47,24 +46,41 @@ final class ImportSourceFileGateTest extends TestCase
         $relative = 'var/imports/ready.csv';
         file_put_contents(Path::join($this->projectDir, $relative), "a;b\n1;2\n");
 
-        self::assertSame(ImportSourceFileStatus::Ready, $this->gate->inspect($relative));
+        $status = $this->gate->inspect($relative);
+
+        self::assertSame(ImportSourceFileStatus::Ready, $status);
     }
 
-    public function testEmptyPath(): void
+    #[DataProvider('emptyPaths')]
+    public function testEmptyPath(?string $path): void
     {
-        self::assertSame(ImportSourceFileStatus::EmptyPath, $this->gate->inspect(null));
-        self::assertSame(ImportSourceFileStatus::EmptyPath, $this->gate->inspect(''));
-        self::assertSame(ImportSourceFileStatus::EmptyPath, $this->gate->inspect('   '));
+        $status = $this->gate->inspect($path);
+
+        self::assertSame(ImportSourceFileStatus::EmptyPath, $status);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function emptyPaths(): iterable
+    {
+        yield 'null' => [null];
+        yield 'empty string' => [''];
+        yield 'only spaces' => ['   '];
     }
 
     public function testOutsideBase(): void
     {
-        self::assertSame(ImportSourceFileStatus::OutsideBase, $this->gate->inspect('/etc/passwd'));
+        $status = $this->gate->inspect('/etc/passwd');
+
+        self::assertSame(ImportSourceFileStatus::OutsideBase, $status);
     }
 
     public function testNotFound(): void
     {
-        self::assertSame(ImportSourceFileStatus::NotFound, $this->gate->inspect('var/imports/missing.csv'));
+        $status = $this->gate->inspect('var/imports/missing.csv');
+
+        self::assertSame(ImportSourceFileStatus::NotFound, $status);
     }
 
     public function testEmptyFile(): void
@@ -72,7 +88,9 @@ final class ImportSourceFileGateTest extends TestCase
         $relative = 'var/imports/empty.csv';
         file_put_contents(Path::join($this->projectDir, $relative), '');
 
-        self::assertSame(ImportSourceFileStatus::EmptyFile, $this->gate->inspect($relative));
+        $status = $this->gate->inspect($relative);
+
+        self::assertSame(ImportSourceFileStatus::EmptyFile, $status);
     }
 
     public function testUnreadableFile(): void
@@ -80,19 +98,24 @@ final class ImportSourceFileGateTest extends TestCase
         $relative = 'var/imports/unreadable.csv';
         $absolute = Path::join($this->projectDir, $relative);
         file_put_contents($absolute, "a;b\n1;2\n");
+        $this->makeUnreadable($absolute);
 
+        $status = $this->gate->inspect($relative);
+
+        self::assertSame(ImportSourceFileStatus::Unreadable, $status);
+    }
+
+    /**
+     * Removing the file in tearDown needs only the permissions of its directory.
+     */
+    private function makeUnreadable(string $absolute): void
+    {
         $previous = umask(0);
         chmod($absolute, 0000);
         umask($previous);
 
-        try {
-            if (is_readable($absolute)) {
-                self::markTestSkipped('Process can still read chmod 000 files.');
-            }
-
-            self::assertSame(ImportSourceFileStatus::Unreadable, $this->gate->inspect($relative));
-        } finally {
-            chmod($absolute, 0644);
+        if (is_readable($absolute)) {
+            self::markTestSkipped('Process can still read chmod 000 files.');
         }
     }
 }

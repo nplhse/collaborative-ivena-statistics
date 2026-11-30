@@ -29,10 +29,8 @@ final class ImportAllocationDeduplicationServiceTest extends TestCase
 
     public function testDeduplicateForImportRequiresHospitalWhenImportHasId(): void
     {
-        $import = $this->createStub(Import::class);
-        $import->method('getId')->willReturn(42);
-        $import->method('getHospital')->willReturn(null);
-
+        $import = new Import();
+        new \ReflectionProperty(Import::class, 'id')->setValue($import, 42);
         $service = $this->createService();
 
         $this->expectException(\InvalidArgumentException::class);
@@ -62,7 +60,6 @@ final class ImportAllocationDeduplicationServiceTest extends TestCase
             deletedFromCurrentImport: 2,
             deletedFromOtherImports: 3,
         );
-
         $service = $this->createService();
 
         $service->applyDeduplicationStats($import, $result);

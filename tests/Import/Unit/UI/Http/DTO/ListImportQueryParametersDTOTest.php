@@ -6,9 +6,12 @@ namespace App\Tests\Import\Unit\UI\Http\DTO;
 
 use App\Import\UI\Http\DTO\ListImportQueryParametersDTO;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class ListImportQueryParametersDTOTest extends TestCase
 {
+    use ClockSensitiveTrait;
+
     public function testDefaultCreatedFromIsFirstOfJanuary2017(): void
     {
         $dto = new ListImportQueryParametersDTO();
@@ -19,9 +22,11 @@ final class ListImportQueryParametersDTOTest extends TestCase
 
     public function testDefaultCreatedUntilIsToday(): void
     {
+        self::mockTime('2026-03-15 10:00:00');
+
         $dto = new ListImportQueryParametersDTO();
 
-        self::assertSame(ListImportQueryParametersDTO::defaultCreatedUntil(), $dto->createdUntil);
+        self::assertSame('2026-03-15', $dto->createdUntil);
         self::assertTrue($dto->isDefaultCreatedUntil());
     }
 

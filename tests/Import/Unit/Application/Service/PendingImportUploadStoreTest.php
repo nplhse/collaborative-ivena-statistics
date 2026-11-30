@@ -6,6 +6,7 @@ namespace App\Tests\Import\Unit\Application\Service;
 
 use App\Import\Application\Service\PendingImportUpload;
 use App\Import\Application\Service\PendingImportUploadStore;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -29,7 +30,7 @@ final class PendingImportUploadStoreTest extends TestCase
         new Filesystem()->remove($this->baseDir);
     }
 
-    public function testAStoredFileIsFoundByItsTokenForItsUserOnly(): void
+    public function testStoreKeepsTheFileUnderARandomTokenOfTheUser(): void
     {
         $upload = $this->store->store($this->upload('export.csv', "a;b\n1;2\n"), 7);
 
@@ -37,39 +38,80 @@ final class PendingImportUploadStoreTest extends TestCase
         self::assertSame('export.csv', $upload->originalName);
         self::assertSame(8, $upload->size);
         self::assertFileExists($this->baseDir.'/pending/7/'.$upload->token.'.upload');
+    }
+
+    public function testAStoredFileIsFoundByItsTokenForItsUser(): void
+    {
+        $upload = $this->store->store($this->upload('export.csv', "a;b\n1;2\n"), 7);
 
         $found = $this->store->find($upload->token, 7);
+
         self::assertInstanceOf(PendingImportUpload::class, $found);
         self::assertSame('export.csv', $found->originalName);
         self::assertEquals(new \DateTimeImmutable('2026-11-20 12:00:00', new \DateTimeZone('Europe/Berlin')), $found->uploadedAt);
-
-        self::assertNull($this->store->find($upload->token, 8), 'Another user cannot reach the file with the token.');
-        self::assertNull($this->store->find('../7/'.$upload->token, 8), 'A path is no token.');
-        self::assertNull($this->store->find(strtoupper($upload->token), 7));
     }
 
-    public function testTheUploadedFileKeepsTheClientNameAndCanBeMovedLikeAnUpload(): void
+    /**
+     * @param \Closure(string): string $tokenAsSent
+     */
+    #[DataProvider('foreignLookups')]
+    public function testAStoredFileIsNotFoundByOtherLookups(\Closure $tokenAsSent, int $userId): void
+    {
+        $upload = $this->store->store($this->upload('export.csv', "a;b\n1;2\n"), 7);
+
+        $found = $this->store->find($tokenAsSent($upload->token), $userId);
+
+        self::assertNull($found);
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(string): string, int}>
+     */
+    public static function foreignLookups(): iterable
+    {
+        yield 'another user cannot reach the file with the token' => [static fn (string $token): string => $token, 8];
+        yield 'a path is no token' => [static fn (string $token): string => '../7/'.$token, 8];
+        yield 'the token is case-sensitive' => [strtoupper(...), 7];
+    }
+
+    public function testTheUploadedFileKeepsTheClientNameAndIsValid(): void
     {
         $upload = $this->store->store($this->upload('export.csv', "a;b\n"), 7);
 
         $file = $this->store->uploadedFile($upload->token, 7);
+
         self::assertInstanceOf(UploadedFile::class, $file);
         self::assertSame('export.csv', $file->getClientOriginalName());
         self::assertTrue($file->isValid());
+    }
+
+    public function testTheUploadedFileCanBeMovedLikeAnUploadAndIsThenConsumed(): void
+    {
+        $upload = $this->store->store($this->upload('export.csv', "a;b\n"), 7);
+        $file = $this->store->uploadedFile($upload->token, 7);
+        self::assertInstanceOf(UploadedFile::class, $file);
 
         $file->move($this->baseDir.'/imports', 'moved.csv');
+
         self::assertFileExists($this->baseDir.'/imports/moved.csv');
         self::assertNull($this->store->find($upload->token, 7), 'A moved file is consumed.');
     }
 
-    public function testDeleteRemovesFileAndMetadataOfTheUserOnly(): void
+    public function testDeleteWithTheTokenOfAnotherUserDeletesNothing(): void
     {
         $upload = $this->store->store($this->upload('export.csv', 'x'), 7);
 
         $this->store->delete($upload->token, 8);
-        self::assertNotNull($this->store->find($upload->token, 7), 'The token of another user deletes nothing.');
+
+        self::assertNotNull($this->store->find($upload->token, 7));
+    }
+
+    public function testDeleteRemovesFileAndMetadataOfTheUser(): void
+    {
+        $upload = $this->store->store($this->upload('export.csv', 'x'), 7);
 
         $this->store->delete($upload->token, 7);
+
         self::assertNull($this->store->find($upload->token, 7));
         self::assertFileDoesNotExist($this->baseDir.'/pending/7/'.$upload->token.'.json');
     }
@@ -78,15 +120,14 @@ final class PendingImportUploadStoreTest extends TestCase
     {
         $old = $this->store->store($this->upload('old.csv', 'x'), 7);
         $fresh = $this->store->store($this->upload('fresh.csv', 'y'), 8);
-
         $now = $this->clock->now()->getTimestamp();
         // 24 h 1 min and 23 h 59 min before "now": only the first is past the 24 h retention.
-        foreach (['upload', 'json'] as $extension) {
-            touch($this->baseDir.'/pending/7/'.$old->token.'.'.$extension, $now - 24 * 3600 - 60);
-            touch($this->baseDir.'/pending/8/'.$fresh->token.'.'.$extension, $now - 24 * 3600 + 60);
-        }
+        $this->setModifiedAt(7, $old->token, $now - 24 * 3600 - 60);
+        $this->setModifiedAt(8, $fresh->token, $now - 24 * 3600 + 60);
 
-        self::assertSame(2, $this->store->purgeExpired(), 'File and metadata of the old upload.');
+        $deleted = $this->store->purgeExpired();
+
+        self::assertSame(2, $deleted, 'File and metadata of the old upload.');
         self::assertNull($this->store->find($old->token, 7));
         self::assertNotNull($this->store->find($fresh->token, 8));
     }
@@ -102,7 +143,7 @@ final class PendingImportUploadStoreTest extends TestCase
         yield 'unreadable time' => ['{"originalName":"a.csv","mimeType":"text/csv","size":1,"uploadedAt":"yesterday"}'];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('damagedMetadata')]
+    #[DataProvider('damagedMetadata')]
     public function testDamagedMetadataMakesTheUploadUnknown(string $metadata): void
     {
         $upload = $this->store->store($this->upload('export.csv', 'x'), 7);
@@ -123,7 +164,18 @@ final class PendingImportUploadStoreTest extends TestCase
 
     public function testPurgeWithoutPendingUploadsDeletesNothing(): void
     {
-        self::assertSame(0, $this->store->purgeExpired());
+        $deleted = $this->store->purgeExpired();
+
+        self::assertSame(0, $deleted);
+    }
+
+    /**
+     * Sets the modification time of the stored file and its metadata.
+     */
+    private function setModifiedAt(int $userId, string $token, int $timestamp): void
+    {
+        touch($this->baseDir.'/pending/'.$userId.'/'.$token.'.upload', $timestamp);
+        touch($this->baseDir.'/pending/'.$userId.'/'.$token.'.json', $timestamp);
     }
 
     private function upload(string $name, string $content): UploadedFile

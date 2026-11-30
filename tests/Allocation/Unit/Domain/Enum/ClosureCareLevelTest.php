@@ -30,4 +30,23 @@ final class ClosureCareLevelTest extends TestCase
     {
         self::assertSame($expected, $level->closesUrgencies());
     }
+
+    #[DataProvider('skLabels')]
+    public function testCareLevelHasTheSkLabelOfItsUrgency(ClosureCareLevel $level, ?string $expected): void
+    {
+        $label = $level->skLabel();
+
+        self::assertSame($expected, $label);
+    }
+
+    /**
+     * @return iterable<string, array{ClosureCareLevel, ?string}>
+     */
+    public static function skLabels(): iterable
+    {
+        yield 'emergency is SK1' => [ClosureCareLevel::EMERGENCY, 'SK1'];
+        yield 'inpatient is SK2' => [ClosureCareLevel::INPATIENT, 'SK2'];
+        yield 'outpatient is SK3' => [ClosureCareLevel::OUTPATIENT, 'SK3'];
+        yield 'other has no SK' => [ClosureCareLevel::OTHER, null];
+    }
 }

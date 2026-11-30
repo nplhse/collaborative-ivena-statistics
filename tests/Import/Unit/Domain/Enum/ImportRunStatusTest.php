@@ -11,15 +11,32 @@ use PHPUnit\Framework\TestCase;
 
 final class ImportRunStatusTest extends TestCase
 {
+    #[DataProvider('isTerminalProvider')]
+    public function testIsTerminal(ImportRunStatus $status, bool $expected): void
+    {
+        $isTerminal = $status->isTerminal();
+
+        self::assertSame($expected, $isTerminal);
+    }
+
+    /**
+     * @return iterable<string, array{ImportRunStatus, bool}>
+     */
+    public static function isTerminalProvider(): iterable
+    {
+        yield 'queued' => [ImportRunStatus::Queued, false];
+        yield 'running' => [ImportRunStatus::Running, false];
+        yield 'completed' => [ImportRunStatus::Completed, true];
+        yield 'partial' => [ImportRunStatus::Partial, true];
+        yield 'failed' => [ImportRunStatus::Failed, true];
+        yield 'superseded' => [ImportRunStatus::Superseded, true];
+    }
+
     public function testOnlyQueuedAndRunningAreOpen(): void
     {
-        $open = array_values(array_filter(
-            ImportRunStatus::cases(),
-            static fn (ImportRunStatus $status): bool => !$status->isTerminal(),
-        ));
+        $open = ImportRunStatus::openStatuses();
 
         self::assertSame([ImportRunStatus::Queued, ImportRunStatus::Running], $open);
-        self::assertSame($open, ImportRunStatus::openStatuses());
     }
 
     #[DataProvider('finalImportStatusProvider')]

@@ -10,59 +10,52 @@ use PHPUnit\Framework\TestCase;
 
 final class ImportStatusTest extends TestCase
 {
-    #[DataProvider('caseProvider')]
-    public function testGetTypeReturnsValue(ImportStatus $case, string $value): void
+    #[DataProvider('typeProvider')]
+    public function testGetTypeReturnsTheStoredValue(ImportStatus $status, string $expected): void
     {
-        self::assertSame($value, $case->getType());
-        self::assertSame($value, $case->value);
+        $type = $status->getType();
+
+        self::assertSame($expected, $type);
     }
 
-    public function testGetValuesReturnsAllValuesInOrder(): void
+    /**
+     * @return iterable<string, array{ImportStatus, string}>
+     */
+    public static function typeProvider(): iterable
     {
-        $expected = ['Pending', 'Running', 'Completed', 'Failed', 'Cancelled', 'Partial'];
-        self::assertSame($expected, ImportStatus::getValues());
+        yield 'pending' => [ImportStatus::PENDING, 'Pending'];
+        yield 'running' => [ImportStatus::RUNNING, 'Running'];
+        yield 'completed' => [ImportStatus::COMPLETED, 'Completed'];
+        yield 'failed' => [ImportStatus::FAILED, 'Failed'];
+        yield 'cancelled' => [ImportStatus::CANCELLED, 'Cancelled'];
+        yield 'partial' => [ImportStatus::PARTIAL, 'Partial'];
     }
 
-    public function testFromAndTryFrom(): void
+    public function testGetValuesListsAllValuesInOrder(): void
     {
-        self::assertSame(ImportStatus::PENDING, ImportStatus::from('Pending'));
-        self::assertSame(ImportStatus::COMPLETED, ImportStatus::tryFrom('Completed'));
-        self::assertNull(ImportStatus::tryFrom('Unknown'));
+        $values = ImportStatus::getValues();
+
+        self::assertSame(['Pending', 'Running', 'Completed', 'Failed', 'Cancelled', 'Partial'], $values);
     }
 
     #[DataProvider('isFinalProvider')]
-    public function testIsFinal(ImportStatus $case, bool $expected): void
+    public function testIsFinal(ImportStatus $status, bool $expected): void
     {
-        self::assertSame($expected, $case->isFinal());
+        $isFinal = $status->isFinal();
+
+        self::assertSame($expected, $isFinal);
     }
 
     /**
-     * @return array<string, array{case: ImportStatus, expected: bool}>
+     * @return iterable<string, array{ImportStatus, bool}>
      */
-    public static function isFinalProvider(): array
+    public static function isFinalProvider(): iterable
     {
-        return [
-            'PENDING' => ['case' => ImportStatus::PENDING, 'expected' => false],
-            'RUNNING' => ['case' => ImportStatus::RUNNING, 'expected' => false],
-            'COMPLETED' => ['case' => ImportStatus::COMPLETED, 'expected' => true],
-            'FAILED' => ['case' => ImportStatus::FAILED, 'expected' => true],
-            'CANCELLED' => ['case' => ImportStatus::CANCELLED, 'expected' => true],
-            'PARTIAL' => ['case' => ImportStatus::PARTIAL, 'expected' => true],
-        ];
-    }
-
-    /**
-     * @return array<string, array{case: ImportStatus, value: string}>
-     */
-    public static function caseProvider(): array
-    {
-        return [
-            'PENDING' => ['case' => ImportStatus::PENDING, 'value' => 'Pending'],
-            'RUNNING' => ['case' => ImportStatus::RUNNING, 'value' => 'Running'],
-            'COMPLETED' => ['case' => ImportStatus::COMPLETED, 'value' => 'Completed'],
-            'FAILED' => ['case' => ImportStatus::FAILED, 'value' => 'Failed'],
-            'CANCELLED' => ['case' => ImportStatus::CANCELLED, 'value' => 'Cancelled'],
-            'PARTIAL' => ['case' => ImportStatus::PARTIAL, 'value' => 'Partial'],
-        ];
+        yield 'pending' => [ImportStatus::PENDING, false];
+        yield 'running' => [ImportStatus::RUNNING, false];
+        yield 'completed' => [ImportStatus::COMPLETED, true];
+        yield 'failed' => [ImportStatus::FAILED, true];
+        yield 'cancelled' => [ImportStatus::CANCELLED, true];
+        yield 'partial' => [ImportStatus::PARTIAL, true];
     }
 }

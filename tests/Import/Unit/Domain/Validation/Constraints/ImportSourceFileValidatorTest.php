@@ -19,6 +19,16 @@ use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
  */
 final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
 {
+    /** @var list<string> */
+    private array $tempFiles = [];
+
+    protected function tearDown(): void
+    {
+        array_map(unlink(...), array_filter($this->tempFiles, is_file(...)));
+
+        parent::tearDown();
+    }
+
     protected function createValidator(): ImportSourceFileValidator
     {
         return new ImportSourceFileValidator(new ImportUploadGuard());
@@ -27,20 +37,9 @@ final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
     #[DataProvider('rejectedFileProvider')]
     public function testRejectsDisallowedImportFiles(string $originalName, string $expectedMessage): void
     {
-        $tmp = tempnam(sys_get_temp_dir(), 'import_val_');
-        file_put_contents($tmp, 'dummy');
+        $file = $this->uploadedFile($originalName, 'application/octet-stream', 'dummy');
 
-        $file = new UploadedFile(
-            $tmp,
-            $originalName,
-            'application/octet-stream',
-            null,
-            true,
-        );
-
-        $constraint = new ImportSourceFile();
-
-        $this->validator->validate($file, $constraint);
+        $this->validator->validate($file, new ImportSourceFile());
 
         $this
             ->buildViolation($expectedMessage)
@@ -49,16 +48,7 @@ final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
 
     public function testAcceptsPlainCsvFile(): void
     {
-        $tmp = tempnam(sys_get_temp_dir(), 'import_val_');
-        file_put_contents($tmp, "a;b\n1;2");
-
-        $file = new UploadedFile(
-            $tmp,
-            'allocations.csv',
-            'text/plain',
-            null,
-            true,
-        );
+        $file = $this->uploadedFile('allocations.csv', 'text/plain', "a;b\n1;2");
 
         $this->validator->validate($file, new ImportSourceFile());
 
@@ -88,16 +78,7 @@ final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
 
     public function testRejectsInvalidMimeWithDedicatedMessage(): void
     {
-        $tmp = tempnam(sys_get_temp_dir(), 'import_val_');
-        file_put_contents($tmp, '%PDF-1.4');
-
-        $file = new UploadedFile(
-            $tmp,
-            'notes.txt',
-            'application/pdf',
-            null,
-            true,
-        );
+        $file = $this->uploadedFile('notes.txt', 'application/pdf', '%PDF-1.4');
 
         $this->validator->validate($file, new ImportSourceFile());
 
@@ -114,5 +95,14 @@ final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
         yield 'xlsx extension' => ['report.xlsx', 'validation.import.excel_rejected'];
         yield 'xls extension' => ['report.xls', 'validation.import.excel_rejected'];
         yield 'unsupported extension' => ['report.pdf', 'validation.import.file_extensions'];
+    }
+
+    private function uploadedFile(string $originalName, string $mimeType, string $content): UploadedFile
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'import_val_');
+        file_put_contents($path, $content);
+        $this->tempFiles[] = $path;
+
+        return new UploadedFile($path, $originalName, $mimeType, null, true);
     }
 }

@@ -112,7 +112,9 @@ final class ClosureRowMapperTest extends TestCase
 
     public function testSplitTurnsAGroupedRecordIntoOneRowPerLine(): void
     {
-        $rows = new ClosureRowMapper()->split([
+        $mapper = new ClosureRowMapper();
+
+        $rows = $mapper->split([
             'schliessungseinheit' => 'ITS abmelden',
             'fachgebiet' => "Chirurgie\nChirurgie \nInnere Medizin",
             'fachbereich' => "Chir. Intensiv \nChir. Intensiv\nKardiologie",
@@ -121,17 +123,28 @@ final class ClosureRowMapperTest extends TestCase
         ]);
 
         self::assertSame([
-            ['Chirurgie', 'Chir. Intensiv', 'Notfallversorgung'],
-            ['Chirurgie', 'Chir. Intensiv', 'Stationäre Versorgung'],
-            ['Innere Medizin', 'Kardiologie', 'Notfallversorgung'],
-        ], array_map(
-            static fn (array $row): array => [$row['fachgebiet'], $row['fachbereich'], $row['behandlungsdringlichkeit']],
-            $rows,
-        ));
-        foreach ($rows as $row) {
-            self::assertSame('ITS abmelden', $row['schliessungseinheit']);
-            self::assertSame('01.01.2026', $row['datum_schliessungs_beginn']);
-        }
+            [
+                'schliessungseinheit' => 'ITS abmelden',
+                'fachgebiet' => 'Chirurgie',
+                'fachbereich' => 'Chir. Intensiv',
+                'behandlungsdringlichkeit' => 'Notfallversorgung',
+                'datum_schliessungs_beginn' => '01.01.2026',
+            ],
+            [
+                'schliessungseinheit' => 'ITS abmelden',
+                'fachgebiet' => 'Chirurgie',
+                'fachbereich' => 'Chir. Intensiv',
+                'behandlungsdringlichkeit' => 'Stationäre Versorgung',
+                'datum_schliessungs_beginn' => '01.01.2026',
+            ],
+            [
+                'schliessungseinheit' => 'ITS abmelden',
+                'fachgebiet' => 'Innere Medizin',
+                'fachbereich' => 'Kardiologie',
+                'behandlungsdringlichkeit' => 'Notfallversorgung',
+                'datum_schliessungs_beginn' => '01.01.2026',
+            ],
+        ], $rows);
     }
 
     public function testSplitRejectsListsOfDifferentLength(): void

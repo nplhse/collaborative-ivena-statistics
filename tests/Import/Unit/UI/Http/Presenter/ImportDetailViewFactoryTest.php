@@ -21,6 +21,7 @@ final class ImportDetailViewFactoryTest extends TestCase
     public function testAllocationProfileKeepsExplorerLinksAndDeduplication(): void
     {
         $import = $this->import(ImportType::ALLOCATION, 42, 7, 1245, 'Morning upload');
+
         $view = $this->factory()->create($import);
 
         self::assertSame('label.import.type.allocation', $view->typeLabel);
@@ -38,6 +39,7 @@ final class ImportDetailViewFactoryTest extends TestCase
     public function testClosureProfileLinksAnalyticsForTheHospital(): void
     {
         $import = $this->import(ImportType::CLOSURE, 9, 18, 382, 'Night closures');
+
         $view = $this->factory()->create($import);
 
         self::assertSame('label.import.type.closure', $view->typeLabel);
@@ -54,7 +56,9 @@ final class ImportDetailViewFactoryTest extends TestCase
 
     public function testEncounterProfileShowsDuplicatesWithoutTheAllocationBreakdown(): void
     {
-        $view = $this->factory()->create($this->import(ImportType::ENCOUNTER, 5, 18, 40, 'Visits'));
+        $import = $this->import(ImportType::ENCOUNTER, 5, 18, 40, 'Visits');
+
+        $view = $this->factory()->create($import);
 
         self::assertTrue($view->showsDeduplication, 'known visits are counted as duplicates');
         self::assertFalse($view->showsDeduplicationBreakdown, 'known visits are skipped, never discarded or replaced (#1418)');
@@ -73,7 +77,9 @@ final class ImportDetailViewFactoryTest extends TestCase
 
     public function testEncounterProfileFallsBackToThePassedRowsWithoutAnEncounterSection(): void
     {
-        $view = $this->factory()->create($this->import(ImportType::ENCOUNTER, 5, 18, 40, 'Visits'));
+        $import = $this->import(ImportType::ENCOUNTER, 5, 18, 40, 'Visits');
+
+        $view = $this->factory()->create($import);
 
         self::assertSame('import.summary.encounters_imported:40', $view->importedRecordsLabel);
     }
@@ -91,8 +97,7 @@ final class ImportDetailViewFactoryTest extends TestCase
     public function testCreateRejectsAnImportWithoutType(): void
     {
         $import = new Import();
-        $importId = new \ReflectionProperty(Import::class, 'id');
-        $importId->setValue($import, 3);
+        new \ReflectionProperty(Import::class, 'id')->setValue($import, 3);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Import type must be set.');
@@ -103,6 +108,7 @@ final class ImportDetailViewFactoryTest extends TestCase
     public function testClosureProfileOmitsHospitalFilterWhenHospitalHasNoId(): void
     {
         $import = $this->import(ImportType::CLOSURE, 9, null, 1, null);
+
         $view = $this->factory()->create($import);
 
         self::assertSame('app_stats_closure_analytics', $view->recordActions[0]->url);
@@ -113,26 +119,13 @@ final class ImportDetailViewFactoryTest extends TestCase
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(
-            static function (string $id, array $parameters = []): string {
-                if ([] === $parameters) {
-                    return $id;
-                }
-
-                $value = $parameters['count'] ?? $parameters['name'] ?? '';
-
-                return $id.':'.$value;
-            },
+            // "id" without parameters, "id:value" with a count or name.
+            static fn (string $id, array $parameters = []): string => rtrim($id.':'.($parameters['count'] ?? $parameters['name'] ?? ''), ':'),
         );
 
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturnCallback(
-            static function (string $route, array $parameters = []): string {
-                if ([] === $parameters) {
-                    return $route;
-                }
-
-                return $route.'?'.http_build_query($parameters);
-            },
+            static fn (string $route, array $parameters = []): string => rtrim($route.'?'.http_build_query($parameters), '?'),
         );
 
         return new ImportDetailViewFactory($translator, $urlGenerator, new ImportCoverageViewFactory(), $typeExtensions ?? new ImportTypeExtensionRegistry());
@@ -146,22 +139,15 @@ final class ImportDetailViewFactoryTest extends TestCase
         ?string $name,
     ): Import {
         $hospital = new Hospital();
-        if (null !== $hospitalId) {
-            $hospitalIdProperty = new \ReflectionProperty(Hospital::class, 'id');
-            $hospitalIdProperty->setValue($hospital, $hospitalId);
-        }
+        new \ReflectionProperty(Hospital::class, 'id')->setValue($hospital, $hospitalId);
 
         $import = new Import()
             ->setType($type)
             ->setHospital($hospital)
             ->setRowsPassed($rowsPassed);
-
-        if (null !== $name) {
-            $import->setName($name);
-        }
-
-        $importIdProperty = new \ReflectionProperty(Import::class, 'id');
-        $importIdProperty->setValue($import, $importId);
+        // The name is optional on the entity; the setter only takes a string.
+        new \ReflectionProperty(Import::class, 'name')->setValue($import, $name);
+        new \ReflectionProperty(Import::class, 'id')->setValue($import, $importId);
 
         return $import;
     }

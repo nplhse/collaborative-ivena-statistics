@@ -67,11 +67,22 @@ final class IvenaQuotedCsvParserTest extends TestCase
         self::assertSame('manv', $parsed[7]);
     }
 
-    public function testLenientQuotedRejectsUnquotedAndEmptySeparator(): void
+    #[DataProvider('provideLinesTheLenientParserRejects')]
+    public function testLenientQuotedRejectsUnquotedAndEmptySeparator(string $line, string $delimiter, string $enclosure): void
     {
-        self::assertNull($this->parser->parseLenientQuoted('foo;bar', ';', '"'));
-        self::assertNull($this->parser->parseLenientQuoted('', ';', '"'));
-        self::assertNull($this->parser->parseLenientQuoted('x', '', ''));
+        $parsed = $this->parser->parseLenientQuoted($line, $delimiter, $enclosure);
+
+        self::assertNull($parsed);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function provideLinesTheLenientParserRejects(): iterable
+    {
+        yield 'unquoted line' => ['foo;bar', ';', '"'];
+        yield 'empty line' => ['', ';', '"'];
+        yield 'empty delimiter and enclosure' => ['x', '', ''];
     }
 
     public function testQuotedLineFallsBackToRfcWhenColumnCountMismatches(): void

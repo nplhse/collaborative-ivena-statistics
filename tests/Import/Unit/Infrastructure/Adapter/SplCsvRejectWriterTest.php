@@ -25,24 +25,22 @@ final class SplCsvRejectWriterTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->filesystem->exists($this->rejectsBaseDir)) {
-            $this->filesystem->remove($this->rejectsBaseDir);
-        }
+        $this->filesystem->remove($this->rejectsBaseDir);
 
         parent::tearDown();
     }
 
-    private function createImportStub(): Import
+    private function createImport(): Import
     {
-        $import = $this->createStub(Import::class);
-        $import->method('getId')->willReturn(42);
+        $import = new Import();
+        new \ReflectionProperty(Import::class, 'id')->setValue($import, 42);
 
         return $import;
     }
 
     public function testStartCreatesFileWithHeaderAndResetsCount(): void
     {
-        $this->writer->start($this->createImportStub());
+        $this->writer->start($this->createImport());
 
         self::assertNotNull($this->writer->getPath());
         self::assertFileExists($this->writer->getPath());
@@ -59,7 +57,7 @@ final class SplCsvRejectWriterTest extends TestCase
 
     public function testWriteAfterStartIncrementsCountAndAppendsLine(): void
     {
-        $this->writer->start($this->createImportStub());
+        $this->writer->start($this->createImport());
 
         $this->writer->write(['field' => 'value'], ['boom'], 7);
 
@@ -73,7 +71,8 @@ final class SplCsvRejectWriterTest extends TestCase
 
     public function testWriteNeutralizesFormulaInjectionInMessages(): void
     {
-        $this->writer->start($this->createImportStub());
+        $this->writer->start($this->createImport());
+
         $this->writer->write(['field' => 'value'], ['=CMD|calc'], 3);
 
         $content = file_get_contents((string) $this->writer->getPath());
@@ -90,12 +89,14 @@ final class SplCsvRejectWriterTest extends TestCase
 
     public function testGetTypeReturnsCsv(): void
     {
-        self::assertSame('csv', $this->writer->getType());
+        $type = $this->writer->getType();
+
+        self::assertSame('csv', $type);
     }
 
     public function testCloseAfterStartDoesNotThrow(): void
     {
-        $this->writer->start($this->createImportStub());
+        $this->writer->start($this->createImport());
 
         $this->writer->close();
 
