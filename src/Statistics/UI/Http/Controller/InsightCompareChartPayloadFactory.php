@@ -70,8 +70,9 @@ final readonly class InsightCompareChartPayloadFactory
         foreach ($distribution->buckets as $bucket) {
             $labels[] = $this->translateDistributionLabel($bucket->label);
             // #1858: a hidden side has no bar; the tooltip shows its text.
-            $primary[] = null === $bucket->primarySuppressionLabel ? round($bucket->primaryShare, 1) : null;
-            $comparison[] = null === $bucket->comparisonSuppressionLabel ? round($bucket->comparisonShare, 1) : null;
+            // A hidden cell (#1858) and a side without cases (#1788) have no bar.
+            $primary[] = null === $bucket->primarySuppressionLabel && null !== $bucket->primaryShare ? round($bucket->primaryShare, 1) : null;
+            $comparison[] = null === $bucket->comparisonSuppressionLabel && null !== $bucket->comparisonShare ? round($bucket->comparisonShare, 1) : null;
             $primarySuppressed[] = $bucket->primarySuppressionLabel;
             $comparisonSuppressed[] = $bucket->comparisonSuppressionLabel;
         }

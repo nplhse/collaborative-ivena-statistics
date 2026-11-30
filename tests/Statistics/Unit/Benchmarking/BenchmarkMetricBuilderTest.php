@@ -120,10 +120,10 @@ final class BenchmarkMetricBuilderTest extends TestCase
 
     public function testDistributionBucketRatioIsUndefinedWhenTheComparisonShareIsZero(): void
     {
-        // Female: 30 of 90 known against 0 of 500: share 33.3 % against 0 %, no ratio (#1252).
+        // Female: 30 of 90 against 0 of 500: share 33.3 % against 0 %, no ratio (#1252).
         $result = new BenchmarkAggregationResult(
-            BenchmarkSideCounts::empty(),
-            BenchmarkSideCounts::empty(),
+            new BenchmarkSideCounts(90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, null),
+            new BenchmarkSideCounts(500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, null),
             [
                 new BenchmarkDistributionRow('gender', 'male', null, 60, 500),
                 new BenchmarkDistributionRow('gender', 'female', null, 30, 0),
@@ -215,6 +215,23 @@ final class BenchmarkMetricBuilderTest extends TestCase
             ['with_physician', 'cpr', 'ventilated', 'shock', 'pregnant', 'work_accident', 'infectious'],
             array_map(static fn (\App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket $bucket): string => $bucket->key, $distribution->buckets),
         );
+    }
+
+    public function testDistributionSharesOfAnEmptySideHaveNoValue(): void
+    {
+        // #1788: 100 cases with 80 with physician (80 %) against an empty side: the empty side has no share, not 0 %.
+        $result = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(
+                100, 80, 0, 0, 10, 8, 6, 2, 1, 5, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, null, null, null,
+            ),
+            BenchmarkSideCounts::empty(),
+            [],
+        );
+
+        $bucket = $this->builder->buildClinicalFeaturesDistribution($result)->buckets[0];
+
+        self::assertSame(['with_physician', 80.0, null, null], [$bucket->key, $bucket->primaryShare, $bucket->comparisonShare, $bucket->ratio]);
     }
 
     public function testBuildsAgeGroupDistributionInAscendingOrderWithAllBuckets(): void

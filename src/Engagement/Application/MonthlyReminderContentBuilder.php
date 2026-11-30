@@ -378,14 +378,17 @@ final readonly class MonthlyReminderContentBuilder
             if ('1' !== $bucket->key && 'urgency_1' !== $bucket->key) {
                 continue;
             }
-            if (abs($bucket->primaryShare - $bucket->comparisonShare) < 1.0) {
+            $primaryShare = $bucket->primaryShare;
+            $comparisonShare = $bucket->comparisonShare;
+            // #1788: no note when a side has no cases.
+            if (null === $primaryShare || null === $comparisonShare || abs($primaryShare - $comparisonShare) < 1.0) {
                 return null;
             }
 
             return $this->trans('monthly_reminder.urgency.benchmark', [
                 'urgency' => $this->translator->trans(AllocationUrgency::EMERGENCY->label(), [], 'messages', $locale),
-                'percent' => LocaleNumberFormat::decimal($bucket->primaryShare, 1, $locale),
-                'delta' => $this->formatSignedPercentagePoints($bucket->primaryShare - $bucket->comparisonShare, $locale),
+                'percent' => LocaleNumberFormat::decimal($primaryShare, 1, $locale),
+                'delta' => $this->formatSignedPercentagePoints($primaryShare - $comparisonShare, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale);
         }

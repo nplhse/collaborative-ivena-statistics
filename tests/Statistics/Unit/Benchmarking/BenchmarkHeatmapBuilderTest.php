@@ -68,6 +68,34 @@ final class BenchmarkHeatmapBuilderTest extends TestCase
         self::assertSame(10.0, $heatmap->comparisonShareMatrix[2][0]);
     }
 
+    public function testEmptySideHasNoSharesAndNoDifference(): void
+    {
+        // #1788: 20 of 100 cases on Wednesday morning against an empty comparison side.
+        $result = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(
+                100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, null, null, null,
+            ),
+            BenchmarkSideCounts::empty(),
+            [
+                new BenchmarkDistributionRow(
+                    'day_time_heatmap',
+                    '3',
+                    (string) AllocationStatsDayTimeBucketProjectionCode::Morning->value,
+                    20,
+                    0,
+                ),
+            ],
+        );
+
+        $heatmap = $this->builder->buildDayTimeCaseDistribution($result);
+
+        self::assertSame(
+            [20.0, null, null, 0.0],
+            [$heatmap->primaryShareMatrix[2][0], $heatmap->comparisonShareMatrix[2][0], $heatmap->deltaMatrix[2][0], $heatmap->maxAbsDelta],
+        );
+    }
+
     public function testBuildsShiftDeltaMatrix(): void
     {
         $result = new BenchmarkAggregationResult(
@@ -88,6 +116,7 @@ final class BenchmarkHeatmapBuilderTest extends TestCase
 
         self::assertCount(7, $heatmap->rowLabels);
         self::assertCount(3, $heatmap->columnLabels);
-        self::assertSame(0.0, $heatmap->deltaMatrix[0][0]);
+        // Both sides without cases: no shares, so no difference (#1788).
+        self::assertNull($heatmap->deltaMatrix[0][0]);
     }
 }

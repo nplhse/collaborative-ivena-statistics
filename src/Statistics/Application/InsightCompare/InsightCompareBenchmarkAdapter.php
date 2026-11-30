@@ -63,8 +63,9 @@ final readonly class InsightCompareBenchmarkAdapter
     ): BenchmarkDistribution {
         $buckets = [];
         foreach ($items as [$key, $labelKey, $primaryNumerator, $comparisonNumerator]) {
-            $primaryShare = $this->share($primaryNumerator, $sideA->total);
-            $comparisonShare = $this->share($comparisonNumerator, $sideB->total);
+            // #1788: a side without cases has no share.
+            $primaryShare = $sideA->total > 0 ? $this->share($primaryNumerator, $sideA->total) : null;
+            $comparisonShare = $sideB->total > 0 ? $this->share($comparisonNumerator, $sideB->total) : null;
             $buckets[] = new BenchmarkDistributionBucket(
                 $key,
                 $labelKey,
@@ -72,7 +73,7 @@ final readonly class InsightCompareBenchmarkAdapter
                 $comparisonNumerator,
                 $primaryShare,
                 $comparisonShare,
-                $comparisonShare > 0.0 ? $primaryShare / $comparisonShare : null,
+                null !== $primaryShare && null !== $comparisonShare && $comparisonShare > 0.0 ? $primaryShare / $comparisonShare : null,
             );
         }
 
