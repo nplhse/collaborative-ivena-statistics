@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 final class LevelStyleTest extends TestCase
 {
     /**
-     * Notice is "info" here but "warning" in StorageSummary::levelTextStyle() (#1887); this pins the current style.
-     *
      * @return iterable<string, array{CapacityLevel, string}>
      */
     public static function levels(): iterable
