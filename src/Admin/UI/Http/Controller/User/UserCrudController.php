@@ -416,6 +416,8 @@ final class UserCrudController extends AbstractCrudController
                 array_map(static fn (string $role): TranslatableMessage => new TranslatableMessage('admin.user.role.'.strtolower(substr($role, 5)), domain: 'admin'), self::ROLES),
             ))
             ->allowMultipleChoices()
+            // roles is a JSON column, which PostgreSQL cannot order (#1714).
+            ->setSortable(false)
             ->renderAsBadges([
                 UserRole::ADMIN => 'danger',
                 UserRole::PARTICIPANT => 'warning',
