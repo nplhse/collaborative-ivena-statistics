@@ -256,7 +256,8 @@ class DataRequest
      * @param list<string>|null $queryNames the queries to release; null for every query that passes the check
      *
      * @throws DataRequestException when the request is not approved, has no applicant any more, a release is still
-     *                              open, a name is unknown or a chosen version is not checked
+     *                              open, no query passes the check, a name is unknown or a chosen version is not
+     *                              checked
      */
     public function release(?array $queryNames, bool $singleCasesConfirmed, ?User $by, \DateTimeImmutable $at, ?string $conditions = null): DataRequestRelease
     {
@@ -270,10 +271,16 @@ class DataRequest
             }
         }
 
-        $queryNames ??= array_map(
-            static fn (DataRequestQuery $query): string => $query->getName(),
-            array_values(array_filter($this->getQueries(), static fn (DataRequestQuery $query): bool => $query->getCurrentVersion()->passesCheck())),
-        );
+        if (null === $queryNames) {
+            $queryNames = array_map(
+                static fn (DataRequestQuery $query): string => $query->getName(),
+                array_values(array_filter($this->getQueries(), static fn (DataRequestQuery $query): bool => $query->getCurrentVersion()->passesCheck())),
+            );
+
+            if ([] === $queryNames && [] !== $this->getQueries()) {
+                throw new DataRequestException('No query of this request passes the allowlist check.');
+            }
+        }
         $versions = [];
         $excluded = [];
         foreach ($this->getQueries() as $query) {
