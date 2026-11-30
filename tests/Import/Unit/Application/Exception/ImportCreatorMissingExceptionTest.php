@@ -9,11 +9,12 @@ use PHPUnit\Framework\TestCase;
 
 final class ImportCreatorMissingExceptionTest extends TestCase
 {
-    public function testExceptionMessageContainsImportId(): void
+    public function testMessageNamesTheImportWithoutCreator(): void
     {
         $exception = new ImportCreatorMissingException(42);
 
-        self::assertStringContainsString('Import #42', $exception->getMessage());
-        self::assertStringContainsString('createdBy', $exception->getMessage());
+        $message = $exception->getMessage();
+
+        self::assertSame('Import #42 has no createdBy user.', $message);
     }
 }

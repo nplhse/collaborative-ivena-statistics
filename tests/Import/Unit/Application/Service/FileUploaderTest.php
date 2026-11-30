@@ -7,340 +7,182 @@ namespace App\Tests\Import\Unit\Application\Service;
 use App\Import\Application\Service\FileUploader;
 use App\Import\Application\Service\ImportFileStorage;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\MockClock;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+/**
+ * Uses real uploaded files in test mode (moved with rename) on temporary files.
+ */
 final class FileUploaderTest extends TestCase
 {
     private string $projectDir;
-    private string $baseDir;
     private Filesystem $filesystem;
-    /** @var MockObject&LoggerInterface */
-    private MockObject $logger;
+    private BufferingLogger $logger;
+    private FileUploader $uploader;
 
     protected function setUp(): void
     {
         $this->projectDir = sys_get_temp_dir().'/proj_'.bin2hex(random_bytes(4));
-        @mkdir($this->projectDir, 0775, true);
-
-        $this->baseDir = Path::join($this->projectDir, 'var', 'imports');
-
         $this->filesystem = new Filesystem();
-        $this->logger = $this->createMock(LoggerInterface::class);
-    }
-
-    protected function tearDown(): void
-    {
-        if (is_dir($this->projectDir)) {
-            $it = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($this->projectDir, \FilesystemIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::CHILD_FIRST
-            );
-            foreach ($it as $f) {
-                $f->isDir() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
-            }
-            @rmdir($this->projectDir);
-        }
-
-        parent::tearDown();
-    }
-
-    public function testUploadHappyPathCreatesYearMonthAndMovesFileAndLogsInfo(): void
-    {
-        // Arrange
-        $tmp = tempnam(sys_get_temp_dir(), 'up_');
-        file_put_contents($tmp, 'csv,content');
-
-        $uploaded = new UploadedFile(
-            $tmp,
-            'data.csv',
-            'text/csv',
-            null,
-            true
-        );
-
-        $this->logger->expects($this->once())->method('info');
-
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
+        $this->filesystem->mkdir(Path::join($this->projectDir, 'upload'));
+        $this->logger = new BufferingLogger();
+        $baseDir = Path::join($this->projectDir, 'var', 'imports');
+        $this->uploader = new FileUploader(
+            $baseDir,
+            new ImportFileStorage($this->projectDir, $baseDir, $this->filesystem, $this->logger),
             $this->logger,
             $this->filesystem,
             new MockClock('2026-03-07 08:09:10'),
         );
-
-        // Act
-        $returnedRel = $uploader->upload($uploaded);
-
-        // Assert
-        self::assertIsString($returnedRel);
-
-        $absTarget = Path::join($this->projectDir, $returnedRel);
-        self::assertFileExists($absTarget);
-
-        $parts = explode('/', str_replace('\\', '/', $returnedRel));
-        self::assertCount(5, $parts);
-        self::assertSame('var', $parts[0]);
-        self::assertSame('imports', $parts[1]);
-        self::assertSame('2026', $parts[2]);
-        self::assertSame('03', $parts[3]);
-        self::assertStringEndsWith('_20260307_080910.csv', $parts[4]);
     }
 
-    public function testUploadRejectsUnsupportedFileWhenNoExtensionAvailable(): void
+    protected function tearDown(): void
     {
-        // Arrange
-        $this->logger->expects($this->never())->method('info');
+        // Tests that do not assert on the log leave it filled; BufferingLogger prints what is left.
+        $this->logger->cleanLogs();
+        // A test makes the month directory read-only; restore it so it can be removed.
+        $this->filesystem->chmod($this->projectDir, 0775, 0000, true);
+        $this->filesystem->remove($this->projectDir);
 
-        $file = $this->createMock(UploadedFile::class);
-        $file->method('isValid')->willReturn(true);
-        $file->method('getClientMimeType')->willReturn('application/octet-stream');
-        $file->method('getClientOriginalName')->willReturn('noext');
-        $file->method('guessExtension')->willReturn(null);
-        $file->method('getClientOriginalExtension')->willReturn('');
-        $file->expects($this->never())->method('move');
-
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
-
-        // Act + Assert
-        $this->expectException(FileException::class);
-        $this->expectExceptionMessage('Unsupported import file type. Allowed extensions: csv, txt.');
-
-        $uploader->upload($file);
+        parent::tearDown();
     }
 
-    public function testUploadRejectsXlsxExtension(): void
+    public function testUploadMovesTheFileIntoAYearMonthDirectory(): void
     {
-        $this->logger->expects($this->never())->method('info');
+        $file = $this->uploadedFile('data.csv', 'text/csv');
 
-        $file = $this->createMock(UploadedFile::class);
-        $file->method('isValid')->willReturn(true);
-        $file->method('getClientOriginalName')->willReturn('report.xlsx');
-        $file->expects($this->never())->method('move');
+        $relative = $this->uploader->upload($file);
 
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
-
-        $this->expectException(FileException::class);
-        $this->expectExceptionMessage('Excel files (.xls, .xlsx) are not supported');
-
-        $uploader->upload($file);
+        self::assertMatchesRegularExpression('#^var/imports/2026/03/import_[0-9a-f.]+_20260307_080910\.csv$#', $relative);
+        self::assertFileExists(Path::join($this->projectDir, $relative));
+        self::assertFileDoesNotExist($file->getPathname());
     }
 
-    public function testUploadRejectsXlsExtension(): void
+    public function testUploadLogsTheStoredFile(): void
     {
-        $this->logger->expects($this->never())->method('info');
+        $relative = $this->uploader->upload($this->uploadedFile('data.csv', 'text/csv', 'csv,content'));
 
-        $file = $this->createMock(UploadedFile::class);
-        $file->method('isValid')->willReturn(true);
-        $file->method('getClientOriginalName')->willReturn('report.xls');
-        $file->expects($this->never())->method('move');
-
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
-
-        $this->expectException(FileException::class);
-        $this->expectExceptionMessage('Excel files (.xls, .xlsx) are not supported');
-
-        $uploader->upload($file);
-    }
-
-    /**
-     * @param list<string> $allowedSuffixes
-     */
-    #[DataProvider('mimeTypeExtensionProvider')]
-    public function testUploadResolvesExtensionFromMimeType(string $mime, array $allowedSuffixes): void
-    {
-        $this->logger->expects($this->once())->method('info');
-
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
-
-        $returnedRel = $uploader->upload($this->createMockUploadedFile(
-            originalName: 'upload',
-            mimeType: $mime,
-            guessedExtension: null,
-        ));
-
-        self::assertTrue(
-            array_any($allowedSuffixes, static fn (string $suffix): bool => str_ends_with($returnedRel, $suffix)),
-            sprintf('Expected path ending with one of [%s], got %s', implode(', ', $allowedSuffixes), $returnedRel),
+        self::assertSame(
+            [['info', 'upload.success', ['target_rel' => $relative, 'size' => 11, 'mime' => 'text/csv', 'orig' => 'data.csv']]],
+            $this->logger->cleanLogs(),
         );
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: list<string>}>
+     * @return iterable<string, array{string, string, string}>
      */
-    public static function mimeTypeExtensionProvider(): iterable
+    public static function rejectedFiles(): iterable
     {
-        yield 'plain text mime' => ['text/plain', ['.csv']];
-        yield 'csv mime' => ['text/csv', ['.csv']];
-        yield 'windows csv mime' => ['application/vnd.ms-excel', ['.csv']];
+        // Random bytes are guessed as application/octet-stream with the extension "bin".
+        yield 'no extension, unknown type' => ['noext', 'application/octet-stream', 'Unsupported import file type. Allowed extensions: csv, txt.'];
+        yield 'xlsx extension' => ['report.xlsx', 'text/csv', 'Excel files (.xls, .xlsx) are not supported'];
+        yield 'xls extension' => ['report.xls', 'text/csv', 'Excel files (.xls, .xlsx) are not supported'];
     }
 
-    public function testUploadUsesGuessedExtensionWhenMimeTypeIsUnknown(): void
+    #[DataProvider('rejectedFiles')]
+    public function testUploadRejectsUnsupportedFiles(string $originalName, string $mimeType, string $expectedMessage): void
     {
-        $this->logger->expects($this->once())->method('info');
+        $file = $this->uploadedFile($originalName, $mimeType, random_bytes(64));
 
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
+        $error = $this->uploadCatchingError($file);
 
-        $returnedRel = $uploader->upload($this->createMockUploadedFile(
-            originalName: 'upload',
-            mimeType: 'application/octet-stream',
-            guessedExtension: 'txt',
-        ));
-
-        self::assertStringEndsWith('.txt', $returnedRel);
-    }
-
-    public function testUploadIgnoresDisallowedOriginalExtensionAndUsesMimeType(): void
-    {
-        $this->logger->expects($this->once())->method('info');
-
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
-
-        $returnedRel = $uploader->upload($this->createMockUploadedFile(
-            originalName: 'payload.php',
-            mimeType: 'text/csv',
-            guessedExtension: null,
-        ));
-
-        self::assertStringEndsWith('.csv', $returnedRel);
+        self::assertInstanceOf(FileException::class, $error);
+        self::assertStringStartsWith($expectedMessage, $error->getMessage());
+        self::assertFileExists($file->getPathname(), 'A rejected file is not moved.');
+        self::assertSame([], $this->logger->cleanLogs());
     }
 
     public function testUploadRejectsWhenGuessedExtensionIsExcel(): void
     {
-        $this->logger->expects($this->never())->method('info');
-
-        $file = $this->createMock(UploadedFile::class);
-        $file->method('isValid')->willReturn(true);
+        // The content guesser does not recognise a minimal workbook, so the guess is stubbed.
+        $file = $this->createStub(UploadedFile::class);
         $file->method('getClientMimeType')->willReturn('application/octet-stream');
         $file->method('getClientOriginalName')->willReturn('upload');
         $file->method('guessExtension')->willReturn('xlsx');
-        $file->expects($this->never())->method('move');
 
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
+        $error = $this->uploadCatchingError($file);
 
-        $this->expectException(FileException::class);
-        $this->expectExceptionMessage('Excel files (.xls, .xlsx) are not supported');
+        self::assertInstanceOf(FileException::class, $error);
+        self::assertStringStartsWith('Excel files (.xls, .xlsx) are not supported', $error->getMessage());
+        self::assertSame([], $this->logger->cleanLogs());
+    }
 
-        $uploader->upload($file);
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function csvMimeTypes(): iterable
+    {
+        yield 'plain text mime' => ['text/plain'];
+        yield 'csv mime' => ['text/csv'];
+        yield 'windows csv mime' => ['application/vnd.ms-excel'];
+    }
+
+    #[DataProvider('csvMimeTypes')]
+    public function testUploadResolvesExtensionFromMimeType(string $mimeType): void
+    {
+        $relative = $this->uploader->upload($this->uploadedFile('upload', $mimeType));
+
+        self::assertStringEndsWith('.csv', $relative);
+    }
+
+    public function testUploadUsesGuessedExtensionWhenMimeTypeIsUnknown(): void
+    {
+        // Text content is guessed as text/plain with the extension "txt".
+        $relative = $this->uploader->upload($this->uploadedFile('upload', 'application/octet-stream'));
+
+        self::assertStringEndsWith('.txt', $relative);
+    }
+
+    public function testUploadIgnoresDisallowedOriginalExtensionAndUsesMimeType(): void
+    {
+        $relative = $this->uploader->upload($this->uploadedFile('payload.php', 'text/csv'));
+
+        self::assertStringEndsWith('.csv', $relative);
     }
 
     public function testUploadLogsErrorAndRethrowsOnMoveFailure(): void
     {
-        // Arrange
-        $file = $this->createMock(UploadedFile::class);
-        $file->method('isValid')->willReturn(true);
-        $file->method('getSize')->willReturn(123);
-        $file->method('getClientMimeType')->willReturn('text/csv');
-        $file->method('getClientOriginalName')->willReturn('bad.csv');
-        $file->method('guessExtension')->willReturn('csv');
+        $file = $this->uploadedFile('bad.csv', 'text/csv');
+        $this->makeMonthDirectoryReadOnly();
 
-        $file->expects($this->once())
-            ->method('move')
-            ->willThrowException(new FileException('boom'));
+        $error = $this->uploadCatchingError($file);
 
-        $this->logger
-            ->expects($this->once())
-            ->method('error');
-
-        $uploader = new FileUploader(
-            $this->baseDir,
-            $this->createFileStorage(),
-            $this->logger,
-            $this->filesystem,
-            new NativeClock(),
-        );
-
-        // Act + Assert
-        $this->expectException(FileException::class);
-        $uploader->upload($file);
+        self::assertInstanceOf(FileException::class, $error);
+        self::assertSame(['error', 'upload.failed'], \array_slice($this->logger->cleanLogs()[0] ?? [], 0, 2));
     }
 
-    private function createFileStorage(): ImportFileStorage
+    private function uploadedFile(string $originalName, string $mimeType, string $content = "a;b\n1;2\n"): UploadedFile
     {
-        return new ImportFileStorage(
-            $this->projectDir,
-            Path::join($this->projectDir, 'var', 'imports'),
-            $this->filesystem,
-            $this->logger,
-        );
+        $path = Path::join($this->projectDir, 'upload', bin2hex(random_bytes(4)));
+        file_put_contents($path, $content);
+
+        return new UploadedFile($path, $originalName, $mimeType, null, true);
     }
 
-    /**
-     * @return MockObject&UploadedFile
-     */
-    private function createMockUploadedFile(
-        string $originalName,
-        string $mimeType,
-        ?string $guessedExtension,
-    ): MockObject {
-        $file = $this->createMock(UploadedFile::class);
-        $file->method('isValid')->willReturn(true);
-        $file->method('getSize')->willReturn(12);
-        $file->method('getClientMimeType')->willReturn($mimeType);
-        $file->method('getClientOriginalName')->willReturn($originalName);
-        $file->method('guessExtension')->willReturn($guessedExtension);
-        $file->method('getClientOriginalExtension')->willReturn(pathinfo($originalName, PATHINFO_EXTENSION));
-        $file->expects($this->once())
-            ->method('move')
-            ->willReturnCallback(function (string $dir, ?string $name = null): \Symfony\Component\HttpFoundation\File\File {
-                if (!is_dir($dir)) {
-                    @mkdir($dir, 0775, true);
-                }
-                $path = rtrim($dir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
-                @touch($path);
+    private function makeMonthDirectoryReadOnly(): void
+    {
+        $monthDir = Path::join($this->projectDir, 'var', 'imports', '2026', '03');
+        $this->filesystem->mkdir($monthDir);
+        $this->filesystem->chmod($monthDir, 0555);
 
-                return new \Symfony\Component\HttpFoundation\File\File($path);
-            });
+        if (is_writable($monthDir)) {
+            self::markTestSkipped('Process can still write to read-only directories.');
+        }
+    }
 
-        return $file;
+    private function uploadCatchingError(UploadedFile $file): ?\Throwable
+    {
+        try {
+            $this->uploader->upload($file);
+        } catch (\Throwable $error) {
+            return $error;
+        }
+
+        return null;
     }
 }

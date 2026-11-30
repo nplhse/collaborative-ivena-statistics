@@ -13,13 +13,17 @@ final class ImportHospitalOverrideTest extends TestCase
     #[DataProvider('availableEnvironments')]
     public function testIsAvailableInDevelopmentAndDemo(string $environment): void
     {
-        self::assertTrue(new ImportHospitalOverride($environment)->isAvailable());
+        $available = new ImportHospitalOverride($environment)->isAvailable();
+
+        self::assertTrue($available);
     }
 
     #[DataProvider('otherEnvironments')]
     public function testIsUnavailableElsewhere(string $environment): void
     {
-        self::assertFalse(new ImportHospitalOverride($environment)->isAvailable());
+        $available = new ImportHospitalOverride($environment)->isAvailable();
+
+        self::assertFalse($available);
     }
 
     /**

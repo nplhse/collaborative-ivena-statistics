@@ -6,9 +6,9 @@ namespace App\Tests\Import\Unit\Application\Service;
 
 use App\Import\Application\Exception\ImportFilePathOutsideBaseException;
 use App\Import\Application\Service\ImportFileStorage;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
@@ -18,6 +18,7 @@ final class ImportFileStorageTest extends TestCase
     private string $projectDir;
     private string $importsBaseDir;
     private Filesystem $filesystem;
+    private BufferingLogger $logger;
     private ImportFileStorage $storage;
 
     protected function setUp(): void
@@ -26,12 +27,8 @@ final class ImportFileStorageTest extends TestCase
         $this->importsBaseDir = Path::join($this->projectDir, 'var', 'imports');
         $this->filesystem = new Filesystem();
         $this->filesystem->mkdir($this->importsBaseDir, 0775);
-        $this->storage = new ImportFileStorage(
-            $this->projectDir,
-            $this->importsBaseDir,
-            $this->filesystem,
-            $this->createStub(LoggerInterface::class),
-        );
+        $this->logger = new BufferingLogger();
+        $this->storage = new ImportFileStorage($this->projectDir, $this->importsBaseDir, $this->filesystem, $this->logger);
     }
 
     protected function tearDown(): void
@@ -54,14 +51,25 @@ final class ImportFileStorageTest extends TestCase
         );
     }
 
-    public function testExistsOnlyForStoredFilesInsideBase(): void
+    #[DataProvider('existsCases')]
+    public function testExistsOnlyForStoredFilesInsideBase(?string $storedPath, bool $expected): void
     {
         $this->filesystem->dumpFile(Path::join($this->importsBaseDir, 'stored.csv'), "a;b\n");
 
-        self::assertTrue($this->storage->exists('var/imports/stored.csv'));
-        self::assertFalse($this->storage->exists('var/imports/missing.csv'));
-        self::assertFalse($this->storage->exists('../outside.csv'));
-        self::assertFalse($this->storage->exists(null));
+        $exists = $this->storage->exists($storedPath);
+
+        self::assertSame($expected, $exists);
+    }
+
+    /**
+     * @return iterable<string, array{?string, bool}>
+     */
+    public static function existsCases(): iterable
+    {
+        yield 'stored file inside base' => ['var/imports/stored.csv', true];
+        yield 'missing file inside base' => ['var/imports/missing.csv', false];
+        yield 'path outside base' => ['../outside.csv', false];
+        yield 'no path' => [null, false];
     }
 
     public function testResolveAcceptsAbsolutePathInsideBase(): void
@@ -108,40 +116,41 @@ final class ImportFileStorageTest extends TestCase
 
     public function testDeleteRemovesExistingFileAndLogsSuccess(): void
     {
-        $rel = 'var/imports/delete-me.csv';
-        $abs = Path::join($this->projectDir, $rel);
-        $this->filesystem->mkdir(\dirname($abs));
+        $abs = Path::join($this->importsBaseDir, 'delete-me.csv');
         file_put_contents($abs, 'data');
         $resolved = realpath($abs);
-        self::assertNotFalse($resolved);
 
-        $this->expectLogger()
-            ->expects($this->once())
-            ->method('info')
-            ->with('import.source_file.deleted', $this->callback(static fn (array $context): bool => 42 === $context['import_id'] && $resolved === $context['path']));
-
-        $this->storage->delete($rel, 'import.source_file.deleted', 42);
+        $this->storage->delete('var/imports/delete-me.csv', 'import.source_file.deleted', 42);
 
         self::assertFileDoesNotExist($abs);
+        self::assertSame(
+            [['info', 'import.source_file.deleted', ['import_id' => 42, 'path' => $resolved]]],
+            $this->logger->cleanLogs(),
+        );
     }
 
     public function testDeleteIgnoresMissingFile(): void
     {
-        $logger = $this->expectLogger();
-        $logger->expects($this->never())->method('info');
-        $logger->expects($this->never())->method('warning');
-
         $this->storage->delete('var/imports/missing.csv', 'import.source_file.deleted', 1);
+
+        self::assertSame([], $this->logger->cleanLogs());
     }
 
-    public function testDeleteIgnoresEmptyPath(): void
+    #[DataProvider('emptyPaths')]
+    public function testDeleteIgnoresEmptyPath(?string $storedPath): void
     {
-        $logger = $this->expectLogger();
-        $logger->expects($this->never())->method('info');
-        $logger->expects($this->never())->method('warning');
+        $this->storage->delete($storedPath, 'import.source_file.deleted', 1);
 
-        $this->storage->delete(null, 'import.source_file.deleted', 1);
-        $this->storage->delete('', 'import.source_file.deleted', 1);
+        self::assertSame([], $this->logger->cleanLogs());
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function emptyPaths(): iterable
+    {
+        yield 'null' => [null];
+        yield 'empty string' => [''];
     }
 
     public function testDeleteIgnoresPathOutsideBase(): void
@@ -149,43 +158,29 @@ final class ImportFileStorageTest extends TestCase
         $outside = Path::join($this->projectDir, 'outside.csv');
         file_put_contents($outside, 'secret');
 
-        $logger = $this->expectLogger();
-        $logger->expects($this->never())->method('info');
-        $logger->expects($this->never())->method('warning');
-
         $this->storage->delete($outside, 'import.source_file.deleted', 1);
 
         self::assertFileExists($outside);
+        self::assertSame([], $this->logger->cleanLogs());
     }
 
     public function testDeleteLogsWarningWhenRemovalFails(): void
     {
         $filesystem = $this->createStub(Filesystem::class);
         $filesystem->method('exists')->willReturn(true);
-        $filesystem
-            ->method('remove')
-            ->willThrowException(new IOException('permission denied'));
+        $filesystem->method('remove')->willThrowException(new IOException('permission denied'));
+        $storage = new ImportFileStorage($this->projectDir, $this->importsBaseDir, $filesystem, $this->logger);
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger
-            ->expects($this->once())
-            ->method('warning')
-            ->with('import.file.delete_failed', $this->callback(static fn (array $context): bool => 7 === $context['import_id']
-                && 'import.reject_file.deleted' === $context['event']
-                && 'permission denied' === $context['error']));
-
-        $storage = new ImportFileStorage($this->projectDir, $this->importsBaseDir, $filesystem, $logger);
         $storage->delete('var/imports/locked.csv', 'import.reject_file.deleted', 7);
-    }
 
-    /**
-     * Rebuilds the storage with a logger mock for tests that set expectations on the log.
-     */
-    private function expectLogger(): MockObject&LoggerInterface
-    {
-        $logger = $this->createMock(LoggerInterface::class);
-        $this->storage = new ImportFileStorage($this->projectDir, $this->importsBaseDir, $this->filesystem, $logger);
-
-        return $logger;
+        self::assertSame(
+            [['warning', 'import.file.delete_failed', [
+                'import_id' => 7,
+                'path' => Path::join((string) realpath($this->importsBaseDir), 'locked.csv'),
+                'event' => 'import.reject_file.deleted',
+                'error' => 'permission denied',
+            ]]],
+            $this->logger->cleanLogs(),
+        );
     }
 }

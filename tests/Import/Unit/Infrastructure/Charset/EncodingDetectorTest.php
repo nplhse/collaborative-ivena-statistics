@@ -20,8 +20,8 @@ final class EncodingDetectorTest extends TestCase
     #[DataProvider('cases')]
     public function testDetect(string $file, string $expected): void
     {
-        $detector = new EncodingDetector();
-        $detected = $detector->detectFromPath($this->fixtures.'/'.$file);
+        $detected = new EncodingDetector()->detectFromPath($this->fixtures.'/'.$file);
+
         self::assertSame($expected, $detected);
     }
 

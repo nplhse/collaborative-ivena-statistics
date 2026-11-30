@@ -16,12 +16,13 @@ use PHPUnit\Framework\TestCase;
  */
 final class ImportCyclePolicyTest extends TestCase
 {
-    public function testAMonthlyUploaderIsOverdueAfterThreeMonths(): void
+    public function testAMonthlyUploaderIsDelayedAfterOneAndAHalfCycles(): void
     {
-        // Gaps 31, 31, 30 days: median 31, overdue after 3 × 31 = 93 days.
+        // Gaps 31, 31, 30 days: median 31, delayed after 46 days (1.5 × 31, rounded down), overdue after 3 × 31 = 93 days.
         $imports = $this->dates('2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01');
 
         $delayed = new ImportCyclePolicy()->assess(5, $imports, new \DateTimeImmutable('2026-11-29 12:00'));
+
         self::assertInstanceOf(ImportCycleAssessment::class, $delayed);
         self::assertSame(31, $delayed->expectedCycleDays);
         self::assertSame(46, $delayed->delayedAfterDays);
@@ -29,9 +30,15 @@ final class ImportCyclePolicyTest extends TestCase
         self::assertSame(59, $delayed->daysSinceLastImport);
         self::assertSame(ImportCycleStatus::Delayed, $delayed->status());
         self::assertFalse($delayed->isOverdue());
+    }
+
+    public function testAMonthlyUploaderIsOverdueAfterThreeMonths(): void
+    {
+        $imports = $this->dates('2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01');
+
+        $late = new ImportCyclePolicy()->assess(5, $imports, new \DateTimeImmutable('2027-01-03 12:00'));
 
         // 1 October to 3 January: 31 + 30 + 31 + 2 = 94 days.
-        $late = new ImportCyclePolicy()->assess(5, $imports, new \DateTimeImmutable('2027-01-03 12:00'));
         self::assertInstanceOf(ImportCycleAssessment::class, $late);
         self::assertSame(94, $late->daysSinceLastImport);
         self::assertSame(ImportCycleStatus::Late, $late->status());
@@ -55,7 +62,9 @@ final class ImportCyclePolicyTest extends TestCase
     {
         $imports = $this->dates('2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01');
 
-        self::assertSame($expected, new ImportCyclePolicy()->assess(5, $imports, new \DateTimeImmutable($now))?->status());
+        $assessment = new ImportCyclePolicy()->assess(5, $imports, new \DateTimeImmutable($now));
+
+        self::assertSame($expected, $assessment?->status());
     }
 
     /**
@@ -75,7 +84,9 @@ final class ImportCyclePolicyTest extends TestCase
     {
         $imports = $this->dates('2026-10-01', '2026-10-08', '2026-10-15', '2026-10-22');
 
-        self::assertSame($expected, new ImportCyclePolicy()->assess(7, $imports, new \DateTimeImmutable($now))?->status());
+        $assessment = new ImportCyclePolicy()->assess(7, $imports, new \DateTimeImmutable($now));
+
+        self::assertSame($expected, $assessment?->status());
     }
 
     public function testAnIrregularUploaderGetsTheMedianNotTheMean(): void
@@ -85,6 +96,7 @@ final class ImportCyclePolicyTest extends TestCase
         $imports = $this->dates('2026-10-01', '2026-10-03', '2026-10-04', '2026-10-31', '2026-11-03');
 
         $assessment = new ImportCyclePolicy()->assess(6, $imports, new \DateTimeImmutable('2026-12-04 12:00'));
+
         self::assertInstanceOf(ImportCycleAssessment::class, $assessment);
         self::assertSame(7, $assessment->expectedCycleDays);
         self::assertSame(30, $assessment->overdueAfterDays);
@@ -98,6 +110,7 @@ final class ImportCyclePolicyTest extends TestCase
         $imports = $this->dates('2026-10-01', '2026-10-08', '2026-10-15', '2026-10-22');
 
         $assessment = new ImportCyclePolicy()->assess(7, $imports, new \DateTimeImmutable('2026-11-21 12:00'));
+
         self::assertInstanceOf(ImportCycleAssessment::class, $assessment);
         self::assertSame(30, $assessment->daysSinceLastImport);
         self::assertFalse($assessment->isOverdue());
@@ -107,7 +120,9 @@ final class ImportCyclePolicyTest extends TestCase
     {
         $imports = $this->dates('2026-01-01', '2026-05-01', '2026-09-01');
 
-        self::assertNull(new ImportCyclePolicy()->assess(8, $imports, new \DateTimeImmutable('2026-11-29')));
+        $assessment = new ImportCyclePolicy()->assess(8, $imports, new \DateTimeImmutable('2026-11-29'));
+
+        self::assertNull($assessment);
     }
 
     public function testTheSettingsChangeTheThresholds(): void
@@ -115,6 +130,7 @@ final class ImportCyclePolicyTest extends TestCase
         // Factor 2, delay 1.2, floor 10, minimum 15, judged from 3 imports: gaps 4 and 6 → median 5 → floor 10 →
         // delayed after 12, overdue after 20.
         $policy = new ImportCyclePolicy(factor: 2, delayFactor: 1.2, floorDays: 10, minimumDays: 15, minimumImports: 3);
+
         $assessment = $policy->assess(9, $this->dates('2026-11-01', '2026-11-05', '2026-11-11'), new \DateTimeImmutable('2026-12-02 12:00'));
 
         self::assertInstanceOf(ImportCycleAssessment::class, $assessment);

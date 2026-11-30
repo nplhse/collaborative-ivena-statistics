@@ -13,7 +13,7 @@ use App\Import\Application\DTO\AllocationRowDTO;
 use App\Import\Infrastructure\Resolver\AllocationAssessmentResolver;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
 
 final class AllocationAssessmentResolverTest extends TestCase
 {
@@ -21,7 +21,7 @@ final class AllocationAssessmentResolverTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->resolver = new AllocationAssessmentResolver(new NullLogger(), new NativeClock());
+        $this->resolver = new AllocationAssessmentResolver(new NullLogger(), new MockClock('2026-03-15 10:00:00', 'UTC'));
     }
 
     public function testSupportsReturnsFalseForEmptyStringFields(): void
@@ -29,7 +29,16 @@ final class AllocationAssessmentResolverTest extends TestCase
         $dto = new AllocationRowDTO();
         $dto->assessmentAirway = '';
 
-        self::assertFalse($this->resolver->supports(new Allocation(), $dto));
+        $supports = $this->resolver->supports(new Allocation(), $dto);
+
+        self::assertFalse($supports);
+    }
+
+    public function testSupportsReturnsTrueForAbcdPrefixPlaceholders(): void
+    {
+        $supports = $this->resolver->supports(new Allocation(), $this->placeholderDto());
+
+        self::assertTrue($supports);
     }
 
     public function testApplyDoesNotAttachAssessmentWhenFieldsAreEmptyStrings(): void
@@ -41,6 +50,7 @@ final class AllocationAssessmentResolverTest extends TestCase
         $dto->assessmentDisability = '';
 
         $allocation = new Allocation();
+
         $this->resolver->apply($allocation, $dto);
 
         self::assertNull($allocation->getAssessment());
@@ -48,16 +58,9 @@ final class AllocationAssessmentResolverTest extends TestCase
 
     public function testApplyDoesNotAttachAssessmentForAbcdPrefixPlaceholders(): void
     {
-        $dto = new AllocationRowDTO();
-        $dto->assessmentAirway = 'A-';
-        $dto->assessmentBreathing = 'B-';
-        $dto->assessmentCirculation = 'C-';
-        $dto->assessmentDisability = 'D-';
-
         $allocation = new Allocation();
-        self::assertTrue($this->resolver->supports($allocation, $dto));
 
-        $this->resolver->apply($allocation, $dto);
+        $this->resolver->apply($allocation, $this->placeholderDto());
 
         self::assertNull($allocation->getAssessment());
     }
@@ -71,6 +74,7 @@ final class AllocationAssessmentResolverTest extends TestCase
         $dto->assessmentDisability = 'awake';
 
         $allocation = new Allocation();
+
         $this->resolver->apply($allocation, $dto);
 
         $assessment = $allocation->getAssessment();
@@ -79,6 +83,7 @@ final class AllocationAssessmentResolverTest extends TestCase
         self::assertSame(AssessmentBreathing::SPONTANEOUS, $assessment->getBreathing());
         self::assertSame(AssessmentCirculation::STABLE, $assessment->getCirculation());
         self::assertSame(AssessmentDisability::AWAKE, $assessment->getDisability());
+        self::assertEquals(new \DateTimeImmutable('2026-03-15 10:00:00', new \DateTimeZone('UTC')), $assessment->getCreatedAt());
     }
 
     public function testApplyAttachesAssessmentForPreviouslyUnmappedNormalizedValues(): void
@@ -90,6 +95,7 @@ final class AllocationAssessmentResolverTest extends TestCase
         $dto->assessmentDisability = 'gcs_below_15';
 
         $allocation = new Allocation();
+
         $this->resolver->apply($allocation, $dto);
 
         $assessment = $allocation->getAssessment();
@@ -98,5 +104,16 @@ final class AllocationAssessmentResolverTest extends TestCase
         self::assertSame(AssessmentBreathing::INSUFFICIENT, $assessment->getBreathing());
         self::assertSame(AssessmentCirculation::UNSTABLE, $assessment->getCirculation());
         self::assertSame(AssessmentDisability::GCS_BELOW_15, $assessment->getDisability());
+    }
+
+    private function placeholderDto(): AllocationRowDTO
+    {
+        $dto = new AllocationRowDTO();
+        $dto->assessmentAirway = 'A-';
+        $dto->assessmentBreathing = 'B-';
+        $dto->assessmentCirculation = 'C-';
+        $dto->assessmentDisability = 'D-';
+
+        return $dto;
     }
 }

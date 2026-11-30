@@ -16,12 +16,14 @@ final class ImportRequeueRunControlTest extends TestCase
         $control->requestStop(15);
 
         $this->expectException(ImportRequeueInterruptedException::class);
+
         $control->throwIfStopRequested();
     }
 
     public function testThrowIfStopRequestedDoesNothingWhenNotStopped(): void
     {
         $control = new ImportRequeueRunControl();
+
         $control->throwIfStopRequested();
 
         self::assertFalse($control->isStopRequested());

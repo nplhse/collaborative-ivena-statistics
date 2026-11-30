@@ -21,7 +21,9 @@ final class ImportRunErrorClassifierTest extends TestCase
     #[DataProvider('retryableProvider')]
     public function testTransientDatabaseErrorsAreRetryable(\Throwable $error): void
     {
-        self::assertTrue(ImportRunErrorClassifier::isRetryable($error));
+        $retryable = ImportRunErrorClassifier::isRetryable($error);
+
+        self::assertTrue($retryable);
     }
 
     /**
@@ -36,16 +38,35 @@ final class ImportRunErrorClassifierTest extends TestCase
     }
 
     #[DataProvider('nonRetryableProvider')]
-    public function testOtherErrorsAreNotRetryable(\Throwable $error, ImportRunReasonCode $expectedReason): void
+    public function testOtherErrorsAreNotRetryable(\Throwable $error): void
     {
-        self::assertFalse(ImportRunErrorClassifier::isRetryable($error));
-        self::assertSame($expectedReason, ImportRunErrorClassifier::reasonCodeFor($error));
+        $retryable = ImportRunErrorClassifier::isRetryable($error);
+
+        self::assertFalse($retryable);
+    }
+
+    #[DataProvider('reasonCodeProvider')]
+    public function testOtherErrorsGetTheirReasonCode(\Throwable $error, ImportRunReasonCode $expectedReason): void
+    {
+        $reason = ImportRunErrorClassifier::reasonCodeFor($error);
+
+        self::assertSame($expectedReason, $reason);
+    }
+
+    /**
+     * @return iterable<string, array{\Throwable}>
+     */
+    public static function nonRetryableProvider(): iterable
+    {
+        foreach (self::reasonCodeProvider() as $name => [$error]) {
+            yield $name => [$error];
+        }
     }
 
     /**
      * @return iterable<string, array{\Throwable, ImportRunReasonCode}>
      */
-    public static function nonRetryableProvider(): iterable
+    public static function reasonCodeProvider(): iterable
     {
         yield 'validation' => [new ImportException('hospital mismatch', codeStr: 'HOSPITAL_MISMATCH'), ImportRunReasonCode::InvalidFile];
         yield 'file path' => [new ImportFilePathOutsideBaseException('/etc/passwd'), ImportRunReasonCode::InvalidFilePath];

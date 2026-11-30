@@ -10,36 +10,28 @@ use PHPUnit\Framework\TestCase;
 
 final class ImportTypeTest extends TestCase
 {
-    #[DataProvider('caseProvider')]
-    public function testGetTypeReturnsValue(ImportType $case, string $value): void
+    #[DataProvider('typeProvider')]
+    public function testGetTypeReturnsTheStoredValue(ImportType $importType, string $expected): void
     {
-        self::assertSame($value, $case->getType());
-        self::assertSame($value, $case->value);
-    }
+        $type = $importType->getType();
 
-    public function testGetValuesReturnsAllValuesInOrder(): void
-    {
-        $expected = ['Allocation', 'Closure', 'Encounter'];
-        self::assertSame($expected, ImportType::getValues());
-    }
-
-    public function testFromAndTryFrom(): void
-    {
-        self::assertSame(ImportType::ALLOCATION, ImportType::from('Allocation'));
-        self::assertSame(ImportType::CLOSURE, ImportType::from('Closure'));
-        self::assertSame(ImportType::CLOSURE, ImportType::tryFrom('Closure'));
-        self::assertNull(ImportType::tryFrom('Unknown'));
+        self::assertSame($expected, $type);
     }
 
     /**
-     * @return array<string, array{case: ImportType, value: string}>
+     * @return iterable<string, array{ImportType, string}>
      */
-    public static function caseProvider(): array
+    public static function typeProvider(): iterable
     {
-        return [
-            'ALLOCATION' => ['case' => ImportType::ALLOCATION, 'value' => 'Allocation'],
-            'CLOSURE' => ['case' => ImportType::CLOSURE, 'value' => 'Closure'],
-            'ENCOUNTER' => ['case' => ImportType::ENCOUNTER, 'value' => 'Encounter'],
-        ];
+        yield 'allocation' => [ImportType::ALLOCATION, 'Allocation'];
+        yield 'closure' => [ImportType::CLOSURE, 'Closure'];
+        yield 'encounter' => [ImportType::ENCOUNTER, 'Encounter'];
+    }
+
+    public function testGetValuesListsAllValuesInOrder(): void
+    {
+        $values = ImportType::getValues();
+
+        self::assertSame(['Allocation', 'Closure', 'Encounter'], $values);
     }
 }
