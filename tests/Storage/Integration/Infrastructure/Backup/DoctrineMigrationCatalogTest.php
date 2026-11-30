@@ -16,10 +16,12 @@ final class DoctrineMigrationCatalogTest extends KernelTestCase
 
         $available = self::getContainer()->get(MigrationCatalogInterface::class)->available();
 
-        // Plugins add migrations in namespaces of their own (ADR 037). File and class names can differ, so only the
-        // newest file is checked by name.
-        $core = array_filter($available, static fn (string $version): bool => str_starts_with($version, 'DoctrineMigrations\\'));
-        self::assertCount(\count($files), $core);
-        self::assertContains('DoctrineMigrations\\'.basename((string) end($files), '.php'), $core);
+        // Plugins add migrations in namespaces of their own (ADR 037). Every core file declares the class of its name
+        // (#1898), so the catalog lists exactly the file names.
+        $core = array_values(array_filter($available, static fn (string $version): bool => str_starts_with($version, 'DoctrineMigrations\\')));
+        $expected = array_map(static fn (string $file): string => 'DoctrineMigrations\\'.basename($file, '.php'), $files);
+        sort($core);
+        sort($expected);
+        self::assertSame($expected, $core);
     }
 }
