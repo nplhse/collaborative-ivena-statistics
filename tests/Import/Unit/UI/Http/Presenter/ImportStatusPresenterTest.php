@@ -42,6 +42,26 @@ final class ImportStatusPresenterTest extends TestCase
         self::assertSame($activeStepKey, array_values($activeSteps)[0]['key']);
     }
 
+    public function testCompletedImportIsFinalWithEarlierStepsDone(): void
+    {
+        $import = new Import()
+            ->setStatus(ImportStatus::COMPLETED)
+            ->setRowCount(100);
+        new \ReflectionProperty(Import::class, 'id')->setValue($import, 42);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
+        $urlGenerator->method('generate')->willReturn('/import/42');
+        $presenter = new ImportStatusPresenter($translator, $urlGenerator);
+
+        $view = $presenter->present($import);
+
+        self::assertSame('completed', $view['status']);
+        self::assertTrue($view['isFinal']);
+        self::assertSame(['done', 'done', 'active'], array_column($view['steps'], 'state'));
+        self::assertSame('import.processing.step.result.completed', $view['steps'][2]['label']);
+    }
+
     /**
      * @return array<string, array{status: ImportStatus, activeStepKey: string, stepsModifier: string}>
      */

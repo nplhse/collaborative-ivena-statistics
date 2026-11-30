@@ -19,6 +19,7 @@ use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
@@ -26,198 +27,175 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Download of the original file of an import. Who may download it is covered by `ImportVoterTest` (DOWNLOAD_SOURCE),
+ * the response by `ImportSourceFileDownloadServiceTest` and the audit entry by `ImportSourceDownloadAuditLoggerTest`.
+ */
 #[ResetDatabase]
 final class DownloadImportSourceFileControllerTest extends WebTestCase
 {
     use Factories;
 
-    public function testAdminCanDownloadSourceFile(): void
+    private const string CONTENT = "col1;col2\nvalue1;value2\n";
+
+    /** @var list<string> */
+    private array $writtenFiles = [];
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->writtenFiles);
+        $this->writtenFiles = [];
+
+        parent::tearDown();
+    }
+
+    /**
+     * @param \Closure(User): User $downloader
+     */
+    #[DataProvider('usersAllowedToDownload')]
+    public function testTheSourceFileIsDownloadedAndTheDownloadIsAudited(\Closure $downloader): void
     {
         $client = self::createClient();
-        [$admin, $importId, $relativePath, $content] = $this->createImportWithSourceFile(asAdmin: true);
+        [$owner, $import, $relativePath] = $this->import();
+        $this->writeSourceFile($relativePath);
+        $user = $downloader($owner);
+        $client->loginUser($user);
 
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/import/'.$importId.'/source-file');
+        $client->request(Request::METHOD_GET, '/import/'.$import->getId().'/source-file');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('attachment', (string) $client->getResponse()->headers->get('Content-Disposition'));
         self::assertStringContainsString('Test Allocations.csv', (string) $client->getResponse()->headers->get('Content-Disposition'));
         self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'), 'Cache-Control: no-store (#1814)');
-        self::assertSame(\strlen($content), (int) $client->getResponse()->headers->get('Content-Length'));
+        self::assertSame(\strlen(self::CONTENT), (int) $client->getResponse()->headers->get('Content-Length'));
+        self::assertSame(self::CONTENT, file_get_contents($this->absolutePath($relativePath)), 'The stored file stays.');
 
-        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
-        self::assertSame($content, file_get_contents(Path::join((string) $projectDir, $relativePath)));
-
-        $auditEntry = $this->findLatestDownloadAudit((string) $importId);
+        $auditEntry = $this->findLatestDownloadAudit($import);
         self::assertNotNull($auditEntry);
-        self::assertSame($admin->getId(), $auditEntry->getActor()?->getId());
-        self::assertSame(ImportSourceDownloadAuditLogger::ACTION, $auditEntry->getAction());
+        self::assertSame($user->getId(), $auditEntry->getActor()?->getId());
         self::assertSame(Import::class, $auditEntry->getEntityClass());
         self::assertSame(ImportSourceDownloadAuditLogger::INTENT, $auditEntry->getMetadata()['intent'] ?? null);
-        self::assertSame($importId, $auditEntry->getMetadata()['import_id'] ?? null);
+        self::assertSame($import->getId(), $auditEntry->getMetadata()['import_id'] ?? null);
     }
 
-    public function testHospitalOwnerCanDownloadSourceFileAndTheDownloadIsAudited(): void
+    /**
+     * @return iterable<string, array{\Closure(User): User}>
+     */
+    public static function usersAllowedToDownload(): iterable
     {
-        $client = self::createClient();
-        [$owner, $importId, , $content] = $this->createImportWithSourceFile();
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/import/'.$importId.'/source-file');
-
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('attachment', (string) $client->getResponse()->headers->get('Content-Disposition'));
-        self::assertSame(\strlen($content), (int) $client->getResponse()->headers->get('Content-Length'));
-
-        $auditEntry = $this->findLatestDownloadAudit((string) $importId);
-        self::assertNotNull($auditEntry);
-        self::assertSame($owner->getId(), $auditEntry->getActor()?->getId());
-        self::assertSame($importId, $auditEntry->getMetadata()['import_id'] ?? null);
+        yield 'administrator' => [static fn (User $owner): User => UserFactory::new()->asAdmin()->create()];
+        yield 'owner of the hospital' => [static fn (User $owner): User => $owner];
     }
 
+    /**
+     * One check that the route asks the voter; the other denied users are covered by `ImportVoterTest`.
+     */
     public function testCreatorWithImportGrantButWithoutOwnerRoleCannotDownloadSourceFile(): void
     {
         $client = self::createClient();
-        [, $importId, , , $creator] = $this->createImportWithSourceFile(creatorGrant: true);
-
+        [$owner, $import, $relativePath, $creator] = $this->import();
+        $this->writeSourceFile($relativePath);
+        $this->grantImport($import, $creator, $owner);
         $client->loginUser($creator);
-        $client->request(Request::METHOD_GET, '/import/'.$importId.'/source-file');
+
+        $client->request(Request::METHOD_GET, '/import/'.$import->getId().'/source-file');
 
         self::assertResponseStatusCodeSame(403);
-        self::assertNull($this->findLatestDownloadAudit((string) $importId));
+        self::assertNull($this->findLatestDownloadAudit($import));
     }
 
-    public function testOwnerOfAnotherHospitalCannotDownloadSourceFile(): void
+    /**
+     * @param \Closure(User): User $downloader
+     */
+    #[DataProvider('usersAllowedToDownload')]
+    public function testMissingSourceFileRedirectsToTheImportWithAMessage(\Closure $downloader): void
     {
         $client = self::createClient();
-        [, $importId] = $this->createImportWithSourceFile();
-        [$otherOwner] = $this->createImportWithSourceFile();
+        [$owner, $import] = $this->import();
+        $client->loginUser($downloader($owner));
 
-        $client->loginUser($otherOwner);
-        $client->request(Request::METHOD_GET, '/import/'.$importId.'/source-file');
+        $client->request(Request::METHOD_GET, '/import/'.$import->getId().'/source-file');
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseRedirects('/import/'.$import->getId());
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert', 'The original file of this import is no longer stored.');
+        self::assertNull($this->findLatestDownloadAudit($import));
     }
 
-    public function testMissingSourceFileRedirectsAdminToTheImportWithAMessage(): void
-    {
-        $this->assertMissingFileRedirects(asAdmin: true);
-    }
-
-    public function testMissingSourceFileRedirectsOwnerToTheImportWithAMessage(): void
-    {
-        $this->assertMissingFileRedirects(asAdmin: false);
-    }
-
-    public function testShowPageDisplaysDownloadLinkForAdmin(): void
+    /**
+     * @param \Closure(User): User $downloader
+     */
+    #[DataProvider('usersAllowedToDownload')]
+    public function testShowPageOffersTheDownload(\Closure $downloader): void
     {
         $client = self::createClient();
-        [$admin, $importId] = $this->createImportWithSourceFile(asAdmin: true);
+        [$owner, $import, $relativePath] = $this->import();
+        $this->writeSourceFile($relativePath);
+        $client->loginUser($downloader($owner));
 
-        $client->loginUser($admin);
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
+        $client->request(Request::METHOD_GET, '/import/'.$import->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('a[href="/import/'.$importId.'/source-file"]');
-        self::assertSelectorTextContains('a[href="/import/'.$importId.'/source-file"]', 'Download original file');
-    }
-
-    public function testShowPageDisplaysDownloadLinkForHospitalOwner(): void
-    {
-        $client = self::createClient();
-        [$owner, $importId] = $this->createImportWithSourceFile();
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('a[href="/import/'.$importId.'/source-file"]');
+        self::assertSelectorTextContains('a[href="/import/'.$import->getId().'/source-file"]', 'Download original file');
         self::assertSelectorNotExists('[data-testid="import-source-file-missing"]');
     }
 
     public function testShowPageSaysTheFileIsGoneInsteadOfOfferingTheDownload(): void
     {
         $client = self::createClient();
-        [$owner, $importId] = $this->createImportWithSourceFile(writeFile: false);
-
+        [$owner, $import] = $this->import();
         $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
+
+        $client->request(Request::METHOD_GET, '/import/'.$import->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('a[href="/import/'.$importId.'/source-file"]');
+        self::assertSelectorNotExists('a[href="/import/'.$import->getId().'/source-file"]');
         self::assertSelectorTextContains('[data-testid="import-source-file-missing"]', 'The original file of this import is no longer stored.');
     }
 
     public function testShowPageHidesDownloadLinkForCreatorWithImportGrant(): void
     {
         $client = self::createClient();
-        [, $importId, , , $creator] = $this->createImportWithSourceFile(creatorGrant: true);
-
+        [$owner, $import, $relativePath, $creator] = $this->import();
+        $this->writeSourceFile($relativePath);
+        $this->grantImport($import, $creator, $owner);
         $client->loginUser($creator);
-        $client->request(Request::METHOD_GET, '/import/'.$importId);
+
+        $client->request(Request::METHOD_GET, '/import/'.$import->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('a[href="/import/'.$importId.'/source-file"]');
+        self::assertSelectorNotExists('a[href="/import/'.$import->getId().'/source-file"]');
         self::assertSelectorNotExists('[data-testid="import-source-file-missing"]');
     }
 
-    private function assertMissingFileRedirects(bool $asAdmin): void
-    {
-        $client = self::createClient();
-        [$user, $importId] = $this->createImportWithSourceFile(asAdmin: $asAdmin, writeFile: false);
-
-        $client->loginUser($user);
-        $client->request(Request::METHOD_GET, '/import/'.$importId.'/source-file');
-
-        self::assertResponseRedirects('/import/'.$importId);
-        $client->followRedirect();
-        self::assertSelectorTextContains('.alert', 'The original file of this import is no longer stored.');
-        self::assertNull($this->findLatestDownloadAudit((string) $importId));
-    }
-
     /**
-     * @return array{0: User, 1: int, 2: string, 3: string, 4: User}
+     * An import of the owner's hospital, created by another participant. Its source file is not written yet.
+     *
+     * @return array{0: User, 1: Import, 2: string, 3: User} owner, import, stored path, creator
      */
-    private function createImportWithSourceFile(bool $asAdmin = false, bool $writeFile = true, bool $creatorGrant = false): array
+    private function import(): array
     {
-        $owner = UserFactory::createOne([
-            'username' => 'owner-'.bin2hex(random_bytes(4)),
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-        ]);
-        $admin = $asAdmin ? UserFactory::new()->asAdmin()->create() : $owner;
-        $createdBy = UserFactory::createOne([
-            'username' => 'creator-'.bin2hex(random_bytes(4)),
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-        ]);
-        $state = StateFactory::createOne();
-        $dispatch = DispatchAreaFactory::createOne();
-
+        $owner = UserFactory::createOne(['username' => 'owner-'.bin2hex(random_bytes(4)), 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $creator = UserFactory::createOne(['username' => 'creator-'.bin2hex(random_bytes(4)), 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $hospital = HospitalFactory::createOne([
             'owner' => $owner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
+            'createdBy' => $creator,
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
         ]);
-
-        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
         $relativePath = 'var/imports/functional/'.bin2hex(random_bytes(4)).'.csv';
-        $absolutePath = Path::join((string) $projectDir, $relativePath);
-        $content = "col1;col2\nvalue1;value2\n";
-
-        if ($writeFile) {
-            new Filesystem()->dumpFile($absolutePath, $content);
-        }
 
         $import = ImportFactory::createOne([
             'name' => 'Test Allocations',
             'hospital' => $hospital,
-            'createdBy' => $createdBy,
+            'createdBy' => $creator,
             'type' => ImportType::ALLOCATION,
             'status' => ImportStatus::PENDING,
             'filePath' => $relativePath,
             'fileExtension' => 'csv',
             'fileMimeType' => 'text/csv',
-            'fileSize' => \strlen($content),
+            'fileSize' => \strlen(self::CONTENT),
             'rowCount' => 1,
             'rowsPassed' => 1,
             'rowsRejected' => 0,
@@ -225,34 +203,40 @@ final class DownloadImportSourceFileControllerTest extends WebTestCase
             'runTime' => 0,
         ]);
 
-        if ($creatorGrant) {
-            HospitalAccessGrantFactory::createOne([
-                'hospital' => $hospital,
-                'user' => $createdBy,
-                'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::Import]),
-                'createdBy' => $owner,
-            ]);
-        }
-
-        return [$admin, (int) $import->getId(), $relativePath, $content, $createdBy];
+        return [$owner, $import, $relativePath, $creator];
     }
 
-    private function findLatestDownloadAudit(string $importId): ?AuditEntry
+    private function writeSourceFile(string $relativePath): void
     {
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $absolutePath = $this->absolutePath($relativePath);
+        new Filesystem()->dumpFile($absolutePath, self::CONTENT);
+        $this->writtenFiles[] = $absolutePath;
+    }
 
-        /** @var list<AuditEntry> $entries */
-        $entries = $em->getRepository(AuditEntry::class)->findBy(
+    private function grantImport(Import $import, User $user, User $owner): void
+    {
+        HospitalAccessGrantFactory::createOne([
+            'hospital' => $import->getHospital(),
+            'user' => $user,
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::Import]),
+            'createdBy' => $owner,
+        ]);
+    }
+
+    private function absolutePath(string $relativePath): string
+    {
+        return Path::join((string) self::getContainer()->getParameter('kernel.project_dir'), $relativePath);
+    }
+
+    private function findLatestDownloadAudit(Import $import): ?AuditEntry
+    {
+        return self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEntry::class)->findOneBy(
             [
                 'action' => ImportSourceDownloadAuditLogger::ACTION,
                 'entityClass' => Import::class,
-                'entityId' => $importId,
+                'entityId' => (string) $import->getId(),
             ],
             ['id' => 'DESC'],
-            1,
         );
-
-        return $entries[0] ?? null;
     }
 }

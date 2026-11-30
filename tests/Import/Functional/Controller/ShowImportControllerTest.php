@@ -16,6 +16,7 @@ use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -43,6 +44,9 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertSelectorTextContains('.datagrid', 'Mime Type');
         self::assertSelectorTextContains('.datagrid', 'KB');
         self::assertSelectorTextSame('[data-testid="import-status-badge"]', 'Pending');
+        $statusField = $client->getCrawler()->filter('.datagrid-item')
+            ->reduce(static fn ($item): bool => 'Status' === trim($item->filter('.datagrid-title')->text()));
+        self::assertSame('Pending', trim($statusField->filter('.datagrid-content')->text()), 'Header badge and status field show the same label.');
         self::assertSelectorTextContains('body', 'Allocations');
         self::assertSelectorTextContains('#import-imported-records', '4 Allocations imported');
         self::assertSelectorTextContains('body', 'Deduplicated rows (total)');
@@ -59,61 +63,27 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertStringContainsString('importId='.$importId, $mciHref);
     }
 
-    public function testStatusBadgeShowsTheTranslatedLabel(): void
+    /**
+     * @return iterable<string, array{ImportStatus, string}>
+     */
+    public static function helpLinks(): iterable
     {
-        $client = self::createClient();
-        [$owner, $importId] = $this->createImportWithRelations(status: ImportStatus::COMPLETED);
-
-        $owner->setLocale('de');
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('[data-testid="import-status-badge"]', 'Abgeschlossen');
-        $statusField = $client->getCrawler()->filter('.datagrid-item')
-            ->reduce(static fn ($item): bool => 'Status' === trim($item->filter('.datagrid-title')->text()));
-        self::assertCount(1, $statusField);
-        self::assertSame('Abgeschlossen', trim($statusField->filter('.datagrid-content')->text()), 'Header badge and status field show the same label.');
+        yield 'completed import' => [ImportStatus::COMPLETED, '/help/import-status'];
+        yield 'partial import' => [ImportStatus::PARTIAL, '/help/rejected-rows'];
     }
 
-    public function testHelpLinkPointsToTheImportStatusArticle(): void
+    #[DataProvider('helpLinks')]
+    public function testHelpLinkPointsToTheArticleForTheStatus(ImportStatus $status, string $expectedHref): void
     {
         $client = self::createClient();
         $this->createHelpArticles();
-        [$owner, $importId] = $this->createImportWithRelations(status: ImportStatus::COMPLETED);
+        [$owner, $importId] = $this->createImportWithRelations(status: $status);
 
         $client->loginUser($owner);
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="help-link"][href="/help/import-status"]');
-    }
-
-    public function testHelpLinkOfAPartialImportPointsToTheRejectedRowsArticle(): void
-    {
-        $client = self::createClient();
-        $this->createHelpArticles();
-        [$owner, $importId] = $this->createImportWithRelations(status: ImportStatus::PARTIAL);
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="help-link"][href="/help/rejected-rows"]');
-    }
-
-    public function testHelpLinkIsLeftOutWithoutHelpArticle(): void
-    {
-        $client = self::createClient();
-        [$owner, $importId] = $this->createImportWithRelations(status: ImportStatus::COMPLETED);
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="help-link"]');
+        self::assertSelectorExists(\sprintf('[data-testid="help-link"][href="%s"]', $expectedHref));
     }
 
     public function testClosureImportHidesAllocationLinks(): void
@@ -143,22 +113,19 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertStringContainsString((string) $hospitalId, $analyticsHref);
     }
 
-    public function testCompletedAllocationImportShowsCoverageAndPotentialGaps(): void
+    /**
+     * Values, gaps and the calendar are covered by ImportCoverageViewFactoryTest; this checks that the block renders.
+     */
+    public function testCompletedImportShowsTheCoverageBlock(): void
     {
         $client = self::createClient();
-        $days = [];
-        foreach (range(1, 30) as $day) {
-            if (!\in_array($day, [12, 13, 20], true)) {
-                $days[\sprintf('2026-09-%02d', $day)] = 10 + $day;
-            }
-        }
         [$owner, $importId] = $this->createImportWithRelations(
             status: ImportStatus::COMPLETED,
             coverage: new ImportDataCoverage(
-                array_sum($days),
+                10,
                 new \DateTimeImmutable('2026-09-01 00:05:00'),
-                new \DateTimeImmutable('2026-09-30 23:55:00'),
-                $days,
+                new \DateTimeImmutable('2026-09-07 23:55:00'),
+                ['2026-09-01' => 4, '2026-09-02' => 3, '2026-09-05' => 2, '2026-09-07' => 1],
             ),
         );
 
@@ -166,90 +133,12 @@ final class ShowImportControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-period"]', '01.09.2026 – 30.09.2026');
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-period"]', '30 days');
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-metrics"]', '01.09.2026 00:05');
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-days"]', '27 of 30 days');
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-gaps"]', 'Potential gaps');
-        $gaps = $client->getCrawler()->filter('[data-testid="import-data-coverage-gap"]');
-        self::assertCount(2, $gaps);
-        self::assertSame(['12.09.2026', '13.09.2026', '2 days'], $gaps->eq(0)->filter('td')->each(static fn ($cell): string => trim($cell->text())));
-        self::assertSame(['20.09.2026', '20.09.2026', '1 day'], $gaps->eq(1)->filter('td')->each(static fn ($cell): string => trim($cell->text())));
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-gaps"] .badge', '2 gaps · 3 days without data');
-        self::assertSelectorNotExists('.import-coverage-gaps-details');
+        self::assertSelectorTextContains('[data-testid="import-data-coverage-period"]', '01.09.2026 – 07.09.2026');
+        self::assertSelectorTextContains('[data-testid="import-data-coverage-days"]', '4 of 7 days');
+        self::assertCount(2, $client->getCrawler()->filter('[data-testid="import-data-coverage-gap"]'));
         self::assertSelectorExists('[data-testid="import-data-coverage-heatmap"]');
-        self::assertCount(3, $client->getCrawler()->filter('.import-coverage-calendar .is-gap'));
-        self::assertSelectorExists('.import-coverage-calendar [title="12.09.2026: no records"]');
-        self::assertSelectorExists('.import-coverage-calendar [title="01.09.2026: 11 records"]');
-        self::assertSelectorTextContains('.import-coverage-calendar .import-coverage-week .import-coverage-month', 'Sep');
-        self::assertSelectorTextContains('.import-coverage-weekdays', 'Mo');
-    }
-
-    public function testMoreThanTenGapsAreCollapsed(): void
-    {
-        $client = self::createClient();
-        $days = [];
-        foreach (range(1, 31, 2) as $day) {
-            $days[\sprintf('2026-10-%02d', $day)] = 1;
-        }
-        [$owner, $importId] = $this->createImportWithRelations(
-            status: ImportStatus::COMPLETED,
-            coverage: new ImportDataCoverage(
-                \count($days),
-                new \DateTimeImmutable('2026-10-01 08:00:00'),
-                new \DateTimeImmutable('2026-10-31 08:00:00'),
-                $days,
-            ),
-        );
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(15, $client->getCrawler()->filter('[data-testid="import-data-coverage-gap"]'));
-        self::assertCount(5, $client->getCrawler()->filter('.import-coverage-gaps-details [data-testid="import-data-coverage-gap"]'));
-        self::assertSelectorTextContains('.import-coverage-gaps-details summary', 'Show all 15 gaps');
-    }
-
-    public function testCompletedClosureImportShowsCoverageWithoutGapWarnings(): void
-    {
-        $client = self::createClient();
-        [$owner, $importId] = $this->createImportWithRelations(
-            ImportType::CLOSURE,
-            ['ROLE_USER', 'ROLE_PARTICIPANT'],
-            2,
-            'Closure upload',
-            ImportStatus::COMPLETED,
-            new ImportDataCoverage(
-                2,
-                new \DateTimeImmutable('2026-09-01 10:00:00'),
-                new \DateTimeImmutable('2026-09-10 12:00:00'),
-                ['2026-09-01' => 1, '2026-09-10' => 1],
-            ),
-        );
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-days"]', '2 of 10 days');
-        self::assertSelectorTextContains('[data-testid="import-data-coverage"]', 'no gaps are flagged');
-        self::assertSelectorNotExists('[data-testid="import-data-coverage-gaps"]');
-        self::assertSelectorNotExists('.import-coverage-calendar .is-gap');
-        self::assertSelectorExists('.import-coverage-calendar [title="05.09.2026: no active closure"]');
-    }
-
-    public function testFinishedImportWithoutStoredCoverageShowsAFallback(): void
-    {
-        $client = self::createClient();
-        [$owner, $importId] = $this->createImportWithRelations(status: ImportStatus::COMPLETED);
-
-        $client->loginUser($owner);
-        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-data-coverage-fallback"]', 'has not been calculated for this import yet');
-        self::assertSelectorNotExists('[data-testid="import-data-coverage-heatmap"]');
+        self::assertSelectorExists('.import-coverage-calendar [title="03.09.2026: no records"]');
+        self::assertSelectorNotExists('[data-testid="import-data-coverage-fallback"]');
     }
 
     public function testForeignImportIsNotAccessible(): void

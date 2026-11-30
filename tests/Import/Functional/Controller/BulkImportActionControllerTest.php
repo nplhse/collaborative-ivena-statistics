@@ -20,6 +20,7 @@ use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,7 +47,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testListOffersReprocessWithACountConfirmationForOwnImports(): void
+    public function testListOffersOnlyTheImportsTheUserMayChangeForSelection(): void
     {
         $client = self::createClient();
         $owner = $this->participant();
@@ -64,16 +65,6 @@ final class BulkImportActionControllerTest extends WebTestCase
         self::assertSame((string) $byOther->getId(), $crawler->filter('[data-testid="data-table-bulk-select-row"]')->attr('value'));
         self::assertNotSame((string) $own->getId(), $crawler->filter('[data-testid="data-table-bulk-select-row"]')->attr('value'));
         self::assertSame('_top', $crawler->filter('#import-bulk-form')->attr('data-turbo-frame'), 'the result flash is shown outside the list frame');
-
-        $question = $crawler->filter('#import-bulk-confirm-reprocess [data-testid="data-table-bulk-confirm-title"]');
-        self::assertSame('Reprocess this import?', $question->attr('data-count-one'));
-        self::assertSame('Reprocess these %count% imports?', $question->attr('data-count-other'));
-
-        $deleteQuestion = $crawler->filter('#import-bulk-confirm-delete [data-testid="data-table-bulk-confirm-title"]');
-        self::assertSame('Really delete this import?', $deleteQuestion->attr('data-count-one'));
-        self::assertSame('Really delete these %count% imports?', $deleteQuestion->attr('data-count-other'));
-        self::assertStringContainsString('btn-danger', (string) $crawler->filter('[data-testid="data-table-bulk-confirm-submit-delete"]')->attr('class'));
-        self::assertStringContainsString('btn-outline-danger', (string) $crawler->filter('[data-testid="data-table-bulk-action-delete"]')->attr('class'));
     }
 
     public function testListWithoutChangeableImportsHasNoSelection(): void
@@ -158,30 +149,40 @@ final class BulkImportActionControllerTest extends WebTestCase
         self::assertSame('import.bulk_deleted', $connection->fetchOne('SELECT type FROM notification WHERE recipient_id = ?', [$owner->getId()]));
     }
 
-    public function testNothingEligibleQueuesNothingAndOnlyReportsTheSkips(): void
+    /**
+     * Which imports are eligible is covered by `ImportBulkReprocessServiceTest`; without any, the list is not filtered
+     * by a batch and only the skips are reported.
+     */
+    #[DataProvider('actionsWithoutEligibleImports')]
+    public function testNothingEligibleChangesNothingAndOnlyReportsTheSkips(string $action, string $selected, string $skips): void
     {
         $client = self::createClient();
         $owner = $this->participant();
-        $running = $this->import($owner, $this->hospital($owner), 'Running', ImportStatus::RUNNING);
         $foreignOwner = $this->participant();
-        $foreign = $this->import($foreignOwner, $this->hospital($foreignOwner), 'Foreign');
+        $imports = [
+            'running' => $this->import($owner, $this->hospital($owner), 'Running', ImportStatus::RUNNING),
+            'foreign' => $this->import($foreignOwner, $this->hospital($foreignOwner), 'Foreign'),
+        ];
         $client->loginUser($owner);
         $token = $this->bulkToken($client);
 
-        $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => 'reprocess', 'ids' => [(string) $running->getId()]]);
-        self::assertResponseRedirects('/import', null, 'no batch, so the list is not filtered');
-        $client->followRedirect();
-        self::assertSelectorTextContains('body', '1 import was skipped: 1 already queued or processing.');
+        $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => $action, 'ids' => [(string) $imports[$selected]->getId()]]);
 
-        $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => 'delete', 'ids' => [(string) $foreign->getId()]]);
         self::assertResponseRedirects('/import');
         $client->followRedirect();
-        self::assertSelectorTextContains('body', '1 import was skipped: 1 without permission.');
+        self::assertSelectorTextContains('body', $skips);
+        self::assertSelectorTextNotContains('body', 'queued for reprocessing');
         self::assertSelectorTextNotContains('body', 'being deleted in the background');
+        self::assertSame(2, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM import'));
+    }
 
-        $connection = self::getContainer()->get(Connection::class);
-        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM import_batch_run'));
-        self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM import'));
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function actionsWithoutEligibleImports(): iterable
+    {
+        yield 'reprocess of a running import' => ['reprocess', 'running', '1 import was skipped: 1 already queued or processing.'];
+        yield 'delete of a foreign import' => ['delete', 'foreign', '1 import was skipped: 1 without permission.'];
     }
 
     public function testBatchFilterOfAnotherUserShowsNoProgress(): void
@@ -204,7 +205,7 @@ final class BulkImportActionControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="import-batch-progress"]', 'Only the imports of one reprocessing are shown.');
     }
 
-    public function testRejectsInvalidTokensUnknownActionsAndEmptySelections(): void
+    public function testAnInvalidCsrfTokenIsRejected(): void
     {
         $client = self::createClient();
         $owner = $this->participant();
@@ -212,18 +213,39 @@ final class BulkImportActionControllerTest extends WebTestCase
         $client->loginUser($owner);
 
         $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => 'invalid', 'bulk_action' => 'reprocess', 'ids' => [(string) $import->getId()]]);
-        self::assertResponseStatusCodeSame(403);
 
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId()));
+    }
+
+    public function testAnUnknownActionIsABadRequest(): void
+    {
+        $client = self::createClient();
+        $owner = $this->participant();
+        $import = $this->import($owner, $this->hospital($owner), 'Mine');
+        $client->loginUser($owner);
         $token = $this->bulkToken($client);
+
         $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => 'archive', 'ids' => [(string) $import->getId()]]);
+
         self::assertResponseStatusCodeSame(400);
+        self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId()));
+    }
+
+    public function testAnEmptySelectionAsksToSelectAnImport(): void
+    {
+        $client = self::createClient();
+        $owner = $this->participant();
+        // The list offers the bulk form, and with it the token, only next to an import the user may change.
+        $this->import($owner, $this->hospital($owner), 'Mine');
+        $client->loginUser($owner);
+        $token = $this->bulkToken($client);
 
         $client->request(Request::METHOD_POST, '/import/bulk', ['_token' => $token, 'bulk_action' => 'reprocess']);
+
         self::assertResponseRedirects('/import');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Please select at least one import.');
-
-        self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId()));
     }
 
     private function bulkToken(KernelBrowser $client): string

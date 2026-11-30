@@ -127,31 +127,29 @@ final class PendingImportUploadControllerTest extends WebTestCase
     {
         $owner = $this->owner();
         $this->client->loginUser($owner);
-
         $first = $this->upload($this->file('first.csv'));
+
         $second = $this->upload($this->file('second.csv'), (string) $first['token']);
 
         self::assertFileDoesNotExist($this->pendingDir.'/'.$owner->getId().'/'.$first['token'].'.upload');
         self::assertFileExists($this->pendingDir.'/'.$owner->getId().'/'.$second['token'].'.upload');
     }
 
-    public function testDiscardRemovesOnlyTheUploadsOfTheCurrentUser(): void
+    /**
+     * The store deletes only uploads of the user it is given (`PendingImportUploadStoreTest`); this checks that the
+     * route passes the signed-in user.
+     */
+    public function testDiscardRemovesTheUploadOfTheCurrentUser(): void
     {
         $owner = $this->owner();
         $this->client->loginUser($owner);
         $token = (string) $this->upload($this->file('export.csv'))['token'];
-        $file = $this->pendingDir.'/'.$owner->getId().'/'.$token.'.upload';
+        $csrfToken = $this->csrfToken();
 
-        $otherOwner = $this->owner('other-owner', 'Other Hospital');
-        $this->client->loginUser($otherOwner);
-        $this->client->request(Request::METHOD_POST, '/import/upload/'.$token.'/discard', ['_token' => $this->csrfToken()]);
-        self::assertResponseStatusCodeSame(Response::HTTP_NO_CONTENT);
-        self::assertFileExists($file, 'Another user cannot discard the upload.');
+        $this->client->request(Request::METHOD_POST, '/import/upload/'.$token.'/discard', ['_token' => $csrfToken]);
 
-        $this->client->loginUser($owner);
-        $this->client->request(Request::METHOD_POST, '/import/upload/'.$token.'/discard', ['_token' => $this->csrfToken()]);
         self::assertResponseStatusCodeSame(Response::HTTP_NO_CONTENT);
-        self::assertFileDoesNotExist($file);
+        self::assertFileDoesNotExist($this->pendingDir.'/'.$owner->getId().'/'.$token.'.upload');
     }
 
     /**
