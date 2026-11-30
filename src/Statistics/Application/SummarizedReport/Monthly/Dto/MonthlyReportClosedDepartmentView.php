@@ -17,6 +17,8 @@ final readonly class MonthlyReportClosedDepartmentView
         public int $totalDepartmentCount,
         public array $urgencySegments,
         public string $detailUrl,
+        /** Text shown instead of the count of closed-department assignments when it is hidden (#1858). */
+        public ?string $closedCountSuppressionLabel = null,
     ) {
     }
 

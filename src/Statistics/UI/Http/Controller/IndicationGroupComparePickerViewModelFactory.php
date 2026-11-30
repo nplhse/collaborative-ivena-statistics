@@ -9,12 +9,15 @@ final readonly class IndicationGroupComparePickerViewModelFactory
     /**
      * Group-detail presets choose side B only; A stays the current group.
      *
-     * @param list<array{indicationId: int, label: string, total?: int}> $memberRows
+     * Members whose count is hidden (#1858) are not offered: "largest" and "smallest" would rank them.
+     *
+     * @param list<array{indicationId: int, label: string, total?: int, hidden?: bool}> $memberRows
      *
      * @return list<array{label: string, labelB: string, indicationId: int}>
      */
     public function createPresets(array $memberRows): array
     {
+        $memberRows = array_values(array_filter($memberRows, static fn (array $row): bool => !($row['hidden'] ?? false)));
         if ([] === $memberRows) {
             return [];
         }

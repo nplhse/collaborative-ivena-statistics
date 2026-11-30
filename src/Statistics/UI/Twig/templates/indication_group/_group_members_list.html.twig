@@ -14,9 +14,13 @@
                 <a href="{{ row.insightUrl }}" class="text-reset">{{ row.label }}</a>
                 {% if not comparisonWithheld|default(false) %}
                     <span class="text-secondary text-nowrap small">
-                        {{ row.total|number_format(0, ',', '.') }}
-                        <span class="text-secondary">·</span>
-                        {{ row.shareWithinGroup|number_format(1, ',', '.') }}%
+                        {% if row.suppressionLabel ?? null %}
+                            {{ row.suppressionLabel }}
+                        {% else %}
+                            {{ row.total|number_format(0, ',', '.') }}
+                            <span class="text-secondary">·</span>
+                            {{ row.shareWithinGroup|number_format(1, ',', '.') }}%
+                        {% endif %}
                     </span>
                 {% endif %}
             </li>

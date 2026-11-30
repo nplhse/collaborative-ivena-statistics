@@ -40,4 +40,18 @@ final class IndicationGroupComparePickerViewModelFactoryTest extends TestCase
         self::assertCount(1, $presets);
         self::assertSame(11, $presets[0]['indicationId']);
     }
+
+    /**
+     * #1858: the smallest member (2 cases) is hidden from the viewer, so "smallest" picks the next shown one.
+     */
+    public function testHiddenMembersAreNotOffered(): void
+    {
+        $presets = new IndicationGroupComparePickerViewModelFactory()->createPresets([
+            ['indicationId' => 1, 'label' => 'Large', 'total' => 80, 'hidden' => false],
+            ['indicationId' => 2, 'label' => 'Middle', 'total' => 30, 'hidden' => false],
+            ['indicationId' => 3, 'label' => 'Small', 'total' => 2, 'hidden' => true],
+        ]);
+
+        self::assertSame([1, 2], array_column($presets, 'indicationId'));
+    }
 }

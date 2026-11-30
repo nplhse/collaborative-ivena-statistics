@@ -176,7 +176,16 @@ Pages that apply it so far:
   are insights that compare it. The hospitals of each side are read only for restricted viewers
   (`DualSideHospitals`).
 
-The reports, the closed-department rankings and the indication group member list follow in the last step of #1858.
+- The indication group member list: the members add up to the group total, so they are one partition; the compare
+  presets "largest" and "smallest member" skip hidden members, which would otherwise be ranked.
+- The monthly report: allocation count, gender and urgency (partitions), the physician and resuscitation-bay rates
+  (single cells), the top 5 lists (a partition when they list every value), the daily chart (a partition, hidden
+  days are gaps), the closed-department section (a hidden count hides its share, its change and the number of
+  departments; its urgency segments are a partition) and the insights. A change against the previous month or the
+  same month a year ago (relative change, percentage points) is left out when either month's cell is hidden. The
+  sparkline of the allocation tile cannot show a gap, so it is left out when one of its months is hidden.
+
+The transport time profile and the closed-department assignments page follow in the last step of #1858.
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.
 

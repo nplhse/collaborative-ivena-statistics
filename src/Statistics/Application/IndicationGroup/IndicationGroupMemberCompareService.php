@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Statistics\Application\IndicationGroup;
 
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
@@ -16,6 +19,7 @@ final readonly class IndicationGroupMemberCompareService
     public function __construct(
         private IndicationGroupMemberMetricsQuery $memberMetricsQuery,
         private IndicationNormalizedRepository $indicationRepository,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -27,7 +31,8 @@ final readonly class IndicationGroupMemberCompareService
      *     withPhysicianShare: float,
      *     resusShare: float,
      *     urgencyEmergencyShare: float,
-     *     shareWithinGroup: float
+     *     shareWithinGroup: float,
+     *     suppressionLabel: ?string
      * }>
      */
     public function buildMemberRows(
@@ -35,6 +40,7 @@ final readonly class IndicationGroupMemberCompareService
         StatisticsScopeCriteria $scope,
         StatisticsPeriodBounds $period,
         ?StatisticsDrawerFilter $drawerFilter = null,
+        ?CellSuppressionContext $cells = null,
     ): array {
         $rows = $this->memberMetricsQuery->fetch(
             $subject->indicationIds,
@@ -45,12 +51,34 @@ final readonly class IndicationGroupMemberCompareService
         );
 
         $groupTotal = array_sum(array_column($rows, 'total'));
+        // #1858: the members add up to the group total, so they are one partition.
+        $hidden = [];
+        if ($cells instanceof CellSuppressionContext && $cells->isActive()) {
+            $memberCells = [];
+            foreach ($rows as $row) {
+                $memberCells['member.'.$row['indicationId']] = $row['total'];
+            }
+            $hidden = $cells->with(array_combine(
+                array_map(static fn (array $row): string => 'member.'.$row['indicationId'], $rows),
+                array_column($rows, 'hospitalIds'),
+            ))->partition($memberCells);
+        }
         $result = [];
 
         foreach ($rows as $row) {
             $label = $this->indicationRepository->getDatalistLabelById($row['indicationId']) ?? (string) $row['indicationId'];
             $total = $row['total'];
-            $result[] = [
+            $reason = $hidden['member.'.$row['indicationId']] ?? null;
+            $result[] = $reason instanceof CellSuppressionReason ? [
+                'indicationId' => $row['indicationId'],
+                'label' => $label,
+                'total' => $total,
+                'withPhysicianShare' => 0.0,
+                'resusShare' => 0.0,
+                'urgencyEmergencyShare' => 0.0,
+                'shareWithinGroup' => 0.0,
+                'suppressionLabel' => $this->cellSuppressionLabel->label($reason),
+            ] : [
                 'indicationId' => $row['indicationId'],
                 'label' => $label,
                 'total' => $total,
@@ -58,6 +86,7 @@ final readonly class IndicationGroupMemberCompareService
                 'resusShare' => $total > 0 ? round(100 * $row['resus'] / $total, 1) : 0.0,
                 'urgencyEmergencyShare' => $total > 0 ? round(100 * $row['urgencyEmergency'] / $total, 1) : 0.0,
                 'shareWithinGroup' => $groupTotal > 0 ? round(100 * $total / $groupTotal, 1) : 0.0,
+                'suppressionLabel' => null,
             ];
         }
 
@@ -75,16 +104,19 @@ final readonly class IndicationGroupMemberCompareService
      *     withPhysicianShare: float,
      *     resusShare: float,
      *     urgencyEmergencyShare: float,
-     *     shareWithinGroup: float
+     *     shareWithinGroup: float,
+     *     suppressionLabel: ?string
      * }> $memberRows
      *
-     * @return list<array{indicationId: int, label: string, total: int}>
+     * @return list<array{indicationId: int, label: string, total: int, hidden: bool}>
      */
     public function buildComparePickerRows(IndicationSubject $subject, array $memberRows): array
     {
         $totalsById = [];
+        $hiddenById = [];
         foreach ($memberRows as $row) {
             $totalsById[$row['indicationId']] = $row['total'];
+            $hiddenById[$row['indicationId']] = null !== $row['suppressionLabel'];
         }
 
         $rows = [];
@@ -93,6 +125,7 @@ final readonly class IndicationGroupMemberCompareService
                 'indicationId' => $indicationId,
                 'label' => $this->indicationRepository->getDatalistLabelById($indicationId) ?? (string) $indicationId,
                 'total' => $totalsById[$indicationId] ?? 0,
+                'hidden' => $hiddenById[$indicationId] ?? false,
             ];
         }
 
