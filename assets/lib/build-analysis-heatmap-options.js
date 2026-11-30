@@ -1,6 +1,6 @@
 import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
-import { buildHeatmapSeries } from './build-heatmap-series.js';
+import { buildHeatmapSeries, heatmapColumnIndexFromSeriesIndex } from './build-heatmap-series.js';
 
 const ANALYSIS_CHART_FONT_FAMILY =
     "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -89,6 +89,8 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
     const rowLabels = Array.isArray(data.rowLabels) ? data.rowLabels : [];
     const columnLabels = Array.isArray(data.columnLabels) ? data.columnLabels : [];
     const matrix = Array.isArray(data.matrix) ? data.matrix : [];
+    // #1859: hidden cells are null in the matrix and named in a parallel row × column list.
+    const suppressedLabels = Array.isArray(data.suppressedLabels) ? data.suppressedLabels : [];
 
     if (rowLabels.length === 0 || columnLabels.length === 0) {
         return null;
@@ -145,7 +147,16 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
         },
         tooltip: {
             y: {
-                formatter: (value) => {
+                formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
+                    const columnIndex = heatmapColumnIndexFromSeriesIndex(
+                        seriesIndex,
+                        columnLabels.length,
+                    );
+                    const suppressed = suppressedLabels[dataPointIndex]?.[columnIndex];
+                    if (suppressed) {
+                        return suppressed;
+                    }
+
                     const numeric = typeof value === 'number' ? value : Number(value);
                     if (!Number.isFinite(numeric)) {
                         return '—';

@@ -81,6 +81,30 @@ final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
         self::assertSame(array_fill_keys(array_values($this->hospitals), 1), $this->sorted($cases));
     }
 
+    public function testTheCompareModeCountsEveryHospitalInItsOwnGroup(): void
+    {
+        // #1859: the population groups are a series; a hospital is a cell of its own group only.
+        $query = $this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount);
+        $query = new AnalysisQuery(
+            dataSourceKey: $query->dataSourceKey,
+            metricKeys: $query->metricKeys,
+            visualMetricKey: $query->visualMetricKey,
+            rowAxis: $query->rowAxis,
+            columnAxis: null,
+            scopeCriteria: $query->scopeCriteria,
+            periodBounds: $query->periodBounds,
+            hospitalPopulationMode: ExplorerHospitalPopulationMode::Compare,
+        );
+        $participating = self::getContainer()->get(Connection::class)->fetchAllKeyValue('SELECT id, is_participating FROM hospital');
+
+        $cells = $this->reader()->cells($query);
+
+        self::assertCount(4, $cells);
+        foreach ($cells as $cell) {
+            self::assertSame($participating[$cell['hospitalId']] ? 'participating' : 'non_participating', $cell['series']);
+        }
+    }
+
     private function reader(): ExplorerCasesPerHospitalReaderInterface
     {
         return self::getContainer()->get(ExplorerCasesPerHospitalReaderInterface::class);

@@ -254,6 +254,33 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertStringNotContainsString('Jun 2024', $csv);
     }
 
+    public function testHiddenCellsCarryTheirTextInTheCsv(): void
+    {
+        // #1859: the June cell is hidden; the July cell and the total stay.
+        $document = $this->createBuilder()->build(
+            $this->viewConfig(columnAxis: null),
+            new AnalysisRunResult(
+                title: 'Months',
+                metricKeys: [AnalysisMetricKey::AllocationCount],
+                visualMetricKey: AnalysisMetricKey::AllocationCount,
+                rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                columnAxis: null,
+                rows: [
+                    new AnalysisResultRow('2024-06', 'Jun 2024', null, null, ['allocation_count' => null]),
+                    new AnalysisResultRow('2024-07', 'Jul 2024', null, null, ['allocation_count' => 30]),
+                ],
+                totals: new AnalysisTotals(grand: ['allocation_count' => 34]),
+                suppressedLabels: [AnalysisRunResult::cellKey('2024-06', null) => [AnalysisRunResult::ALL_METRICS => '< 10']],
+            ),
+        );
+
+        $csv = $this->exportToString($document);
+
+        self::assertStringContainsString('"Jun 2024","< 10"'."\n", $csv);
+        self::assertStringContainsString('"Jul 2024",30'."\n", $csv);
+        self::assertStringContainsString("Total,34\n", $csv);
+    }
+
     public function testMatrixLayoutWithPercentExportsInterleavedColumns(): void
     {
         $builder = $this->createBuilder();

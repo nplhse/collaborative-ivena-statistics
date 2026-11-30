@@ -89,6 +89,14 @@ final readonly class ExplorerResultsTablePresenter
 
             $formattedMetricValues = $this->formatRowValues($visibleMetricKeys, $row->metricValues);
             $metricValues = $this->rawRowValues($visibleMetricKeys, $row->metricValues);
+            // Hidden cells (#1859) show their text and no share.
+            foreach ($visibleMetricKeys as $metricKey) {
+                $suppressed = $result->suppressedLabel($row->bucket, $row->seriesKey, $metricKey);
+                if (null !== $suppressed) {
+                    $formattedMetricValues[$metricKey->value] = $suppressed;
+                    unset($formattedMetricPercentValues[$metricKey->value]);
+                }
+            }
             if ($hasCombinationColumn) {
                 $formattedMetricValues = ['series' => $row->seriesLabel ?? '—'] + $formattedMetricValues;
                 $metricValues = ['series' => $row->seriesLabel ?? ''] + $metricValues;
@@ -130,6 +138,7 @@ final readonly class ExplorerResultsTablePresenter
             showPercentOfTotal: $showPercentOfTotal,
             formattedTotalsPercentValues: $formattedTotalsPercentValues,
             footerRowLabel: $this->footerRowLabel($visibleMetricKeys),
+            hasSuppressedCells: $result->hasSuppressedCells(),
         );
     }
 
@@ -155,6 +164,10 @@ final readonly class ExplorerResultsTablePresenter
         foreach ($result->rows as $row) {
             $formattedMetricValues = $this->formatBoxPlotRowValues($tableColumns, $row->boxPlot, $viewConfig->visualMetricKey);
             $metricValues = $this->rawBoxPlotRowValues($tableColumns, $row->boxPlot);
+            $suppressed = $result->suppressedLabel($row->bucket, $row->seriesKey);
+            if (null !== $suppressed) {
+                $formattedMetricValues = array_fill_keys(array_keys($formattedMetricValues), $suppressed);
+            }
             if ($hasSeries) {
                 $formattedMetricValues = ['series' => $row->seriesLabel ?? '—'] + $formattedMetricValues;
                 $metricValues = ['series' => $row->seriesLabel ?? ''] + $metricValues;
@@ -177,6 +190,7 @@ final readonly class ExplorerResultsTablePresenter
             columnAxisLabel: $hasSeries ? $this->distributionSeriesAxisLabel($viewConfig, $result) : '',
             showPercentOfTotal: false,
             formattedTotalsPercentValues: [],
+            hasSuppressedCells: $result->hasSuppressedCells(),
         );
     }
 
@@ -255,20 +269,24 @@ final readonly class ExplorerResultsTablePresenter
                 $value = $matrix->valueFor($rowKey, $colKey, $visualMetricKey);
                 $label = $matrix->columnLabels[$colKey];
                 $seriesValues[$label] = $value;
-                $formattedSeriesValues[$label] = $this->formatMetricValue($visualMetricKey, $value);
+                $formattedSeriesValues[$label] = $result->suppressedLabel($rowKey, $colKey, $visualMetricKey)
+                    ?? $this->formatMetricValue($visualMetricKey, $value);
                 if ($summable) {
                     $rowTotal += $value;
                     $columnTotals[$label] = ($columnTotals[$label] ?? 0.0) + $value;
                 }
             }
+            // With hidden cells (#1859) the totals come from before the suppression: the shown cells do not add up.
+            $rowTotal = $this->totalOrSum($result->totals->byRow[$rowKey][$visualMetricKey->value] ?? null, $rowTotal);
+            $rowTotalLabel = $result->suppressedLabel($rowKey, AnalysisRunResult::TOTAL, $visualMetricKey);
 
             if ($showPercentOfTotal) {
                 foreach ($matrix->orderedColumnKeys as $colKey) {
                     $label = $matrix->columnLabels[$colKey];
                     $value = $seriesValues[$label];
-                    $formattedSeriesPercentValues[$label] = $this->percentHelper->formatPercent(
-                        $this->percentHelper->percentOfRow($value, $rowTotal),
-                    );
+                    $formattedSeriesPercentValues[$label] = null !== $result->suppressedLabel($rowKey, $colKey, $visualMetricKey) || null !== $rowTotalLabel
+                        ? ''
+                        : $this->percentHelper->formatPercent($this->percentHelper->percentOfRow($value, $rowTotal));
                 }
             }
 
@@ -279,10 +297,10 @@ final readonly class ExplorerResultsTablePresenter
                 ],
                 seriesValues: $seriesValues,
                 formattedSeriesValues: $formattedSeriesValues,
-                formattedRowTotal: $this->formatMetricValue($visualMetricKey, $summable ? $rowTotal : null),
-                rowTotal: $summable ? $rowTotal : 0.0,
+                formattedRowTotal: $rowTotalLabel ?? $this->formatMetricValue($visualMetricKey, $summable ? $rowTotal : null),
+                rowTotal: $summable && null === $rowTotalLabel ? $rowTotal : 0.0,
                 formattedSeriesPercentValues: $formattedSeriesPercentValues,
-                formattedRowTotalPercent: $showPercentOfTotal
+                formattedRowTotalPercent: $showPercentOfTotal && null === $rowTotalLabel
                     ? $this->percentHelper->formatPercent($this->percentHelper->percentOfTotal($rowTotal, (float) $grandTotal))
                     : '',
             );
@@ -290,13 +308,17 @@ final readonly class ExplorerResultsTablePresenter
 
         $formattedSeriesTotals = [];
         $formattedSeriesFooterPercentValues = [];
-        foreach ($columnLabels as $seriesLabel) {
-            $columnTotal = $summable ? (float) ($columnTotals[$seriesLabel] ?? 0) : null;
-            $formattedSeriesTotals[$seriesLabel] = $this->formatMetricValue(
+        foreach ($matrix->orderedColumnKeys as $colKey) {
+            $seriesLabel = $matrix->columnLabels[$colKey];
+            $columnTotal = $summable
+                ? $this->totalOrSum($result->totals->byColumn[$colKey][$visualMetricKey->value] ?? null, (float) ($columnTotals[$seriesLabel] ?? 0))
+                : null;
+            $columnTotalLabel = $result->suppressedLabel(AnalysisRunResult::TOTAL, $colKey, $visualMetricKey);
+            $formattedSeriesTotals[$seriesLabel] = $columnTotalLabel ?? $this->formatMetricValue(
                 $visualMetricKey,
                 $columnTotal,
             );
-            if ($showPercentOfTotal) {
+            if ($showPercentOfTotal && null === $columnTotalLabel) {
                 $formattedSeriesFooterPercentValues[$seriesLabel] = $this->percentHelper->formatPercent(
                     $this->percentHelper->percentOfTotal($columnTotal, (float) $grandTotal),
                 );
@@ -311,7 +333,7 @@ final readonly class ExplorerResultsTablePresenter
             hasSeries: true,
             seriesLabels: $columnLabels,
             formattedSeriesTotals: $formattedSeriesTotals,
-            formattedGrandTotal: $this->formatMetricValue($visualMetricKey, $grandTotal),
+            formattedGrandTotal: $result->grandTotalSuppressedLabel($visualMetricKey) ?? $this->formatMetricValue($visualMetricKey, $grandTotal),
             tableLayout: TableLayout::Matrix,
             rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
             columnAxisLabel: $viewConfig->columnAxis instanceof AnalysisAxisRef
@@ -322,6 +344,7 @@ final readonly class ExplorerResultsTablePresenter
             formattedGrandTotalPercent: $showPercentOfTotal
                 ? $this->percentHelper->formatPercent(100.0)
                 : '',
+            hasSuppressedCells: $result->hasSuppressedCells(),
         );
     }
 
@@ -343,13 +366,15 @@ final readonly class ExplorerResultsTablePresenter
                 foreach ($matrix->orderedColumnKeys as $colKey) {
                     $rowTotal += $matrix->valueFor($rowKey, $colKey, $metricKey);
                 }
+                $rowTotal = $this->totalOrSum($result->totals->byRow[$rowKey][$metricKey->value] ?? null, $rowTotal);
 
                 foreach ($matrix->orderedColumnKeys as $colKey) {
                     $label = $matrix->columnLabels[$colKey];
                     $value = $matrix->valueFor($rowKey, $colKey, $metricKey);
                     $seriesValues[$label] = $value;
-                    $formattedSeriesValues[$label] = $this->formatMetricValue($metricKey, $value);
-                    if ($showPercentOfTotal && $this->summabilityPolicy->supportsPercentShare($metricKey)) {
+                    $suppressed = $result->suppressedLabel($rowKey, $colKey, $metricKey);
+                    $formattedSeriesValues[$label] = $suppressed ?? $this->formatMetricValue($metricKey, $value);
+                    if (null === $suppressed && $showPercentOfTotal && $this->summabilityPolicy->supportsPercentShare($metricKey)) {
                         $formattedSeriesPercentValues[$label] = $this->percentHelper->formatPercent(
                             $this->percentHelper->percentOfRow($value, $rowTotal),
                         );
@@ -381,6 +406,7 @@ final readonly class ExplorerResultsTablePresenter
                 : '',
             hasMetricSubRows: true,
             showPercentOfTotal: $showPercentOfTotal,
+            hasSuppressedCells: $result->hasSuppressedCells(),
         );
     }
 
@@ -490,13 +516,21 @@ final readonly class ExplorerResultsTablePresenter
     {
         $formatted = [];
         foreach ($visibleMetricKeys as $metricKey) {
-            $formatted[$metricKey->value] = $this->formatMetricValue(
+            $formatted[$metricKey->value] = $result->grandTotalSuppressedLabel($metricKey) ?? $this->formatMetricValue(
                 $metricKey,
                 $result->totalFor($metricKey),
             );
         }
 
         return $formatted;
+    }
+
+    /**
+     * The total computed before hidden cells were nulled (#1859), or the sum of the shown values without one.
+     */
+    private function totalOrSum(int|float|null $total, float $sum): float
+    {
+        return null === $total ? $sum : (float) $total;
     }
 
     private function formatMetricValue(AnalysisMetricKey $metricKey, int|float|null $value): string

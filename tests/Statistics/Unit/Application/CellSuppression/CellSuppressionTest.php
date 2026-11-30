@@ -87,4 +87,25 @@ final class CellSuppressionTest extends TestCase
 
         self::assertSame(['c' => CellSuppressionReason::Cases, 'b' => CellSuppressionReason::Complementary], $hidden);
     }
+
+    public function testOverlappingPartitionsRepeatTheComplementUntilStable(): void
+    {
+        // #1859, a 2 × 2 matrix: a1 4 is hidden; row a hides a2 (20 < row total 24), column 1 hides b1 (15); row b then
+        // has one hidden cell and hides b2 (25).
+        $cell = static fn (int $cases): array => ['cases' => $cases, 'hospitalIds' => [1, 2, 3]];
+        $hidden = CellSuppression::partitions(
+            ['a1' => $cell(4), 'a2' => $cell(20), 'b1' => $cell(15), 'b2' => $cell(25), 'a' => $cell(24), 'b' => $cell(40), '1' => $cell(19), '2' => $cell(45)],
+            [['a1', 'a2', 'a'], ['b1', 'b2', 'b'], ['a1', 'b1', '1'], ['a2', 'b2', '2']],
+            self::OWN,
+        );
+
+        self::assertSame(['a1' => CellSuppressionReason::Cases, 'a2' => CellSuppressionReason::Complementary, 'b1' => CellSuppressionReason::Complementary, 'b2' => CellSuppressionReason::Complementary], $hidden);
+    }
+
+    public function testCellsCountingHospitalsOnlyNeedTheHospitalRule(): void
+    {
+        self::assertNull(CellSuppression::hospitalReason([1, 2, 3], self::OWN), 'Three hospitals, whatever they count.');
+        self::assertSame(CellSuppressionReason::Hospitals, CellSuppression::hospitalReason([1, 2], self::OWN));
+        self::assertNull(CellSuppression::hospitalReason([], self::OWN), 'An empty cell hides nothing.');
+    }
 }

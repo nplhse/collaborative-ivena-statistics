@@ -116,6 +116,57 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         self::assertSame('6', $table->formattedGrandTotal);
     }
 
+    public function testHiddenCellsShowTheirTextAndTheTotalsStay(): void
+    {
+        // #1859: Male 4 is hidden ("< 10") and Female 12 as complement; the row total of 16 comes from the stored
+        // totals, not from the shown cells.
+        $presenter = $this->createExplorerResultsTablePresenter($this->stubExplorerTranslator([
+            ['stats.analysis_explorer.dimension.month', [], 'statistics', null, 'Month'],
+            ['stats.analysis_explorer.dimension.gender', [], 'statistics', null, 'Gender'],
+            ['stats.analysis_explorer.metric.allocation_count', [], 'statistics', null, 'Allocations'],
+        ]));
+        $viewConfig = new AnalysisViewConfig(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            statisticsFilter: $this->publicStatisticsFilter(),
+            presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::Matrix),
+            title: 'Allocations by gender over time',
+        );
+
+        $table = $presenter->create($viewConfig, new AnalysisRunResult(
+            title: 'Allocations by gender over time',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rows: [
+                new AnalysisResultRow('2024-06', 'Jun 2024', 'm', 'Male', ['allocation_count' => null]),
+                new AnalysisResultRow('2024-06', 'Jun 2024', 'f', 'Female', ['allocation_count' => null]),
+            ],
+            totals: new AnalysisTotals(
+                grand: ['allocation_count' => 16],
+                byRow: ['2024-06' => ['allocation_count' => 16]],
+                byColumn: ['m' => ['allocation_count' => 4], 'f' => ['allocation_count' => 12]],
+            ),
+            suppressedLabels: [
+                AnalysisRunResult::cellKey('2024-06', 'm') => [AnalysisRunResult::ALL_METRICS => '< 10'],
+                AnalysisRunResult::cellKey('2024-06', 'f') => [AnalysisRunResult::ALL_METRICS => 'hidden'],
+                AnalysisRunResult::cellKey(AnalysisRunResult::TOTAL, 'm') => [AnalysisRunResult::ALL_METRICS => '< 10'],
+            ],
+        ));
+
+        self::assertSame('< 10', $table->rows[0]->formattedSeriesValues['Male']);
+        self::assertSame('hidden', $table->rows[0]->formattedSeriesValues['Female']);
+        self::assertSame('16', $table->rows[0]->formattedRowTotal);
+        self::assertSame('< 10', $table->formattedSeriesTotals['Male']);
+        self::assertSame('12', $table->formattedSeriesTotals['Female']);
+        self::assertSame('16', $table->formattedGrandTotal);
+        self::assertTrue($table->hasSuppressedCells);
+    }
+
     public function testCreateShowsRowPercentInMatrixTable(): void
     {
         $translator = $this->stubExplorerTranslator([

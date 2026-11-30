@@ -35,6 +35,8 @@ final readonly class ExplorerResultsTableViewModel
         public string $formattedGrandTotalPercent = '',
         public array $formattedTotalsPercentValues = [],
         public string $footerRowLabel = '',
+        /** Some cells show a text instead of a number (#1859): the table explains the texts below. */
+        public bool $hasSuppressedCells = false,
     ) {
     }
 

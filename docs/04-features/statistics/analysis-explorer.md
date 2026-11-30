@@ -209,7 +209,22 @@ own hospitals is always shown. Administrators are exempt.
 | Input | `ExplorerCasesPerHospitalQuery`: the result's population after scope, period, analysis filters, the axes' missing-value handling and the reference comparison, as cases per hospital. It maps a count-only copy of the query and runs `GenericAllocationAnalysisQuery::casesPerHospital()` (same `FROM`/`WHERE` as the result, grouped by bucket, series and hospital). The hospitals data source counts every hospital of the population once (`GenericHospitalAnalysisQuery::casesPerHospital()`). |
 | Where | `AnalysisExecution` (live explorer, saved and public views, embedded charts) and the CSV export, after the runner. An empty result is not checked. |
 | Withheld | The page shows the empty state `withheld` with the shared texts `stats.comparison_withheld.*` (one text for every reason) instead of chart and table. The CSV keeps the header of an empty result and has one row with `stats.comparison_withheld.export_notice`, like the top lists. |
-| Not yet | Small cells within a shown result (#1858 rule) follow in a second step of #1859. |
+
+### Small cells (#1859)
+
+Within a shown result, `ExplorerCellSuppressor` applies the small-cell rule of #1858 (definitions in
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md)) for non-admins, right after the comparison rule in
+`AnalysisExecution` and the CSV export. Administrators see every number.
+
+| Item | Behaviour |
+|---|---|
+| Cells | The bucket × series combinations of the result, plus the row, column and grand totals. Cases and hospitals per cell come from `ExplorerCasesPerHospitalQuery::cells()` (same population as the result). A cell is hidden with < 10 cases or < 3 contributing hospitals (< 2 foreign); a cell of own hospitals only is shown. Reference hospitals of a comparison count as own (the viewer holds Benchmarking on them). |
+| Complement | Without a column axis all buckets with the total form one partition. In a matrix every row and every column with its total, the row totals and the column totals are partitions; a partition with exactly one hidden cell hides its smallest shown cell with foreign hospitals, repeated until nothing changes (`CellSuppression::partitions()`). Clinical resources and features (one case in several buckets) only hide single cells. |
+| Derived metrics | Every metric of a hidden cell is hidden: shares, means, medians, percentiles. A rate is also hidden on its own when its numerator (rate × cases ÷ 100) has < 10 cases. |
+| Hospitals data source | Cells count hospitals: a cell needs ≥ 3 hospitals, ≥ 2 foreign; the case minimum does not apply. Minimum and maximum (beds, allocations) are never shown to non-admins, also not in the footer. |
+| Box plots | Transport time per allocation: the cell rule on the box's count. Profiles of one value per hospital (beds, allocations per hospital, median transport time per hospital): the hospital rule, and minimum and maximum are left out, so the whiskers end at the quartiles and the table shows "—". |
+| Totals | Totals are computed before hiding and stay (the complement protects them); hidden totals show the text. |
+| Display | Table and CSV show "< 10", "< 3 hospitals" or "hidden" instead of the number (`AnalysisRunResult::suppressedLabel()`), the table explains the texts below. Charts show a gap with the text in the tooltip: `suppressedLabels` per chart for one series, per series for several, per cell for the heatmap; hidden box plots are left out. |
 
 ### Chart row limit
 

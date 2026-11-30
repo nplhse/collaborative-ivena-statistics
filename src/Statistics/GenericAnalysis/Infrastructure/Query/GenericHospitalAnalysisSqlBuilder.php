@@ -95,6 +95,14 @@ final readonly class GenericHospitalAnalysisSqlBuilder
             $conditions[] = 'h.is_participating = true';
         }
 
+        // Every hospital belongs to one population group; the aggregate result counts it there by its CASE.
+        if ($perHospital && $isCompare) {
+            $conditions[] = sprintf(
+                "(g.population_group = '%s') = h.is_participating",
+                HospitalAnalysisConstants::POPULATION_GROUP_PARTICIPATING,
+            );
+        }
+
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary);
             if ($series instanceof AnalysisDimension) {

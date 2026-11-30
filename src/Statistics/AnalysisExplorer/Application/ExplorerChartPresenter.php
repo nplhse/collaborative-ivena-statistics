@@ -47,6 +47,7 @@ final readonly class ExplorerChartPresenter
                 columnAxis: $result->columnAxis,
                 rows: $result->rows,
                 totals: $result->totals,
+                suppressedLabels: $result->suppressedLabels,
             );
         }
 
@@ -66,8 +67,78 @@ final readonly class ExplorerChartPresenter
         }
 
         return [
-            $presentation->chartType->value => $spec,
+            $presentation->chartType->value => $result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec,
         ];
+    }
+
+    /**
+     * Hidden cells (#1859) are gaps (null) with their text in a parallel `suppressedLabels` list: per chart for one
+     * series, per series for several, per cell for the heatmap. Box plots already leave hidden cells out. Points are
+     * found by their labels, which are unique per axis, so the row limit needs no special handling.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private function withSuppressedCells(array $spec, AnalysisRunResult $result): array
+    {
+        $bucketByLabel = [];
+        $seriesByLabel = [];
+        foreach ($result->rows as $row) {
+            $bucketByLabel[$row->bucketLabel] ??= $row->bucket;
+            if (null !== $row->seriesKey) {
+                $seriesByLabel[$row->seriesLabel ?? $row->seriesKey] ??= $row->seriesKey;
+            }
+        }
+        $text = static fn (mixed $value): string => \is_scalar($value) ? (string) $value : '';
+        $label = fn (string $bucketLabel, ?string $seriesLabel): ?string => isset($bucketByLabel[$bucketLabel])
+            ? $result->suppressedLabel($bucketByLabel[$bucketLabel], null === $seriesLabel ? null : ($seriesByLabel[$seriesLabel] ?? $seriesLabel), $result->visualMetricKey)
+            : null;
+
+        if ('heatmap' === ($spec['chartType'] ?? null) && \is_array($spec['matrix'] ?? null)) {
+            $suppressed = [];
+            foreach (array_values($spec['rowLabels']) as $r => $rowLabel) {
+                foreach (array_values($spec['columnLabels']) as $c => $columnLabel) {
+                    $cellText = $label($text($rowLabel), $text($columnLabel));
+                    $suppressed[$r][$c] = $cellText;
+                    if (null !== $cellText) {
+                        $spec['matrix'][$r][$c] = null;
+                    }
+                }
+            }
+            $spec['suppressedLabels'] = $suppressed;
+
+            return $spec;
+        }
+
+        if (\in_array($spec['chartType'] ?? null, ['bar', 'line'], true) && \is_array($spec['labels'] ?? null)) {
+            if (\is_array($spec['series'] ?? null)) {
+                foreach ($spec['series'] as $j => $series) {
+                    $texts = [];
+                    foreach (array_values($spec['labels']) as $i => $bucketLabel) {
+                        $texts[$i] = $label($text($bucketLabel), $text($series['name'] ?? ''));
+                        if (null !== $texts[$i]) {
+                            $spec['series'][$j]['data'][$i] = null;
+                        }
+                    }
+                    $spec['series'][$j]['suppressedLabels'] = $texts;
+                }
+
+                return $spec;
+            }
+
+            $texts = [];
+            foreach (array_values($spec['labels']) as $i => $bucketLabel) {
+                $texts[$i] = $label($text($bucketLabel), null);
+                if (null !== $texts[$i]) {
+                    $spec['values'][$i] = null;
+                    $spec['counts'][$i] = null;
+                }
+            }
+            $spec['suppressedLabels'] = $texts;
+        }
+
+        return $spec;
     }
 
     public function defaultChartType(PresentationConfig $presentation): string

@@ -98,7 +98,8 @@ final class ReferenceComparisonVisibilityTest extends WebTestCase
         $table = $crawler->filter('[data-testid="stats-analysis-explorer-table"]');
         self::assertCount(1, $table, 'The view without the comparison still shows its results.');
         $rows = $crawler->filter('[data-testid="stats-analysis-explorer-table-body"] tr')->each(static fn ($row): string => (string) preg_replace('/\s+/', ' ', trim($row->text(''))));
-        self::assertSame(['Indication Allocations', '101 5', '102 5', 'Total 10'], $rows, 'Every case counts once, without group rows.');
+        // Every case counts once, without group rows; cells of 5 cases are hidden from a participant (#1859).
+        self::assertSame(['Indication Allocations', '101 < 10', '102 < 10', 'Total 10'], $rows);
         self::assertStringNotContainsString('Reference Clinic', $table->text(''));
         self::assertStringNotContainsString('Other hospitals in scope', $table->text(''));
         self::assertSelectorTextContains('[data-testid="stats-analysis-explorer-config-warning"]', 'The comparison with reference hospitals is not available in this view.');
