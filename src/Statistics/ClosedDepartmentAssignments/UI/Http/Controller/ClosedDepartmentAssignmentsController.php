@@ -6,6 +6,8 @@ namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
@@ -13,6 +15,7 @@ use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentNamed
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedCardFrame;
 use App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
+use App\Statistics\UI\Http\Controller\StatisticsFilterDrawerViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
@@ -39,6 +42,8 @@ final class ClosedDepartmentAssignmentsController extends AbstractController
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
         private readonly ClosedDepartmentComparisonCheck $comparisonCheck,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
     ) {
     }
@@ -58,7 +63,12 @@ final class ClosedDepartmentAssignmentsController extends AbstractController
             return $this->redirectToRoute('app_stats_closed_department_assignments', $publicRedirect['query']);
         }
 
-        $criteria = $this->criteriaFactory->create($user, $filter, $this->isGranted('ROLE_PARTICIPANT'));
+        $criteria = $this->criteriaFactory->create(
+            $user,
+            $filter,
+            $this->isGranted('ROLE_PARTICIPANT'),
+            $this->drawerFilterFactory->fromRequest($request, ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS),
+        );
         $result = $this->dashboardService->buildSummary($criteria);
         $comparisonWithheld = $this->comparisonCheck->isWithheld($user, $criteria);
 
@@ -82,10 +92,10 @@ final class ClosedDepartmentAssignmentsController extends AbstractController
             'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
                 $request,
                 'app_stats_closed_department_assignments',
-                new StatisticsContext($user, $filter),
+                new StatisticsContext($user, $filter, drawerFilter: $criteria->drawerFilter),
                 fn (StatisticsContext $candidate): bool => $this->comparisonCheck->isWithheld(
                     $user,
-                    $this->criteriaFactory->create($user, $candidate->filter, false),
+                    $this->criteriaFactory->create($user, $candidate->filter, false, $candidate->drawerFilter),
                 ),
             ) : null,
             'chartPayload' => $this->chartPayloadFactory->createSummary($result->timeSeries, $result->heatmap),
@@ -107,6 +117,16 @@ final class ClosedDepartmentAssignmentsController extends AbstractController
             'statisticsHeadingPeriod' => $overviewPeriodViewModel->headingLabel,
             'overviewPeriodViewModel' => $overviewPeriodViewModel,
             'statsUseOverviewPeriodControls' => true,
+            'statsShowFilterDrawer' => true,
+            'statsFilterDrawer' => $this->filterDrawerViewModelFactory->create(
+                $request,
+                ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS,
+            ),
+            'statsFilterDrawerResetUrl' => $this->navigationUrlBuilder->build(
+                $request,
+                'app_stats_closed_department_assignments',
+                removeKeys: StatisticsQueryKeys::DRAWER_FILTERS,
+            ),
             'statsAnalysisContext' => $this->analysisContextViewModelFactory->create(
                 $request,
                 'app_stats_closed_department_assignments',

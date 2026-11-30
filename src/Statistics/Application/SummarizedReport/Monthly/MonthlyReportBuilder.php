@@ -168,6 +168,7 @@ final readonly class MonthlyReportBuilder
             $period['month'],
             $period['navigationPreviousYear'],
             $period['navigationPreviousMonth'],
+            $drawerFilter,
         );
         $insights = $hasData
             ? $this->buildInsights(
@@ -238,7 +239,11 @@ final readonly class MonthlyReportBuilder
             }
         }
 
-        $dashboardParams = $this->periodQueryParams($monthFilter, $period['year'], $period['month']);
+        // #1041: the overview and the closed-department page read the drawer, so their links keep the report's filter.
+        $dashboardParams = [
+            ...$this->periodQueryParams($monthFilter, $period['year'], $period['month']),
+            ...($drawerFilter?->toQueryParams() ?? []),
+        ];
         $dashboardUrl = $this->urlGenerator->generate('app_stats_dashboard', $dashboardParams);
         $closedDepartmentDetailUrl = $this->urlGenerator->generate(
             'app_stats_closed_department_assignments',
@@ -458,8 +463,10 @@ final readonly class MonthlyReportBuilder
         int $month,
         int $previousYear,
         int $previousMonth,
+        ?StatisticsDrawerFilter $drawerFilter,
     ): string {
-        $params = $this->periodQueryParams($filter, $year, $month);
+        // #1041: Benchmarking applies the drawer to both sides, so the link keeps the report's filter.
+        $params = [...$this->periodQueryParams($filter, $year, $month), ...($drawerFilter?->toQueryParams() ?? [])];
         $params[StatisticsQueryKeys::COMPARISON_SCOPE] = $filter->scope->value;
         $params[StatisticsQueryKeys::COMPARISON_PERIOD] = StatisticsFilterPeriod::Month->value;
         $params[StatisticsQueryKeys::COMPARISON_YEAR] = $previousYear;

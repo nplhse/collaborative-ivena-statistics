@@ -12,7 +12,7 @@ use App\User\Domain\Entity\User;
 /**
  * Comparison rule for the closed-department assignments page and its frames (#1857). The page shows figures over the
  * assignments to closed departments and, for shares and the closed-versus-regular details, over all assignments in
- * scope; both populations must pass the rule.
+ * scope; both populations must pass the rule. Both are counted after the page's drawer filter (#1041).
  */
 final readonly class ClosedDepartmentComparisonCheck
 {
@@ -23,11 +23,13 @@ final readonly class ClosedDepartmentComparisonCheck
 
     public function isWithheld(?User $viewer, ClosedDepartmentAssignmentsCriteria $criteria): bool
     {
+        $drawerFilter = $criteria->drawerFilter ?? new StatisticsDrawerFilter();
+
         return $this->comparisonPrivacyGate->isWithheld(
             $viewer,
             $criteria->scope,
             $criteria->period,
-            new StatisticsDrawerFilter(departmentWasClosed: true),
-        ) || $this->comparisonPrivacyGate->isWithheld($viewer, $criteria->scope, $criteria->period);
+            $drawerFilter->withDepartmentWasClosed(true),
+        ) || $this->comparisonPrivacyGate->isWithheld($viewer, $criteria->scope, $criteria->period, $criteria->drawerFilter);
     }
 }

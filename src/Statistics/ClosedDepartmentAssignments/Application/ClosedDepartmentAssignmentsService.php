@@ -26,7 +26,7 @@ final readonly class ClosedDepartmentAssignmentsService
     {
         $from = $criteria->period->from;
         $toExclusive = $criteria->period->toExclusive;
-        $metrics = $this->metricsQuery->fetchKpis($from, $toExclusive, $criteria->scope);
+        $metrics = $this->metricsQuery->fetchKpis($from, $toExclusive, $criteria->scope, $criteria->drawerFilter);
         $hasClosedCases = $metrics->closedCount > 0;
         if (!$hasClosedCases) {
             return ClosedDepartmentAssignmentsResult::forSummary(
@@ -38,7 +38,7 @@ final readonly class ClosedDepartmentAssignmentsService
             );
         }
 
-        $slice = $this->sliceQuery->fetchSummary($from, $toExclusive, $criteria->scope, $criteria->timeSeriesGrain);
+        $slice = $this->sliceQuery->fetchSummary($from, $toExclusive, $criteria->scope, $criteria->timeSeriesGrain, $criteria->drawerFilter);
 
         return ClosedDepartmentAssignmentsResult::forSummary(
             $this->assembler->kpis($metrics),
@@ -61,6 +61,7 @@ final readonly class ClosedDepartmentAssignmentsService
             $criteria->period->toExclusive,
             $criteria->scope,
             $criteria->timeSeriesGrain,
+            $criteria->drawerFilter,
         );
 
         $cards = [];
@@ -93,6 +94,7 @@ final readonly class ClosedDepartmentAssignmentsService
             $criteria->scope,
             [$card->sliceKind()],
             $criteria->timeSeriesGrain,
+            $criteria->drawerFilter,
         );
 
         return $this->assembler->namedRows(
@@ -107,8 +109,8 @@ final readonly class ClosedDepartmentAssignmentsService
     {
         $from = $criteria->period->from;
         $toExclusive = $criteria->period->toExclusive;
-        $metrics = $this->metricsQuery->fetch($from, $toExclusive, $criteria->scope);
-        $slice = $this->sliceQuery->fetchDetails($from, $toExclusive, $criteria->scope, $criteria->timeSeriesGrain);
+        $metrics = $this->metricsQuery->fetch($from, $toExclusive, $criteria->scope, $criteria->drawerFilter);
+        $slice = $this->sliceQuery->fetchDetails($from, $toExclusive, $criteria->scope, $criteria->timeSeriesGrain, $criteria->drawerFilter);
 
         return ClosedDepartmentAssignmentsResult::forDetails(
             $this->assembler->kpis($metrics),

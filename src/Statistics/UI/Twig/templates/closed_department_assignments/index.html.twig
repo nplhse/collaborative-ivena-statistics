@@ -41,6 +41,8 @@
 
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_drawer.html.twig') }}
+    {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
     {% set comparisonWithheld = comparisonWithheld|default(false) %}
     {% if comparisonWithheld %}

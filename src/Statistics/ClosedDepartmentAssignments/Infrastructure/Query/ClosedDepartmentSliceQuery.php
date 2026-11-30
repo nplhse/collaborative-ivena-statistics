@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\DepartmentWasClosedSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
@@ -46,6 +47,7 @@ final readonly class ClosedDepartmentSliceQuery
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
         return $this->fetchParts(
             $from,
@@ -53,6 +55,7 @@ final readonly class ClosedDepartmentSliceQuery
             $scope,
             $timeSeriesGrain,
             [...self::SUMMARY_KINDS, ...self::RANKING_KINDS, self::DISPATCH_KIND, ...self::DETAILS_KINDS],
+            $drawerFilter,
         );
     }
 
@@ -61,12 +64,13 @@ final readonly class ClosedDepartmentSliceQuery
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
         if (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds) {
             return ClosedDepartmentSliceData::empty();
         }
 
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p');
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $timeSeriesSets = TimeSeriesGrain::Day === $timeSeriesGrain
             ? '(p.created_year, p.created_month, p.created_day)'
@@ -102,8 +106,9 @@ SQL;
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
-        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::RANKING_KINDS);
+        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::RANKING_KINDS, $drawerFilter);
     }
 
     /**
@@ -115,8 +120,9 @@ SQL;
         StatisticsScopeCriteria $scope,
         array $kinds,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
-        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, $kinds);
+        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, $kinds, $drawerFilter);
     }
 
     public function fetchDetails(
@@ -124,8 +130,9 @@ SQL;
         ?\DateTimeImmutable $toExclusive,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
-        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::DETAILS_KINDS);
+        return $this->fetchParts($from, $toExclusive, $scope, $timeSeriesGrain, self::DETAILS_KINDS, $drawerFilter);
     }
 
     /**
@@ -137,12 +144,13 @@ SQL;
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain,
         array $kinds,
+        ?StatisticsDrawerFilter $drawerFilter = null,
     ): ClosedDepartmentSliceData {
         if ([] === $kinds || (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds)) {
             return ClosedDepartmentSliceData::empty();
         }
 
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p');
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $regular = DepartmentWasClosedSql::regular('p');
         $transportBucket = StatisticsTransportTimeBucketSql::CASE_EXPRESSION;
