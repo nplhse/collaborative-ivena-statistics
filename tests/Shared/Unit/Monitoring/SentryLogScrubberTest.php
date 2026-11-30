@@ -8,6 +8,7 @@ use App\Shared\Infrastructure\Monitoring\Sentry\SentryEventScrubber;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryJobRunFilter;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryLogScrubber;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildSentryProfile;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sentry\Logs\Log;
 use Sentry\Logs\LogLevel;
@@ -86,13 +87,23 @@ final class SentryLogScrubberTest extends TestCase
         self::assertNull($this->scrubber->scrubLog($log));
     }
 
-    public function testFailedSignInsAreNotSent(): void
+    #[DataProvider('failedSignInLogs')]
+    public function testFailedSignInsAreNotSent(string $message): void
     {
-        foreach (['security.login.failure', 'security.login_link.rate_limited'] as $message) {
-            $log = $this->createLog($message, ['username_hash' => 'abc123', 'ip' => '192.0.2.7', 'user_agent' => 'Mozilla/5.0']);
+        $log = $this->createLog($message, ['username_hash' => 'abc123', 'ip' => '192.0.2.7', 'user_agent' => 'Mozilla/5.0']);
 
-            self::assertNull($this->scrubber->scrubLog($log), $message);
-        }
+        $scrubbed = $this->scrubber->scrubLog($log);
+
+        self::assertNull($scrubbed);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function failedSignInLogs(): iterable
+    {
+        yield 'login failure' => ['security.login.failure'];
+        yield 'login link rate limited' => ['security.login_link.rate_limited'];
     }
 
     public function testIpAndUserAgentAreFilteredInOtherLogs(): void

@@ -6,6 +6,7 @@ namespace App\Tests\Shared\Unit\Domain;
 
 use App\Shared\Domain\Entity\CookieConsent;
 use App\User\Domain\Entity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CookieConsentTest extends TestCase
@@ -23,23 +24,42 @@ final class CookieConsentTest extends TestCase
         self::assertSame(CookieConsent::CURRENT_VERSION, $consent->getConsentVersion());
     }
 
-    public function testSetConsentsRecordsDecisionAndPreferences(): void
+    public function testSetConsentsRecordsTheDecisionTime(): void
     {
         $consent = new CookieConsent('subj');
 
         $consent->setConsents(true);
 
         self::assertInstanceOf(\DateTimeImmutable::class, $consent->getDecidedAt());
-        self::assertSame(
-            ['essential' => true, 'analytics' => true, 'performance' => false],
-            $consent->getPreferences(),
-        );
+    }
 
+    /**
+     * @param array{essential: bool, analytics: bool, performance: bool} $expected
+     */
+    #[DataProvider('consentChoices')]
+    public function testSetConsentsRecordsThePreferences(bool $analytics, bool $performance, array $expected): void
+    {
+        $consent = new CookieConsent('subj');
+
+        $consent->setConsents($analytics, $performance);
+
+        self::assertSame($expected, $consent->getPreferences());
+    }
+
+    /**
+     * @return iterable<string, array{bool, bool, array{essential: bool, analytics: bool, performance: bool}}>
+     */
+    public static function consentChoices(): iterable
+    {
+        yield 'analytics only' => [true, false, ['essential' => true, 'analytics' => true, 'performance' => false]];
+        yield 'analytics and performance' => [true, true, ['essential' => true, 'analytics' => true, 'performance' => true]];
+        yield 'essential only' => [false, false, ['essential' => true, 'analytics' => false, 'performance' => false]];
+    }
+
+    public function testALaterDecisionReplacesTheEarlierOne(): void
+    {
+        $consent = new CookieConsent('subj');
         $consent->setConsents(true, true);
-        self::assertSame(
-            ['essential' => true, 'analytics' => true, 'performance' => true],
-            $consent->getPreferences(),
-        );
 
         $consent->setConsents(false);
 
@@ -58,29 +78,28 @@ final class CookieConsentTest extends TestCase
         self::assertFalse($consent->getPreferences()['performance']);
     }
 
-    public function testOlderRowsWithoutPerformanceKeyCountAsNotGiven(): void
-    {
-        $consent = new CookieConsent('subj');
-        new \ReflectionProperty(CookieConsent::class, 'preferences')->setValue($consent, ['essential' => true, 'analytics' => true]);
-
-        self::assertFalse($consent->getPreferences()['performance']);
-    }
-
-    public function testGetPreferencesDefaultsMissingAnalyticsKey(): void
+    /**
+     * @param array<string, bool>                                        $storedPreferences
+     * @param array{essential: bool, analytics: bool, performance: bool} $expected
+     */
+    #[DataProvider('legacyRows')]
+    public function testMissingKeysOfOlderRowsCountAsNotGiven(array $storedPreferences, array $expected): void
     {
         $consent = new CookieConsent('legacy');
-        $consent->setConsents(false);
+        new \ReflectionProperty(CookieConsent::class, 'preferences')->setValue($consent, $storedPreferences);
 
-        $reflection = new \ReflectionProperty($consent, 'preferences');
-        $reflection->setValue($consent, [
-            'essential' => true,
-            'monitoring' => true,
-        ]);
+        $preferences = $consent->getPreferences();
 
-        self::assertSame(
-            ['essential' => true, 'analytics' => false, 'performance' => false],
-            $consent->getPreferences(),
-        );
+        self::assertSame($expected, $preferences);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, bool>, array{essential: bool, analytics: bool, performance: bool}}>
+     */
+    public static function legacyRows(): iterable
+    {
+        yield 'without performance key' => [['essential' => true, 'analytics' => true], ['essential' => true, 'analytics' => true, 'performance' => false]];
+        yield 'without analytics key' => [['essential' => true, 'monitoring' => true], ['essential' => true, 'analytics' => false, 'performance' => false]];
     }
 
     public function testSetUserIsFluent(): void

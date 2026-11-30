@@ -10,12 +10,17 @@ use PHPUnit\Framework\TestCase;
 
 final class PublicIdBackfillRunControlTest extends TestCase
 {
-    public function testRequestStopIsObserved(): void
+    public function testANewControlHasNoStopRequest(): void
     {
         $control = new PublicIdBackfillRunControl();
 
         self::assertFalse($control->isStopRequested());
         self::assertNull($control->getSignal());
+    }
+
+    public function testRequestStopIsObserved(): void
+    {
+        $control = new PublicIdBackfillRunControl();
 
         $control->requestStop(\SIGTERM);
 

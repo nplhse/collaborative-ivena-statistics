@@ -46,13 +46,22 @@ final class DemoDatabaseTargetTest extends TestCase
         yield 'no database name' => [['host' => '127.0.0.1'], 1];
     }
 
-    public function testReadsHostAndNameFromADatabaseUrl(): void
+    #[DataProvider('databaseUrls')]
+    public function testReadsHostAndNameFromADatabaseUrl(string $url, int $expectedViolations): void
     {
-        $parser = new DsnParser();
+        $params = new DsnParser()->parse($url);
 
-        self::assertSame([], DemoDatabaseTarget::violations($parser->parse('postgresql://app:password@127.0.0.1:5432/app_demo?serverVersion=18&charset=utf8')));
-        self::assertCount(1, DemoDatabaseTarget::violations($parser->parse('postgresql://app:password@127.0.0.1:5432/app?serverVersion=18&charset=utf8')));
+        $violations = DemoDatabaseTarget::violations($params);
+
+        self::assertCount($expectedViolations, $violations);
+    }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function databaseUrls(): iterable
+    {
+        yield 'local demo database' => ['postgresql://app:password@127.0.0.1:5432/app_demo?serverVersion=18&charset=utf8', 0];
+        yield 'local dev database' => ['postgresql://app:password@127.0.0.1:5432/app?serverVersion=18&charset=utf8', 1];
         // SQLite has no host and no database name.
-        self::assertCount(1, DemoDatabaseTarget::violations($parser->parse('sqlite:///var/lint.db')));
+        yield 'sqlite file' => ['sqlite:///var/lint.db', 1];
     }
 }

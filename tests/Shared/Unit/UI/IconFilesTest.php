@@ -20,22 +20,43 @@ final class IconFilesTest extends TestCase
 {
     private const array SCANNED_DIRS = ['src', 'templates', 'config', 'assets'];
 
+    public function testFindsTheLocalIconSets(): void
+    {
+        $iconDir = $this->root().'/assets/icons';
+
+        $prefixes = $this->iconSetPrefixes($iconDir);
+
+        self::assertNotEmpty($prefixes);
+    }
+
     public function testEveryUsedIconExistsLocally(): void
     {
-        $root = \dirname(__DIR__, 4);
-        $iconDir = $root.'/assets/icons';
-        $prefixes = $this->iconSetPrefixes($iconDir);
-        self::assertNotEmpty($prefixes);
+        $root = $this->root();
 
+        $missing = $this->missingIcons($root, $root.'/assets/icons');
+
+        self::assertSame([], $missing, 'Icons missing in assets/icons/. Run bin/console ux:icons:import for each.');
+    }
+
+    private function root(): string
+    {
+        return \dirname(__DIR__, 4);
+    }
+
+    /**
+     * @return list<string> "name (first used in file)" for every used icon without an SVG
+     */
+    private function missingIcons(string $root, string $iconDir): array
+    {
         $missing = [];
-        foreach ($this->usedIconNames($root, $prefixes) as $name => $file) {
+        foreach ($this->usedIconNames($root, $this->iconSetPrefixes($iconDir)) as $name => $file) {
             // "tabler:user-plus" lives in assets/icons/tabler/user-plus.svg
             if (!is_file(\sprintf('%s/%s.svg', $iconDir, str_replace(':', '/', $name)))) {
                 $missing[] = \sprintf('%s (first used in %s)', $name, $file);
             }
         }
 
-        self::assertSame([], $missing, 'Icons missing in assets/icons/. Run bin/console ux:icons:import for each.');
+        return $missing;
     }
 
     /**

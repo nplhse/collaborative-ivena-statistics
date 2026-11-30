@@ -118,7 +118,7 @@ final class AppConfigurationTest extends TestCase
         self::assertSame(['routine_days' => 180, 'other_days' => 730], $processed['job_runs_retention']);
     }
 
-    public function testMessengerHealthDefaultsAreAppliedAndTheBacklogLimitsMustIncrease(): void
+    public function testMessengerHealthDefaultsAreApplied(): void
     {
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
 
@@ -126,8 +126,12 @@ final class AppConfigurationTest extends TestCase
             ['backlog_warning_minutes' => 30, 'backlog_critical_minutes' => 120, 'stalled_after_minutes' => 15, 'retry_rate_warning_percent' => 10, 'retry_min_attempts' => 20],
             $processed['messenger_monitoring']['health'],
         );
+    }
 
+    public function testMessengerHealthBacklogLimitsMustIncrease(): void
+    {
         $this->expectException(InvalidConfigurationException::class);
+
         new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig() + ['messenger_monitoring' => ['health' => ['backlog_warning_minutes' => 120, 'backlog_critical_minutes' => 60]]]]);
     }
 
@@ -142,12 +146,17 @@ final class AppConfigurationTest extends TestCase
         self::assertSame(36, $processed['storage']['measurement_max_age_hours']);
     }
 
-    public function testAnalyticsRawRetentionDefaultsToThirtyDaysAndNeedsAtLeastOne(): void
+    public function testAnalyticsRawRetentionDefaultsToThirtyDays(): void
     {
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
-        self::assertSame(30, $processed['analytics']['raw_retention_days']);
 
+        self::assertSame(30, $processed['analytics']['raw_retention_days']);
+    }
+
+    public function testAnalyticsRawRetentionNeedsAtLeastOneDay(): void
+    {
         $this->expectException(InvalidConfigurationException::class);
+
         new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig() + ['analytics' => ['raw_retention_days' => 0]]]);
     }
 
@@ -222,12 +231,17 @@ final class AppConfigurationTest extends TestCase
         self::assertSame(['score_bands' => [0.50, 0.70, 0.90, 0.99], 'sample_size' => 20], $processed['encounter']['validation']);
     }
 
-    public function testEncounterPlausibilityMinimumObservationsDefaultsToTenAndIsPositive(): void
+    public function testEncounterPlausibilityDefaultsAreApplied(): void
     {
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
-        self::assertSame(['min_observations' => 10, 'learning' => ['smoothing' => 1.0, 'shrinkage' => 10.0, 'fold' => 'alternating_days']], $processed['encounter']['plausibility']);
 
+        self::assertSame(['min_observations' => 10, 'learning' => ['smoothing' => 1.0, 'shrinkage' => 10.0, 'fold' => 'alternating_days']], $processed['encounter']['plausibility']);
+    }
+
+    public function testEncounterPlausibilityMinimumObservationsMustBePositive(): void
+    {
         $this->expectException(InvalidConfigurationException::class);
+
         new Processor()->processConfiguration(new AppConfiguration(), [[
             ...$this->minimalConfig(),
             'encounter' => ['plausibility' => ['min_observations' => 0]],

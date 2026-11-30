@@ -5,15 +5,27 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Unit\Infrastructure\Mail;
 
 use App\Shared\Infrastructure\Mail\LocalMailCatcher;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class LocalMailCatcherTest extends TestCase
 {
-    public function testReceivesOnlyTheLoopbackSmtpDsn(): void
+    #[DataProvider('dsns')]
+    public function testReceivesOnlyTheLoopbackSmtpDsn(string $dsn, bool $expected): void
     {
-        self::assertTrue(LocalMailCatcher::receives('smtp://127.0.0.1:1025'));
-        self::assertFalse(LocalMailCatcher::receives('null://null'));
-        self::assertFalse(LocalMailCatcher::receives('smtp://mail.example.org:1025'));
+        $receives = LocalMailCatcher::receives($dsn);
+
+        self::assertSame($expected, $receives);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function dsns(): iterable
+    {
+        yield 'loopback smtp' => ['smtp://127.0.0.1:1025', true];
+        yield 'null transport' => ['null://null', false];
+        yield 'remote smtp' => ['smtp://mail.example.org:1025', false];
     }
 
     public function testIsReachableWhileSomethingListensOnLoopback(): void

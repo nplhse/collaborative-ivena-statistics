@@ -6,6 +6,9 @@ namespace App\Tests\Shared\Unit\Twig\DataTable;
 
 use App\Shared\UI\Twig\DataTable\BadgePalette;
 use App\Shared\UI\Twig\DataTable\BadgePresentation;
+use App\Tests\Shared\Doubles\HospitalLocationValue;
+use App\Tests\Shared\Doubles\StringableValue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -13,7 +16,7 @@ final class BadgePaletteTest extends TestCase
 {
     public function testResolvesNamedPaletteAndEnumValue(): void
     {
-        $view = new BadgePalette()->resolve('hospital_location', DataTableBadgePaletteTestEnum::Urban);
+        $view = new BadgePalette()->resolve('hospital_location', HospitalLocationValue::Urban);
 
         self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
         self::assertSame('bg-indigo text-indigo-fg', $view->cssClass);
@@ -56,34 +59,65 @@ final class BadgePaletteTest extends TestCase
         self::assertSame('bg-red text-red-fg', $view->cssClass);
     }
 
-    public function testClosureCareLevelUsesAllocationUrgencyColors(): void
+    #[DataProvider('closureCareLevelProvider')]
+    public function testClosureCareLevelUsesAllocationUrgencyColors(string $careLevel, string $expectedClass): void
     {
         $palette = new BadgePalette();
 
-        self::assertSame('bg-red-lt text-red', $palette->resolve('closure_care_level', 'emergency')->cssClass);
-        self::assertSame('bg-yellow-lt text-yellow', $palette->resolve('closure_care_level', 'inpatient')->cssClass);
-        self::assertSame('bg-green-lt text-green', $palette->resolve('closure_care_level', 'outpatient')->cssClass);
+        $view = $palette->resolve('closure_care_level', $careLevel);
+
+        self::assertSame($expectedClass, $view->cssClass);
     }
 
-    public function testClosureReasonsUseQuietGrayVariants(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function closureCareLevelProvider(): iterable
+    {
+        yield 'emergency' => ['emergency', 'bg-red-lt text-red'];
+        yield 'inpatient' => ['inpatient', 'bg-yellow-lt text-yellow'];
+        yield 'outpatient' => ['outpatient', 'bg-green-lt text-green'];
+    }
+
+    #[DataProvider('closureReasonProvider')]
+    public function testClosureReasonsUseQuietGrayVariants(string $reason, string $expectedClass): void
     {
         $palette = new BadgePalette();
 
-        self::assertSame('bg-gray-lt text-gray', $palette->resolve('closure_reason', 'no_bed_capacity')->cssClass);
-        self::assertSame('bg-secondary-lt text-secondary', $palette->resolve('closure_reason', 'emergency_department_overload')->cssClass);
-        self::assertSame('bg-dark-lt text-dark', $palette->resolve('closure_reason', 'technical_fault')->cssClass);
-        self::assertSame('bg-gray-dark-lt text-gray-dark', $palette->resolve('closure_reason', 'operating_room_notice')->cssClass);
-        self::assertSame('bg-gray-muted-lt text-secondary', $palette->resolve('closure_reason', 'not_specified')->cssClass);
+        $view = $palette->resolve('closure_reason', $reason);
+
+        self::assertSame($expectedClass, $view->cssClass);
     }
 
-    public function testStringableAndUnknownValuesNormalizeToLabel(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function closureReasonProvider(): iterable
     {
-        $urban = new BadgePalette()->resolve('hospital_location', new DataTableBadgePaletteStringable('Urban'));
-        self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $urban->label);
-        self::assertSame('bg-indigo text-indigo-fg', $urban->cssClass);
+        yield 'no bed capacity' => ['no_bed_capacity', 'bg-gray-lt text-gray'];
+        yield 'emergency department overload' => ['emergency_department_overload', 'bg-secondary-lt text-secondary'];
+        yield 'technical fault' => ['technical_fault', 'bg-dark-lt text-dark'];
+        yield 'operating room notice' => ['operating_room_notice', 'bg-gray-dark-lt text-gray-dark'];
+        yield 'not specified' => ['not_specified', 'bg-gray-muted-lt text-secondary'];
+    }
 
-        $empty = new BadgePalette()->resolve('hospital_location', false);
-        self::assertSame('', $empty->label);
-        self::assertSame('bg-secondary text-secondary-fg', $empty->cssClass);
+    public function testStringableValueNormalizesToItsLabel(): void
+    {
+        $palette = new BadgePalette();
+
+        $view = $palette->resolve('hospital_location', new StringableValue('Urban'));
+
+        self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
+        self::assertSame('bg-indigo text-indigo-fg', $view->cssClass);
+    }
+
+    public function testFalseBecomesAnEmptySecondaryBadge(): void
+    {
+        $palette = new BadgePalette();
+
+        $view = $palette->resolve('hospital_location', false);
+
+        self::assertSame('', $view->label);
+        self::assertSame('bg-secondary text-secondary-fg', $view->cssClass);
     }
 }

@@ -29,7 +29,15 @@ final class SentryBeforeSendCallbackTest extends TestCase
 
         self::assertInstanceOf(Event::class, $sent);
         self::assertSame(['route' => 'app_statistics_explorer'], $sent->getContexts()['trace']['data']);
-        self::assertNull($beforeSend(null));
+    }
+
+    public function testNoTransactionStaysNone(): void
+    {
+        $beforeSend = $this->sentryCallback()->getBeforeSendTransaction();
+
+        $sent = $beforeSend(null);
+
+        self::assertNull($sent);
     }
 
     public function testJobRunTransactionsKeepTheirProfileData(): void
@@ -46,17 +54,38 @@ final class SentryBeforeSendCallbackTest extends TestCase
         self::assertSame(['hospital_ids' => [3, 7], 'passes' => 2], $sent->getContexts()['trace']['data']);
     }
 
-    public function testTransactionsKeepTheUserIdOnlyWithThePerformanceConsentButErrorsAlways(): void
+    public function testTransactionsLoseTheUserIdWithoutThePerformanceConsent(): void
     {
         $policy = new SentryTraceUserPolicy();
-        $callback = $this->sentryCallback($policy);
-
         $policy->allowUser(false);
-        self::assertNull($callback->getBeforeSendTransaction()($this->withUser(Event::createTransaction()))?->getUser());
-        self::assertSame('42', $callback->getBeforeSend()($this->withUser(Event::createEvent()))?->getUser()?->getId());
+        $beforeSend = $this->sentryCallback($policy)->getBeforeSendTransaction();
 
+        $sent = $beforeSend($this->withUser(Event::createTransaction()));
+
+        self::assertInstanceOf(Event::class, $sent);
+        self::assertNull($sent->getUser());
+    }
+
+    public function testErrorsKeepTheUserIdWithoutThePerformanceConsent(): void
+    {
+        $policy = new SentryTraceUserPolicy();
+        $policy->allowUser(false);
+        $beforeSend = $this->sentryCallback($policy)->getBeforeSend();
+
+        $sent = $beforeSend($this->withUser(Event::createEvent()));
+
+        self::assertSame('42', $sent?->getUser()?->getId());
+    }
+
+    public function testTransactionsKeepTheUserIdWithThePerformanceConsent(): void
+    {
+        $policy = new SentryTraceUserPolicy();
         $policy->allowUser(true);
-        self::assertSame('42', $callback->getBeforeSendTransaction()($this->withUser(Event::createTransaction()))?->getUser()?->getId());
+        $beforeSend = $this->sentryCallback($policy)->getBeforeSendTransaction();
+
+        $sent = $beforeSend($this->withUser(Event::createTransaction()));
+
+        self::assertSame('42', $sent?->getUser()?->getId());
     }
 
     private function withUser(Event $event): Event

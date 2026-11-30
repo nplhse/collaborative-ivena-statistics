@@ -50,18 +50,25 @@ final class KpiCardTest extends TestCase
         self::assertSame($expectedIcon, $card->getTrendIcon());
     }
 
-    public function testSignIsOnlyAddedForIncreases(): void
+    #[DataProvider('deltaSignProvider')]
+    public function testSignIsOnlyAddedForIncreases(int $delta, string $expectedSign): void
     {
         $card = new KpiCard();
+        $card->delta = $delta;
 
-        $card->delta = 12;
-        self::assertSame('+', $card->getDeltaSign());
+        $sign = $card->getDeltaSign();
 
-        $card->delta = -3;
-        self::assertSame('', $card->getDeltaSign());
+        self::assertSame($expectedSign, $sign);
+    }
 
-        $card->delta = 0;
-        self::assertSame('', $card->getDeltaSign());
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function deltaSignProvider(): iterable
+    {
+        yield 'increase' => [12, '+'];
+        yield 'decrease' => [-3, ''];
+        yield 'zero' => [0, ''];
     }
 
     public function testNegativeDeltaThatRoundsToZeroHasNoNegativeZero(): void
@@ -77,34 +84,48 @@ final class KpiCardTest extends TestCase
         self::assertSame('', $card->getDeltaSign());
     }
 
-    public function testDeltaUnitFallsBackToTheValueUnit(): void
+    #[DataProvider('deltaUnitProvider')]
+    public function testDeltaUnitFallsBackToTheValueUnit(?string $unit, ?string $deltaUnit, ?string $expectedLabel): void
     {
         $card = new KpiCard();
-        self::assertNull($card->getDeltaUnitLabel());
+        $card->unit = $unit;
+        $card->deltaUnit = $deltaUnit;
 
-        $card->unit = 'min';
-        self::assertSame('min', $card->getDeltaUnitLabel());
+        $label = $card->getDeltaUnitLabel();
 
-        $card->unit = '%';
-        $card->deltaUnit = 'pp';
-        self::assertSame('pp', $card->getDeltaUnitLabel());
+        self::assertSame($expectedLabel, $label);
     }
 
-    public function testOnlyNumbersCountAsNumericValues(): void
+    /**
+     * @return iterable<string, array{?string, ?string, ?string}>
+     */
+    public static function deltaUnitProvider(): iterable
+    {
+        yield 'no unit' => [null, null, null];
+        yield 'value unit only' => ['min', null, 'min'];
+        yield 'own delta unit wins' => ['%', 'pp', 'pp'];
+    }
+
+    #[DataProvider('numericValueProvider')]
+    public function testOnlyNumbersCountAsNumericValues(int|float|string|null $value, bool $expectedNumeric): void
     {
         $card = new KpiCard();
+        $card->value = $value;
 
-        $card->value = 1240;
-        self::assertTrue($card->isNumericValue());
+        $numeric = $card->isNumericValue();
 
-        $card->value = 12.5;
-        self::assertTrue($card->isNumericValue());
+        self::assertSame($expectedNumeric, $numeric);
+    }
 
-        $card->value = '3 h 20 min';
-        self::assertFalse($card->isNumericValue());
-
-        $card->value = null;
-        self::assertFalse($card->isNumericValue());
+    /**
+     * @return iterable<string, array{int|float|string|null, bool}>
+     */
+    public static function numericValueProvider(): iterable
+    {
+        yield 'integer' => [1240, true];
+        yield 'float' => [12.5, true];
+        yield 'text' => ['3 h 20 min', false];
+        yield 'null' => [null, false];
     }
 
     public function testSparklinePointsFollowTablersLineGeometry(): void
