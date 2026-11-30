@@ -116,6 +116,13 @@ Pseudonymous analytics user keys use HMAC-SHA256 with `APP_HASH_KEY` (`%app.hash
 
 Resolved from Symfony route names: `home`, `dashboard`, `statistics`, `analysis`, `explore`, `import`, `export`, `admin`, `blog`, `pages`, `other`.
 
+`FeatureAreaResolver` takes the first rule that matches, in this order: `app_default` (home), the prefixes
+`app_stats_dashboard`, `app_stats_analysis`, `app_stats_` (statistics), `app_explore_` and `app_import_`, then
+`export` anywhere in the route name, then the prefixes `app_admin_`, `app_blog_` and `app_page_`; everything else is
+`other`. A CSV export of a statistics page therefore counts in the area of its page, not as `export`:
+`app_stats_closure_analytics_export_csv` is `statistics`, `app_stats_analysis_explorer_export_csv` is `analysis`
+(#1964). `export` holds the exports outside these pages, for example the allocation export tool.
+
 ### Admin area exclusion
 
 Requests under the Admin UI (`app_admin_*` routes / path `/admin`) are **not** written to `analytics_request`. Normal app usage (including by users with `ROLE_ADMIN`) remains tracked.

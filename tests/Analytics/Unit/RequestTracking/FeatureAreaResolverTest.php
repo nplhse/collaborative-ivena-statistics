@@ -37,6 +37,9 @@ final class FeatureAreaResolverTest extends TestCase
         yield 'explore' => ['app_explore_allocation_list', FeatureArea::Explore];
         yield 'import' => ['app_import_new', FeatureArea::Import];
         yield 'export' => ['app_tools_allocation_export', FeatureArea::Export];
+        // The page prefix wins over "export": a CSV export counts in the area of its page (#1964).
+        yield 'CSV export of a statistics page' => ['app_stats_closure_analytics_export_csv', FeatureArea::Statistics];
+        yield 'CSV export of the analysis explorer' => ['app_stats_analysis_explorer_export_csv', FeatureArea::Analysis];
         yield 'admin' => ['app_admin_dashboard', FeatureArea::Admin];
         yield 'blog' => ['app_blog_show', FeatureArea::Blog];
         yield 'pages' => ['app_page_show', FeatureArea::Pages];

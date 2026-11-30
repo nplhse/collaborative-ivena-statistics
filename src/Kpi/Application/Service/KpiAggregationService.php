@@ -111,6 +111,6 @@ final readonly class KpiAggregationService
     {
         $tz = new \DateTimeZone('Europe/Berlin');
 
-        return new \DateTimeImmutable($date->format('Y-m-d'), $tz);
+        return new \DateTimeImmutable($date->setTimezone($tz)->format('Y-m-d'), $tz);
     }
 }
