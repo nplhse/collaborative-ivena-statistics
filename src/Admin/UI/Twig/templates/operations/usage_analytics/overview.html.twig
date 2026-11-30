@@ -41,7 +41,7 @@
                             {% for row in overview.featureAreas %}
                                 <tr>
                                     <td>{{ row.featureArea }}</td>
-                                    <td class="text-end">{{ row.requestCount }}</td>
+                                    <td class="text-end">{{ row.requestCount|number_format(0, ',', '.') }}</td>
                                     <td class="text-end">{{ row.sharePercent }}%</td>
                                 </tr>
                             {% else %}
@@ -58,11 +58,11 @@
                 <div class="card-body">
                     <dl class="row mb-0">
                         <dt class="col-6">{{ 'usage_analytics.overview.authentication.authenticated'|trans({}, 'admin') }}</dt>
-                        <dd class="col-6">{{ overview.authenticationSplit.authenticated }}</dd>
+                        <dd class="col-6">{{ overview.authenticationSplit.authenticated|number_format(0, ',', '.') }}</dd>
                         <dt class="col-6">{{ 'usage_analytics.overview.authentication.anonymous'|trans({}, 'admin') }}</dt>
-                        <dd class="col-6">{{ overview.authenticationSplit.anonymous }}</dd>
+                        <dd class="col-6">{{ overview.authenticationSplit.anonymous|number_format(0, ',', '.') }}</dd>
                         <dt class="col-6">{{ 'usage_analytics.overview.requests_30_days'|trans({}, 'admin') }}</dt>
-                        <dd class="col-6">{{ overview.requestsLast30Days }}</dd>
+                        <dd class="col-6">{{ overview.requestsLast30Days|number_format(0, ',', '.') }}</dd>
                     </dl>
                 </div>
             </div>
@@ -76,7 +76,7 @@
                 <thead><tr><th>{{ 'usage_analytics.overview.column.route'|trans({}, 'admin') }}</th><th class="text-end">{{ 'usage_analytics.overview.column.requests'|trans({}, 'admin') }}</th></tr></thead>
                 <tbody>
                     {% for row in overview.topRoutes %}
-                        <tr><td><code>{{ row.routeName }}</code></td><td class="text-end">{{ row.requestCount }}</td></tr>
+                        <tr><td><code>{{ row.routeName }}</code></td><td class="text-end">{{ row.requestCount|number_format(0, ',', '.') }}</td></tr>
                     {% else %}
                         <tr><td colspan="2" class="text-secondary">{{ 'usage_analytics.overview.empty'|trans({}, 'admin') }}</td></tr>
                     {% endfor %}

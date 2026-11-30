@@ -46,7 +46,7 @@ final class UsageAnalyticsOverviewPageTest extends WebTestCase
         self::assertContains('Sitzungen (7 Tage) 0', $tiles);
         self::assertStringNotContainsString('Requests today', $crawler->text());
         $cells = $crawler->filter('tbody td')->each(static fn ($node): string => trim($node->text()));
-        self::assertSame(['home', '1234', '100%', 'app_default', '1234'], $cells, 'feature areas, top routes');
-        self::assertSame(['0', '1234', '1234'], $crawler->filter('dd')->each(static fn ($node): string => trim($node->text())), 'signed in, anonymous, 30 days');
+        self::assertSame(['home', '1.234', '100%', 'app_default', '1.234'], $cells, 'feature areas, top routes');
+        self::assertSame(['0', '1.234', '1.234'], $crawler->filter('dd')->each(static fn ($node): string => trim($node->text())), 'signed in, anonymous, 30 days');
     }
 }
