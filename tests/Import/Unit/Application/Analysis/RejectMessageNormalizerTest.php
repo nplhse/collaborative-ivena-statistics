@@ -29,6 +29,17 @@ final class RejectMessageNormalizerTest extends TestCase
         self::assertSame('createdAt: This value should not be blank.', $result['reason']);
     }
 
+    public function testMissingSourceValueMessageMarksTheValueAsEmpty(): void
+    {
+        $result = $this->normalizer->normalize(
+            'department: The row names no department, and none can be derived from its speciality.',
+            ['fachbereich' => ''],
+        );
+
+        self::assertSame('department', $result['field']);
+        self::assertSame('(empty)', $result['rejected_value']);
+    }
+
     public function testRefNotFoundExtractsFieldAndQuotedValue(): void
     {
         $message = 'REF_NOT_FOUND | Reference not found for "speciality" | field=speciality | value="Innere Medizin"';

@@ -167,8 +167,9 @@ final class AllocationRowDTOTest extends TestCase
     public static function ageProvider(): iterable
     {
         yield 'null is not allowed' => [null, false];
-        yield 'Zero is too small' => [0, false];
-        yield 'Minimum is valid' => [1, true];
+        yield 'Negative is invalid' => [-1, false];
+        yield 'Zero (infant under one year) is valid' => [0, true];
+        yield 'One is valid' => [1, true];
         yield 'In Between is valid' => [50, true];
         yield 'Maximum is valid' => [99, true];
         yield 'Too large is invalid' => [100, false];
@@ -237,5 +238,29 @@ final class AllocationRowDTOTest extends TestCase
         yield 'null is allowed' => [null, true];
         yield 'Valid value' => ['G', true];
         yield 'Invalid value' => ['Flugtaxi', false];
+    }
+
+    /**
+     * #127: values missing in the source row are rejected with a message that says so.
+     */
+    public function testMissingSourceValuesNameTheCause(): void
+    {
+        $dto = $this->makeValidDto();
+        $dto->urgency = null;
+        $dto->indicationCode = null;
+        $dto->indication = null;
+        $dto->department = null;
+
+        $messages = [];
+        foreach ($this->validator->validate($dto) as $violation) {
+            $messages[$violation->getPropertyPath()] = (string) $violation->getMessageTemplate();
+        }
+
+        self::assertSame([
+            'urgency' => 'import.reject.pzc_missing',
+            'department' => 'import.reject.department_missing',
+            'indicationCode' => 'import.reject.pzc_missing',
+            'indication' => 'import.reject.indication_missing',
+        ], $messages);
     }
 }

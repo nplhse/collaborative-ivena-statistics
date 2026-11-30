@@ -88,15 +88,15 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
             $uploadedClosures = $this->upload($closureFile, ImportType::CLOSURE, $hospital, $owner);
             self::getContainer()->get(ImportClosuresMessageHandler::class)(new ImportClosuresMessage($uploadedClosures));
 
-            // The generator writes infants with age 0; the import accepts ages 1 to 99 and rejects the others.
-            $outsideImportAges = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] < 1 || $row['age'] > 99));
-            $importable = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] >= 1 && $row['age'] <= 99));
+            // The import accepts ages 0 (infants) to 99 and rejects the others (#127).
+            $outsideImportAges = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] < 0 || $row['age'] > 99));
+            $importable = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] >= 0 && $row['age'] <= 99));
             self::assertSame(
                 ['status' => ImportStatus::COMPLETED->value, 'rows_passed' => \count($importable), 'rows_rejected' => \count($outsideImportAges)],
                 $connection->fetchAssociative('SELECT status, rows_passed, rows_rejected FROM import WHERE id = :id', ['id' => $uploadedAllocations]),
             );
             self::assertSame(
-                array_fill(0, \count($outsideImportAges), '["age: This value should be between 1 and 99."]'),
+                array_fill(0, \count($outsideImportAges), '["age: This value should be between 0 and 99."]'),
                 $connection->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id ORDER BY line_number', ['id' => $uploadedAllocations]),
                 'only rows with an age outside the import range are rejected',
             );
