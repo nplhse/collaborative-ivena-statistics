@@ -196,6 +196,23 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertStringContainsString('hidden', $members);
     }
 
+    public function testTransportTimeProfileHidesSmallDepartmentsOfABucket(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/reports/transport_time_profile?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        // All 22 cases take 20 minutes, so they share one bucket; its department ranking holds CellAlone (one
+        // hospital) and CellFew (3 cases).
+        $page = (string) preg_replace('/\s+/', ' ', $crawler->filter('body')->text());
+        self::assertStringContainsString('CellAlone < 3 hospitals', $page);
+        self::assertStringContainsString('CellFew < 10', $page);
+        self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
     public function testAdministratorSeesTheCprCount(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));

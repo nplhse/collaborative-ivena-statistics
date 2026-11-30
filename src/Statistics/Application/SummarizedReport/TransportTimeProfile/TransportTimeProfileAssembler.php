@@ -211,6 +211,10 @@ final readonly class TransportTimeProfileAssembler
                 }
                 $percents = [];
                 foreach ($row->cells as $bucket => $cell) {
+                    // #1858: a hidden cell has no share and takes no part in insights.
+                    if (null !== $cell->suppressionLabel) {
+                        continue;
+                    }
                     $percents[$bucket] = $cell->percent ?? 0.0;
                 }
 
