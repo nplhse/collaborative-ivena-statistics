@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\TopList;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+
 final readonly class TopListComparisonAssembler
 {
     public function assemble(TopListRanking $rankingA, TopListRanking $rankingB): TopListComparison
@@ -56,11 +58,13 @@ final readonly class TopListComparisonAssembler
         $deltaCount = null;
         $deltaShare = null;
         $rankMovement = null;
+        // #1858: a hidden side hides the deltas too, otherwise they would give its count away.
+        $hidden = $rowA?->suppression instanceof CellSuppressionReason || $rowB?->suppression instanceof CellSuppressionReason;
         if ($rowA instanceof TopListRankedRow && $rowB instanceof TopListRankedRow) {
-            $deltaCount = $rowB->count - $rowA->count;
-            $deltaShare = round($rowB->share - $rowA->share, 1);
+            $deltaCount = $hidden ? null : $rowB->count - $rowA->count;
+            $deltaShare = $hidden ? null : round($rowB->share - $rowA->share, 1);
             $rankMovement = $rowA->rank - $rowB->rank;
-        } elseif ($rowB instanceof TopListRankedRow) {
+        } elseif ($rowB instanceof TopListRankedRow && !$hidden) {
             $deltaCount = $rowB->count;
             $deltaShare = $rowB->share;
         }
@@ -69,11 +73,11 @@ final readonly class TopListComparisonAssembler
             $source->identity,
             $source->label,
             $rowA?->rank,
-            $rowA?->count,
-            $rowA?->share,
+            $rowA?->suppression instanceof CellSuppressionReason ? null : $rowA?->count,
+            $rowA?->suppression instanceof CellSuppressionReason ? null : $rowA?->share,
             $rowB?->rank,
-            $rowB?->count,
-            $rowB?->share,
+            $rowB?->suppression instanceof CellSuppressionReason ? null : $rowB?->count,
+            $rowB?->suppression instanceof CellSuppressionReason ? null : $rowB?->share,
             $deltaCount,
             $deltaShare,
             $rankMovement,
@@ -81,6 +85,9 @@ final readonly class TopListComparisonAssembler
             $onlyInB,
             $source->entityId,
             $source->publicId,
+            null,
+            $rowA?->suppression,
+            $rowB?->suppression,
         );
     }
 }

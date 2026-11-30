@@ -6,6 +6,7 @@ namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Uid\Uuid;
@@ -22,7 +23,7 @@ final readonly class ProjectionDiagnosisQuery
     /**
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{label:string,count:int,indicationId:?int,publicId:?string}>
+     * @return list<array{label:string,count:int,indicationId:?int,publicId:?string,hospitalIds:list<int>}>
      */
     public function fetchTopDiagnosisAggregates(
         ?\DateTimeImmutable $from,
@@ -34,13 +35,13 @@ final readonly class ProjectionDiagnosisQuery
     ): array {
         $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
             ->leftJoin(\App\Allocation\Domain\Entity\IndicationNormalized::class, 'inorm', 'WITH', 'inorm.id = p.indicationNormalizedId')
-            ->select('inorm.id AS indicationId', 'inorm.publicId AS publicId', 'COALESCE(inorm.name, :unknown) AS label', 'COUNT(p.id) AS cnt')
+            ->select('inorm.id AS indicationId', 'inorm.publicId AS publicId', 'COALESCE(inorm.name, :unknown) AS label', 'COUNT(p.id) AS cnt', 'DISTINCT_ID_LIST(p.hospitalId) AS hospitalIds')
             ->setParameter('unknown', 'Unknown')
             ->groupBy('indicationId', 'publicId', 'label')
             ->orderBy('cnt', \SortDirection::Descending)
             ->setMaxResults($limit);
 
-        /** @var list<array{indicationId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int}> $rows */
+        /** @var list<array{indicationId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int,hospitalIds:?string}> $rows */
         $rows = $qb->getQuery()->getArrayResult();
 
         return array_map(
@@ -58,6 +59,7 @@ final readonly class ProjectionDiagnosisQuery
                     'count' => (int) $row['cnt'],
                     'indicationId' => null !== $indicationId && '' !== $indicationId ? (int) $indicationId : null,
                     'publicId' => $publicId,
+                    'hospitalIds' => HospitalIdList::parse($row['hospitalIds'] ?? null),
                 ];
             },
             $rows,

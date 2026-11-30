@@ -9,7 +9,7 @@ use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
 use App\Statistics\Infrastructure\Query\ProjectionTopEntityQuery;
 
 /**
- * @phpstan-type Row array{label: string, count: int, entityId: ?int, publicId: ?string}
+ * @phpstan-type Row array{label: string, count: int, entityId: ?int, publicId: ?string, hospitalIds: list<int>}
  */
 final readonly class TopEntityQuery
 {

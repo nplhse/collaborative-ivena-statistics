@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\UI\Twig;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
 use App\Statistics\Application\Insights\InsightValueRow;
 use App\Statistics\Application\TopList\TopListComparisonRow;
@@ -15,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Translation\IdentityTranslator;
 
 final class RankingTableRowsTest extends TestCase
 {
@@ -254,7 +257,7 @@ final class RankingTableRowsTest extends TestCase
         $router = $this->createStub(UrlGeneratorInterface::class);
         $router->method('generate')->willReturn('/explore/indications/acs');
         $requestStack = new RequestStack([Request::create('/statistics/top-lists/top_diagnoses')]);
-        $rows = new RankingTableRows(new StatisticsNavigationUrlBuilder($router), $requestStack);
+        $rows = new RankingTableRows(new StatisticsNavigationUrlBuilder($router), $requestStack, new CellSuppressionLabel(new IdentityTranslator()));
 
         $widgetRows = $rows->widgetRows([
             'rows' => [['1', 'ACS', '4', '10.0%']],
@@ -277,6 +280,7 @@ final class RankingTableRowsTest extends TestCase
         $rows = new RankingTableRows(
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
             new RequestStack(),
+            new CellSuppressionLabel(new IdentityTranslator()),
         );
 
         $widgetRows = $rows->widgetRows([
@@ -296,11 +300,38 @@ final class RankingTableRowsTest extends TestCase
         self::assertSame('', new RankingTableRankShift()->cellClass());
     }
 
+    public function testHiddenComparisonCellsShowTheirTextInsteadOfTheCount(): void
+    {
+        $row = new TopListComparisonRow(
+            identity: 'acs',
+            label: 'ACS',
+            rankA: 2,
+            countA: null,
+            shareA: null,
+            rankB: 1,
+            countB: 40,
+            shareB: 20.0,
+            deltaCount: null,
+            deltaShare: null,
+            rankMovement: 1,
+            onlyInA: false,
+            onlyInB: false,
+            suppressionA: CellSuppressionReason::Cases,
+        );
+
+        $sideA = $this->rows()->comparisonRows([$row], false, 'side-a')[0];
+        $sideB = $this->rows()->comparisonRows([$row], true, 'side-b')[0];
+
+        self::assertSame(['stats.cell_suppression.cases', '—'], [$sideA->count, $sideA->share]);
+        self::assertSame(['40', null, null], [$sideB->count, $sideB->countDelta, $sideB->shareDelta]);
+    }
+
     private function rows(): RankingTableRows
     {
         return new RankingTableRows(
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
             new RequestStack(),
+            new CellSuppressionLabel(new IdentityTranslator()),
         );
     }
 

@@ -7925,6 +7925,22 @@
         <source>stats.comparison_withheld.export_notice</source>
         <target>Result withheld: too few hospitals contribute to this selection.</target>
       </trans-unit>
+      <trans-unit id="statsCellSup01" resname="stats.cell_suppression.cases">
+        <source>stats.cell_suppression.cases</source>
+        <target>&lt; {min_cases}</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup02" resname="stats.cell_suppression.hospitals">
+        <source>stats.cell_suppression.hospitals</source>
+        <target>&lt; {min_hospitals} hospitals</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup03" resname="stats.cell_suppression.complementary">
+        <source>stats.cell_suppression.complementary</source>
+        <target>hidden</target>
+      </trans-unit>
+      <trans-unit id="statsCellSup04" resname="stats.cell_suppression.note">
+        <source>stats.cell_suppression.note</source>
+        <target>To protect individual hospitals, values from fewer than {min_cases} cases or fewer than {min_hospitals} hospitals are not shown. Where a single value could be worked out from the total, a second value is hidden as well.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\TopList;
 
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\ComparisonScopeResolver;
 use App\Statistics\Application\DTO\StatisticsContext;
@@ -25,6 +26,7 @@ final readonly class TopListResultLoader
         private TopListComparisonAssembler $topListComparisonAssembler,
         private ComparisonPrivacyGate $comparisonPrivacyGate,
         private StatisticsScopeResolver $statisticsScopeResolver,
+        private CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -38,7 +40,8 @@ final readonly class TopListResultLoader
     ): TopListResolvedResult {
         $drawerFilter = $this->statisticsDrawerFilterFactory->fromRequest($request);
         $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
-        $rankingA = $definition->fetchRanking($context, $limit->queryLimit());
+        $ownHospitalIds = $this->cellSuppressionViewer->ownHospitalIds($user);
+        $rankingA = $definition->fetchRanking($context, $limit->queryLimit())->withCellSuppression($ownHospitalIds);
         $comparisonFilter = $this->comparisonScopeResolver->resolve(
             $request,
             $user,
@@ -55,7 +58,7 @@ final readonly class TopListResultLoader
                 $comparisonFilter,
                 drawerFilter: $drawerFilter,
             );
-            $rankingB = $definition->fetchRanking($contextB, $limit->queryLimit());
+            $rankingB = $definition->fetchRanking($contextB, $limit->queryLimit())->withCellSuppression($ownHospitalIds);
             $comparison = $this->topListComparisonAssembler->assemble($rankingA, $rankingB);
             // #1857: in comparison mode each side must pass the rule.
             $withheld = $withheld || $this->isWithheld($contextB, $definition);

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\TopList;
 
+use App\Statistics\Application\CellSuppression\CellSuppression;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+
 final readonly class TopListRanking
 {
     public const string UNKNOWN_SENTINEL = 'Unknown';
@@ -12,20 +15,23 @@ final readonly class TopListRanking
 
     /**
      * @param list<TopListRankedRow> $rows
+     * @param bool                   $complete whether the rows hold every value, so that they add up to the total
      */
     public function __construct(
         public array $rows,
         public int $totalAllocations,
         public bool $truncated = false,
+        public bool $complete = false,
     ) {
     }
 
     /**
-     * @param list<array{label: string, count: int, entityId?: ?int, indicationId?: ?int, publicId?: ?string}> $rows
+     * @param list<array{label: string, count: int, entityId?: ?int, indicationId?: ?int, publicId?: ?string, hospitalIds?: list<int>}> $rows
      */
     public static function fromAggregates(array $rows, int $totalAllocations, int $fetchLimit, string $unknownLabel = self::UNKNOWN_SENTINEL): self
     {
         $truncated = $fetchLimit > TopListLimit::ALL_SAFETY_CAP && \count($rows) > TopListLimit::ALL_SAFETY_CAP;
+        $complete = !$truncated && \count($rows) < $fetchLimit;
         if ($truncated) {
             $rows = \array_slice($rows, 0, TopListLimit::ALL_SAFETY_CAP);
         }
@@ -44,11 +50,54 @@ final readonly class TopListRanking
                 $rank,
                 $entityId,
                 $publicId,
+                $row['hospitalIds'] ?? [],
             );
             ++$rank;
         }
 
-        return new self($ranked, $totalAllocations, $truncated);
+        return new self($ranked, $totalAllocations, $truncated, $complete);
+    }
+
+    /**
+     * Hides small cells from a restricted viewer (#1858). In a complete ranking the rows add up to the total, so a
+     * single hidden row gets a complementary one.
+     *
+     * @param list<int>|null $ownHospitalIds null for viewers who see every cell
+     */
+    public function withCellSuppression(?array $ownHospitalIds): self
+    {
+        if (null === $ownHospitalIds) {
+            return $this;
+        }
+
+        $cells = [];
+        foreach ($this->rows as $index => $row) {
+            $cells[$index] = ['cases' => $row->count, 'hospitalIds' => $row->hospitalIds];
+        }
+
+        if ($this->complete) {
+            $hidden = CellSuppression::partition($cells, $ownHospitalIds);
+        } else {
+            $hidden = [];
+            foreach ($cells as $index => $cell) {
+                $reason = CellSuppression::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
+                if ($reason instanceof CellSuppressionReason) {
+                    $hidden[$index] = $reason;
+                }
+            }
+        }
+
+        $rows = [];
+        foreach ($this->rows as $index => $row) {
+            $rows[] = isset($hidden[$index]) ? $row->suppressed($hidden[$index]) : $row;
+        }
+
+        return new self($rows, $this->totalAllocations, $this->truncated, $this->complete);
+    }
+
+    public function hasSuppressedRows(): bool
+    {
+        return array_any($this->rows, static fn (TopListRankedRow $row): bool => $row->suppression instanceof CellSuppressionReason);
     }
 
     public static function localizeLabel(string $label, string $unknownLabel): string
@@ -75,6 +124,7 @@ final readonly class TopListRanking
             \array_slice($this->rows, $offset, $pageSize),
             $this->totalAllocations,
             $this->truncated,
+            $this->complete,
         );
     }
 }

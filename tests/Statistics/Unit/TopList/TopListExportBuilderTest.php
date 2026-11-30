@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\TopList;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\TopList\TopListComparison;
 use App\Statistics\Application\TopList\TopListComparisonAssembler;
 use App\Statistics\Application\TopList\TopListComparisonRow;
@@ -37,6 +38,24 @@ final class TopListExportBuilderTest extends TestCase
         self::assertSame(['All assignments', 'Last 12 months', '1', 'STEMI', '8', '50'], $lines[1]);
         self::assertSame(['All assignments', 'Last 12 months', '2', 'Stroke', '8', '50'], $lines[2]);
         self::assertCount(3, $lines);
+    }
+
+    public function testHiddenCellsCarryThePageTextInsteadOfCountAndShare(): void
+    {
+        $csv = $this->exportToString($this->builder()->build(
+            $this->definition(),
+            new TopListRanking([
+                new TopListRankedRow('1', 'STEMI', 40, 87.0, 1, 1, hospitalIds: [1, 2, 3]),
+                new TopListRankedRow('2', 'Stroke', 6, 13.0, 2, 2, hospitalIds: [1, 2, 3]),
+            ], 46)->withCellSuppression([]),
+            null,
+            'All assignments',
+            'Last 12 months',
+        ));
+
+        $lines = $this->csvLines($csv);
+        self::assertSame(['All assignments', 'Last 12 months', '1', 'STEMI', '40', '87'], $lines[1]);
+        self::assertSame(['All assignments', 'Last 12 months', '2', 'Stroke', '< 10', ''], $lines[2]);
     }
 
     public function testBuildsEmptyRankingWithHeadersOnly(): void
@@ -183,11 +202,12 @@ final class TopListExportBuilderTest extends TestCase
                 'stats.top_lists.comparison.delta_share' => 'Δ Share',
                 'stats.top_lists.export.relative_delta' => 'Relative delta',
                 'stats.top_lists.comparison.rank_movement' => 'Rank change',
+                'stats.cell_suppression.cases' => '< 10',
                 default => $id,
             },
         );
 
-        return new TopListExportBuilder($translator);
+        return new TopListExportBuilder($translator, new CellSuppressionLabel($translator));
     }
 
     private function definition(): TopListDefinitionInterface
