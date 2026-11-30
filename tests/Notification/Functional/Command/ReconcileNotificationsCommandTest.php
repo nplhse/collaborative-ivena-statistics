@@ -4,58 +4,25 @@ declare(strict_types=1);
 
 namespace App\Tests\Notification\Functional\Command;
 
-use App\Notification\Application\Message\ReconcileNotificationsMessage;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+/**
+ * Wiring only; ranges, messages and exit codes are checked in Unit\UI\Console\Command\ReconcileNotificationsCommandTest.
+ */
 #[ResetDatabase]
 final class ReconcileNotificationsCommandTest extends KernelTestCase
 {
-    public function testReconcilesTheLast24HoursByDefault(): void
+    public function testTheCommandRunsWithTheRegisteredReconcilers(): void
     {
-        $tester = $this->tester();
+        $tester = new CommandTester(new Application(self::bootKernel())->find('app:notification:reconcile'));
 
-        self::assertSame(Command::SUCCESS, $tester->execute([]));
+        $exitCode = $tester->execute([]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('0 outcome(s)', $tester->getDisplay());
-    }
-
-    public function testAcceptsAnExplicitRange(): void
-    {
-        $tester = $this->tester();
-
-        self::assertSame(Command::SUCCESS, $tester->execute(['--from' => '-2 days', '--to' => '-1 day']));
-    }
-
-    public function testRejectsUnreadableDatesAndTooOldRanges(): void
-    {
-        $tester = $this->tester();
-
-        self::assertSame(Command::INVALID, $tester->execute(['--from' => 'not a date']));
-        self::assertStringContainsString('Could not read --from or --to', $tester->getDisplay());
-
-        self::assertSame(Command::INVALID, $tester->execute(['--from' => '-30 days']));
-        self::assertStringContainsString('may not start before', $tester->getDisplay());
-
-        self::assertSame(Command::INVALID, $tester->execute(['--from' => '-1 day', '--to' => '-2 days']));
-    }
-
-    public function testScheduledMessageRunsTheReconciliation(): void
-    {
-        self::bootKernel();
-
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReconcileNotificationsMessage());
-
-        $this->addToAssertionCount(1);
-    }
-
-    private function tester(): CommandTester
-    {
-        $kernel = self::bootKernel();
-
-        return new CommandTester(new Application($kernel)->find('app:notification:reconcile'));
     }
 }

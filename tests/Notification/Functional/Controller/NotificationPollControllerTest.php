@@ -4,20 +4,30 @@ declare(strict_types=1);
 
 namespace App\Tests\Notification\Functional\Controller;
 
+use App\Notification\Domain\Entity\Notification;
 use App\Notification\Domain\Enum\NotificationAccessScope;
 use App\Notification\Domain\Enum\NotificationPriority;
 use App\Notification\Infrastructure\Factory\NotificationFactory;
 use App\Notification\Infrastructure\Factory\NotificationRecipientStateFactory;
 use App\Tests\Support\Foundry\DatabaseWebTestCase;
+use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
 
+/**
+ * Wiring of the poll endpoint: answer codes, the JSON shape, the visible-toast limit and the real texts.
+ * Claiming is checked in DbalNotificationToastClaimerTest, visibility in NotificationViewFactoryTest and
+ * grouping in NotificationToastGrouperTest. The clock stands at 2026-10-22 12:00:00; toasts are pending until 12:05.
+ */
 final class NotificationPollControllerTest extends DatabaseWebTestCase
 {
+    use ClockSensitiveTrait;
+    use DeniesRateLimiter;
     use InteractsWithAuthenticatedUser;
 
     public function testAnonymousVisitorsAreSentToLogin(): void
@@ -41,7 +51,7 @@ final class NotificationPollControllerTest extends DatabaseWebTestCase
         self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'));
     }
 
-    public function testChangedVersionUpdatesTheBadgeWithoutToasts(): void
+    public function testAChangedVersionUpdatesTheBadgeWithoutBeingTracked(): void
     {
         $client = self::createClient();
         $user = $this->loginAsRoleUser($client);
@@ -49,15 +59,14 @@ final class NotificationPollControllerTest extends DatabaseWebTestCase
 
         $data = $this->poll($client, 4);
 
-        self::assertSame(5, $data['version']);
-        self::assertSame(2, $data['unreadCount']);
-        self::assertSame('Notifications, 2 unread', $data['badgeLabel']);
-        self::assertSame([], $data['toasts']);
-        self::assertNull($data['more']);
+        self::assertSame(
+            ['version' => 5, 'unreadCount' => 2, 'badgeLabel' => 'Notifications, 2 unread', 'toasts' => [], 'more' => null],
+            $data,
+        );
         self::assertSame(0, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM analytics_request WHERE route_name = 'app_notification_poll'"), 'polls are not tracked as page views');
     }
 
-    public function testClaimsPendingToastsOnceEvenWithAnEqualVersion(): void
+    public function testAPendingToastIsHandedOutEvenWithAnEqualVersion(): void
     {
         $client = self::createClient();
         $user = $this->loginAsRoleUser($client);
@@ -80,79 +89,62 @@ final class NotificationPollControllerTest extends DatabaseWebTestCase
             'severity' => 'warning',
             'important' => true,
         ]], $data['toasts']);
-
-        $client->request(Request::METHOD_GET, '/notifications/poll?version=3');
-        self::assertResponseStatusCodeSame(Response::HTTP_NO_CONTENT, 'a claimed toast is not handed out again');
     }
 
-    public function testShowsThreeToastsAndSummarizesTheRestAndHidesInvisibleOnes(): void
+    public function testShowsThreeToastsAndSummarizesTheRest(): void
     {
         $client = self::createClient();
         $user = $this->loginAsRoleUser($client);
         NotificationRecipientStateFactory::createOne(['user' => $user, 'version' => 1]);
-        for ($i = 0; $i < 5; ++$i) {
+        foreach (range(1, 5) as $ignored) {
             $this->pendingToast($user, ['priority' => NotificationPriority::Low]);
         }
-        $this->pendingToast($user, ['accessScope' => NotificationAccessScope::Role, 'requiredRole' => 'ROLE_ADMIN']);
 
         $data = $this->poll($client, 1);
 
         self::assertCount(3, $data['toasts']);
-        self::assertSame(['secondary', false, null], [$data['toasts'][0]['severity'], $data['toasts'][0]['important'], $data['toasts'][0]['url']]);
         self::assertSame(['label' => '2 more notifications', 'url' => '/notifications?filter=unread'], $data['more']);
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM notification WHERE toast_claimed_at IS NULL'), 'hidden toasts are claimed but not shown');
     }
 
-    public function testCollapsesImportToastsOfOnePollIntoOneToast(): void
+    public function testHiddenToastsAreClaimedButNotShown(): void
     {
         $client = self::createClient();
         $user = $this->loginAsRoleUser($client);
         NotificationRecipientStateFactory::createOne(['user' => $user, 'version' => 1]);
-        $this->pendingToast($user, ['priority' => NotificationPriority::Low, 'titleKey' => 'test.example.title']);
-        foreach (['Januar', 'Februar'] as $month) {
-            $this->importToast($user, 'import.completed', $month, NotificationPriority::Normal);
-        }
+        $this->pendingToast($user, ['accessScope' => NotificationAccessScope::Role, 'requiredRole' => 'ROLE_ADMIN']);
+
+        $data = $this->poll($client, 1);
+
+        self::assertSame([], $data['toasts']);
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM notification WHERE toast_claimed_at IS NULL'));
+    }
+
+    public function testImportToastsOfOnePollAreCollapsedIntoOneToast(): void
+    {
+        $client = self::createClient();
+        $user = $this->loginAsRoleUser($client);
+        NotificationRecipientStateFactory::createOne(['user' => $user, 'version' => 1]);
+        $this->importToast($user, 'import.completed', 'Januar', NotificationPriority::Normal);
+        $this->importToast($user, 'import.completed', 'Februar', NotificationPriority::Normal);
         $this->importToast($user, 'import.failed', 'März', NotificationPriority::High);
 
         $data = $this->poll($client, 1);
 
-        self::assertCount(2, $data['toasts'], 'one grouped toast plus the toast of another type');
-        self::assertSame([
+        self::assertSame([[
             'id' => null,
             'title' => '3 imports processed, 1 failed',
             'message' => 'See the import list and your notifications for each result.',
             'url' => '/import',
             'severity' => 'warning',
             'important' => true,
-        ], $data['toasts'][1], 'the group takes the highest priority, so the failure stays visible');
-        self::assertNull($data['more']);
-        self::assertSame(3, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM notification WHERE type LIKE 'import.%' AND read_at IS NULL"), 'the inbox keeps one entry per import');
-    }
-
-    public function testASingleImportToastIsNotGrouped(): void
-    {
-        $client = self::createClient();
-        $user = $this->loginAsRoleUser($client);
-        NotificationRecipientStateFactory::createOne(['user' => $user, 'version' => 1]);
-        $notification = $this->importToast($user, 'import.completed', 'Januar', NotificationPriority::Normal);
-
-        $data = $this->poll($client, 1);
-
-        self::assertCount(1, $data['toasts']);
-        self::assertSame($notification->getId(), $data['toasts'][0]['id']);
-        self::assertSame('Import "Januar" finished', $data['toasts'][0]['title']);
+        ]], $data['toasts']);
     }
 
     public function testRejectsPollsBeyondTheRateLimit(): void
     {
         $client = self::createClient();
         $user = $this->loginAsRoleUser($client);
-        $limiter = self::getContainer()->get('limiter.notification_poll');
-        self::assertInstanceOf(RateLimiterFactory::class, $limiter);
-        $bucket = $limiter->create('notification_poll_'.$user->getId());
-        while ($bucket->consume()->isAccepted()) {
-            // Use up the bucket.
-        }
+        $this->denyRateLimiter('limiter.notification_poll', 'notification_poll_'.$user->getId());
 
         $client->request(Request::METHOD_GET, '/notifications/poll?version=0');
 
@@ -165,6 +157,7 @@ final class NotificationPollControllerTest extends DatabaseWebTestCase
      */
     private function poll(KernelBrowser $client, int $version): array
     {
+        self::mockTime('2026-10-22 12:00:00');
         $client->request(Request::METHOD_GET, '/notifications/poll?version='.$version);
         self::assertResponseIsSuccessful();
         self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'));
@@ -179,16 +172,17 @@ final class NotificationPollControllerTest extends DatabaseWebTestCase
     /**
      * @param array<string, mixed> $attributes
      */
-    private function pendingToast(User $user, array $attributes = []): \App\Notification\Domain\Entity\Notification
+    private function pendingToast(User $user, array $attributes = []): Notification
     {
         return NotificationFactory::createOne([
             'recipient' => $user,
-            'toastPendingUntil' => new \DateTimeImmutable('+5 minutes'),
+            'createdAt' => new \DateTimeImmutable('2026-10-22 11:59:00'),
+            'toastPendingUntil' => new \DateTimeImmutable('2026-10-22 12:05:00'),
             ...$attributes,
         ]);
     }
 
-    private function importToast(User $user, string $type, string $importName, NotificationPriority $priority): \App\Notification\Domain\Entity\Notification
+    private function importToast(User $user, string $type, string $importName, NotificationPriority $priority): Notification
     {
         return $this->pendingToast($user, [
             'type' => $type,
@@ -199,8 +193,8 @@ final class NotificationPollControllerTest extends DatabaseWebTestCase
         ]);
     }
 
-    private function connection(): \Doctrine\DBAL\Connection
+    private function connection(): Connection
     {
-        return self::getContainer()->get(\Doctrine\DBAL\Connection::class);
+        return self::getContainer()->get(Connection::class);
     }
 }
