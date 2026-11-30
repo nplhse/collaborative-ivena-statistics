@@ -62,7 +62,7 @@ Admins can still select `my_hospitals` explicitly via `?scope=my_hospitals`.
 
 `StatisticsFilterInputFactory` defaults to `last_12_months` (rolling 12 months from `StatisticsPeriod::overviewPeriodStart()`). Explicit `?period=all` is the full-history window. Invalid period strings fall back to `last_12_months` in `StatisticsFilterFactory::parsePeriod()`.
 
-Overview (`GET /statistics/`) is the exception: `OverviewDefaultPeriodResolver` uses `last_12_months` only when at least 7 months in that window have data; otherwise it keeps `all`. When the resolver chooses `last_12_months` and the URL has no `period`, `DashboardController` redirects to `?period=last_12_months`.
+Overview (`GET /statistics/`) is the exception: `OverviewDefaultPeriodResolver` uses `last_12_months` only when at least 7 months in that window have data; otherwise it keeps `all`. When the resolver chooses `last_12_months` and the URL has no `period`, `DashboardController` redirects to `?period=last_12_months`. When it keeps `all`, the page URL stays without `period`, but the lazy frames of the page (self-benchmark, top reports, data quality drawer, isochrone origin map) get `period=all`, so they count the same window as the page (#1785).
 
 ## Resolution and fallbacks
 
