@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service;
+namespace App\Tests\Import\Integration\Application\Service;
 
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
@@ -28,18 +28,22 @@ use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class ImportRunLifecycleTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private EntityManagerInterface $em;
     private ImportRunLifecycle $lifecycle;
     private ImportRunRepository $runs;
 
     protected function setUp(): void
     {
-        self::bootKernel();
+        self::mockTime(new \DateTimeImmutable('2026-03-15 10:00:00', new \DateTimeZone('Europe/Berlin')));
         $container = self::getContainer();
         $this->em = $container->get(EntityManagerInterface::class);
         $this->lifecycle = $container->get(ImportRunLifecycle::class);
@@ -59,7 +63,7 @@ final class ImportRunLifecycleTest extends DatabaseKernelTestCase
         self::assertSame(ImportRunStatus::Queued, $stored->getStatus());
         self::assertSame(ImportRunTrigger::Console, $stored->getTrigger());
         self::assertSame($importId, $stored->getImport()->getId());
-        self::assertEquals($run->getCreatedAt()->getTimestamp(), $stored->getCreatedAt()->getTimestamp());
+        self::assertEquals(new \DateTimeImmutable('2026-03-15 10:00:00', new \DateTimeZone('Europe/Berlin')), $stored->getCreatedAt());
         self::assertSame($initiator->getId(), $stored->getInitiatedBy()?->getId());
         self::assertNull($stored->getStartedAt());
         self::assertEquals($run->getId(), $this->import($importId)->getCurrentRunId());
@@ -93,19 +97,20 @@ final class ImportRunLifecycleTest extends DatabaseKernelTestCase
         $item = $this->createBatchItem($importId);
         $previous = $this->lifecycle->register($importId, ImportRunTrigger::BatchRequeue, null, $item);
 
+        // The state after the failed dispatch is the spec, so the exception is caught here.
+        $error = null;
         try {
             $this->lifecycle->register($importId, ImportRunTrigger::BatchRequeue, null, $item, static function (): never {
                 throw new \RuntimeException('bus down');
             });
-            self::fail('The dispatch error must propagate.');
         } catch (\RuntimeException $e) {
-            self::assertSame('bus down', $e->getMessage());
+            $error = $e;
         }
-
         // The caller may flush again after a failed dispatch (the requeue batch does).
         $this->em->flush();
-        $this->em->clear();
 
+        self::assertSame('bus down', $error?->getMessage(), 'The dispatch error propagates.');
+        $this->em->clear();
         self::assertCount(1, $this->runs->findByImportId($importId), 'No run without a queued message is left behind.');
         $previousRun = $this->runs->find($previous->getId());
         self::assertInstanceOf(ImportRun::class, $previousRun);
@@ -131,63 +136,124 @@ final class ImportRunLifecycleTest extends DatabaseKernelTestCase
         self::assertSame(1, $this->import($importId)->getRunCount());
     }
 
-    public function testStartClaimsTheCurrentRunOnlyWhileItIsOpen(): void
+    public function testStartClaimsTheQueuedCurrentRun(): void
+    {
+        $importId = $this->createImport(runCount: 0);
+        $run = $this->lifecycle->register($importId, ImportRunTrigger::Console);
+
+        $context = $this->lifecycle->start(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122()));
+
+        self::assertInstanceOf(ImportRunContext::class, $context);
+        self::assertFalse($context->resumed);
+    }
+
+    public function testARedeliveredMessageResumesTheRunningRun(): void
     {
         $importId = $this->createImport(runCount: 0);
         $run = $this->lifecycle->register($importId, ImportRunTrigger::Console);
         $message = new ImportAllocationsMessage($importId, $run->getId()->toRfc4122());
-
-        $context = $this->lifecycle->start($message);
-        self::assertInstanceOf(ImportRunContext::class, $context);
-        self::assertFalse($context->resumed);
+        $this->lifecycle->start($message);
 
         $redelivered = $this->lifecycle->start($message);
+
         self::assertInstanceOf(ImportRunContext::class, $redelivered);
         self::assertTrue($redelivered->resumed, 'A redelivered message resumes the running run.');
-
-        $this->lifecycle->fail($context, ImportRunReasonCode::ProcessingError);
-
-        self::assertNull($this->lifecycle->start($message), 'A finished run is not processed again.');
     }
 
-    public function testStartIgnoresMessagesOfAnotherRun(): void
+    public function testStartDoesNotProcessAFinishedRunAgain(): void
+    {
+        $importId = $this->createImport(runCount: 0);
+        $run = $this->lifecycle->register($importId, ImportRunTrigger::Console);
+        $message = new ImportAllocationsMessage($importId, $run->getId()->toRfc4122());
+        $context = $this->lifecycle->start($message);
+        self::assertInstanceOf(ImportRunContext::class, $context);
+        $this->lifecycle->fail($context, ImportRunReasonCode::ProcessingError);
+
+        $restarted = $this->lifecycle->start($message);
+
+        self::assertNull($restarted, 'A finished run is not processed again.');
+    }
+
+    public function testStartIgnoresMessagesOfASupersededRun(): void
     {
         $importId = $this->createImport(runCount: 0);
         $old = $this->lifecycle->register($importId, ImportRunTrigger::Console);
         $this->lifecycle->register($importId, ImportRunTrigger::Console);
 
-        self::assertNull($this->lifecycle->start(new ImportAllocationsMessage($importId, $old->getId()->toRfc4122())));
-        self::assertNull($this->lifecycle->start(new ImportAllocationsMessage($importId, Uuid::v7()->toRfc4122())));
-        self::assertNull($this->lifecycle->start(new ImportAllocationsMessage($importId, 'not-a-uuid')));
+        $context = $this->lifecycle->start(new ImportAllocationsMessage($importId, $old->getId()->toRfc4122()));
+
+        self::assertNull($context);
     }
 
-    public function testARunEndsExactlyOnceAndOnlyTheWinnerDispatchesTheEvent(): void
+    #[DataProvider('foreignRunIds')]
+    public function testStartIgnoresMessagesWithARunIdThatIsNotTheCurrentRun(string $runId): void
     {
         $importId = $this->createImport(runCount: 0);
-        $run = $this->lifecycle->register($importId, ImportRunTrigger::Console);
-        $context = $this->lifecycle->start(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122()));
-        self::assertInstanceOf(ImportRunContext::class, $context);
+        $this->lifecycle->register($importId, ImportRunTrigger::Console);
 
-        /** @var list<ImportFailed> $events */
-        $events = [];
-        self::getContainer()->get(EventDispatcherInterface::class)
-            ->addListener(ImportFailed::class, static function (ImportFailed $event) use (&$events): void {
-                $events[] = $event;
-            });
+        $context = $this->lifecycle->start(new ImportAllocationsMessage($importId, $runId));
 
-        self::assertTrue($this->lifecycle->fail($context, ImportRunReasonCode::InvalidFile));
-        self::assertFalse($this->lifecycle->fail($context, ImportRunReasonCode::ProcessingError));
-        self::assertFalse($this->lifecycle->failAfterRetriesExhausted(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122())));
+        self::assertNull($context);
+    }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function foreignRunIds(): iterable
+    {
+        yield 'unknown run' => ['0198a5b2-7c3d-7e4f-8a1b-2c3d4e5f6a7b'];
+        yield 'not a uuid' => ['not-a-uuid'];
+    }
+
+    public function testFailEndsTheRunAndDispatchesImportFailed(): void
+    {
+        $importId = $this->createImport(runCount: 0);
+        [$run, $context] = $this->startedRun($importId);
+        $events = $this->recordImportFailedEvents();
+
+        $ended = $this->lifecycle->fail($context, ImportRunReasonCode::InvalidFile);
+
+        self::assertTrue($ended);
         self::assertCount(1, $events);
         self::assertSame($run->getId()->toRfc4122(), $events[0]->runId);
         self::assertSame(ImportRunReasonCode::InvalidFile, $events[0]->reasonCode);
-
         $this->em->clear();
         self::assertSame(ImportRunReasonCode::InvalidFile, $this->runs->find($run->getId())?->getReasonCode());
         $import = $this->import($importId);
         self::assertSame(ImportStatus::FAILED, $import->getStatus());
         self::assertSame(1, $import->getRunCount());
+    }
+
+    public function testASecondFailOfAnEndedRunChangesNothing(): void
+    {
+        $importId = $this->createImport(runCount: 0);
+        [$run, $context] = $this->startedRun($importId);
+        $this->lifecycle->fail($context, ImportRunReasonCode::InvalidFile);
+        $events = $this->recordImportFailedEvents();
+
+        $ended = $this->lifecycle->fail($context, ImportRunReasonCode::ProcessingError);
+
+        self::assertFalse($ended);
+        self::assertSame([], $events->getArrayCopy(), 'Only the winner dispatches the event.');
+        $this->em->clear();
+        self::assertSame(ImportRunReasonCode::InvalidFile, $this->runs->find($run->getId())?->getReasonCode());
+        self::assertSame(1, $this->import($importId)->getRunCount());
+    }
+
+    public function testRetriesExhaustedAfterTheRunEndedChangesNothing(): void
+    {
+        $importId = $this->createImport(runCount: 0);
+        [$run, $context] = $this->startedRun($importId);
+        $this->lifecycle->fail($context, ImportRunReasonCode::InvalidFile);
+        $events = $this->recordImportFailedEvents();
+
+        $ended = $this->lifecycle->failAfterRetriesExhausted(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122()));
+
+        self::assertFalse($ended);
+        self::assertSame([], $events->getArrayCopy(), 'Only the winner dispatches the event.');
+        $this->em->clear();
+        self::assertSame(ImportRunReasonCode::InvalidFile, $this->runs->find($run->getId())?->getReasonCode());
+        self::assertSame(1, $this->import($importId)->getRunCount());
     }
 
     public function testRetriesExhaustedEndsAnOpenRunAsFailed(): void
@@ -261,17 +327,19 @@ final class ImportRunLifecycleTest extends DatabaseKernelTestCase
     {
         $importId = $this->createImport(runCount: 0);
 
+        // The state after the failed dispatch is the spec, so the exception is caught here.
+        $error = null;
         try {
             $this->lifecycle->register($importId, ImportRunTrigger::Console, null, null, function (): never {
                 $this->em->close();
 
                 throw new \RuntimeException('worker died');
             });
-            self::fail('The dispatch error must propagate.');
         } catch (\RuntimeException $e) {
-            self::assertSame('worker died', $e->getMessage());
+            $error = $e;
         }
 
+        self::assertSame('worker died', $error?->getMessage(), 'The dispatch error propagates.');
         self::getContainer()->get('doctrine')->resetManager();
         $em = self::getContainer()->get(EntityManagerInterface::class);
         self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId($importId));
@@ -289,31 +357,48 @@ final class ImportRunLifecycleTest extends DatabaseKernelTestCase
         self::assertInstanceOf(ImportRunContext::class, $context);
     }
 
-    public function testStartIgnoresLegacyMessagesAndMissingImports(): void
+    #[DataProvider('messagesWithoutARunToStart')]
+    public function testStartIgnoresMessagesWithoutARunToStart(ImportAllocationsMessage $message): void
     {
-        self::assertNull($this->lifecycle->start(new ImportAllocationsMessage(1)));
-        self::assertNull($this->lifecycle->start(new ImportAllocationsMessage(2_147_483_647, Uuid::v7()->toRfc4122())));
-        self::assertFalse($this->lifecycle->failAfterRetriesExhausted(new ImportAllocationsMessage(1)));
+        $context = $this->lifecycle->start($message);
+
+        self::assertNull($context);
+    }
+
+    /**
+     * @return iterable<string, array{ImportAllocationsMessage}>
+     */
+    public static function messagesWithoutARunToStart(): iterable
+    {
+        yield 'legacy message without run id' => [new ImportAllocationsMessage(1)];
+        yield 'missing import' => [new ImportAllocationsMessage(2_147_483_647, '0198a5b2-7c3d-7e4f-8a1b-2c3d4e5f6a7b')];
+    }
+
+    public function testRetriesExhaustedIgnoresLegacyMessages(): void
+    {
+        $ended = $this->lifecycle->failAfterRetriesExhausted(new ImportAllocationsMessage(1));
+
+        self::assertFalse($ended);
     }
 
     public function testFailedEvaluationRollsBackAndKeepsTheRunOpen(): void
     {
         $importId = $this->createImport(runCount: 0);
-        $run = $this->lifecycle->register($importId, ImportRunTrigger::Console);
-        $context = $this->lifecycle->start(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122()));
-        self::assertInstanceOf(ImportRunContext::class, $context);
+        [$run, $context] = $this->startedRun($importId);
 
+        // The state after the failed evaluation is the spec, so the exception is caught here.
+        $error = null;
         try {
             $this->lifecycle->finish($context, static function (Import $import): ImportRunOutcome {
                 $import->setName('Never committed');
 
                 throw new \RuntimeException('deduplication failed');
             });
-            self::fail('The evaluation error must propagate.');
         } catch (\RuntimeException $e) {
-            self::assertSame('deduplication failed', $e->getMessage());
+            $error = $e;
         }
 
+        self::assertSame('deduplication failed', $error?->getMessage(), 'The evaluation error propagates.');
         $this->em->clear();
         self::assertSame(ImportRunStatus::Running, $this->runs->find($run->getId())?->getStatus());
         self::assertNotSame('Never committed', $this->import($importId)->getName());
@@ -346,6 +431,33 @@ final class ImportRunLifecycleTest extends DatabaseKernelTestCase
         self::assertSame(8, $stored->getRowsOk());
         self::assertSame(2, $stored->getRowsRejected());
         self::assertSame(1, $this->import($importId)->getRunCount());
+    }
+
+    /**
+     * @return array{ImportRun, ImportRunContext}
+     */
+    private function startedRun(int $importId): array
+    {
+        $run = $this->lifecycle->register($importId, ImportRunTrigger::Console);
+        $context = $this->lifecycle->start(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122()));
+        self::assertInstanceOf(ImportRunContext::class, $context);
+
+        return [$run, $context];
+    }
+
+    /**
+     * @return \ArrayObject<int, ImportFailed>
+     */
+    private function recordImportFailedEvents(): \ArrayObject
+    {
+        /** @var \ArrayObject<int, ImportFailed> $events */
+        $events = new \ArrayObject();
+        self::getContainer()->get(EventDispatcherInterface::class)
+            ->addListener(ImportFailed::class, static function (ImportFailed $event) use ($events): void {
+                $events[] = $event;
+            });
+
+        return $events;
     }
 
     private function contextFor(int $importId, ImportRun $run): ImportRunContext

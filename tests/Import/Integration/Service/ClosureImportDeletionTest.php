@@ -31,7 +31,6 @@ final class ClosureImportDeletionTest extends DatabaseKernelTestCase
 {
     public function testDeletingAClosureImportRemovesOnlyItsIntervalsAndRequestsTheAnalysisRebuild(): void
     {
-        self::bootKernel();
         $user = UserFactory::createOne();
         $state = StateFactory::createOne();
         $hospital = HospitalFactory::createOne(['state' => $state, 'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state])]);
@@ -39,18 +38,21 @@ final class ClosureImportDeletionTest extends DatabaseKernelTestCase
         $department = DepartmentFactory::createOne();
         $importA = $this->closureImport($hospital, $user, '2026-03-01', '2026-04-01');
         $importB = $this->closureImport($hospital, $user, '2026-04-01', '2026-05-01');
-        foreach ([[$importA, '2026-03-10 08:00'], [$importA, '2026-03-20 08:00'], [$importB, '2026-04-10 08:00']] as [$import, $startsAt]) {
-            $this->insertInterval($import, $hospital->getId(), $speciality->getId(), $department->getId(), $startsAt);
-        }
+        $this->insertInterval($importA, $hospital->getId(), $speciality->getId(), $department->getId(), '2026-03-10 08:00');
+        $this->insertInterval($importA, $hospital->getId(), $speciality->getId(), $department->getId(), '2026-03-20 08:00');
+        $this->insertInterval($importB, $hospital->getId(), $speciality->getId(), $department->getId(), '2026-04-10 08:00');
         $importAId = (int) $importA->getId();
+        $analysisRequests = [];
+        $volumeRequests = [];
+        $requests = $this->createStub(ClosureRebuildRequestInterface::class);
+        $requests->method('requestAnalysis')->willReturnCallback(static function (?int $hospitalId, ?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null) use (&$analysisRequests): bool {
+            $analysisRequests[] = [$hospitalId, $from, $to];
 
-        $requests = $this->createMock(ClosureRebuildRequestInterface::class);
-        $requests->expects($this->once())->method('requestAnalysis')->with(
-            $hospital->getId(),
-            new \DateTimeImmutable('2026-03-01'),
-            new \DateTimeImmutable('2026-04-01'),
-        );
-        $requests->expects($this->never())->method('requestVolume');
+            return true;
+        });
+        $requests->method('requestVolume')->willReturnCallback(static function (?int $hospitalId) use (&$volumeRequests): void {
+            $volumeRequests[] = $hospitalId;
+        });
         self::getContainer()->set(ClosureRebuildRequestInterface::class, $requests);
 
         self::getContainer()->get(ImportDeletionService::class)->delete($importA);
@@ -61,6 +63,12 @@ final class ClosureImportDeletionTest extends DatabaseKernelTestCase
             [(int) $importB->getId()],
             array_map(intval(...), $connection->fetchFirstColumn('SELECT import_id FROM closure_interval')),
         );
+        self::assertEquals([[
+            $hospital->getId(),
+            new \DateTimeImmutable('2026-03-01 00:00:00', new \DateTimeZone('Europe/Berlin')),
+            new \DateTimeImmutable('2026-04-01 00:00:00', new \DateTimeZone('Europe/Berlin')),
+        ]], $analysisRequests, 'one analysis rebuild for the export period of import A');
+        self::assertSame([], $volumeRequests);
     }
 
     private function closureImport(Hospital $hospital, User $user, string $from, string $to): Import
@@ -70,8 +78,8 @@ final class ClosureImportDeletionTest extends DatabaseKernelTestCase
             'createdBy' => $user,
             'type' => ImportType::CLOSURE,
             'status' => ImportStatus::COMPLETED,
-            'exportStartsAt' => new \DateTimeImmutable($from),
-            'exportEndsAt' => new \DateTimeImmutable($to),
+            'exportStartsAt' => new \DateTimeImmutable($from, new \DateTimeZone('Europe/Berlin')),
+            'exportEndsAt' => new \DateTimeImmutable($to, new \DateTimeZone('Europe/Berlin')),
         ]);
     }
 

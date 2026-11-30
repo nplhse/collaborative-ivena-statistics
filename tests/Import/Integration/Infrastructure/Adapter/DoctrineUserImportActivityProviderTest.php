@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Adapter;
+namespace App\Tests\Import\Integration\Infrastructure\Adapter;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Import\Domain\Enum\ImportStatus;
@@ -43,6 +43,8 @@ final class DoctrineUserImportActivityProviderTest extends DatabaseKernelTestCas
 
         $provider = self::getContainer()->get(DoctrineUserImportActivityProvider::class);
 
-        self::assertSame(2, $provider->countsByUserIds([$userId])[$userId]);
+        $counts = $provider->countsByUserIds([$userId]);
+
+        self::assertSame([$userId => 2], $counts);
     }
 }

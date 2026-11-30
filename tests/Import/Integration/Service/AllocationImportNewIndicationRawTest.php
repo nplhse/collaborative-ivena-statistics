@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Service;
 
 use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -22,6 +23,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
 use App\Tests\Import\Doubles\InMemoryRowReader;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -47,8 +49,8 @@ final class AllocationImportNewIndicationRawTest extends DatabaseKernelTestCase
         SecondaryTransportFactory::createOne(['name' => 'Kapazitätsengpass']);
         InfectionFactory::createOne(['name' => 'Noro']);
 
-        $userRef = $em->getReference(\App\User\Domain\Entity\User::class, $user->getId());
-        $hospitalRef = $em->getReference(\App\Allocation\Domain\Entity\Hospital::class, $hospital->getId());
+        $userRef = $em->getReference(User::class, $user->getId());
+        $hospitalRef = $em->getReference(Hospital::class, $hospital->getId());
 
         $header = [
             'Versorgungsbereich', 'KHS-Versorgungsgebiet', 'Krankenhaus', 'Krankenhaus-Kurzname',

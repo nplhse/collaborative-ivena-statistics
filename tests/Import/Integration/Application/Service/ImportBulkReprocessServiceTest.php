@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service;
+namespace App\Tests\Import\Integration\Application\Service;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -13,6 +13,7 @@ use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Service\ImportBulkReprocessService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportBatchRun;
+use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -23,18 +24,16 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
 
 final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
 {
     /** @var list<string> */
     private array $storedFiles = [];
-
-    protected function setUp(): void
-    {
-        self::bootKernel();
-    }
 
     protected function tearDown(): void
     {
@@ -49,15 +48,21 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
 
     public function testQueuesEligibleImportsAsOneBatchAndReportsTheOthers(): void
     {
-        $owner = $this->participant();
-        $hospital = $this->hospital($owner);
-        $first = $this->import($owner, $hospital, 'first');
-        $second = $this->import($owner, $hospital, 'second');
-        $running = $this->import($owner, $hospital, 'running', ImportStatus::RUNNING);
-        $foreign = $this->import($this->participant(), $this->hospital($this->participant()), 'foreign');
-        $withoutFile = $this->import($owner, $hospital, 'no file', filePath: 'var/imports/_tests/missing.csv');
-        $creator = $this->participant();
-        $creatorWithoutGrant = $this->import($creator, $hospital, 'creator without grant');
+        [$owner, $hospital, $first, $second, $running, $foreign, $withoutFile, $creatorWithoutGrant] = flush_after(function (): array {
+            $owner = $this->participant();
+            $hospital = $this->hospital($owner);
+
+            return [
+                $owner,
+                $hospital,
+                $this->import($owner, $hospital, 'first'),
+                $this->import($owner, $hospital, 'second'),
+                $this->import($owner, $hospital, 'running', ImportStatus::RUNNING),
+                $this->import($this->participant(), $this->hospital($this->participant()), 'foreign'),
+                $this->import($owner, $hospital, 'no file', filePath: 'var/imports/_tests/missing.csv'),
+                $this->import($this->participant(), $hospital, 'creator without grant'),
+            ];
+        });
 
         $result = $this->service()->reprocess(
             [(int) $first->getId(), (int) $running->getId(), (int) $foreign->getId(), (int) $withoutFile->getId(), (int) $creatorWithoutGrant->getId(), (int) $second->getId(), 2_000_000_000],
@@ -74,21 +79,21 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
             ImportBulkSkipReason::CreatorPermission->value => 1,
         ], $result->skipped);
         self::assertNotNull($result->batchRunId);
-
         $batch = self::getContainer()->get(ImportBatchRunRepository::class)->find($result->batchRunId);
         self::assertInstanceOf(ImportBatchRun::class, $batch);
         self::assertSame(ImportBatchRun::SOURCE_UI, $batch->getOptions()['source']);
         self::assertSame($owner->getId(), $batch->getInitiatedByUserId());
         self::assertNotNull($batch->getDispatchClosedAt());
-
-        foreach ([$first, $second] as $import) {
-            $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId());
-            self::assertCount(1, $runs);
-            self::assertSame(ImportRunTrigger::BulkReprocess, $runs[0]->getTrigger());
-            self::assertTrue($runs[0]->isFinished(), 'processed synchronously in the test environment');
-        }
-        self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $running->getId()), 'a running import is not queued again');
-
+        // One run per queued import, processed synchronously in the test environment.
+        self::assertSame([
+            'first' => [[ImportRunTrigger::BulkReprocess, true]],
+            'second' => [[ImportRunTrigger::BulkReprocess, true]],
+            'running' => [],
+        ], [
+            'first' => $this->runs($first),
+            'second' => $this->runs($second),
+            'running' => $this->runs($running),
+        ], 'a running import is not queued again');
         // Both runs finished during the dispatch phase; closing it finished the batch with one summary and no
         // notification per run. The sample rows do not match the test hospital, so both runs fail on the
         // rejection ratio and the summary is the high-priority variant.
@@ -115,23 +120,14 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
     public function testAFailedDispatchOnlySkipsThatImport(): void
     {
         // Replaced before any data is written: creating imports already uses the bus (My Hospitals cache warming).
-        $bus = new class implements MessageBusInterface {
-            public ?int $failingId = null;
-
-            public function dispatch(object $message, array $stamps = []): Envelope
-            {
-                if ($message instanceof ImportAllocationsMessage && $message->importId === $this->failingId) {
-                    throw new \RuntimeException('bus down');
-                }
-
-                return new Envelope($message, $stamps);
-            }
-        };
+        $bus = $this->busFailingForOneImport();
         self::getContainer()->set(MessageBusInterface::class, $bus);
-        $owner = $this->participant();
-        $hospital = $this->hospital($owner);
-        $queued = $this->import($owner, $hospital, 'queued');
-        $failing = $this->import($owner, $hospital, 'failing');
+        [$owner, $queued, $failing] = flush_after(function (): array {
+            $owner = $this->participant();
+            $hospital = $this->hospital($owner);
+
+            return [$owner, $this->import($owner, $hospital, 'queued'), $this->import($owner, $hospital, 'failing')];
+        });
         $failingId = (int) $failing->getId();
         $bus->failingId = $failingId;
 
@@ -159,6 +155,36 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
         $repository->flush();
 
         self::assertSame($console->getId(), $repository->findLatestIncomplete()?->getId());
+    }
+
+    /**
+     * Throws for the allocation message of `failingId`; every other message passes.
+     */
+    private function busFailingForOneImport(): object
+    {
+        return new class implements MessageBusInterface {
+            public ?int $failingId = null;
+
+            public function dispatch(object $message, array $stamps = []): Envelope
+            {
+                if ($message instanceof ImportAllocationsMessage && $message->importId === $this->failingId) {
+                    throw new \RuntimeException('bus down');
+                }
+
+                return new Envelope($message, $stamps);
+            }
+        };
+    }
+
+    /**
+     * @return list<array{ImportRunTrigger, bool}>
+     */
+    private function runs(Import $import): array
+    {
+        return array_map(
+            static fn (ImportRun $run): array => [$run->getTrigger(), $run->isFinished()],
+            self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId()),
+        );
     }
 
     private function service(): ImportBulkReprocessService
@@ -200,13 +226,8 @@ final class ImportBulkReprocessServiceTest extends DatabaseKernelTestCase
     {
         $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $targetDir = $importsBaseDir.'/_tests/'.(getenv('TEST_TOKEN') ?: '0').'/'.bin2hex(random_bytes(4));
-        if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
-            self::fail('Unable to create imports test directory: '.$targetDir);
-        }
-
-        $absolutePath = $targetDir.'/allocation_import_sample.csv';
-        self::assertTrue(copy(\dirname(__DIR__, 2).'/Fixtures/allocation_import_sample.csv', $absolutePath));
+        $absolutePath = $importsBaseDir.'/_tests/'.(getenv('TEST_TOKEN') ?: '0').'/'.bin2hex(random_bytes(4)).'/allocation_import_sample.csv';
+        new Filesystem()->copy(\dirname(__DIR__, 3).'/Fixtures/allocation_import_sample.csv', $absolutePath);
         $this->storedFiles[] = $absolutePath;
 
         return ltrim(substr($absolutePath, \strlen($projectDir)), '/');

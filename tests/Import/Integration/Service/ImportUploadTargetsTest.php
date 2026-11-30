@@ -135,7 +135,6 @@ final class ImportUploadTargetsTest extends KernelTestCase
 
     private function targets(ImportTypeExtensionInterface ...$extensions): ImportUploadTargets
     {
-        self::bootKernel();
         $container = self::getContainer();
 
         return new ImportUploadTargets(

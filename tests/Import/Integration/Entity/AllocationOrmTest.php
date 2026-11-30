@@ -84,8 +84,8 @@ final class AllocationOrmTest extends DatabaseKernelTestCase
         $indicationRaw = $this->em->getRepository(IndicationRaw::class)->find($indicationRaw->getId());
         $indicationNormalized = $this->em->getRepository(IndicationNormalized::class)->find($indicationNormalized->getId());
 
-        $createdAt = new \DateTimeImmutable('now');
-        $arrivalAt = new \DateTimeImmutable('+10 minutes');
+        $createdAt = new \DateTimeImmutable('2026-03-15 10:00:00');
+        $arrivalAt = new \DateTimeImmutable('2026-03-15 10:10:00');
 
         $allocation = new Allocation()
             ->setHospital($hospital)
@@ -198,8 +198,8 @@ final class AllocationOrmTest extends DatabaseKernelTestCase
             ->setDispatchArea($area)
             ->setState($state)
             ->setImport($import)
-            ->setCreatedAt(new \DateTimeImmutable('now'))
-            ->setArrivalAt(new \DateTimeImmutable('+10 minutes'))
+            ->setCreatedAt(new \DateTimeImmutable('2026-03-15 10:00:00'))
+            ->setArrivalAt(new \DateTimeImmutable('2026-03-15 10:10:00'))
             ->setGender(AllocationGender::MALE)
             ->setAge(45)
             ->setRequiresResus(false)
@@ -260,22 +260,13 @@ final class AllocationOrmTest extends DatabaseKernelTestCase
         $occasion = $this->em->getRepository(Occasion::class)->find($occasion->getId());
         $indicationRaw = $this->em->getRepository(IndicationRaw::class)->find($indicationRaw->getId());
 
-        $state = $this->em->getRepository(State::class)->find($state->getId());
-        $area = $this->em->getRepository(DispatchArea::class)->find($area->getId());
-        $hospital = $this->em->getRepository(Hospital::class)->find($hospital->getId());
-        $import = $this->em->getRepository(Import::class)->find($import->getId());
-        $speciality = $this->em->getRepository(Speciality::class)->find($speciality->getId());
-        $department = $this->em->getRepository(Department::class)->find($department->getId());
-        $assignment = $this->em->getRepository(Assignment::class)->find($assignment->getId());
-        $occasion = $this->em->getRepository(Occasion::class)->find($occasion->getId());
-
         $allocation = new Allocation()
             ->setHospital($hospital)
             ->setDispatchArea($area)
             ->setState($state)
             ->setImport($import)
-            ->setCreatedAt(new \DateTimeImmutable('now'))
-            ->setArrivalAt(new \DateTimeImmutable('+10 minutes'))
+            ->setCreatedAt(new \DateTimeImmutable('2026-03-15 10:00:00'))
+            ->setArrivalAt(new \DateTimeImmutable('2026-03-15 10:10:00'))
             ->setGender(AllocationGender::OTHER)
             ->setAge(30)
             ->setRequiresResus(false)

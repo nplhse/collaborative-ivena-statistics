@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Service;
 
 use App\Allocation\Domain\Entity\ClosureInterval;
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\ClosureCareLevel;
 use App\Allocation\Domain\Enum\ClosureReason;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -16,14 +17,17 @@ use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Import\Application\Factory\ClosureImporterFactory;
 use App\Import\Application\Factory\RowReaderFactory;
 use App\Import\Application\Mapping\ClosureHospitalGuard;
+use App\Import\Application\Mapping\ClosureHospitalProfile;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Statistics\ClosureAnalytics\Infrastructure\Projection\ClosureAnalysisRebuilder;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class ClosureImportFeatureTest extends DatabaseKernelTestCase
 {
@@ -53,8 +57,8 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
 
         $import = new Import()
             ->setName('Closure sample')
-            ->setHospital($this->em->getReference(\App\Allocation\Domain\Entity\Hospital::class, $hospital->getId()))
-            ->setCreatedBy($this->em->getReference(\App\User\Domain\Entity\User::class, $user->getId()))
+            ->setHospital($this->em->getReference(Hospital::class, $hospital->getId()))
+            ->setCreatedBy($this->em->getReference(User::class, $user->getId()))
             ->setStatus(ImportStatus::PENDING)
             ->setType(ImportType::CLOSURE)
             ->setFilePath('closure_import_sample.csv')
@@ -126,6 +130,71 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
      */
     public function testGroupedExportIsSplitIntoOneRowPerDepartmentAndCareLevel(): void
     {
+        [, $import, $profile, $path] = $this->prepareGroupedExport();
+        $readers = self::getContainer()->get(RowReaderFactory::class);
+        $rejectWriter = new InMemoryRejectWriter();
+
+        $summary = self::getContainer()->get(ClosureImporterFactory::class)
+            ->create($readers->createFromCsvFile($path), $rejectWriter)
+            ->import($import, $profile);
+
+        self::assertSame(7, $summary->total);
+        self::assertSame(5, $summary->ok);
+        self::assertSame(2, $summary->rejected);
+        $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $import->getId()], ['id' => 'ASC']);
+        self::assertSame([
+            ['ITS abmelden', 'Innere Medizin', 'Kardiologie', ClosureCareLevel::EMERGENCY->value],
+            ['ITS abmelden', 'Innere Medizin', 'Kardiologie', ClosureCareLevel::INPATIENT->value],
+            ['ITS abmelden', 'Chirurgie', 'Handchirurgie', ClosureCareLevel::EMERGENCY->value],
+            ['Schockraum abmelden', 'Innere Medizin', 'Gastroenterologische Endoskopie', ClosureCareLevel::EMERGENCY->value],
+            ['Diagnostik', 'Innere Medizin', 'Kardiologie', ClosureCareLevel::EMERGENCY->value],
+        ], array_map(static fn (ClosureInterval $interval): array => [
+            $interval->getClosureUnit(),
+            $interval->getSpeciality()?->getName(),
+            $interval->getDepartment()?->getName(),
+            $interval->getCareLevel()?->value,
+        ], $intervals));
+        self::assertSame("Notiz\nzweite Zeile", $intervals[0]->getRemark());
+        $rejects = $rejectWriter->all();
+        self::assertSame([4, 5], array_column($rejects, 'line'));
+        self::assertStringContainsString('GROUPED_LIST_MISMATCH', implode(' | ', $rejects[0]['messages']));
+        self::assertStringContainsString('REF_NOT_FOUND', implode(' | ', $rejects[1]['messages']));
+        self::assertSame('Neuroradiologie', $rejects[1]['row']['fachbereich']);
+    }
+
+    /**
+     * Lines A and B of the grouped export share start and end without an IVENA group id: one cluster event.
+     */
+    public function testRowsOfAGroupedExportWithTheSameStartAndEndFormOneClusterEvent(): void
+    {
+        [$hospitalId, $import, $profile, $path] = $this->prepareGroupedExport();
+        self::getContainer()->get(ClosureImporterFactory::class)
+            ->create(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path), new InMemoryRejectWriter())
+            ->import($import, $profile);
+        // The importer clears the entity manager, so set the status directly.
+        $this->em->getConnection()->executeStatement(
+            'UPDATE import SET status = ? WHERE id = ?',
+            [ImportStatus::COMPLETED->value, $import->getId()],
+        );
+
+        self::getContainer()->get(ClosureAnalysisRebuilder::class)->rebuild([$hospitalId]);
+
+        self::assertSame(
+            ['cluster', 'single'],
+            $this->em->getConnection()->fetchFirstColumn(
+                'SELECT event_type FROM closure_event WHERE hospital_id = ? ORDER BY event_type',
+                [$hospitalId],
+            ),
+        );
+    }
+
+    /**
+     * Writes the grouped export (see testGroupedExportIsSplitIntoOneRowPerDepartmentAndCareLevel) and a pending import for it.
+     *
+     * @return array{int, Import, ClosureHospitalProfile, string}
+     */
+    private function prepareGroupedExport(): array
+    {
         $user = UserFactory::createOne(['username' => 'closure-grouped-user']);
         $state = StateFactory::createOne();
         $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
@@ -134,6 +203,7 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             'state' => $state,
             'dispatchArea' => $dispatch,
         ]);
+        $hospitalId = (int) $hospital->getId();
 
         SpecialityFactory::createOne(['name' => 'Innere Medizin']);
         SpecialityFactory::createOne(['name' => 'Chirurgie']);
@@ -156,80 +226,32 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
                 ."\"Notfallversorgung\nNotfallversorgung\";03.01.2026;10:00:00;90;03.01.2026;11:30:00;OP-Meldung;;;;"
                 .'03.01.2026 09:00;03.01.2026 09:00;Klinik',
         ];
-        $path = tempnam(sys_get_temp_dir(), 'ivena_closure_grouped_');
-        self::assertNotFalse($path);
-        file_put_contents($path, $header."\r\n".implode("\r\n", $records)."\r\n");
+        $path = self::getContainer()->getParameter('kernel.project_dir').'/var/tests/closure_grouped_export.csv';
+        new Filesystem()->dumpFile($path, $header."\r\n".implode("\r\n", $records)."\r\n");
 
-        try {
-            $import = new Import()
-                ->setName('Closure grouped')
-                ->setHospital($this->em->getReference(\App\Allocation\Domain\Entity\Hospital::class, $hospital->getId()))
-                ->setCreatedBy($this->em->getReference(\App\User\Domain\Entity\User::class, $user->getId()))
-                ->setStatus(ImportStatus::PENDING)
-                ->setType(ImportType::CLOSURE)
-                ->setFilePath('closure_grouped.csv')
-                ->setFileExtension('csv')
-                ->setFileMimeType('text/csv')
-                ->setFileSize(100)
-                ->setRowCount(0)
-                ->setRunCount(0)
-                ->setRunTime(0);
-            $this->em->persist($import);
-            $this->em->flush();
+        $import = new Import()
+            ->setName('Closure grouped')
+            ->setHospital($this->em->getReference(Hospital::class, $hospitalId))
+            ->setCreatedBy($this->em->getReference(User::class, $user->getId()))
+            ->setStatus(ImportStatus::PENDING)
+            ->setType(ImportType::CLOSURE)
+            ->setFilePath('closure_grouped.csv')
+            ->setFileExtension('csv')
+            ->setFileMimeType('text/csv')
+            ->setFileSize(100)
+            ->setRowCount(0)
+            ->setRunCount(0)
+            ->setRunTime(0);
+        $this->em->persist($import);
+        $this->em->flush();
 
-            $guard = new ClosureHospitalGuard();
-            $readers = self::getContainer()->get(RowReaderFactory::class);
-            $profile = $guard->profile(
-                (int) $hospital->getId(),
-                self::getContainer()->get(HospitalRepository::class)->findIdNameMap(),
-                $guard->distinctShortNames($readers->createFromCsvFile($path)->rowsAssoc()),
-            );
-            $rejectWriter = new InMemoryRejectWriter();
-            $summary = self::getContainer()->get(ClosureImporterFactory::class)
-                ->create($readers->createFromCsvFile($path), $rejectWriter)
-                ->import($import, $profile);
-        } finally {
-            @unlink($path);
-        }
-
-        self::assertSame(7, $summary->total);
-        self::assertSame(5, $summary->ok);
-        self::assertSame(2, $summary->rejected);
-
-        $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $import->getId()], ['id' => 'ASC']);
-        self::assertSame([
-            ['ITS abmelden', 'Innere Medizin', 'Kardiologie', ClosureCareLevel::EMERGENCY->value],
-            ['ITS abmelden', 'Innere Medizin', 'Kardiologie', ClosureCareLevel::INPATIENT->value],
-            ['ITS abmelden', 'Chirurgie', 'Handchirurgie', ClosureCareLevel::EMERGENCY->value],
-            ['Schockraum abmelden', 'Innere Medizin', 'Gastroenterologische Endoskopie', ClosureCareLevel::EMERGENCY->value],
-            ['Diagnostik', 'Innere Medizin', 'Kardiologie', ClosureCareLevel::EMERGENCY->value],
-        ], array_map(static fn (ClosureInterval $interval): array => [
-            $interval->getClosureUnit(),
-            $interval->getSpeciality()?->getName(),
-            $interval->getDepartment()?->getName(),
-            $interval->getCareLevel()?->value,
-        ], $intervals));
-        self::assertSame("Notiz\nzweite Zeile", $intervals[0]->getRemark());
-
-        $rejects = $rejectWriter->all();
-        self::assertSame([4, 5], array_column($rejects, 'line'));
-        self::assertStringContainsString('GROUPED_LIST_MISMATCH', implode(' | ', $rejects[0]['messages']));
-        self::assertStringContainsString('REF_NOT_FOUND', implode(' | ', $rejects[1]['messages']));
-        self::assertSame('Neuroradiologie', $rejects[1]['row']['fachbereich']);
-
-        // A and B share start and end without an IVENA group id: one cluster event.
-        // The importer clears the entity manager, so set the status directly.
-        $this->em->getConnection()->executeStatement(
-            'UPDATE import SET status = ? WHERE id = ?',
-            [ImportStatus::COMPLETED->value, $import->getId()],
+        $guard = new ClosureHospitalGuard();
+        $profile = $guard->profile(
+            $hospitalId,
+            self::getContainer()->get(HospitalRepository::class)->findIdNameMap(),
+            $guard->distinctShortNames(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path)->rowsAssoc()),
         );
-        self::getContainer()->get(ClosureAnalysisRebuilder::class)->rebuild([(int) $hospital->getId()]);
-        self::assertSame(
-            ['cluster', 'single'],
-            $this->em->getConnection()->fetchFirstColumn(
-                'SELECT event_type FROM closure_event WHERE hospital_id = ? ORDER BY event_type',
-                [$hospital->getId()],
-            ),
-        );
+
+        return [$hospitalId, $import, $profile, $path];
     }
 }

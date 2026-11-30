@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service;
+namespace App\Tests\Import\Integration\Application\Service;
 
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
@@ -29,29 +29,26 @@ use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
 use App\Statistics\Infrastructure\Entity\ProjectionHospitalDimension;
 use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstaller;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
-#[ResetDatabase]
-final class ImportDeletionServiceTest extends KernelTestCase
+final class ImportDeletionServiceTest extends DatabaseKernelTestCase
 {
-    use Factories;
-
     private EntityManagerInterface $em;
     private ImportRepository $imports;
     private ImportDeletionService $deletionService;
     private Connection $connection;
 
+    /** @var list<string> files a test wrote; the ones the service did not delete are removed in tearDown() */
+    private array $writtenFiles = [];
+
     #[\Override]
     protected function setUp(): void
     {
-        self::bootKernel();
         $container = self::getContainer();
 
         $this->em = $container->get(EntityManagerInterface::class);
@@ -60,144 +57,109 @@ final class ImportDeletionServiceTest extends KernelTestCase
         $this->connection = $container->get(Connection::class);
     }
 
+    #[\Override]
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->writtenFiles);
+        $this->writtenFiles = [];
+
+        parent::tearDown();
+    }
+
     public function testDeleteRemovesImportRelatedDataAndFiles(): void
     {
         ['import' => $import, 'csvPath' => $csvPath, 'importId' => $importId] = $this->arrangeImportWithAllocation();
+        $run = new ImportBatchRun(['reason' => 'test-delete']);
+        $run->addItem(new ImportBatchRunItem($importId, $import->getName()));
+        $this->em->persist($run);
+        $this->em->flush();
+        self::assertFileExists($csvPath);
+        self::assertSame(1, $this->countAllocationsForImport($importId));
+        self::assertSame(1, $this->countProjectionRowsForImport($importId));
 
-        try {
-            self::assertFileExists($csvPath);
-            self::assertSame(1, $this->countAllocationsForImport($importId));
-            self::assertSame(1, $this->countProjectionRowsForImport($importId));
+        $this->deletionService->delete($import);
 
-            $run = new ImportBatchRun(['reason' => 'test-delete']);
-            $run->addItem(new ImportBatchRunItem($importId, $import->getName()));
-            $this->em->persist($run);
-            $this->em->flush();
-
-            $this->deletionService->delete($import);
-
-            self::assertNull($this->imports->find($importId));
-            self::assertSame(0, $this->countAllocationsForImport($importId));
-            self::assertSame(0, $this->countProjectionRowsForImport($importId));
-            self::assertSame(0, $this->countBatchRunItemsForImport($importId));
-            self::assertFileDoesNotExist($csvPath);
-        } finally {
-            if (\is_file($csvPath)) {
-                @unlink($csvPath);
-            }
-        }
+        self::assertNull($this->imports->find($importId));
+        self::assertSame(0, $this->countAllocationsForImport($importId));
+        self::assertSame(0, $this->countProjectionRowsForImport($importId));
+        self::assertSame(0, $this->countBatchRunItemsForImport($importId));
+        self::assertFileDoesNotExist($csvPath);
     }
 
     public function testDeleteRemovesRelativeImportFilePath(): void
     {
-        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $filesystem = new Filesystem();
         $relativePath = 'var/imports/delete-relative-'.bin2hex(random_bytes(4)).'.csv';
-        $absolutePath = Path::join($projectDir, $relativePath);
-        $filesystem->mkdir(\dirname($absolutePath));
-        file_put_contents($absolutePath, "header1;header2\nvalue1;value2\n");
-
+        $absolutePath = $this->writeProjectFile($relativePath, "header1;header2\nvalue1;value2\n");
         ['import' => $import, 'importId' => $importId] = $this->arrangeImportWithAllocation(
             namePrefix: 'DeleteRelative',
             filePath: $relativePath,
         );
+        self::assertFileExists($absolutePath);
 
-        try {
-            self::assertFileExists($absolutePath);
+        $this->deletionService->delete($import);
 
-            $this->deletionService->delete($import);
-
-            self::assertNull($this->imports->find($importId));
-            self::assertFileDoesNotExist($absolutePath);
-        } finally {
-            if ($filesystem->exists($absolutePath)) {
-                $filesystem->remove($absolutePath);
-            }
-        }
+        self::assertNull($this->imports->find($importId));
+        self::assertFileDoesNotExist($absolutePath);
     }
 
     public function testDeleteRemovesRejectFile(): void
     {
-        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $filesystem = new Filesystem();
         $sourceRelativePath = 'var/imports/delete-source-'.bin2hex(random_bytes(8)).'.csv';
-        $sourcePath = Path::join($projectDir, $sourceRelativePath);
-        $filesystem->mkdir(\dirname($sourcePath));
-        file_put_contents($sourcePath, "header1;header2\nvalue1;value2\n");
-
+        $sourcePath = $this->writeProjectFile($sourceRelativePath, "header1;header2\nvalue1;value2\n");
         $rejectRelativePath = 'var/imports/rejects/delete-reject-'.bin2hex(random_bytes(4)).'.csv';
-        $rejectAbsolutePath = Path::join($projectDir, $rejectRelativePath);
-        $filesystem->mkdir(\dirname($rejectAbsolutePath));
-        file_put_contents($rejectAbsolutePath, "row;reason\n1;invalid\n");
-
+        $rejectAbsolutePath = $this->writeProjectFile($rejectRelativePath, "row;reason\n1;invalid\n");
         ['import' => $import, 'importId' => $importId] = $this->arrangeImportWithAllocation(
             namePrefix: 'DeleteReject',
             filePath: $sourceRelativePath,
             rejectFilePath: $rejectRelativePath,
         );
+        self::assertFileExists($rejectAbsolutePath);
 
-        try {
-            self::assertFileExists($rejectAbsolutePath);
+        $this->deletionService->delete($import);
 
-            $this->deletionService->delete($import);
-
-            self::assertNull($this->imports->find($importId));
-            self::assertFileDoesNotExist($sourcePath);
-            self::assertFileDoesNotExist($rejectAbsolutePath);
-        } finally {
-            if ($filesystem->exists($sourcePath)) {
-                $filesystem->remove($sourcePath);
-            }
-            if ($filesystem->exists($rejectAbsolutePath)) {
-                $filesystem->remove($rejectAbsolutePath);
-            }
-        }
+        self::assertNull($this->imports->find($importId));
+        self::assertFileDoesNotExist($sourcePath);
+        self::assertFileDoesNotExist($rejectAbsolutePath);
     }
 
     public function testDeleteLastImportRefreshesMaterializedViews(): void
     {
-        ['import' => $import, 'csvPath' => $csvPath, 'importId' => $importId, 'hospitalId' => $hospitalId] = $this->arrangeImportWithAllocation();
+        ['import' => $import, 'hospitalId' => $hospitalId] = $this->arrangeImportWithAllocation();
+        self::assertInstanceOf(
+            ProjectionHospitalDimension::class,
+            $this->em->find(ProjectionHospitalDimension::class, $hospitalId),
+        );
 
-        try {
-            self::assertInstanceOf(
-                ProjectionHospitalDimension::class,
-                $this->em->find(ProjectionHospitalDimension::class, $hospitalId),
-            );
+        $this->deletionService->delete($import);
 
-            $this->deletionService->delete($import);
-
-            $this->em->clear();
-            self::assertNull($this->em->find(ProjectionHospitalDimension::class, $hospitalId));
-        } finally {
-            if (\is_file($csvPath)) {
-                @unlink($csvPath);
-            }
-        }
+        $this->em->clear();
+        self::assertNull($this->em->find(ProjectionHospitalDimension::class, $hospitalId));
     }
 
     public function testDeferredRefreshLeavesTheViewToTheCaller(): void
     {
-        ['import' => $import, 'csvPath' => $csvPath, 'hospitalId' => $hospitalId] = $this->arrangeImportWithAllocation('DeleteDeferred');
+        ['import' => $import, 'hospitalId' => $hospitalId] = $this->arrangeImportWithAllocation('DeleteDeferred');
 
-        try {
-            self::assertTrue($this->deletionService->delete($import, refreshMaterializedView: false), 'the hospital left the projection');
+        $hospitalLeftProjection = $this->deletionService->delete($import, refreshMaterializedView: false);
 
-            $this->em->clear();
-            self::assertInstanceOf(
-                ProjectionHospitalDimension::class,
-                $this->em->find(ProjectionHospitalDimension::class, $hospitalId),
-                'the view is not refreshed yet',
-            );
+        self::assertTrue($hospitalLeftProjection, 'the hospital left the projection');
+        $this->em->clear();
+        self::assertInstanceOf(
+            ProjectionHospitalDimension::class,
+            $this->em->find(ProjectionHospitalDimension::class, $hospitalId),
+            'the view is not refreshed yet',
+        );
+    }
 
-            self::getContainer()->get(ImportRelatedDataCleanupService::class)->refreshOverview(['import_ids' => []]);
+    public function testCallerRefreshAfterADeferredDeleteRemovesTheHospitalFromTheView(): void
+    {
+        ['import' => $import, 'hospitalId' => $hospitalId] = $this->arrangeImportWithAllocation('DeleteDeferred');
+        $this->deletionService->delete($import, refreshMaterializedView: false);
 
-            $this->em->clear();
-            self::assertNull($this->em->find(ProjectionHospitalDimension::class, $hospitalId));
-        } finally {
-            if (\is_file($csvPath)) {
-                @unlink($csvPath);
-            }
-        }
+        self::getContainer()->get(ImportRelatedDataCleanupService::class)->refreshOverview(['import_ids' => []]);
+
+        $this->em->clear();
+        self::assertNull($this->em->find(ProjectionHospitalDimension::class, $hospitalId));
     }
 
     public function testDeleteImportKeepsHospitalInMaterializedViewsWhenOtherImportsExist(): void
@@ -205,29 +167,19 @@ final class ImportDeletionServiceTest extends KernelTestCase
         ['import' => $firstImport, 'hospitalId' => $hospitalId] = $this->arrangeImportWithAllocation('DeleteKeepA');
         $secondImport = $this->arrangeSecondImportForSameHospital($firstImport);
 
-        try {
-            $this->deletionService->delete($firstImport);
+        $this->deletionService->delete($firstImport);
 
-            $this->em->clear();
-            self::assertInstanceOf(
-                ProjectionHospitalDimension::class,
-                $this->em->find(ProjectionHospitalDimension::class, $hospitalId),
-            );
-            self::assertNotNull($this->imports->find((int) $secondImport->getId()));
-        } finally {
-            $storedPath = $secondImport->getFilePath();
-            if (\is_string($storedPath) && '' !== $storedPath) {
-                $absolute = Path::isAbsolute($storedPath)
-                    ? $storedPath
-                    : Path::join((string) self::getContainer()->getParameter('kernel.project_dir'), $storedPath);
-                if (\is_file($absolute)) {
-                    @unlink($absolute);
-                }
-            }
-        }
+        $this->em->clear();
+        self::assertInstanceOf(
+            ProjectionHospitalDimension::class,
+            $this->em->find(ProjectionHospitalDimension::class, $hospitalId),
+        );
+        self::assertNotNull($this->imports->find((int) $secondImport->getId()));
     }
 
     /**
+     * @param string|null $filePath stored (project-relative) source path; a new file under the imports base directory when null
+     *
      * @return array{import: Import, importId: int, csvPath: string, hospitalId: int}
      */
     private function arrangeImportWithAllocation(
@@ -242,17 +194,8 @@ final class ImportDeletionServiceTest extends KernelTestCase
             'state' => $state,
             'dispatchArea' => $dispatch,
         ]);
-
-        if (null === $filePath) {
-            ['absolutePath' => $csvPath, 'storedPath' => $storedPath] = $this->createImportCsvUnderBase(
-                'ivena-import-delete-'.bin2hex(random_bytes(8)).'.csv',
-            );
-        } else {
-            $storedPath = $filePath;
-            $csvPath = Path::isAbsolute($filePath)
-                ? $filePath
-                : Path::join((string) self::getContainer()->getParameter('kernel.project_dir'), $filePath);
-        }
+        $storedPath = $filePath ?? $this->createImportCsvUnderBase('ivena-import-delete-'.bin2hex(random_bytes(8)).'.csv');
+        $csvPath = Path::join($this->projectDir(), $storedPath);
 
         $importProxy = ImportFactory::createOne([
             'name' => $namePrefix.' IT',
@@ -304,9 +247,7 @@ final class ImportDeletionServiceTest extends KernelTestCase
         $hospital = $firstImport->getHospital();
         self::assertNotNull($hospital);
 
-        ['absolutePath' => $csvPath, 'storedPath' => $storedPath] = $this->createImportCsvUnderBase(
-            'ivena-import-delete-'.bin2hex(random_bytes(8)).'.csv',
-        );
+        $storedPath = $this->createImportCsvUnderBase('ivena-import-delete-'.bin2hex(random_bytes(8)).'.csv');
 
         $importProxy = ImportFactory::createOne([
             'name' => 'DeleteKeepB IT',
@@ -316,7 +257,7 @@ final class ImportDeletionServiceTest extends KernelTestCase
             'filePath' => $storedPath,
             'fileExtension' => 'csv',
             'fileMimeType' => 'text/csv',
-            'fileSize' => (int) filesize($csvPath),
+            'fileSize' => (int) filesize(Path::join($this->projectDir(), $storedPath)),
             'rowCount' => 1,
             'rowsPassed' => 1,
             'rowsRejected' => 0,
@@ -343,24 +284,30 @@ final class ImportDeletionServiceTest extends KernelTestCase
     }
 
     /**
-     * @return array{absolutePath: string, storedPath: string}
+     * Writes a source file under the imports base directory and returns its stored (project-relative) path.
      */
-    private function createImportCsvUnderBase(string $basename): array
+    private function createImportCsvUnderBase(string $basename): string
     {
-        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
         $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
-        $testToken = getenv('TEST_TOKEN') ?: '0';
-        $targetDir = Path::join($importsBaseDir, '_tests', (string) $testToken, bin2hex(random_bytes(4)));
-        new Filesystem()->mkdir($targetDir);
+        $absolutePath = Path::join($importsBaseDir, '_tests', getenv('TEST_TOKEN') ?: '0', bin2hex(random_bytes(4)), $basename);
+        new Filesystem()->dumpFile($absolutePath, "header1;header2\nvalue1;value2\n");
+        $this->writtenFiles[] = $absolutePath;
 
-        $absolutePath = Path::join($targetDir, $basename);
-        if (false === file_put_contents($absolutePath, "header1;header2\nvalue1;value2\n")) {
-            self::fail('Unable to write import fixture: '.$absolutePath);
-        }
+        return ltrim(str_replace('\\', '/', Path::makeRelative($absolutePath, $this->projectDir())), '/');
+    }
 
-        $storedPath = ltrim(str_replace('\\', '/', Path::makeRelative($absolutePath, $projectDir)), '/');
+    private function writeProjectFile(string $relativePath, string $content): string
+    {
+        $absolutePath = Path::join($this->projectDir(), $relativePath);
+        new Filesystem()->dumpFile($absolutePath, $content);
+        $this->writtenFiles[] = $absolutePath;
 
-        return ['absolutePath' => $absolutePath, 'storedPath' => $storedPath];
+        return $absolutePath;
+    }
+
+    private function projectDir(): string
+    {
+        return (string) self::getContainer()->getParameter('kernel.project_dir');
     }
 
     private function countAllocationsForImport(int $importId): int

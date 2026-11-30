@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Adapter;
+namespace App\Tests\Import\Integration\Infrastructure\Adapter;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;

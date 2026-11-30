@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service\Mapping;
+namespace App\Tests\Import\Integration\Infrastructure\Mapping;
 
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationTransportType;
@@ -33,7 +33,6 @@ final class MciCaseImportFactoryTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        self::bootKernel();
         $em = self::getContainer()->get(EntityManagerInterface::class);
 
         UserFactory::createOne();
@@ -60,52 +59,6 @@ final class MciCaseImportFactoryTest extends KernelTestCase
 
         $this->factory = self::getContainer()->get(MciCaseImportFactory::class);
         $this->factory->warm();
-    }
-
-    /**
-     * @param array<string, mixed> $override
-     */
-    private function makeDto(array $override = []): MciCaseRowDTO
-    {
-        $dto = new MciCaseRowDTO();
-        $dto->dispatchArea = 'Test Area';
-        $dto->hospital = 'KH Test';
-        $dto->createdAt = '07.01.2025 10:19';
-        $dto->arrivalAt = '07.01.2025 13:14';
-
-        $dto->mciId = 'mci-hash-1';
-        $dto->mciTitle = 'mci-title-1';
-
-        $dto->gender = AllocationGender::MALE->value;
-        $dto->age = 74;
-
-        $dto->requiresResus = true;
-        $dto->requiresCathlab = null;
-
-        $dto->isCPR = true;
-        $dto->isVentilated = false;
-        $dto->isShock = false;
-        $dto->isPregnant = false;
-        $dto->isWithPhysician = null;
-
-        $dto->transportType = AllocationTransportType::GROUND->value;
-        $dto->urgency = AllocationUrgency::EMERGENCY->value;
-
-        $dto->speciality = 'Test Speciality';
-        $dto->department = 'Test Department';
-        $dto->departmentWasClosed = false;
-
-        $dto->occasion = 'Sonstiger Einsatz';
-        $dto->infection = '3MRGN';
-
-        $dto->indicationCode = 123;
-        $dto->indication = 'Test Indication';
-
-        foreach ($override as $k => $v) {
-            $dto->$k = $v;
-        }
-
-        return $dto;
     }
 
     public function testFromDtoSuccess(): void
@@ -146,10 +99,9 @@ final class MciCaseImportFactoryTest extends KernelTestCase
 
     public function testImportAndHospitalReferencesAreMarkedReadOnly(): void
     {
-        $mciCase = $this->factory->fromDto($this->makeDto(), $this->import);
+        $uow = self::getContainer()->get(EntityManagerInterface::class)->getUnitOfWork();
 
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $uow = $em->getUnitOfWork();
+        $mciCase = $this->factory->fromDto($this->makeDto(), $this->import);
 
         self::assertTrue($uow->isReadOnly($mciCase->getImport()));
         self::assertTrue($uow->isReadOnly($mciCase->getHospital()));
@@ -157,7 +109,50 @@ final class MciCaseImportFactoryTest extends KernelTestCase
 
     public function testUnknownDispatchAreaThrows(): void
     {
+        $dto = $this->makeDto();
+        $dto->dispatchArea = 'XYZ';
+
         $this->expectException(ReferenceNotFoundException::class);
-        $this->factory->fromDto($this->makeDto(['dispatchArea' => 'XYZ']), $this->import);
+
+        $this->factory->fromDto($dto, $this->import);
+    }
+
+    private function makeDto(): MciCaseRowDTO
+    {
+        $dto = new MciCaseRowDTO();
+        $dto->dispatchArea = 'Test Area';
+        $dto->hospital = 'KH Test';
+        $dto->createdAt = '07.01.2025 10:19';
+        $dto->arrivalAt = '07.01.2025 13:14';
+
+        $dto->mciId = 'mci-hash-1';
+        $dto->mciTitle = 'mci-title-1';
+
+        $dto->gender = AllocationGender::MALE->value;
+        $dto->age = 74;
+
+        $dto->requiresResus = true;
+        $dto->requiresCathlab = null;
+
+        $dto->isCPR = true;
+        $dto->isVentilated = false;
+        $dto->isShock = false;
+        $dto->isPregnant = false;
+        $dto->isWithPhysician = null;
+
+        $dto->transportType = AllocationTransportType::GROUND->value;
+        $dto->urgency = AllocationUrgency::EMERGENCY->value;
+
+        $dto->speciality = 'Test Speciality';
+        $dto->department = 'Test Department';
+        $dto->departmentWasClosed = false;
+
+        $dto->occasion = 'Sonstiger Einsatz';
+        $dto->infection = '3MRGN';
+
+        $dto->indicationCode = 123;
+        $dto->indication = 'Test Indication';
+
+        return $dto;
     }
 }

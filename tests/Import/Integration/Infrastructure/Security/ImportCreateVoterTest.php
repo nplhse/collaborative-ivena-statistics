@@ -37,7 +37,9 @@ final class ImportCreateVoterTest extends KernelTestCase
         $owner = $this->participant();
         HospitalFactory::createOne(['owner' => $owner]);
 
-        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->token($owner), null, [ImportCreateVoter::CREATE]));
+        $vote = $this->voter->vote($this->token($owner), null, [ImportCreateVoter::CREATE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDeniedWithoutSubjectForParticipantWithoutUploadRight(): void
@@ -45,58 +47,130 @@ final class ImportCreateVoterTest extends KernelTestCase
         $user = $this->participant();
         $this->foreignHospital();
 
-        self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote($this->token($user), null, [ImportCreateVoter::CREATE]));
+        $vote = $this->voter->vote($this->token($user), null, [ImportCreateVoter::CREATE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
-    public function testHospitalSubjectChecksThatHospital(): void
+    public function testGrantedForTheOwnHospitalAsSubject(): void
     {
         $owner = $this->participant();
         $own = HospitalFactory::createOne(['owner' => $owner]);
+        $this->foreignHospital();
+
+        $vote = $this->voter->vote($this->token($owner), $own, [ImportCreateVoter::CREATE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
+    }
+
+    public function testDeniedForAForeignHospitalAsSubject(): void
+    {
+        $owner = $this->participant();
+        HospitalFactory::createOne(['owner' => $owner]);
         $foreign = $this->foreignHospital();
 
-        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->token($owner), $own, [ImportCreateVoter::CREATE]));
-        self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote($this->token($owner), $foreign, [ImportCreateVoter::CREATE]));
+        $vote = $this->voter->vote($this->token($owner), $foreign, [ImportCreateVoter::CREATE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDeniedForAnonymousUser(): void
     {
-        self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote(new NullToken(), null, [ImportCreateVoter::CREATE]));
+        $token = new NullToken();
+
+        $vote = $this->voter->vote($token, null, [ImportCreateVoter::CREATE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
-    public function testAbstainsOnOtherAttributesAndSubjects(): void
+    public function testAbstainsOnOtherAttributes(): void
     {
         $owner = $this->participant();
         $hospital = HospitalFactory::createOne(['owner' => $owner]);
 
-        self::assertSame(Voter::ACCESS_ABSTAIN, $this->voter->vote($this->token($owner), $hospital, ['VIEW']));
-        self::assertSame(Voter::ACCESS_ABSTAIN, $this->voter->vote($this->token($owner), $owner, [ImportCreateVoter::CREATE]));
+        $vote = $this->voter->vote($this->token($owner), $hospital, ['VIEW']);
+
+        self::assertSame(Voter::ACCESS_ABSTAIN, $vote);
     }
 
-    public function testHospitalOverrideOptionIsDeniedOutsideDevAndDemo(): void
+    public function testAbstainsOnOtherSubjects(): void
+    {
+        $owner = $this->participant();
+        HospitalFactory::createOne(['owner' => $owner]);
+
+        $vote = $this->voter->vote($this->token($owner), $owner, [ImportCreateVoter::CREATE]);
+
+        self::assertSame(Voter::ACCESS_ABSTAIN, $vote);
+    }
+
+    public function testHospitalOverrideOptionWithoutSubjectIsDeniedOutsideDevAndDemo(): void
+    {
+        // The test kernel runs in `test`, where the option does not exist even for the hospital owner.
+        $owner = $this->participant();
+        HospitalFactory::createOne(['owner' => $owner]);
+
+        $vote = $this->voter->vote($this->token($owner), null, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
+    }
+
+    public function testHospitalOverrideOptionForTheOwnHospitalIsDeniedOutsideDevAndDemo(): void
     {
         $owner = $this->participant();
         $own = HospitalFactory::createOne(['owner' => $owner]);
 
-        // The test kernel runs in `test`, where the option does not exist even for the hospital owner.
-        self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote($this->token($owner), null, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]));
-        self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote($this->token($owner), $own, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]));
+        $vote = $this->voter->vote($this->token($owner), $own, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
-    public function testHospitalOverrideOptionFollowsUploadRightInDemo(): void
+    public function testHospitalOverrideOptionWithoutSubjectIsGrantedToAnUploaderInDemo(): void
     {
-        $voter = new ImportCreateVoter(
+        $owner = $this->participant();
+        HospitalFactory::createOne(['owner' => $owner]);
+
+        $vote = $this->demoVoter()->vote($this->token($owner), null, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
+    }
+
+    public function testHospitalOverrideOptionForTheOwnHospitalIsGrantedInDemo(): void
+    {
+        $owner = $this->participant();
+        $own = HospitalFactory::createOne(['owner' => $owner]);
+
+        $vote = $this->demoVoter()->vote($this->token($owner), $own, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
+    }
+
+    public function testHospitalOverrideOptionForAForeignHospitalIsDeniedInDemo(): void
+    {
+        $owner = $this->participant();
+        HospitalFactory::createOne(['owner' => $owner]);
+        $foreign = $this->foreignHospital();
+
+        $vote = $this->demoVoter()->vote($this->token($owner), $foreign, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
+    }
+
+    public function testHospitalOverrideOptionIsDeniedToAUserWithoutUploadRightInDemo(): void
+    {
+        $outsider = $this->participant();
+        $this->foreignHospital();
+
+        $vote = $this->demoVoter()->vote($this->token($outsider), null, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
+    }
+
+    private function demoVoter(): ImportCreateVoter
+    {
+        return new ImportCreateVoter(
             self::getContainer()->get(ImportUploadTargets::class),
             new ImportHospitalOverride('demo'),
         );
-        $owner = $this->participant();
-        $own = HospitalFactory::createOne(['owner' => $owner]);
-        $foreign = $this->foreignHospital();
-        $outsider = $this->participant();
-
-        self::assertSame(Voter::ACCESS_GRANTED, $voter->vote($this->token($owner), null, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]));
-        self::assertSame(Voter::ACCESS_GRANTED, $voter->vote($this->token($owner), $own, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]));
-        self::assertSame(Voter::ACCESS_DENIED, $voter->vote($this->token($owner), $foreign, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]));
-        self::assertSame(Voter::ACCESS_DENIED, $voter->vote($this->token($outsider), null, [ImportCreateVoter::OPTION_HOSPITAL_OVERRIDE]));
     }
 
     private function participant(): User

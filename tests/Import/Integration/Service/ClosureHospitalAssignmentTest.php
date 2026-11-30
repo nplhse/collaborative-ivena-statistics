@@ -21,6 +21,7 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 {
@@ -152,12 +153,8 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 
         $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $targetDir = $importsBaseDir.'/_tests/closure-hospital/'.bin2hex(random_bytes(4));
-        if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
-            self::fail('Unable to create imports test directory: '.$targetDir);
-        }
-        $absolutePath = $targetDir.'/closure.csv';
-        self::assertNotFalse(file_put_contents($absolutePath, $csv));
+        $absolutePath = $importsBaseDir.'/_tests/closure-hospital/'.bin2hex(random_bytes(4)).'/closure.csv';
+        new Filesystem()->dumpFile($absolutePath, $csv);
         $storedPath = ltrim(str_replace('\\', '/', (string) preg_replace(
             '#^'.preg_quote($projectDir, '#').'/?#',
             '',

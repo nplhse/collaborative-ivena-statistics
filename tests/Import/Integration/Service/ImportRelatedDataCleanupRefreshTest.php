@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Service;
 
 use App\Allocation\Infrastructure\Repository\AllocationRepository;
+use App\Allocation\Infrastructure\Repository\ClosureIntervalRepository;
+use App\Allocation\Infrastructure\Repository\MciCaseRepository;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportRelatedDataCleanupService;
 use App\Import\Infrastructure\Repository\ImportRejectRepository;
@@ -22,39 +24,55 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ImportRelatedDataCleanupRefreshTest extends KernelTestCase
 {
+    /** @var list<array{string, array<array-key, mixed>}> */
+    private array $infoLogs = [];
+
+    /** @var list<string> */
+    private array $refreshReasons = [];
+
     public function testARefreshedOverviewIsLogged(): void
     {
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('info')->with(
-            'statistics_materialized_view.refreshed_after_structural_change',
-            ['import_id' => 7, 'reason' => 'hospital_removed'],
-        );
+        $service = $this->service(refreshed: true);
 
-        $this->service(true, $logger)->refreshOverview(['import_id' => 7]);
+        $service->refreshOverview(['import_id' => 7]);
+
+        self::assertSame(['hospital_removed'], $this->refreshReasons);
+        self::assertSame([
+            ['statistics_materialized_view.refreshed_after_structural_change', ['import_id' => 7, 'reason' => 'hospital_removed']],
+        ], $this->infoLogs);
     }
 
     public function testADeferredRefreshIsNotLoggedAsDone(): void
     {
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->never())->method('info');
+        $service = $this->service(refreshed: false);
 
-        $this->service(false, $logger)->refreshOverview(['import_id' => 7]);
+        $service->refreshOverview(['import_id' => 7]);
+
+        self::assertSame(['hospital_removed'], $this->refreshReasons);
+        self::assertSame([], $this->infoLogs);
     }
 
-    private function service(bool $refreshed, LoggerInterface $logger): ImportRelatedDataCleanupService
+    private function service(bool $refreshed): ImportRelatedDataCleanupService
     {
-        self::bootKernel();
         $container = self::getContainer();
-        $views = $this->createMock(OverviewMaterializedViewsInterface::class);
-        $views->expects($this->once())->method('refreshOrDefer')->with('hospital_removed')->willReturn($refreshed);
+        $views = $this->createStub(OverviewMaterializedViewsInterface::class);
+        $views->method('refreshOrDefer')->willReturnCallback(function (string $reason) use ($refreshed): bool {
+            $this->refreshReasons[] = $reason;
+
+            return $refreshed;
+        });
+        $logger = $this->createStub(LoggerInterface::class);
+        $logger->method('info')->willReturnCallback(function (string|\Stringable $message, array $context = []): void {
+            $this->infoLogs[] = [(string) $message, $context];
+        });
 
         return new ImportRelatedDataCleanupService(
             $container->get(EntityManagerInterface::class),
             $container->get(Connection::class),
             $container->get(ImportRejectRepository::class),
             $container->get(AllocationRepository::class),
-            $container->get(\App\Allocation\Infrastructure\Repository\ClosureIntervalRepository::class),
-            $container->get(\App\Allocation\Infrastructure\Repository\MciCaseRepository::class),
+            $container->get(ClosureIntervalRepository::class),
+            $container->get(MciCaseRepository::class),
             $this->createStub(AllocationStatsProjectionRebuildInterface::class),
             $this->createStub(ProjectionOverviewChangeDetectorInterface::class),
             $views,
