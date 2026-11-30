@@ -57,6 +57,10 @@ final class ImportFileStructureCheckTest extends KernelTestCase
 
         self::assertInstanceOf(ImportFileStructureProblem::class, $problem);
         self::assertSame([100, 14, 10, 2], [$problem->records, $problem->headerColumns, $problem->mismatchedRecords, $problem->firstMismatchedRecord]);
+        self::assertSame(
+            'FORMAT_UNSUPPORTED | Unsupported file layout | records: 100 | header columns: 14 | records with another column count: 10 | first at record 2',
+            $problem->message(),
+        );
     }
 
     public function testFewerBrokenRecordsStillPass(): void
