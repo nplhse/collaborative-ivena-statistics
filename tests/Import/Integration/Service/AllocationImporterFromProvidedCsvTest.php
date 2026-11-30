@@ -39,7 +39,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * Expectations for the sample file (5 rows):
  * - Row 1: valid
  * - Row 2: valid (gender D → X)
- * - Row 3: invalid age (0) → rejected
+ * - Row 3: invalid age (100) → rejected
  * - Row 4: valid (cross-day arrival)
  * - Row 5: valid (createdAt prefers Erstellungsdatum)
  *

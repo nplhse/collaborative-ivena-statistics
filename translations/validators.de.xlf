@@ -697,6 +697,18 @@
         <source>arrivalAt cannot be before createdAt</source>
         <target>Die Ankunftszeit darf nicht vor der Erstellungszeit liegen.</target>
       </trans-unit>
+      <trans-unit id="imp127pzc" resname="import.reject.pzc_missing">
+        <source>import.reject.pzc_missing</source>
+        <target>Die Zeile hat keinen gültigen PZC, daher fehlen Dringlichkeit und Indikationscode.</target>
+      </trans-unit>
+      <trans-unit id="imp127ind" resname="import.reject.indication_missing">
+        <source>import.reject.indication_missing</source>
+        <target>Die Zeile enthält keinen Indikationstext (PZC und Text).</target>
+      </trans-unit>
+      <trans-unit id="imp127dep" resname="import.reject.department_missing">
+        <source>import.reject.department_missing</source>
+        <target>Die Zeile nennt keinen Fachbereich, und aus ihrem Fachgebiet lässt sich keiner ableiten.</target>
+      </trans-unit>
       <trans-unit id="XVreFZm" resname="label.import.mimeTypes">
         <source>label.import.mimeTypes</source>
         <target>MIME-Typen</target>

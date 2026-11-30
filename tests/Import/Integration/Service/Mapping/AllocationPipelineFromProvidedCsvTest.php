@@ -142,7 +142,7 @@ final class AllocationPipelineFromProvidedCsvTest extends KernelTestCase
         self::assertSame('02.03.2025 16:43', $dto->arrivalAt);
     }
 
-    public function testRow3InvalidAgeZeroButTransportIsMapped(): void
+    public function testRow3InvalidAgeAboveRangeButTransportIsMapped(): void
     {
         [$dto, $violations] = $this->runPipeline($this->rows[2]);
 

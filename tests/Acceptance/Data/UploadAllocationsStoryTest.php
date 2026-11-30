@@ -12,7 +12,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * As the owner of a hospital, I upload an IVENA allocation export. The import tells me that one row was rejected,
  * and the other allocations show up in Explore and in the statistics of my hospital.
  *
- * The file has five rows; the row with age 0 is outside the allowed ages, so 4 are imported and 1 (20 %) is rejected.
+ * The file has five rows; the row with age 100 is outside the allowed ages, so 4 are imported and 1 (20 %) is rejected.
  */
 #[Group('acceptance')]
 #[ResetDatabase]

@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Mapping;
 
 use App\Import\Application\Contracts\RowToDtoMapperInterface;
 use App\Import\Application\DTO\AllocationRowDTO;
+use App\Import\Application\Mapping\DepartmentFromSpecialityFallback;
 use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
 
 /**
@@ -19,6 +20,8 @@ use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
  * - Boolean-like normalization for several flags (suffix "+/-", yes/no, 1/0, true/false)
  * - Transport type normalization: only "BODEN" or "LUFT" are returned; known ambulance
  *   codes are mapped to "BODEN"; anything unrecognized becomes null
+ * - A missing department falls back to the most general department of the speciality
+ *   ({@see DepartmentFromSpecialityFallback})
  *
  * Actual validity (required fields, ranges, choices, cross-field rules) is enforced by
  * the DTO's Symfony constraints.
@@ -72,7 +75,9 @@ final readonly class AllocationRowMapper implements RowToDtoMapperInterface
 
         // Specialities
         $dto->speciality = self::getStringOrNull($row, 'fachgebiet');
-        $dto->department = self::getStringOrNull($row, 'fachbereich');
+        // #127: rows without a department get the most general department of their speciality, where there is one.
+        $dto->department = self::getStringOrNull($row, 'fachbereich')
+            ?? DepartmentFromSpecialityFallback::departmentFor($dto->speciality);
         $dto->departmentWasClosed = self::normalizeBoolean(self::getStringOrNull($row, 'fachbereich_war_abgemeldet') ?? 'false');
 
         // Other relations

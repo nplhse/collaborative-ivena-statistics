@@ -242,7 +242,7 @@ class Allocation
 
     public function setAge(int $age): static
     {
-        if ($age < 1 || $age > 99) {
+        if ($age < 0 || $age > 99) {
             throw new \InvalidArgumentException('Age is out of range');
         }
 

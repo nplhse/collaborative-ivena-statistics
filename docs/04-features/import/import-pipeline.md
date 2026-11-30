@@ -128,6 +128,23 @@ Assessments are created when a CSV row has valid ABCD values (`AllocationAssessm
 
 To clean up historical import-generated `Assessment` `create` audit entries, see [../../05-operations/audit-log-maintenance.md](../../05-operations/audit-log-maintenance.md).
 
+## Allocation rows: incomplete source values
+
+Some IVENA exports leave fields empty (#127). The allocation mapper and `AllocationRowDTO` handle them as follows:
+
+- **Age 0** is a valid age (infants under one year, mostly paediatrics); the accepted range is 0–99. MCI rows use the
+  same range.
+- **No department, but a speciality:** the row gets the most general department of its speciality
+  (`DepartmentFromSpecialityFallback`): Innere Medizin → Allgemeine Innere Medizin, Neurologie → Neurologie,
+  Kinder- und Jugendmedizin → Kinderheilkunde, Urologie → Urologie, Neurochirurgie → Neurochirurgie,
+  Hals-Nasen-Ohrenheilkunde → Hals-Nasen-Ohrenheilkunde, Psychiatrie und Psychotherapie → Psychiatrie. Surgery and
+  gynaecology/obstetrics are left out on purpose, because their sub-specialities differ too much; such rows stay
+  rejected. In department statistics these cases count towards the general department.
+- **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
+  PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
+
+Imports rejected before this change keep their rejects until they are reprocessed ([Reprocessing](#reprocessing)).
+
 ## Order and error handling
 
 - Previous run data may be cleaned up before a re-run
