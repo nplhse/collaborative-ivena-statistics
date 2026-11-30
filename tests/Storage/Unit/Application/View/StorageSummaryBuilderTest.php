@@ -94,7 +94,7 @@ final class StorageSummaryBuilderTest extends TestCase
         self::assertSame(8000, $summary->comparedUsedBytes);
         self::assertSame(2000, $summary->remainingBytes);
         self::assertSame(80.0, $summary->usedPercent);
-        self::assertSame('warning', $summary->levelTextStyle());
+        self::assertSame('info-emphasis', $summary->levelTextStyle());
 
         $outside = $summary->segments[6];
         self::assertSame(StorageBarSegment::OUTSIDE_APPLICATION, $outside->key);
@@ -164,7 +164,7 @@ final class StorageSummaryBuilderTest extends TestCase
     public static function levelStyles(): iterable
     {
         yield 'normal' => [CapacityLevel::Normal, 'success'];
-        yield 'notice' => [CapacityLevel::Notice, 'warning'];
+        yield 'notice' => [CapacityLevel::Notice, 'info-emphasis'];
         yield 'warning' => [CapacityLevel::Warning, 'warning'];
         yield 'critical' => [CapacityLevel::Critical, 'danger'];
         yield 'exceeded' => [CapacityLevel::Exceeded, 'danger'];

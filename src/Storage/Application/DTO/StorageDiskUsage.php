@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Storage\Application\DTO;
 
-use App\Storage\Domain\Enum\MeasurementMode;
-
 /**
  * Everything the Disk Usage page shows, built from the latest measurement, its history and the live table sizes.
  */
@@ -27,11 +25,6 @@ final readonly class StorageDiskUsage
         public ?\DateTimeImmutable $compared7DaysOn,
         public ?\DateTimeImmutable $compared30DaysOn,
     ) {
-    }
-
-    public function isDeployer(): bool
-    {
-        return MeasurementMode::Deployer === $this->summary->mode;
     }
 
     public function tableSharePercent(DatabaseTableSize $table): ?float
