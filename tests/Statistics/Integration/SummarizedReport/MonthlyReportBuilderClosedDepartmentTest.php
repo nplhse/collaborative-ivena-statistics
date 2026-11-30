@@ -17,6 +17,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -114,6 +115,24 @@ final class MonthlyReportBuilderClosedDepartmentTest extends DatabaseKernelTestC
         self::assertStringContainsString('year=2024', $view->closedDepartment->detailUrl);
         self::assertStringContainsString('month=3', $view->closedDepartment->detailUrl);
         self::assertStringContainsString((string) $seed['hospitalId'], $view->closedDepartment->detailUrl);
+        self::assertStringNotContainsString('urgency=', $view->dashboardUrl);
+
+        // #1041: with a drawer filter the summary counts the 3 closed emergency cases of March (of 3 emergency cases),
+        // and the links keep the filter, because the target pages apply it too.
+        $urgency = AllocationUrgency::EMERGENCY->value;
+        $filtered = self::getContainer()->get(MonthlyReportBuilder::class)->build(
+            new StatisticsContext(null, $filter, drawerFilter: new StatisticsDrawerFilter(urgency: $urgency)),
+            'de',
+            new \DateTimeImmutable('2024-08-15 12:00:00', new \DateTimeZone('Europe/Berlin')),
+            2024,
+            3,
+        );
+        self::assertSame(3, $filtered->closedDepartment->closedCount);
+        self::assertSame(100.0, $filtered->closedDepartment->sharePercent);
+        foreach ([$filtered->closedDepartment->detailUrl, $filtered->dashboardUrl, $filtered->benchmarkingUrl] as $url) {
+            self::assertStringContainsString('urgency='.$urgency, $url);
+            self::assertStringContainsString('month=3', $url);
+        }
     }
 
     public function testClosedDepartmentSectionShowsZeroStateWhenMonthHasNoClosedAllocations(): void

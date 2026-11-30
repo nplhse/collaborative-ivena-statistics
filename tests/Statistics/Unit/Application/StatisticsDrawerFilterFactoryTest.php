@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\Application;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use PHPUnit\Framework\TestCase;
@@ -144,5 +145,33 @@ final class StatisticsDrawerFilterFactoryTest extends TestCase
             self::assertNull($filter->ageGroup, $value);
             self::assertFalse($filter->isActive(), $value);
         }
+    }
+
+    /**
+     * #1041: the monthly report links keep its filter, so the query written by the DTO must parse back to it.
+     */
+    public function testQueryParamsParseBackToTheSameFilter(): void
+    {
+        $filters = [
+            new StatisticsDrawerFilter(),
+            new StatisticsDrawerFilter(gender: 2, urgency: 1, ageGroup: 'over_65', department: 12, speciality: 34),
+            new StatisticsDrawerFilter(requiresResus: true, isShock: false, isCpr: true, departmentWasClosed: false),
+            new StatisticsDrawerFilter(isInfectious: true, infection: 7),
+            new StatisticsDrawerFilter(isInfectious: false),
+        ];
+
+        foreach ($filters as $filter) {
+            $params = array_map(strval(...), $filter->toQueryParams());
+            self::assertEquals($filter, $this->factory->fromQuery($this->queryBag($params)));
+        }
+        self::assertSame(['isInfectious' => 0], new StatisticsDrawerFilter(isInfectious: false)->toQueryParams());
+        self::assertSame(['infection' => 7], new StatisticsDrawerFilter(isInfectious: true, infection: 7)->toQueryParams());
+    }
+
+    public function testWithDepartmentWasClosedKeepsTheOtherFields(): void
+    {
+        $filter = new StatisticsDrawerFilter(urgency: 1, infection: 7, departmentWasClosed: false)->withDepartmentWasClosed(true);
+
+        self::assertEquals(new StatisticsDrawerFilter(urgency: 1, infection: 7, departmentWasClosed: true), $filter);
     }
 }
