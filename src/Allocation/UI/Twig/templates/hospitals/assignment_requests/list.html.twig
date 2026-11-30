@@ -6,8 +6,8 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'title.hospitals.my', path: path('app_hospitals_index') },
-                { label: 'hospital_assignment_request.title.list', label_domain: 'allocation' }
+                { label: t('title.hospitals.my', {}, 'allocation'), path: path('app_hospitals_index') },
+                { label: t('hospital_assignment_request.title.list', {}, 'allocation') }
             ]"
         />
         <div class="page-header d-print-none">

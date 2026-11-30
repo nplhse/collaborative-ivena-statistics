@@ -8,8 +8,8 @@
     <twig:PageHeader :title="'title.indication.review_worklist'|trans({}, 'allocation')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'title.indication.review_worklist' }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('title.indication.review_worklist', {}, 'allocation') }
             ]" />
         </twig:block>
         <twig:block name="context">

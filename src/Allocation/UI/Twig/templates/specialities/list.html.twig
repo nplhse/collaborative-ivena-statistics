@@ -16,8 +16,8 @@
     <twig:PageHeader :title="'title.speciality.list'|trans({}, 'allocation')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.explore', path: path('app_explore_index') },
-                { label: 'title.speciality.list' }
+                { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                { label: t('title.speciality.list', {}, 'allocation') }
             ]" />
         </twig:block>
         <twig:block name="context">

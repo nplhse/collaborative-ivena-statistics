@@ -6,7 +6,7 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="help_breadcrumbs()|merge([
-                    { label: 'data_catalog.title', label_domain: 'allocation' }
+                    { label: t('data_catalog.title', {}, 'allocation') }
                 ])"
         />
 

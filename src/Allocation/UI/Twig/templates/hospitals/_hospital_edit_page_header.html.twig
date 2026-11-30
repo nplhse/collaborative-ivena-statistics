@@ -1,9 +1,9 @@
 <div class="container-xl">
     <twig:Breadcrumbs
         :items="[
-            { label: 'title.hospitals.my', path: path('app_hospitals_index') },
+            { label: t('title.hospitals.my', {}, 'allocation'), path: path('app_hospitals_index') },
             { label: hospital.name, path: path('app_explore_hospital_show', {publicId: hospital.publicId}), translatable: false },
-            { label: 'title.hospital.edit' }
+            { label: t('title.hospital.edit', {}, 'allocation') }
         ]"
     />
 

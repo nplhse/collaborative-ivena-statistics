@@ -6,8 +6,8 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'title.export.allocations' }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('title.export.allocations', {}, 'messages') }
             ]"
         />
 

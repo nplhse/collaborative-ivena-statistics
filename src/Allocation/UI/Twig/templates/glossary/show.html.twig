@@ -6,8 +6,8 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="help_breadcrumbs()|merge([
-                    { label: 'title.glossary.index', path: path('app_help_glossary_index') },
-                    { label: page.titleKey }
+                    { label: t('title.glossary.index', {}, 'allocation'), path: path('app_help_glossary_index') },
+                    { label: t(page.titleKey, {}, 'allocation') }
                 ])"
         />
 
