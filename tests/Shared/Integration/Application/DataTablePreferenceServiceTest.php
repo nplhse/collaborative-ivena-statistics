@@ -9,6 +9,7 @@ use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\Domain\Entity\DataTablePreference;
 use App\Shared\Infrastructure\Repository\DataTablePreferenceRepository;
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
+use App\Statistics\ClosureAnalytics\UI\Twig\ClosureUnitTableColumns;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -148,5 +149,21 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::assertSame($saved->columnOrder, $state->columnOrder);
         self::assertSame($saved->visibleColumns, $state->visibleColumns);
         self::assertSame($schema->defaultPageSize, $state->pageSize);
+    }
+
+    public function testSavingWithoutASortKeepsTheStoredSort(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'table-pref-keep-sort']);
+        $service = self::getContainer()->get(DataTablePreferenceService::class);
+        $schema = self::getContainer()->get(ClosureUnitTableColumns::class)->preferenceSchema();
+        $service->save($user, $schema->key, ['sortBy' => 'name', 'orderBy' => 'asc', 'pageSize' => 50]);
+
+        $service->save($user, $schema->key, ['visibleColumns' => ['name', 'hospital'], 'columnOrder' => ['hospital', 'name'], 'pageSize' => 25]);
+
+        $state = $service->resolve($user, $schema);
+        self::assertSame('name', $state->sortBy);
+        self::assertSame('asc', $state->orderBy);
+        self::assertSame(25, $state->pageSize);
     }
 }
