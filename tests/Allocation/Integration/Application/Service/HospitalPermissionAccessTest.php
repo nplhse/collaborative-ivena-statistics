@@ -51,6 +51,13 @@ final class HospitalPermissionAccessTest extends KernelTestCase
         self::assertSame([true, false], [$this->access->isOwner($owner, $hospital), $this->access->isOwner($other, $hospital)]);
     }
 
+    public function testNobodyOwnsAHospitalWithoutOwner(): void
+    {
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+
+        self::assertFalse($this->access->isOwner($user, new Hospital()));
+    }
+
     public function testUnsavedUsersAreNotTheOwner(): void
     {
         // Both ids are null; that must not count as the same person (#1870).
