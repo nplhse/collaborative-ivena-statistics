@@ -62,17 +62,13 @@ final class MyHospitalsQueryCountTest extends WebTestCase
         IndicationRawFactory::createOne();
     }
 
+    /**
+     * Four measurements by design: cold and warm, each for two and five hospitals. Seeding the hospitals with their
+     * projection is the expensive part, so it happens once.
+     */
     public function testQueryCountDoesNotGrowWithTheNumberOfHospitals(): void
     {
-        // All data first: a measurement boots a new kernel, and the factories should not span kernels.
-        $withTwo = $this->user();
-        $withFive = $this->user();
-        foreach ([true, false] as $owned) {
-            $this->hospital($withTwo, $owned);
-        }
-        foreach ([true, true, true, false, false] as $owned) {
-            $this->hospital($withFive, $owned);
-        }
+        [$withTwo, $withFive] = $this->usersWithTwoAndFiveHospitals();
 
         $coldTwo = $this->queryCount($withTwo, cold: true);
         $coldFive = $this->queryCount($withFive, cold: true);
@@ -82,6 +78,26 @@ final class MyHospitalsQueryCountTest extends WebTestCase
         self::assertSame($coldTwo, $coldFive, 'Without cache, 5 hospitals need as many queries as 2.');
         self::assertSame($warmTwo, $warmFive, 'With cache, 5 hospitals need as many queries as 2.');
         self::assertSame($coldFive - self::SNAPSHOT_QUERIES, $warmFive, 'Cached snapshots save the snapshot queries.');
+    }
+
+    /**
+     * All data first: a measurement boots a new kernel, and the factories should not span kernels.
+     *
+     * @return array{User, User} a user with one own and one shared hospital, and one with three own and two shared
+     */
+    private function usersWithTwoAndFiveHospitals(): array
+    {
+        $withTwo = $this->user();
+        $this->hospital($withTwo, owned: true);
+        $this->hospital($withTwo, owned: false);
+        $withFive = $this->user();
+        $this->hospital($withFive, owned: true);
+        $this->hospital($withFive, owned: true);
+        $this->hospital($withFive, owned: true);
+        $this->hospital($withFive, owned: false);
+        $this->hospital($withFive, owned: false);
+
+        return [$withTwo, $withFive];
     }
 
     private function queryCount(User $user, bool $cold): int
