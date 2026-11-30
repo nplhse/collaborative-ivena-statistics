@@ -152,22 +152,33 @@ final class CaseFlowPrivacySuppressor
      */
     public function suppressDestinationPools(array $rows, array $labelKeysByPoolKey): array
     {
-        $slices = [];
-        $suppressedCount = 0;
-        $suppressedHospitals = 0;
-
+        $visible = [];
+        $suppressed = [];
         foreach ($rows as $row) {
-            $poolKey = '' === $row->poolKey ? 'unknown' : $row->poolKey;
-            $visible = $row->caseCount >= CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL
-                && $row->hospitalCount >= CaseFlowPrivacyPolicy::MIN_HOSPITALS_PER_DESTINATION_POOL;
+            if ($row->caseCount >= CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL
+                && $row->hospitalCount >= CaseFlowPrivacyPolicy::MIN_HOSPITALS_PER_DESTINATION_POOL) {
+                $visible[] = $row;
+            } else {
+                $suppressed[] = $row;
+            }
+        }
 
-            if (!$visible) {
-                $suppressedCount += $row->caseCount;
-                $suppressedHospitals = max($suppressedHospitals, $row->hospitalCount);
+        // The merged pool must pass the same rule itself (#1860): its count is also the total minus the shown pools.
+        // While it does not, the smallest shown pool joins it. Pools are disjoint (tier, location and size are
+        // hospital attributes), so their hospital counts add up.
+        usort($visible, static fn (CaseFlowDestinationPoolRow $a, CaseFlowDestinationPoolRow $b): int => $a->caseCount <=> $b->caseCount);
+        while ([] !== $suppressed && [] !== $visible && !$this->passes($suppressed)) {
+            $suppressed[] = array_shift($visible);
+        }
 
+        $shownKeys = array_map(static fn (CaseFlowDestinationPoolRow $row): string => $row->poolKey, $visible);
+        $slices = [];
+        foreach ($rows as $row) {
+            if (!\in_array($row->poolKey, $shownKeys, true)) {
                 continue;
             }
 
+            $poolKey = '' === $row->poolKey ? 'unknown' : $row->poolKey;
             $slices[] = new CaseFlowDestinationPoolSlice(
                 $poolKey,
                 $labelKeysByPoolKey[$poolKey] ?? 'stats.case_flow.pool.unknown',
@@ -177,17 +188,30 @@ final class CaseFlowPrivacySuppressor
             );
         }
 
+        $suppressedCount = array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->caseCount, $suppressed));
         if ($suppressedCount > 0) {
             $slices[] = new CaseFlowDestinationPoolSlice(
                 CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY,
                 'stats.case_flow.pool.suppressed',
                 $suppressedCount,
-                $suppressedHospitals,
+                array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->hospitalCount, $suppressed)),
                 true,
             );
         }
 
         return $slices;
+    }
+
+    /**
+     * @param list<CaseFlowDestinationPoolRow> $rows
+     */
+    private function passes(array $rows): bool
+    {
+        $cases = array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->caseCount, $rows));
+        $hospitals = array_sum(array_map(static fn (CaseFlowDestinationPoolRow $row): int => $row->hospitalCount, $rows));
+
+        return 0 === $cases
+            || ($cases >= CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL && $hospitals >= CaseFlowPrivacyPolicy::MIN_HOSPITALS_PER_DESTINATION_POOL);
     }
 
     /**
