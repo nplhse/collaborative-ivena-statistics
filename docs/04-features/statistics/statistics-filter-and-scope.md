@@ -167,13 +167,22 @@ Pages that apply it so far:
 - The overview age-group card always draws the page counts, which carry the rule; it no longer runs the
   generic analysis (the Analysis Explorer is not covered yet).
 
-Comparison and Benchmarking, the self-benchmark KPIs, the reports, the closed-department rankings and the indication
-group member list follow in the next step of #1858. Lazy frames that are not covered yet (self benchmark, isochrone
-map) are not explained by the page note.
+- Benchmarking, Insights compare and the self-benchmark frame of the overview (`BenchmarkCellSuppressor`, applied to
+  the finished report, side by side): the case count of each side, the KPI tiles (total and cases per day, the rates
+  of physician, resuscitation bay, cath lab, 80+, night and weekend as single cells; medians and means have no
+  count), distributions and heatmaps as partitions of each side (shares, not counts, are shown, but a share and the
+  shown total give the count away), the indication mix (single cells, the list is cut by thresholds), resources and
+  clinical features (single cells). Differences, ratios and the heatmap delta of a hidden cell are left out, and so
+  are insights that compare it. The hospitals of each side are read only for restricted viewers
+  (`DualSideHospitals`).
 
-The overview metrics and the Insights metrics read the hospitals behind their counts in an extra query grouped by
-hospital (`HospitalBreakdown`, only for restricted viewers); the Insights baseline hospitals are those whose scope
-count exceeds their subject count.
+The reports, the closed-department rankings and the indication group member list follow in the last step of #1858.
+The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
+for their own hospitals.
+
+The overview metrics are read grouped by hospital and added up, so the hospitals behind them come at no extra scan;
+the Insights metrics read them in two extra grouped scans (scope and subject) for restricted viewers only; the
+Insights baseline hospitals are those whose scope count exceeds their subject count.
 
 The Analysis Explorer's reference hospital comparison (#1346) applies the same minimum to the hospitals that remain after the references: hospitals in scope − references ≥ 3, for every scope kind including "all" and "my hospitals" (which have no minimum of their own). See [analysis-explorer.md](analysis-explorer.md#reference-hospital-comparison-1346).
 

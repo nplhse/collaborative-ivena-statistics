@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\Benchmarking;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Benchmarking\Application\BenchmarkCellSuppressor;
 use App\Statistics\Benchmarking\Application\BenchmarkHeatmapBuilder;
 use App\Statistics\Benchmarking\Application\BenchmarkInsightProvider;
 use App\Statistics\Benchmarking\Application\BenchmarkMetricBuilder;
@@ -18,6 +20,7 @@ use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkDistributionRo
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
 use App\Tests\Statistics\Unit\Benchmarking\Stub\FixedBenchmarkAggregationProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\IdentityTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class BenchmarkReportServiceTest extends TestCase
@@ -53,6 +56,7 @@ final class BenchmarkReportServiceTest extends TestCase
             new BenchmarkMetricBuilder(),
             new BenchmarkHeatmapBuilder($translator),
             new BenchmarkInsightProvider(),
+            new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator())),
         );
     }
 
@@ -120,6 +124,7 @@ final class BenchmarkReportServiceTest extends TestCase
             new BenchmarkMetricBuilder(),
             new BenchmarkHeatmapBuilder($translator),
             new BenchmarkInsightProvider(),
+            new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator())),
         );
 
         $report = $service->buildForOverview(new BenchmarkCriteria(
@@ -165,6 +170,7 @@ final class BenchmarkReportServiceTest extends TestCase
             new BenchmarkMetricBuilder(),
             new BenchmarkHeatmapBuilder($translator),
             new BenchmarkInsightProvider(),
+            new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator())),
         );
 
         $report = $service->build(new BenchmarkCriteria(

@@ -42,6 +42,16 @@
                 {% set comparisonLabel = metric.comparisonValue|number_format(1, ',', '.') %}
                 {% set deltaLabel = (metric.absoluteDelta >= 0 ? '+' : '') ~ metric.absoluteDelta|number_format(1, ',', '.') %}
             {% endif %}
+            {# #1858: a hidden side shows its text; the difference and the ratio are left out. #}
+            {% set primaryHiddenLabel = metric.primarySuppressionLabel ?? null %}
+            {% set comparisonHiddenLabel = metric.comparisonSuppressionLabel ?? null %}
+            {% set cellHidden = primaryHiddenLabel is not null or comparisonHiddenLabel is not null %}
+            {% if primaryHiddenLabel is not null %}
+                {% set primaryLabel = primaryHiddenLabel %}
+            {% endif %}
+            {% if comparisonHiddenLabel is not null %}
+                {% set comparisonLabel = comparisonHiddenLabel %}
+            {% endif %}
 
             <div class="{{ tileColumnClass }}">
                 <div class="card h-100" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}">
@@ -55,7 +65,7 @@
                             <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
                         {% elseif not withComparison %}
                             <div class="h2 mb-3">{{ primaryLabel }}</div>
-                        {% elseif not suppressRatios %}
+                        {% elseif not suppressRatios and not cellHidden %}
                             <div class="d-flex align-items-baseline gap-2 mb-3">
                                 <div class="h2 mb-0 fw-bold {{ deltaTextClass }}">{{ deltaLabel }}{% if metric.format.value == 'percent' %} {{ include('@Statistics/_percentage_points_unit.html.twig') }}{% endif %}</div>
                                 {% if metric.hasRatio %}

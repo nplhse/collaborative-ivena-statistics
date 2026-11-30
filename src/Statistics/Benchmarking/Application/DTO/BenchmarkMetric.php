@@ -18,6 +18,9 @@ final readonly class BenchmarkMetric
         public int $primaryDenominator = 0,
         public int $comparisonNumerator = 0,
         public int $comparisonDenominator = 0,
+        /** Text shown instead of a side's value when its cell is hidden (#1858); deltas and ratio are null then. */
+        public ?string $primarySuppressionLabel = null,
+        public ?string $comparisonSuppressionLabel = null,
     ) {
     }
 

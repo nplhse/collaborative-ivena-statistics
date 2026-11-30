@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Benchmarking\Application;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Benchmarking\Application\Contract\BenchmarkAggregationProviderInterface;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkCriteria;
@@ -27,10 +28,14 @@ final readonly class BenchmarkReportService
         private BenchmarkMetricBuilder $metricBuilder,
         private BenchmarkHeatmapBuilder $heatmapBuilder,
         private BenchmarkInsightProvider $insightProvider,
+        private BenchmarkCellSuppressor $cellSuppressor,
     ) {
     }
 
-    public function build(BenchmarkCriteria $criteria, ?StatisticsDrawerFilter $drawerFilter = null): BenchmarkReport
+    /**
+     * @param CellSuppressionContext|null $cells the viewer's small-cell rule (#1858); null shows every cell
+     */
+    public function build(BenchmarkCriteria $criteria, ?StatisticsDrawerFilter $drawerFilter = null, ?CellSuppressionContext $cells = null): BenchmarkReport
     {
         $aggregation = $this->aggregationProvider->aggregate(
             $criteria->primaryScope,
@@ -38,12 +43,16 @@ final readonly class BenchmarkReportService
             $criteria->comparisonScope,
             $criteria->comparisonPeriod,
             $drawerFilter,
+            $cells?->isActive() ?? false,
         );
 
-        return $this->mapAggregationToReport($criteria, $aggregation);
+        return $this->cellSuppressor->apply($this->mapAggregationToReport($criteria, $aggregation), $aggregation, $cells?->ownHospitalIds);
     }
 
-    public function buildForOverview(BenchmarkCriteria $criteria, ?StatisticsDrawerFilter $drawerFilter = null): BenchmarkReport
+    /**
+     * @param CellSuppressionContext|null $cells the viewer's small-cell rule (#1858); null shows every cell
+     */
+    public function buildForOverview(BenchmarkCriteria $criteria, ?StatisticsDrawerFilter $drawerFilter = null, ?CellSuppressionContext $cells = null): BenchmarkReport
     {
         $aggregation = $this->aggregationProvider->aggregateForOverview(
             $criteria->primaryScope,
@@ -51,9 +60,10 @@ final readonly class BenchmarkReportService
             $criteria->comparisonScope,
             $criteria->comparisonPeriod,
             $drawerFilter,
+            $cells?->isActive() ?? false,
         );
 
-        return $this->mapAggregationToReport($criteria, $aggregation, overview: true);
+        return $this->cellSuppressor->apply($this->mapAggregationToReport($criteria, $aggregation, overview: true), $aggregation, $cells?->ownHospitalIds);
     }
 
     private function mapAggregationToReport(
