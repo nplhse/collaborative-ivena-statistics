@@ -89,6 +89,18 @@ final class OverviewBenchmarkSummaryFactoryTest extends TestCase
         self::assertSame(['above', 'within'], array_map(static fn (OverviewBenchmarkScorecardItem $item): string => $item->status, $items));
     }
 
+    public function testBuildScorecardShowsADashForAMissingValue(): void
+    {
+        // #1788: no median age on the own side (no cases) is "—" and "within", not 0,0.
+        $report = $this->report(kpiMetrics: [
+            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years),
+        ]);
+
+        $items = $this->factory()->buildScorecard($report);
+
+        self::assertSame([['—', 'within']], array_map(static fn (OverviewBenchmarkScorecardItem $item): array => [$item->displayValue, $item->status], $items));
+    }
+
     public function testBuildScorecardSuppressesDeviationStatusWhenRatiosAreSuppressed(): void
     {
         $factory = $this->factory();
