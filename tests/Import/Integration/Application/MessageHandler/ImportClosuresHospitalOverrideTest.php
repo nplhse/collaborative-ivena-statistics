@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\MessageHandler;
+namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Allocation\Domain\Entity\ClosureInterval;
 use App\Allocation\Domain\Entity\Hospital;
@@ -25,6 +25,8 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 
 /**
  * Development-only target hospital override for closure imports (#878).
@@ -54,10 +56,10 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
         self::assertSame(self::FILE_HOSPITAL, $import->getHospitalOverrideSourceLabel());
 
         $intervals = $this->em()->getRepository(ClosureInterval::class)->findBy(['import' => $id]);
-        self::assertCount(3, $intervals);
-        foreach ($intervals as $interval) {
-            self::assertSame($hospitalId, $interval->getHospital()?->getId());
-        }
+        self::assertSame(
+            [$hospitalId, $hospitalId, $hospitalId],
+            array_map(static fn (ClosureInterval $interval): ?int => $interval->getHospital()?->getId(), $intervals),
+        );
 
         self::assertSame(['REF_NOT_FOUND' => 1], $this->rejectCodes($id));
     }
@@ -107,26 +109,24 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
     }
 
     /**
-     * @return array<string, int> reject code => rows
+     * @return array<string, int> reject code => rows whose messages name it
      */
     private function rejectCodes(int $importId): array
     {
-        /** @var list<string> $messages */
-        $messages = self::getContainer()->get(Connection::class)->fetchFirstColumn(
-            'SELECT messages::text FROM import_reject WHERE import_id = ?',
+        /** @var array<string, int|string> $counts */
+        $counts = self::getContainer()->get(Connection::class)->fetchAllKeyValue(
+            <<<'SQL'
+                SELECT code, COUNT(*)
+                FROM import_reject r
+                CROSS JOIN unnest(ARRAY['HOSPITAL_CONFLICT', 'HOSPITAL_MISMATCH', 'REF_NOT_FOUND']) AS code
+                WHERE r.import_id = ? AND r.messages::text LIKE '%' || code || '%'
+                GROUP BY code
+                ORDER BY code
+                SQL,
             [$importId],
         );
 
-        $codes = [];
-        foreach ($messages as $json) {
-            foreach (['HOSPITAL_CONFLICT', 'HOSPITAL_MISMATCH', 'REF_NOT_FOUND'] as $code) {
-                if (str_contains($json, $code)) {
-                    $codes[$code] = ($codes[$code] ?? 0) + 1;
-                }
-            }
-        }
-
-        return $codes;
+        return array_map(intval(...), $counts);
     }
 
     /**
@@ -153,13 +153,9 @@ final class ImportClosuresHospitalOverrideTest extends DatabaseKernelTestCase
 
         $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $targetDir = $importsBaseDir.'/_tests/closure-override/'.bin2hex(random_bytes(4));
-        if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
-            self::fail('Unable to create imports test directory: '.$targetDir);
-        }
-        $absolutePath = $targetDir.'/closure.csv';
-        self::assertNotFalse(file_put_contents($absolutePath, $csv));
-        $storedPath = ltrim(str_replace('\\', '/', (string) preg_replace('#^'.preg_quote($projectDir, '#').'/?#', '', $absolutePath)), '/');
+        $absolutePath = $importsBaseDir.'/_tests/closure-override/'.bin2hex(random_bytes(4)).'/closure.csv';
+        new Filesystem()->dumpFile($absolutePath, $csv);
+        $storedPath = Path::makeRelative($absolutePath, $projectDir);
 
         $em = $this->em();
         $import = new Import()

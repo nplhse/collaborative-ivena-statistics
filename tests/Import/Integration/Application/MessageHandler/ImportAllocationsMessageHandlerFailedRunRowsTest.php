@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\MessageHandler;
+namespace App\Tests\Import\Integration\Application\MessageHandler;
 
-use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\Event\ImportFailed;
 use App\Import\Application\Message\ImportAllocationsMessage;
-use App\Import\Application\MessageHandler\ImportAllocationsMessageHandler;
 use App\Import\Application\Service\ImportRunLifecycle;
+use App\Import\Domain\Entity\ImportRun;
+use App\Import\Domain\Enum\ImportRunReasonCode;
+use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\EventSubscriber\ImportRunRetriesExhaustedSubscriber;
-use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
 use Doctrine\DBAL\Driver\AbstractException;
 use Doctrine\DBAL\Exception\DeadlockException;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
@@ -44,17 +44,22 @@ final class ImportAllocationsMessageHandlerFailedRunRowsTest extends ImportAlloc
         self::assertSame(1, $import->getRowsRejected());
         self::assertSame(0, $this->countAllocationsForImport($id));
         self::assertSame(0, $this->countProjectionRowsForImport($id));
-        self::assertSame(1, $this->countRejects($id));
+        self::assertSame(1, $this->countRejectsForImport($id));
         self::assertNotNull($import->getFilePath());
     }
 
     public function testNonRetryableErrorDiscardsTheRowsOfTheRun(): void
     {
+        $persister = $this->hookPersister();
         ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
-        [$context] = $this->startRunThatHasWrittenRows($id);
+        // The written row reaches the projection, then the run breaks.
+        $persister->afterNextFlush(function () use ($id): never {
+            self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($id);
 
-        new \ReflectionMethod(ImportAllocationsMessageHandler::class, 'handleRunError')
-            ->invoke($this->handler, $context, new \RuntimeException('broken'), 10);
+            throw new \RuntimeException('broken');
+        });
+
+        $this->processInNewRun($id);
 
         $this->em->clear();
         self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
@@ -62,27 +67,18 @@ final class ImportAllocationsMessageHandlerFailedRunRowsTest extends ImportAlloc
         self::assertSame(0, $this->countProjectionRowsForImport($id));
     }
 
-    public function testRetryableErrorKeepsTheRowsUntilRetriesAreExhausted(): void
+    public function testRetriesExhaustedEndTheRunAndDiscardItsRows(): void
     {
-        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
-        [$context, $message] = $this->startRunThatHasWrittenRows($id);
-        $deadlock = new DeadlockException(new class('deadlock detected') extends AbstractException {
-        }, null);
-
-        try {
-            new \ReflectionMethod(ImportAllocationsMessageHandler::class, 'handleRunError')
-                ->invoke($this->handler, $context, $deadlock, 10);
-            self::fail('A retryable error must be rethrown.');
-        } catch (DeadlockException) {
-        }
-
-        $this->em->clear();
-        self::assertSame(1, $this->countAllocationsForImport($id));
+        ['id' => $id, 'message' => $message, 'error' => $deadlock] = $this->arrangeRunInterruptedByARetryableError();
 
         self::getContainer()->get(ImportRunRetriesExhaustedSubscriber::class)
             ->onMessageFailed(new WorkerMessageFailedEvent(new Envelope($message), 'async_priority_high', $deadlock));
 
         $this->em->clear();
+        $run = self::getContainer()->get(ImportRunRepository::class)->find($message->runId);
+        self::assertInstanceOf(ImportRun::class, $run);
+        self::assertSame(ImportRunStatus::Failed, $run->getStatus());
+        self::assertSame(ImportRunReasonCode::RetriesExhausted, $run->getReasonCode());
         self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
         self::assertSame(0, $this->countAllocationsForImport($id));
     }
@@ -104,16 +100,10 @@ final class ImportAllocationsMessageHandlerFailedRunRowsTest extends ImportAlloc
 
     public function testAFailingFollowUpDoesNotChangeTheEndedRun(): void
     {
-        self::ensureKernelShutdown();
-        self::bootKernel();
         $container = self::getContainer();
         $rebuildRequests = $this->createStub(ClosureRebuildRequestInterface::class);
         $rebuildRequests->method('requestVolume')->willThrowException(new \RuntimeException('rebuild request failed'));
         $container->set(ClosureRebuildRequestInterface::class, $rebuildRequests);
-        $this->em = $container->get(EntityManagerInterface::class);
-        $this->imports = $container->get(ImportRepository::class);
-        $this->handler = $container->get(ImportAllocationsMessageHandler::class);
-
         ['id' => $sourceId, 'csvPath' => $csvPath] = $this->arrangeSingleRowSuccessfulCsvImport();
         $id = $this->arrangeImportOfSameHospital($sourceId, $this->csvWithRejectedRows($csvPath, 1));
         /** @var list<int> $failed */
@@ -131,28 +121,26 @@ final class ImportAllocationsMessageHandlerFailedRunRowsTest extends ImportAlloc
     }
 
     /**
-     * Status Running means the previous rows were cleaned, so the 1 row of the first run stands for rows of this run.
+     * A run that wrote its row and then hit a deadlock; Messenger caught the error to retry the message.
      *
-     * @return array{ImportRunContext, ImportAllocationsMessage}
+     * @return array{id: int, message: ImportAllocationsMessage, error: DeadlockException}
      */
-    private function startRunThatHasWrittenRows(int $id): array
+    private function arrangeRunInterruptedByARetryableError(): array
     {
-        $this->processInNewRun($id);
-        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($id);
-        $this->em->getConnection()->executeStatement('UPDATE import SET status = ? WHERE id = ?', [ImportStatus::RUNNING->value, $id]);
-        $this->em->clear();
-
-        $lifecycle = self::getContainer()->get(ImportRunLifecycle::class);
-        $run = $lifecycle->register($id, ImportRunTrigger::Console);
+        $persister = $this->hookPersister();
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $run = self::getContainer()->get(ImportRunLifecycle::class)->register($id, ImportRunTrigger::Console);
         $message = new ImportAllocationsMessage($id, $run->getId()->toRfc4122());
-        $context = $lifecycle->start($message);
-        self::assertInstanceOf(ImportRunContext::class, $context);
+        $deadlock = new DeadlockException(new class('deadlock detected') extends AbstractException {
+        }, null);
+        $persister->afterNextFlush(static fn (): never => throw $deadlock);
 
-        return [$context, $message];
-    }
+        try {
+            $this->handler()->__invoke($message);
+        } catch (DeadlockException) {
+            // Messenger keeps the message for the next attempt.
+        }
 
-    private function countRejects(int $importId): int
-    {
-        return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM import_reject WHERE import_id = ?', [$importId]);
+        return ['id' => $id, 'message' => $message, 'error' => $deadlock];
     }
 }
