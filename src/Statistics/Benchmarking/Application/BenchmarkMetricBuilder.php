@@ -415,16 +415,14 @@ final readonly class BenchmarkMetricBuilder
         int $comparisonNumerator,
         int $comparisonTotal,
     ): BenchmarkMetric {
-        $primaryRate = $this->share($primaryNumerator, $primaryTotal);
-        $comparisonRate = $this->share($comparisonNumerator, $comparisonTotal);
+        // #1788: without cases a side has no rate, not 0 %.
+        $primaryRate = $primaryTotal > 0 ? $this->share($primaryNumerator, $primaryTotal) : null;
+        $comparisonRate = $comparisonTotal > 0 ? $this->share($comparisonNumerator, $comparisonTotal) : null;
 
-        return new BenchmarkMetric(
+        return $this->comparedMetric(
             $key,
             $primaryRate,
             $comparisonRate,
-            $primaryRate - $comparisonRate,
-            $comparisonRate > 0.0 ? (($primaryRate - $comparisonRate) / $comparisonRate) * 100.0 : null,
-            $comparisonRate > 0.0 ? $primaryRate / $comparisonRate : null,
             BenchmarkMetricFormat::Percent,
             $primaryNumerator,
             $primaryTotal,
@@ -433,23 +431,46 @@ final readonly class BenchmarkMetricBuilder
         );
     }
 
+    /**
+     * #1788: a missing median or mean (no cases with a value) stays missing instead of becoming 0.
+     */
     private function absoluteMetric(
         BenchmarkMetricKey $key,
         ?float $primary,
         ?float $comparison,
         BenchmarkMetricFormat $format,
     ): BenchmarkMetric {
-        $primaryValue = $primary ?? 0.0;
-        $comparisonValue = $comparison ?? 0.0;
+        return $this->comparedMetric($key, $primary, $comparison, $format);
+    }
+
+    /**
+     * Deltas and ratio need both values; relative delta and ratio also need a comparison value above 0 (#1252).
+     */
+    private function comparedMetric(
+        BenchmarkMetricKey $key,
+        ?float $primary,
+        ?float $comparison,
+        BenchmarkMetricFormat $format,
+        int $primaryNumerator = 0,
+        int $primaryDenominator = 0,
+        int $comparisonNumerator = 0,
+        int $comparisonDenominator = 0,
+    ): BenchmarkMetric {
+        $bothValues = null !== $primary && null !== $comparison;
+        $comparable = $bothValues && $comparison > 0.0;
 
         return new BenchmarkMetric(
             $key,
-            $primaryValue,
-            $comparisonValue,
-            $primaryValue - $comparisonValue,
-            $comparisonValue > 0.0 ? (($primaryValue - $comparisonValue) / $comparisonValue) * 100.0 : null,
-            $comparisonValue > 0.0 ? $primaryValue / $comparisonValue : null,
+            $primary,
+            $comparison,
+            $bothValues ? $primary - $comparison : null,
+            $comparable ? (($primary - $comparison) / $comparison) * 100.0 : null,
+            $comparable ? $primary / $comparison : null,
             $format,
+            $primaryNumerator,
+            $primaryDenominator,
+            $comparisonNumerator,
+            $comparisonDenominator,
         );
     }
 

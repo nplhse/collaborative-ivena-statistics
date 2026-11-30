@@ -9,7 +9,12 @@
         {% for metric in metrics %}
             {% set higherIsFavourable = favourableWhenHigher[metric.key.value] ?? null %}
             {# Tone follows the delta as shown: +0,04 pp is displayed as +0,0 and is no change. #}
-            {% set shownDelta = metric.absoluteDelta|round(metric.format.value == 'count' ? 0 : 1) %}
+            {# #1788: a side without a value (no cases, or no case with the field) shows "—" and no difference. #}
+            {% set valueMissing = metric.primaryValue is null or metric.comparisonValue is null %}
+            {% set primaryNumber = metric.primaryValue ?? 0 %}
+            {% set comparisonNumber = metric.comparisonValue ?? 0 %}
+            {% set deltaNumber = metric.absoluteDelta ?? 0 %}
+            {% set shownDelta = deltaNumber|round(metric.format.value == 'count' ? 0 : 1) %}
             {% set deltaTone = higherIsFavourable is null or shownDelta == 0
                 ? 'secondary'
                 : ((shownDelta > 0) == higherIsFavourable ? 'success' : 'danger') %}
@@ -21,26 +26,32 @@
             {% set withComparison = showComparison ?? true %}
 
             {% if metric.format.value == 'percent' %}
-                {% set primaryLabel = metric.primaryValue|number_format(1, ',', '.') ~ '%' %}
-                {% set comparisonLabel = metric.comparisonValue|number_format(1, ',', '.') ~ '%' %}
+                {% set primaryLabel = primaryNumber|number_format(1, ',', '.') ~ '%' %}
+                {% set comparisonLabel = comparisonNumber|number_format(1, ',', '.') ~ '%' %}
                 {# absoluteDelta of two shares is a difference in percentage points, not a relative change. #}
-                {% set deltaLabel = (metric.absoluteDelta >= 0 ? '+' : '') ~ metric.absoluteDelta|number_format(1, ',', '.') %}
+                {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ deltaNumber|number_format(1, ',', '.') %}
             {% elseif metric.format.value == 'count' %}
-                {% set primaryLabel = metric.primaryValue|number_format(0, ',', '.') %}
-                {% set comparisonLabel = metric.comparisonValue|number_format(0, ',', '.') %}
-                {% set deltaLabel = (metric.absoluteDelta >= 0 ? '+' : '') ~ metric.absoluteDelta|number_format(0, ',', '.') %}
+                {% set primaryLabel = primaryNumber|number_format(0, ',', '.') %}
+                {% set comparisonLabel = comparisonNumber|number_format(0, ',', '.') %}
+                {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ deltaNumber|number_format(0, ',', '.') %}
             {% elseif metric.format.value == 'minutes' %}
-                {% set primaryLabel = metric.primaryValue|number_format(1, ',', '.') ~ ' min' %}
-                {% set comparisonLabel = metric.comparisonValue|number_format(1, ',', '.') ~ ' min' %}
-                {% set deltaLabel = (metric.absoluteDelta >= 0 ? '+' : '') ~ metric.absoluteDelta|number_format(1, ',', '.') ~ ' min' %}
+                {% set primaryLabel = primaryNumber|number_format(1, ',', '.') ~ ' min' %}
+                {% set comparisonLabel = comparisonNumber|number_format(1, ',', '.') ~ ' min' %}
+                {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ deltaNumber|number_format(1, ',', '.') ~ ' min' %}
             {% elseif metric.format.value == 'decimal' %}
-                {% set primaryLabel = metric.primaryValue|number_format(1, ',', '.') %}
-                {% set comparisonLabel = metric.comparisonValue|number_format(1, ',', '.') %}
-                {% set deltaLabel = (metric.absoluteDelta >= 0 ? '+' : '') ~ metric.absoluteDelta|number_format(1, ',', '.') %}
+                {% set primaryLabel = primaryNumber|number_format(1, ',', '.') %}
+                {% set comparisonLabel = comparisonNumber|number_format(1, ',', '.') %}
+                {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ deltaNumber|number_format(1, ',', '.') %}
             {% else %}
-                {% set primaryLabel = metric.primaryValue|number_format(1, ',', '.') %}
-                {% set comparisonLabel = metric.comparisonValue|number_format(1, ',', '.') %}
-                {% set deltaLabel = (metric.absoluteDelta >= 0 ? '+' : '') ~ metric.absoluteDelta|number_format(1, ',', '.') %}
+                {% set primaryLabel = primaryNumber|number_format(1, ',', '.') %}
+                {% set comparisonLabel = comparisonNumber|number_format(1, ',', '.') %}
+                {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ deltaNumber|number_format(1, ',', '.') %}
+            {% endif %}
+            {% if metric.primaryValue is null %}
+                {% set primaryLabel = '—' %}
+            {% endif %}
+            {% if metric.comparisonValue is null %}
+                {% set comparisonLabel = '—' %}
             {% endif %}
             {# #1858: a hidden side shows its text; the difference and the ratio are left out. #}
             {% set primaryHiddenLabel = metric.primarySuppressionLabel ?? null %}
@@ -65,7 +76,7 @@
                             <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
                         {% elseif not withComparison %}
                             <div class="h2 mb-3">{{ primaryLabel }}</div>
-                        {% elseif not suppressRatios and not cellHidden %}
+                        {% elseif not suppressRatios and not cellHidden and not valueMissing %}
                             <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-3">
                                 <div class="h2 mb-0 fw-bold text-nowrap {{ deltaTextClass }}">{{ deltaLabel }}{% if metric.format.value == 'percent' %} {{ include('@Statistics/_percentage_points_unit.html.twig') }}{% endif %}</div>
                                 {% if metric.hasRatio %}
