@@ -42,6 +42,15 @@ final class BackupProcessTest extends TestCase
         self::assertNull($process->getTimeout());
     }
 
+    public function testCleanupStopsAHangingToolWithoutThrowing(): void
+    {
+        $process = BackupProcess::create(['sleep', '30'], sys_get_temp_dir(), 0);
+
+        BackupProcess::runQuietly($process, 1);
+
+        self::assertFalse($process->isRunning());
+    }
+
     public function testCleanupDoesNotThrowWhenItFails(): void
     {
         $process = BackupProcess::create(['false'], sys_get_temp_dir(), 0);

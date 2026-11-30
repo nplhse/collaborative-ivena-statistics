@@ -52,9 +52,9 @@ final class BackupProcess
     /**
      * Cleanup after a run: a hanging cleanup must not hide the result (or the failure) of the run itself.
      */
-    public static function runQuietly(Process $process): void
+    public static function runQuietly(Process $process, int $timeout = self::SHORT_TIMEOUT): void
     {
-        $process->setTimeout(self::SHORT_TIMEOUT);
+        $process->setTimeout($timeout);
         try {
             $process->run();
         } catch (ProcessTimedOutException) {

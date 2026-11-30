@@ -180,16 +180,13 @@ readonly class PostgresTools
      */
     private function writeListFile(string $list): string
     {
-        // tempnam() falls back to the system temp directory when the given one is missing or not writable; check first.
+        // tempnam() falls back to the system temp directory when the given one is missing or not writable; check
+        // first. It creates the file with mode 0600.
         $listFile = is_dir($this->temporaryDirectory) && is_writable($this->temporaryDirectory) ? @tempnam($this->temporaryDirectory, 'ivena-restore-') : false;
-        if (false === $listFile) {
-            throw new BackupFailed(sprintf('The restore list file cannot be created in %s.', $this->temporaryDirectory), 'Check that the temporary directory exists and is writable by the user running the restore (sys_get_temp_dir(), TMPDIR).');
-        }
+        if (false === $listFile || false === @file_put_contents($listFile, $list)) {
+            @unlink((string) $listFile); // '' when tempnam() failed: nothing to remove
 
-        if (!@chmod($listFile, 0o600) || false === @file_put_contents($listFile, $list)) {
-            @unlink($listFile);
-
-            throw new BackupFailed(sprintf('The restore list file cannot be written in %s.', $this->temporaryDirectory), 'Check the free disk space and the permissions of the temporary directory.');
+            throw new BackupFailed(sprintf('The restore list file cannot be written to %s.', $this->temporaryDirectory), 'Check that the temporary directory exists, is writable by the user running the restore (sys_get_temp_dir(), TMPDIR) and has free space.');
         }
 
         return $listFile;

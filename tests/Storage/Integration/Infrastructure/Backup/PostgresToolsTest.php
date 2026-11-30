@@ -216,7 +216,7 @@ final class PostgresToolsTest extends KernelTestCase
             self::fail('A missing temporary directory should fail.');
         } catch (BackupFailed $failure) {
             // The unreachable connection would fail any tool call with "The database is not reachable."
-            self::assertSame(sprintf('The restore list file cannot be created in %s.', $missing), $failure->getMessage());
+            self::assertSame(sprintf('The restore list file cannot be written to %s.', $missing), $failure->getMessage());
         }
     }
 
@@ -234,7 +234,7 @@ final class PostgresToolsTest extends KernelTestCase
             $tools->restore($this->fixture->file('database.dump', 10), "1; 0 0 TABLE public x app\n");
             self::fail('A read-only temporary directory should fail.');
         } catch (BackupFailed $failure) {
-            self::assertSame(sprintf('The restore list file cannot be created in %s.', $readOnly), $failure->getMessage());
+            self::assertSame(sprintf('The restore list file cannot be written to %s.', $readOnly), $failure->getMessage());
         } finally {
             chmod($readOnly, 0o700);
         }
