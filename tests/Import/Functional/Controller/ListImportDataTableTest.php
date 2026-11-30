@@ -12,6 +12,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\UI\Twig\ImportListColumns;
+use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -36,8 +37,12 @@ final class ListImportDataTableTest extends WebTestCase
         }
     }
 
+    /**
+     * Every sort key must reach a valid query; the direction is the same ORDER BY switch for all keys
+     * and is covered by testTableCanBeSortedByRejectedRows.
+     */
     #[DataProvider('sortKeys')]
-    public function testEverySortKeyIsAcceptedInBothDirections(string $sortKey): void
+    public function testEverySortKeyIsAccepted(string $sortKey): void
     {
         $client = self::createClient();
         [$owner, $hospital] = $this->actors();
@@ -45,12 +50,10 @@ final class ListImportDataTableTest extends WebTestCase
         $this->import('Second', $hospital, $owner);
         $client->loginUser($owner);
 
-        foreach (['asc', 'desc'] as $orderBy) {
-            $crawler = $client->request(Request::METHOD_GET, '/import?sortBy='.$sortKey.'&orderBy='.$orderBy);
+        $crawler = $client->request(Request::METHOD_GET, '/import?sortBy='.$sortKey.'&orderBy=asc');
 
-            self::assertResponseIsSuccessful();
-            self::assertCount(2, $crawler->filter('table.table tbody tr'));
-        }
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('table.table tbody tr'));
     }
 
     public function testTableCanBeSortedByRejectedRows(): void
@@ -131,19 +134,13 @@ final class ListImportDataTableTest extends WebTestCase
             array_merge(...$hidden),
         );
 
-        foreach (['sortBy' => 'rowCount', 'limit' => '50', 'columns' => 'name,rowCount', 'search' => 'Mine'] as $key => $value) {
-            self::assertSelectorExists(sprintf('#import-filter-form input[type="hidden"][name="%s"][value="%s"]', $key, $value));
-        }
-
-        foreach (['import-filters-reset', 'import-filters-clear'] as $testId) {
-            $href = (string) $crawler->filter(sprintf('[data-testid="%s"]', $testId))->attr('href');
-            parse_str((string) parse_url($href, \PHP_URL_QUERY), $query);
-            self::assertSame(
-                ['sortBy' => 'rowCount', 'orderBy' => 'asc', 'limit' => '50', 'columns' => 'name,rowCount', 'search' => 'Mine'],
-                $query,
-                $testId,
-            );
-        }
+        self::assertSelectorExists('#import-filter-form input[type="hidden"][name="sortBy"][value="rowCount"]');
+        self::assertSelectorExists('#import-filter-form input[type="hidden"][name="limit"][value="50"]');
+        self::assertSelectorExists('#import-filter-form input[type="hidden"][name="columns"][value="name,rowCount"]');
+        self::assertSelectorExists('#import-filter-form input[type="hidden"][name="search"][value="Mine"]');
+        $keptView = ['sortBy' => 'rowCount', 'orderBy' => 'asc', 'limit' => '50', 'columns' => 'name,rowCount', 'search' => 'Mine'];
+        self::assertSame($keptView, $this->linkQuery($crawler, 'import-filters-reset'));
+        self::assertSame($keptView, $this->linkQuery($crawler, 'import-filters-clear'));
     }
 
     public function testSavedColumnsAreApplied(): void
@@ -153,17 +150,12 @@ final class ListImportDataTableTest extends WebTestCase
         $this->import('Mine', $hospital, $owner);
         $client->loginUser($owner);
 
-        $crawler = $client->request(Request::METHOD_GET, '/import');
-        $client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => (string) $crawler->filter('form[action="/account/data-table-preferences"] input[name="_token"]')->attr('value'),
-            'tableKey' => ImportListColumns::PREFERENCE_KEY,
-            'returnUrl' => '/import',
-            'action' => 'save',
+        // Saving through the form is covered by DataTablePreferenceControllerTest.
+        self::getContainer()->get(DataTablePreferenceService::class)->save($owner, ImportListColumns::PREFERENCE_KEY, [
             'visibleColumns' => ['name', 'status', 'rowsRejected'],
             'columnOrder' => ['type', 'name', 'status', 'hospital', 'rowsRejected', 'rowCount', 'rowsPassed', 'rowsDeduplicated', 'fileSize', 'runTime', 'runCount', 'exportPeriod', 'createdAt', 'lastChange', 'lastChangedBy'],
-            'pageSize' => '25',
+            'pageSize' => 25,
         ]);
-        self::assertResponseRedirects('/import');
 
         $crawler = $client->request(Request::METHOD_GET, '/import?status=Pending');
 
@@ -196,7 +188,7 @@ final class ListImportDataTableTest extends WebTestCase
             'hospital' => $hospital,
             'type' => ImportType::ALLOCATION,
             'status' => ImportStatus::PENDING,
-            'createdAt' => new \DateTimeImmutable('now'),
+            'createdAt' => new \DateTimeImmutable('2026-03-10 10:00:00'),
             'fileExtension' => 'csv',
             'fileMimeType' => 'text/csv',
             'fileSize' => 2048,
@@ -262,6 +254,19 @@ final class ListImportDataTableTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('table.table tbody tr.data-table-row--empty .empty-title'));
         self::assertCount(0, $crawler->filter('table.table tbody .data-table-cell__label'));
+    }
+
+    /**
+     * Query parameters of the link with the given test id.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function linkQuery(Crawler $crawler, string $testId): array
+    {
+        $href = (string) $crawler->filter(\sprintf('[data-testid="%s"]', $testId))->attr('href');
+        parse_str((string) parse_url($href, \PHP_URL_QUERY), $query);
+
+        return $query;
     }
 
     /**

@@ -20,6 +20,9 @@ use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportHospitalOverride;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunTrigger;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
+use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
@@ -32,622 +35,59 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
-use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+use function Zenstruck\Foundry\Persistence\flush_after;
+
+/**
+ * The upload form `/import/new`: access, the form, the upload authority, the options and the background upload.
+ * The whole upload of allocations and closures is told by `UploadAllocationsStoryTest` and `UploadClosuresStoryTest`.
+ */
 #[ResetDatabase]
 final class NewImportControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
     use Factories;
-    use HasBrowser;
 
-    private string $fixturesDir;
+    private const string SAMPLE_CSV = __DIR__.'/../../Fixtures/allocation_import_sample.csv';
 
-    protected function setUp(): void
+    /** Upload directory that a test made read-only; restored and removed after the test. */
+    private ?string $readOnlyUploadBase = null;
+
+    #[\Override]
+    protected function tearDown(): void
     {
-        parent::setUp();
-        $this->fixturesDir = \dirname(__DIR__, 2).'/Fixtures';
-    }
-
-    public function testParticipantCanUploadAClosureList(): void
-    {
-        $owner = UserFactory::new()->withoutAutorefresh()->create([
-            'username' => 'closure-owner',
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-        ]);
-        $createdBy = UserFactory::new()->withoutAutorefresh()->create(['username' => 'closure-area-user']);
-        $state = StateFactory::new()->withoutAutorefresh()->create(['name' => 'Hessen']);
-        $dispatch = DispatchAreaFactory::new()->withoutAutorefresh()->create(['name' => 'Closure Area', 'state' => $state]);
-        $hospital = HospitalFactory::new()->withoutAutorefresh()->create([
-            'name' => 'Klinikum Beispiel',
-            'owner' => $owner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
-        SpecialityFactory::new()->withoutAutorefresh()->create(['name' => 'Innere Medizin']);
-        DepartmentFactory::new()->withoutAutorefresh()->create(['name' => 'Kardiologie']);
-
-        $this->confirmUploadAuthority('closure-owner', (int) $hospital->getId());
-
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
-        /** @var User $freshOwner */
-        $freshOwner = $em->getRepository(User::class)->findOneBy(['username' => 'closure-owner']);
-        self::assertNotNull($freshOwner);
-
-        $csvPath = tempnam(sys_get_temp_dir(), 'closure-upload');
-        self::assertNotFalse($csvPath);
-        $csvFile = $csvPath.'.csv';
-        self::assertTrue(rename($csvPath, $csvFile));
-        $csvPath = $csvFile;
-        $csv = "Krankenhaus-Kurzname;Fachgebiet;Fachbereich;Behandlungsdringlichkeit;Datum (Schließungs-Beginn);Uhrzeit (Schließungs-Beginn);Schließungs-Dauer (Minuten);Datum (Schließungs-Ende);Uhrzeit (Schließungs-Ende);Grund;Eingetragen am;Geändert am;Typ\n";
-        $csv .= "Klinikum Beispiel;Innere Medizin;Kardiologie;Notfallversorgung;01.01.2026;00:10:00;60;01.01.2026;01:10:00;Überlastung der Notaufnahme;01.01.2026 00:20:22;01.01.2026 00:20:22;Klinik\n";
-        self::assertNotFalse(file_put_contents($csvPath, $csv));
-
-        $this->browser()
-            ->actingAs($freshOwner)
-            ->interceptRedirects()
-            ->visit('/import/new')
-            ->assertSuccessful()
-            ->assertSeeElement('select[name="import_create[type]"]')
-            ->fillField('import_create[name]', 'Test Closure List')
-            ->selectField('import_create[hospital]', (string) $hospital->getId())
-            ->selectField('import_create[type]', 'Closure')
-            ->attachFile('import_create[file]', $csvPath)
-            ->click('import_create[submit]')
-            ->assertRedirected()
-            ->use(function () use ($em): void {
-                $em->clear();
-                /** @var Import|null $import */
-                $import = $em->getRepository(Import::class)->findOneBy(['name' => 'Test Closure List']);
-                self::assertNotNull($import);
-                self::assertSame(\App\Import\Domain\Enum\ImportType::CLOSURE, $import->getType());
-                self::assertTrue($import->isFinalStatus());
-                @\unlink((string) $import->getFilePath());
-            });
-
-        @\unlink($csvPath);
-    }
-
-    public function testFormRendersForLoggedInOwner(): void
-    {
-        [$owner] = $this->createOwnerWithHospital();
-
-        $this->browser()
-            ->actingAs($owner)
-            ->visit('/import/new')
-            ->assertSuccessful()
-            ->assertSeeElement('form')
-            ->assertSeeElement('input[name="import_create[name]"]')
-            ->assertSeeElement('select[name="import_create[hospital]"]')
-            ->assertSeeElement('input[type="file"][name="import_create[file]"]');
-    }
-
-    public function testParticipantWithoutUploadRightIsRedirectedToTheImportList(): void
-    {
-        $this->createOwnerWithHospital();
-        $participant = UserFactory::new()->withoutAutorefresh()->create([
-            'username' => 'no-upload-user',
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-        ]);
-
-        $this->browser()
-            ->actingAs($participant)
-            ->interceptRedirects()
-            ->visit('/import/new')
-            ->assertRedirectedTo('/import')
-            ->assertSeeIn('.messages', 'You cannot start an import yet');
-    }
-
-    public function testOwnerIsOfferedAllocationAndClosureImportsForTheHospital(): void
-    {
-        // Closure lists left the beta (#1350): the import permission is enough.
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-
-        $this->browser()
-            ->actingAs($owner)
-            ->visit('/import/new')
-            ->assertSuccessful()
-            ->assertSeeElement('select[name="import_create[type]"] option[data-import-type="Allocation"]')
-            ->assertSeeElement('select[name="import_create[type]"] option[data-import-type="Closure"]')
-            ->assertSeeElement(\sprintf('select[name="import_create[hospital]"] option[value="%d"][data-import-types=\'["Allocation","Closure"]\']', $hospitalId));
-    }
-
-    public function testSubmitWithCsvRedirectsToProcessingAndPersists(): void
-    {
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-
-        $csvPath = $this->fixturesDir.'/allocation_import_sample.csv';
-        self::assertFileExists($csvPath, 'Fixture allocation_import_sample.csv fehlt');
-
-        $this->browser()
-            ->actingAs($owner)
-            ->interceptRedirects()
-            ->visit('/import/new')
-            ->assertSuccessful()
-            ->fillField('import_create[name]', 'Test Allocations')
-            ->selectField('import_create[hospital]', (string) $hospitalId)
-            ->attachFile('import_create[file]', $csvPath)
-            ->click('import_create[submit]')
-            ->assertRedirected()
-            ->followRedirect()
-            ->assertSuccessful()
-            ->assertSee('Test Allocations')
-            ->assertSee('New Import has been created successfully!')
-            ->assertSeeElement('ul.steps.steps-vertical')
-            ->assertSeeElement('[data-controller="import-status"]')
-            ->assertSee('File uploaded')
-            ->use(function (): void {
-                /** @var EntityManagerInterface $em */
-                $em = self::getContainer()->get(EntityManagerInterface::class);
-
-                /** @var Import|null $import */
-                $import = $em->getRepository(Import::class)->findOneBy(['name' => 'Test Allocations']);
-                self::assertNotNull($import, 'Import has been persisted.');
-                self::assertTrue($import->isFinalStatus(), 'Import is processed synchronously in the test environment.');
-
-                $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId());
-                self::assertCount(1, $runs, 'The upload registers exactly one run.');
-                self::assertTrue($runs[0]->isFinished());
-                self::assertSame(ImportRunTrigger::Upload, $runs[0]->getTrigger());
-                self::assertEquals($runs[0]->getId(), $import->getCurrentRunId());
-                self::assertSame($import->getCreatedBy()?->getId(), $runs[0]->getInitiatedBy()?->getId());
-                self::assertSame(1, $import->getRunCount());
-
-                $types = self::getContainer()->get(Connection::class)->fetchFirstColumn(
-                    "SELECT type FROM notification WHERE recipient_id = ? AND type IN ('import.completed', 'import.failed')",
-                    [$import->getCreatedBy()?->getId()],
-                );
-                self::assertCount(1, $types, 'The finished run is announced once to its creator (ADR 016).');
-
-                self::assertNotEmpty($import->getFileMimeType());
-                self::assertTrue(
-                    str_contains((string) $import->getFileMimeType(), 'csv') || 'application/octet-stream' === $import->getFileMimeType()
-                );
-                self::assertGreaterThan(0, $import->getFileSize());
-                self::assertNotSame('', (string) $import->getFileChecksum());
-
-                @\unlink($import->getFilePath());
-            })
-            ->assertSee('View import details')
-            ->assertSeeElement('[data-import-status-target="detailLink"]:not(.d-none)');
-    }
-
-    public function testRememberMeParticipantCanCreateImportWithoutPasswordConfirmation(): void
-    {
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-        $username = $owner->getUsername();
-        self::assertNotNull($username);
-
-        $client = $this->browser()->client();
-        $client->followRedirects(false);
-        $this->loginWithRememberMe($client, $username);
-        $cookies = $this->extractRememberMeSessionCookies($client);
-        $this->useRememberMeSessionOnly($client, $cookies['rememberMe'], $cookies['consentSubject']);
-
-        $csvPath = $this->fixturesDir.'/allocation_import_sample.csv';
-        self::assertFileExists($csvPath, 'Fixture allocation_import_sample.csv fehlt');
-        $uploadPath = sys_get_temp_dir().'/allocation_import_sample_'.bin2hex(random_bytes(4)).'.csv';
-        self::assertTrue(copy($csvPath, $uploadPath));
-
-        $crawler = $client->request(Request::METHOD_GET, '/import/new');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form');
-        self::assertSelectorExists('input[name="import_create[name]"]');
-        self::assertStringNotContainsString('Confirm your password', (string) $client->getResponse()->getContent());
-
-        $client->disableReboot();
-        $form = $crawler->filter('form')->form();
-        $client->request(
-            Request::METHOD_POST,
-            '/import/new',
-            [
-                'import_create' => [
-                    'name' => 'Remember Me Import',
-                    'hospital' => (string) $hospitalId,
-                    '_token' => $form['import_create[_token]']->getValue(),
-                    'type' => $this->allocationType($crawler),
-                ],
-            ],
-            [
-                'import_create' => [
-                    'file' => new UploadedFile($uploadPath, 'allocation_import_sample.csv', 'text/csv', null, true),
-                ],
-            ],
-        );
-
-        self::assertResponseRedirects();
-        $location = $client->getResponse()->headers->get('Location');
-        self::assertNotNull($location);
-        self::assertStringNotContainsString('/login/confirm', $location);
-        self::assertMatchesRegularExpression('#/import/\d+/processing$#', $location);
-
-        $client->followRedirect();
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Remember Me Import');
-        self::assertSelectorTextContains('body', 'New Import has been created successfully!');
-
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-
-        /** @var Import|null $import */
-        $import = $em->getRepository(Import::class)->findOneBy(['name' => 'Remember Me Import']);
-        self::assertNotNull($import, 'Import has been persisted.');
-        @\unlink($import->getFilePath());
-    }
-
-    public function testTheFirstUploadForAHospitalConfirmsTheUploadAuthorityOnce(): void
-    {
-        $client = self::createClient();
-        $client->disableReboot();
-        [$owner, $hospitalId] = $this->createOwnerWithHospital(confirmUploadAuthority: false);
-        $client->loginUser($owner);
-
-        // Owners need it too (#1565); the hospital option tells the form to show the checkbox.
-        $crawler = $client->request(Request::METHOD_GET, '/import/new');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('input[name="import_create[uploadAuthority]"]');
-        self::assertSame('1', $crawler->filter('select[name="import_create[hospital]"] option[value="'.$hospitalId.'"]')->attr('data-needs-upload-authority'));
-
-        $this->postAllocationUpload($client, $crawler, 'Without authority', $hospitalId);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('form[name="import_create"]', 'Confirm that you are authorised to upload data for this hospital.');
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        self::assertNull($em->getRepository(Import::class)->findOneBy(['name' => 'Without authority']));
-
-        $this->postAllocationUpload($client, $crawler, 'With authority', $hospitalId, ['uploadAuthority' => '1']);
-        $import = $em->getRepository(Import::class)->findOneBy(['name' => 'With authority']);
-        self::assertInstanceOf(Import::class, $import);
-        self::assertResponseRedirects('/import/'.$import->getId().'/processing');
-        $acceptances = $em->getRepository(TermsAcceptance::class)->findBy(['user' => $owner, 'kind' => TermsAcceptanceKind::UploadAuthority]);
-        self::assertCount(1, $acceptances);
-        self::assertSame($hospitalId, $acceptances[0]->getHospital()?->getId());
-        self::assertNull($acceptances[0]->getTermsVersion(), 'no terms version configured in test');
-        @\unlink($import->getFilePath());
-
-        // Confirmed once for this hospital: the form no longer asks.
-        $client->request(Request::METHOD_GET, '/import/new');
-        self::assertSelectorNotExists('input[name="import_create[uploadAuthority]"]');
-    }
-
-    public function testAdministratorsUploadWithoutConfirmingTheUploadAuthority(): void
-    {
-        $client = self::createClient();
-        [, $hospitalId] = $this->createOwnerWithHospital(confirmUploadAuthority: false);
-        $admin = UserFactory::createOne(['username' => 'upload-admin', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ADMIN']]);
-        $client->loginUser($admin);
-
-        $crawler = $client->request(Request::METHOD_GET, '/import/new');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('input[name="import_create[uploadAuthority]"]');
-        self::assertSame('0', $crawler->filter('select[name="import_create[hospital]"] option[value="'.$hospitalId.'"]')->attr('data-needs-upload-authority'));
-    }
-
-    public function testSubmitIsRateLimited(): void
-    {
-        $client = self::createClient();
-        $client->disableReboot();
-
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-        $ownerId = $owner->getId();
-        self::assertNotNull($ownerId);
-
-        $csvPath = $this->fixturesDir.'/allocation_import_sample.csv';
-        self::assertFileExists($csvPath);
-
-        $client->loginUser($owner);
-
-        $this->denyRateLimiter(
-            'limiter.import_create',
-            $this->userAndIpRateLimitKey('import_create', $ownerId),
-        );
-
-        $crawler = $client->request(Request::METHOD_GET, '/import/new');
-        self::assertResponseIsSuccessful();
-
-        $form = $crawler->filter('form')->form();
-        $client->request(
-            Request::METHOD_POST,
-            '/import/new',
-            [
-                'import_create' => [
-                    'name' => 'Rate Limited Import',
-                    'hospital' => (string) $hospitalId,
-                    '_token' => $form['import_create[_token]']->getValue(),
-                    'type' => $this->allocationType($crawler),
-                ],
-            ],
-            [
-                'import_create' => [
-                    'file' => new UploadedFile($this->uploadCopy($csvPath), 'allocation_import_sample.csv', 'text/csv', null, true),
-                ],
-            ],
-        );
-
-        self::assertResponseRedirects('/import/new');
-        $client->followRedirect();
-        self::assertSelectorTextContains('body', 'Too many import attempts');
-
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        self::assertNull($em->getRepository(Import::class)->findOneBy(['name' => 'Rate Limited Import']));
-    }
-
-    public function testHospitalOverrideIsUnavailableOutsideDevelopment(): void
-    {
-        $client = self::createClient();
-        $client->disableReboot();
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-        $client->loginUser($owner);
-
-        $crawler = $client->request(Request::METHOD_GET, '/import/new');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[name="import_create[hospitalOverride]"]');
-        self::assertSelectorNotExists('[data-test="import-options"]', 'Without any available option there is no Options section.');
-
-        $this->postAllocationUpload($client, $crawler, 'Forged Override Import', $hospitalId, ['hospitalOverride' => '1']);
-
-        // The field does not exist outside dev, so the posted value is an extra field and the form is invalid.
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form[name="import_create"]');
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        self::assertNull($em->getRepository(Import::class)->findOneBy(['name' => 'Forged Override Import']));
-    }
-
-    public function testHospitalOverrideIsRecordedInDevelopment(): void
-    {
-        $client = self::createClient();
-        $client->disableReboot();
-        self::getContainer()->set(ImportHospitalOverride::class, new ImportHospitalOverride('dev'));
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-        $client->loginUser($owner);
-
-        $crawler = $client->request(Request::METHOD_GET, '/import/new');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-test="import-options"] input[type="checkbox"][name="import_create[hospitalOverride]"]');
-        self::assertSelectorTextContains('[data-test="import-options"] label', 'Override target hospital');
-        self::assertSelectorTextNotContains('[data-test="import-options"] label', 'development only');
-        self::assertSelectorNotExists('#import-options-body.show', 'The Options section starts collapsed.');
-        $this->postAllocationUpload($client, $crawler, 'Override Import', $hospitalId, ['hospitalOverride' => '1']);
-        self::assertResponseRedirects();
-        $this->postAllocationUpload($client, $crawler, 'Plain Import', $hospitalId);
-        self::assertResponseRedirects();
-
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
-        $override = $em->getRepository(Import::class)->findOneBy(['name' => 'Override Import']);
-        self::assertInstanceOf(Import::class, $override);
-        self::assertTrue($override->isHospitalOverride());
-        self::assertSame($hospitalId, $override->getHospital()?->getId(), 'The selected hospital stays the target.');
-        self::assertGreaterThan(0, (int) $override->getRowsPassed(), 'Allocation rows are stored on the selected hospital.');
-
-        $plain = $em->getRepository(Import::class)->findOneBy(['name' => 'Plain Import']);
-        self::assertInstanceOf(Import::class, $plain);
-        self::assertFalse($plain->isHospitalOverride(), 'Without the checkbox nothing is overridden.');
-
-        $client->request(Request::METHOD_GET, '/import/'.$override->getId());
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Imported with the target hospital override.');
-
-        @\unlink((string) $override->getFilePath());
-        @\unlink((string) $plain->getFilePath());
-    }
-
-    public function testSubmitWithXlsxShowsValidationErrorAndDoesNotPersist(): void
-    {
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-
-        $xlsxPath = $this->fixturesDir.'/sample.xlsx';
-        self::assertFileExists($xlsxPath, 'Fixture sample.xlsx fehlt');
-
-        $this->browser()
-            ->actingAs($owner)
-            ->visit('/import/new')
-            ->assertSuccessful()
-            ->fillField('import_create[name]', 'Excel Import Attempt')
-            ->selectField('import_create[hospital]', (string) $hospitalId)
-            ->attachFile('import_create[file]', $xlsxPath)
-            ->click('import_create[submit]')
-            ->assertSuccessful()
-            ->assertSee('Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.')
-            ->assertSeeElement('.is-invalid[name="import_create[file]"]')
-            ->assertSeeElement('#import_create_file_error1')
-            ->use(function (): void {
-                /** @var EntityManagerInterface $em */
-                $em = self::getContainer()->get(EntityManagerInterface::class);
-
-                self::assertNull(
-                    $em->getRepository(Import::class)->findOneBy(['name' => 'Excel Import Attempt']),
-                    'Excel upload must not create an import.',
-                );
-            });
-    }
-
-    public function testSubmitWithXlsShowsValidationErrorAndDoesNotPersist(): void
-    {
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-
-        $xlsPath = $this->fixturesDir.'/sample.xls';
-        copy($this->fixturesDir.'/sample.xlsx', $xlsPath);
-
-        $this->browser()
-            ->actingAs($owner)
-            ->visit('/import/new')
-            ->assertSuccessful()
-            ->fillField('import_create[name]', 'Excel XLS Import Attempt')
-            ->selectField('import_create[hospital]', (string) $hospitalId)
-            ->attachFile('import_create[file]', $xlsPath)
-            ->click('import_create[submit]')
-            ->assertSuccessful()
-            ->assertSee('Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.')
-            ->use(function (): void {
-                /** @var EntityManagerInterface $em */
-                $em = self::getContainer()->get(EntityManagerInterface::class);
-
-                self::assertNull(
-                    $em->getRepository(Import::class)->findOneBy(['name' => 'Excel XLS Import Attempt']),
-                    'Excel upload must not create an import.',
-                );
-            });
-    }
-
-    public function testSubmitWithPdfShowsUnsupportedExtensionError(): void
-    {
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-
-        $pdfPath = sys_get_temp_dir().'/import_report_'.bin2hex(random_bytes(4)).'.pdf';
-        file_put_contents($pdfPath, '%PDF-1.4');
-
-        try {
-            $this->browser()
-                ->actingAs($owner)
-                ->visit('/import/new')
-                ->assertSuccessful()
-                ->fillField('import_create[name]', 'PDF Import Attempt')
-                ->selectField('import_create[hospital]', (string) $hospitalId)
-                ->attachFile('import_create[file]', $pdfPath)
-                ->click('import_create[submit]')
-                ->assertSuccessful()
-                ->assertSee('Only files with the extension .csv or .txt are allowed.')
-                ->use(function (): void {
-                    /** @var EntityManagerInterface $em */
-                    $em = self::getContainer()->get(EntityManagerInterface::class);
-
-                    self::assertNull(
-                        $em->getRepository(Import::class)->findOneBy(['name' => 'PDF Import Attempt']),
-                    );
-                });
-        } finally {
-            @unlink($pdfPath);
+        // Uploads are stored like in production; remove the stored files of the imports this test created.
+        $storage = self::getContainer()->get(ImportFileStorage::class);
+        foreach (self::getContainer()->get(EntityManagerInterface::class)->getRepository(Import::class)->findAll() as $import) {
+            $storage->delete($import->getFilePath(), 'test.cleanup', (int) $import->getId());
         }
-    }
 
-    public function testSubmitWithoutFileShowsValidationError(): void
-    {
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-
-        $this->browser()
-            ->actingAs($owner)
-            ->visit('/import/new')
-            ->assertSuccessful()
-            ->fillField('import_create[name]', 'Missing File Attempt')
-            ->selectField('import_create[hospital]', (string) $hospitalId)
-            ->click('import_create[submit]')
-            ->assertSuccessful()
-            ->assertSeeElement('.is-invalid[name="import_create[file]"]')
-            ->use(function (): void {
-                /** @var EntityManagerInterface $em */
-                $em = self::getContainer()->get(EntityManagerInterface::class);
-
-                self::assertNull(
-                    $em->getRepository(Import::class)->findOneBy(['name' => 'Missing File Attempt']),
-                );
-            });
-    }
-
-    public function testSubmitShowsFieldErrorWhenUploadMoveFails(): void
-    {
-        $client = self::createClient();
-        $client->disableReboot();
-
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
-
-        $csvPath = $this->fixturesDir.'/allocation_import_sample.csv';
-        self::assertFileExists($csvPath);
-
-        /** @var string $importsBaseDir */
-        $importsBaseDir = self::getContainer()->getParameter('app.imports_base_dir');
-        $isolatedBase = Path::join($importsBaseDir, '_chmod_'.bin2hex(random_bytes(4)));
-        $uploadDir = Path::join($isolatedBase, date('Y'), date('m'));
-        $filesystem = self::getContainer()->get(Filesystem::class);
-        $filesystem->mkdir($uploadDir, 0775);
-
-        $isolatedUploader = new FileUploader(
-            $isolatedBase,
-            self::getContainer()->get(ImportFileStorage::class),
-            self::getContainer()->get('monolog.logger'),
-            $filesystem,
-            new NativeClock(),
-        );
-        self::getContainer()->set(FileUploader::class, $isolatedUploader);
-
-        $previousPerms = fileperms($uploadDir) ?: 0775;
-        chmod($uploadDir, 0555);
-
-        $client->loginUser($owner);
-
-        try {
-            if (is_writable($uploadDir)) {
-                // Root (for example in a container) writes to directories regardless of their mode (#1464).
-                self::markTestSkipped('Directory permissions are not enforced for this user.');
-            }
-
-            $crawler = $client->request(Request::METHOD_GET, '/import/new');
-            self::assertResponseIsSuccessful();
-
-            $form = $crawler->filter('form')->form();
-            $client->request(
-                Request::METHOD_POST,
-                '/import/new',
-                [
-                    'import_create' => [
-                        'name' => 'Upload Failure Attempt',
-                        'hospital' => (string) $hospitalId,
-                        '_token' => $form['import_create[_token]']->getValue(),
-                        'type' => $this->allocationType($crawler),
-                    ],
-                ],
-                [
-                    'import_create' => [
-                        'file' => new UploadedFile($this->uploadCopy($csvPath), 'allocation_import_sample.csv', 'text/csv', null, true),
-                    ],
-                ],
-            );
-
-            self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('body', 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.');
-            self::assertSelectorExists('.is-invalid[name="import_create[file]"]');
-
-            /** @var EntityManagerInterface $em */
-            $em = self::getContainer()->get(EntityManagerInterface::class);
-            self::assertNull(
-                $em->getRepository(Import::class)->findOneBy(['name' => 'Upload Failure Attempt']),
-            );
-        } finally {
-            chmod($uploadDir, $previousPerms & 0777);
-            if ($filesystem->exists($isolatedBase)) {
-                $filesystem->remove($isolatedBase);
-            }
+        if (null !== $this->readOnlyUploadBase) {
+            $filesystem = new Filesystem();
+            $filesystem->chmod($this->readOnlyUploadBase, 0775, 0000, true);
+            $filesystem->remove($this->readOnlyUploadBase);
         }
+
+        parent::tearDown();
     }
 
     /**
      * Name, hospital and file had no label key, so the German form showed "Name", "Hospital" and "File" (#1412).
      */
     #[DataProvider('formLabelsByLocale')]
-    public function testUploadFormLabelsAreTranslated(string $locale, string $name, string $hospital, string $file): void
+    public function testTheFormRendersWithLabelsInTheLanguageOfTheUser(string $locale, string $name, string $hospital, string $file): void
     {
         $client = self::createClient();
-        $client->disableReboot();
-        [$owner] = $this->createOwnerWithHospital();
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $owner->setLocale($locale);
-        $em->flush();
+        [$owner] = $this->ownerWithHospital(locale: $locale);
         $client->loginUser($owner);
 
         $client->request(Request::METHOD_GET, '/import/new');
@@ -656,6 +96,9 @@ final class NewImportControllerTest extends WebTestCase
         self::assertSelectorTextSame('label[for="import_create_name"]', $name);
         self::assertSelectorTextSame('label[for="import_create_hospital"]', $hospital);
         self::assertSelectorTextSame('label[for="import_create_file"]', $file);
+        self::assertSelectorExists('input[name="import_create[name]"]');
+        self::assertSelectorExists('select[name="import_create[hospital]"]');
+        self::assertSelectorExists('input[type="file"][name="import_create[file]"]');
     }
 
     /**
@@ -667,65 +110,348 @@ final class NewImportControllerTest extends WebTestCase
         yield 'de' => ['de', 'Name', 'Krankenhaus', 'Datei'];
     }
 
-    /**
-     * @return array{0:User,1:int} [Owner, HospitalId]
-     */
-    private function createOwnerWithHospital(bool $confirmUploadAuthority = true): array
+    public function testParticipantWithoutUploadRightIsRedirectedToTheImportList(): void
     {
-        $owner = UserFactory::new()->withoutAutorefresh()->create([
-            'username' => 'owner-user',
-            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
-        ]);
-        $createdBy = UserFactory::new()->withoutAutorefresh()->create(['username' => 'area-user']);
-        $state = StateFactory::new()->withoutAutorefresh()->create(['name' => 'Hessen']);
-        $dispatch = DispatchAreaFactory::new()->withoutAutorefresh()->create(['name' => 'Test Area', 'state' => $state]);
+        $client = self::createClient();
+        $this->ownerWithHospital();
+        $participant = UserFactory::createOne(['username' => 'no-upload-user', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $client->loginUser($participant);
 
-        $hospital = HospitalFactory::new()->withoutAutorefresh()->create([
-            'name' => 'St. Test Hospital',
-            'owner' => $owner,
-            'createdBy' => $createdBy,
-            'state' => $state,
-            'dispatchArea' => $dispatch,
-        ]);
+        $client->request(Request::METHOD_GET, '/import/new');
 
-        SpecialityFactory::new()->withoutAutorefresh()->create(['name' => 'Innere Medizin']);
-        DepartmentFactory::new()->withoutAutorefresh()->create(['name' => 'Kardiologie']);
-        AssignmentFactory::new()->withoutAutorefresh()->create(['name' => 'Patient']);
-        AssignmentFactory::new()->withoutAutorefresh()->create(['name' => 'RD']);
-        AssignmentFactory::new()->withoutAutorefresh()->create(['name' => 'ZLST']);
-        OccasionFactory::new()->withoutAutorefresh()->create(['name' => 'aus Arztpraxis']);
-        OccasionFactory::new()->withoutAutorefresh()->create(['name' => 'Häuslicher Einsatz']);
-        OccasionFactory::new()->withoutAutorefresh()->create(['name' => 'Öffentlicher Raum']);
-        OccasionFactory::new()->withoutAutorefresh()->create(['name' => 'Sonstiger Einsatz']);
-        SecondaryTransportFactory::new()->withoutAutorefresh()->create(['name' => 'Kapazitätsengpass']);
-        InfectionFactory::new()->withoutAutorefresh()->create(['name' => 'Noro']);
-        InfectionFactory::new()->withoutAutorefresh()->create(['name' => 'V.a. COVID']);
-        IndicationRawFactory::new()->withoutAutorefresh()->create(['name' => 'Test Indication', 'code' => 123, 'hash' => '070f5e78cc3ce4b3c3378aeaa0a304a4']);
-
-        if ($confirmUploadAuthority) {
-            $this->confirmUploadAuthority('owner-user', (int) $hospital->getId());
-        }
-
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
-        /** @var User $freshOwner */
-        $freshOwner = $em->getRepository(User::class)->findOneBy(['username' => 'owner-user']);
-        self::assertNotNull($freshOwner);
-
-        return [$freshOwner, (int) $hospital->getId()];
+        self::assertResponseRedirects('/import');
+        $client->followRedirect();
+        self::assertSelectorTextContains('.messages', 'You cannot start an import yet');
     }
 
-    /** A stored upload authority (#1565), so tests of other behaviour upload without the checkbox. */
-    private function confirmUploadAuthority(string $username, int $hospitalId): void
+    public function testOwnerIsOfferedAllocationAndClosureImportsForTheHospital(): void
     {
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $user = $em->getRepository(User::class)->findOneBy(['username' => $username]);
-        self::assertInstanceOf(User::class, $user);
-        $hospital = $em->getReference(Hospital::class, $hospitalId);
-        $em->persist(new TermsAcceptance($user, TermsAcceptanceKind::UploadAuthority, null, 'en', null, null, $hospital));
-        $em->flush();
+        // Closure lists left the beta (#1350): the import permission is enough.
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, '/import/new');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('select[name="import_create[type]"] option[data-import-type="Allocation"]');
+        self::assertSelectorExists('select[name="import_create[type]"] option[data-import-type="Closure"]');
+        self::assertSelectorExists(\sprintf('select[name="import_create[hospital]"] option[value="%d"][data-import-types=\'["Allocation","Closure"]\']', $hospitalId));
+    }
+
+    public function testAnUploadIsStoredRunOnceAndAnnouncedToItsCreator(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Test Allocations', $hospitalId);
+
+        $import = $this->importNamed('Test Allocations');
+        self::assertResponseRedirects('/import/'.$import->getId().'/processing');
+        self::assertTrue($import->isFinalStatus(), 'Import is processed synchronously in the test environment.');
+        self::assertSame(1, $import->getRunCount());
+        self::assertTrue(str_contains((string) $import->getFileMimeType(), 'csv') || 'application/octet-stream' === $import->getFileMimeType());
+        self::assertGreaterThan(0, $import->getFileSize());
+        self::assertNotSame('', (string) $import->getFileChecksum());
+
+        $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId());
+        self::assertCount(1, $runs, 'The upload registers exactly one run.');
+        self::assertTrue($runs[0]->isFinished());
+        self::assertSame(ImportRunTrigger::Upload, $runs[0]->getTrigger());
+        self::assertEquals($runs[0]->getId(), $import->getCurrentRunId());
+        self::assertSame($owner->getId(), $runs[0]->getInitiatedBy()?->getId());
+
+        $types = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            "SELECT type FROM notification WHERE recipient_id = ? AND type IN ('import.completed', 'import.failed')",
+            [$owner->getId()],
+        );
+        self::assertCount(1, $types, 'The finished run is announced once to its creator (ADR 016).');
+    }
+
+    /**
+     * UploadClosuresStoryTest checks the stored closures; this keeps the closure dispatch of the controller covered by
+     * tests/Import.
+     */
+    public function testAClosureUploadStartsAClosureImport(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+        $closureType = (string) $crawler->filter('select[name="import_create[type]"] option[data-import-type="Closure"]')->attr('value');
+        $csv = "Krankenhaus-Kurzname;Fachgebiet;Fachbereich;Behandlungsdringlichkeit;Datum (Schließungs-Beginn);Uhrzeit (Schließungs-Beginn);Schließungs-Dauer (Minuten);Datum (Schließungs-Ende);Uhrzeit (Schließungs-Ende);Grund;Eingetragen am;Geändert am;Typ\n"
+            ."St. Test Hospital;Innere Medizin;Kardiologie;Notfallversorgung;01.01.2026;00:10:00;60;01.01.2026;01:10:00;Überlastung der Notaufnahme;01.01.2026 00:20:22;01.01.2026 00:20:22;Klinik\n";
+
+        $this->postAllocationUpload($client, $crawler, 'Test Closure List', $hospitalId, ['type' => $closureType], $this->uploadedFile('closures.csv', $csv, 'text/csv'));
+
+        $import = $this->importNamed('Test Closure List');
+        self::assertResponseRedirects('/import/'.$import->getId().'/processing');
+        self::assertSame(ImportType::CLOSURE, $import->getType());
+        self::assertTrue($import->isFinalStatus(), 'The closure import ran synchronously.');
+    }
+
+    /**
+     * Remember-me sessions are enough to start an import; no password confirmation in between (#568).
+     */
+    public function testRememberMeParticipantCanCreateImportWithoutPasswordConfirmation(): void
+    {
+        $client = self::createClient();
+        $client->followRedirects(false);
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $this->loginWithRememberMe($client, (string) $owner->getUsername());
+        $cookies = $this->extractRememberMeSessionCookies($client);
+        $this->useRememberMeSessionOnly($client, $cookies['rememberMe'], $cookies['consentSubject']);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Remember Me Import', $hospitalId);
+
+        self::assertResponseRedirects('/import/'.$this->importNamed('Remember Me Import')->getId().'/processing');
+    }
+
+    /**
+     * Owners need it too (#1565); the hospital option tells the form whether to show the checkbox.
+     */
+    #[DataProvider('uploadAuthorityStates')]
+    public function testTheFormAsksForTheUploadAuthorityUntilItIsConfirmed(bool $confirmed, int $checkboxes, string $needsAuthority): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital(confirmUploadAuthority: $confirmed);
+        $client->loginUser($owner);
+
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount($checkboxes, $crawler->filter('input[name="import_create[uploadAuthority]"]'));
+        self::assertSame($needsAuthority, $crawler->filter('select[name="import_create[hospital]"] option[value="'.$hospitalId.'"]')->attr('data-needs-upload-authority'));
+    }
+
+    /**
+     * @return iterable<string, array{bool, int, string}>
+     */
+    public static function uploadAuthorityStates(): iterable
+    {
+        yield 'not confirmed for the hospital yet' => [false, 1, '1'];
+        yield 'confirmed for the hospital' => [true, 0, '0'];
+    }
+
+    public function testAnUploadWithoutConfirmingTheUploadAuthorityIsRejected(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital(confirmUploadAuthority: false);
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Without authority', $hospitalId);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('form[name="import_create"]', 'Confirm that you are authorised to upload data for this hospital.');
+        self::assertNull($this->findImportNamed('Without authority'));
+    }
+
+    public function testAnUploadWithTheUploadAuthorityStoresTheConfirmationForTheHospital(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital(confirmUploadAuthority: false);
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'With authority', $hospitalId, ['uploadAuthority' => '1']);
+
+        self::assertResponseRedirects('/import/'.$this->importNamed('With authority')->getId().'/processing');
+        $acceptances = self::getContainer()->get(EntityManagerInterface::class)->getRepository(TermsAcceptance::class)
+            ->findBy(['user' => $owner->getId(), 'kind' => TermsAcceptanceKind::UploadAuthority]);
+        self::assertCount(1, $acceptances);
+        self::assertSame($hospitalId, $acceptances[0]->getHospital()?->getId());
+        self::assertNull($acceptances[0]->getTermsVersion(), 'no terms version configured in test');
+    }
+
+    public function testAdministratorsUploadWithoutConfirmingTheUploadAuthority(): void
+    {
+        $client = self::createClient();
+        [, $hospitalId] = $this->ownerWithHospital(confirmUploadAuthority: false);
+        $client->loginUser(UserFactory::createOne(['username' => 'upload-admin', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ADMIN']]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('input[name="import_create[uploadAuthority]"]');
+        self::assertSame('0', $crawler->filter('select[name="import_create[hospital]"] option[value="'.$hospitalId.'"]')->attr('data-needs-upload-authority'));
+    }
+
+    public function testSubmitIsRateLimited(): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $this->denyRateLimiter('limiter.import_create', $this->userAndIpRateLimitKey('import_create', (int) $owner->getId()));
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Rate Limited Import', $hospitalId);
+
+        self::assertResponseRedirects('/import/new');
+        $client->followRedirect();
+        self::assertSelectorTextContains('body', 'Too many import attempts');
+        self::assertNull($this->findImportNamed('Rate Limited Import'));
+    }
+
+    public function testTheFormOffersNoHospitalOverrideOutsideDevelopment(): void
+    {
+        $client = self::createClient();
+        [$owner] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, '/import/new');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[name="import_create[hospitalOverride]"]');
+        self::assertSelectorNotExists('[data-test="import-options"]', 'Without any available option there is no Options section.');
+    }
+
+    public function testAForgedHospitalOverrideIsRejectedOutsideDevelopment(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Forged Override Import', $hospitalId, ['hospitalOverride' => '1']);
+
+        // The field does not exist outside dev, so the posted value is an extra field and the form is invalid.
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[name="import_create"]');
+        self::assertNull($this->findImportNamed('Forged Override Import'));
+    }
+
+    public function testTheFormOffersTheHospitalOverrideCollapsedInDevelopment(): void
+    {
+        $client = self::createClient();
+        self::getContainer()->set(ImportHospitalOverride::class, new ImportHospitalOverride('dev'));
+        [$owner] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, '/import/new');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-test="import-options"] input[type="checkbox"][name="import_create[hospitalOverride]"]');
+        self::assertSelectorTextContains('[data-test="import-options"] label', 'Override target hospital');
+        self::assertSelectorTextNotContains('[data-test="import-options"] label', 'development only');
+        self::assertSelectorNotExists('#import-options-body.show', 'The Options section starts collapsed.');
+    }
+
+    /**
+     * @param array<string, string> $option
+     */
+    #[DataProvider('hospitalOverrideChoices')]
+    public function testTheHospitalOverrideIsRecordedOnlyWhenTicked(array $option, bool $recorded): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        self::getContainer()->set(ImportHospitalOverride::class, new ImportHospitalOverride('dev'));
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $this->catalogOfTheSample();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Override Import', $hospitalId, $option);
+
+        self::assertResponseRedirects();
+        $import = $this->importNamed('Override Import');
+        self::assertSame($recorded, $import->isHospitalOverride());
+        self::assertSame($hospitalId, $import->getHospital()?->getId(), 'The selected hospital stays the target.');
+        self::assertGreaterThan(0, (int) $import->getRowsPassed(), 'Allocation rows are stored on the selected hospital.');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, bool}>
+     */
+    public static function hospitalOverrideChoices(): iterable
+    {
+        yield 'ticked' => [['hospitalOverride' => '1'], true];
+        yield 'not ticked' => [[], false];
+    }
+
+    public function testTheImportPageMarksAnImportWithTheHospitalOverride(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $import = ImportFactory::createOne([
+            'hospital' => self::getContainer()->get(EntityManagerInterface::class)->find(Hospital::class, $hospitalId),
+            'createdBy' => $owner,
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'hospitalOverride' => true,
+        ]);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, '/import/'.$import->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Imported with the target hospital override.');
+    }
+
+    /**
+     * The rules themselves are covered by `ImportUploadGuardTest`; this checks that the form shows them.
+     */
+    #[DataProvider('unsupportedFiles')]
+    public function testAnUnsupportedFileIsRejectedWithoutAnImport(string $fileName, string $content, string $message): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Unsupported File Attempt', $hospitalId, file: $this->uploadedFile($fileName, $content));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', $message);
+        self::assertSelectorExists('.is-invalid[name="import_create[file]"]');
+        self::assertNull($this->findImportNamed('Unsupported File Attempt'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function unsupportedFiles(): iterable
+    {
+        $excel = (string) file_get_contents(__DIR__.'/../../Fixtures/sample.xlsx');
+
+        yield 'xlsx' => ['sample.xlsx', $excel, 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.'];
+        yield 'xls' => ['sample.xls', $excel, 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.'];
+        yield 'pdf' => ['import_report.pdf', '%PDF-1.4', 'Only files with the extension .csv or .txt are allowed.'];
+    }
+
+    public function testSubmitWithoutFileShowsValidationError(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postWithUploadToken($client, $crawler, 'Missing File Attempt', $hospitalId, '');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.is-invalid[name="import_create[file]"]');
+        self::assertNull($this->findImportNamed('Missing File Attempt'));
+    }
+
+    public function testSubmitShowsFieldErrorWhenUploadMoveFails(): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $this->useUploaderWithReadOnlyDirectory();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
+        $this->postAllocationUpload($client, $crawler, 'Upload Failure Attempt', $hospitalId);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.');
+        self::assertSelectorExists('.is-invalid[name="import_create[file]"]');
+        self::assertNull($this->findImportNamed('Upload Failure Attempt'));
     }
 
     public function testOptionsSectionOpensWhenAnOptionIsSetAndTheFormIsShownAgain(): void
@@ -733,12 +459,9 @@ final class NewImportControllerTest extends WebTestCase
         $client = self::createClient();
         $client->disableReboot();
         self::getContainer()->set(ImportHospitalOverride::class, new ImportHospitalOverride('demo'));
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
         $client->loginUser($owner);
-
         $crawler = $client->request(Request::METHOD_GET, '/import/new');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-test="import-options"] [name="import_create[hospitalOverride]"]', 'The option is offered in the demo.');
 
         // An empty name makes the form invalid; the ticked option keeps the section open.
         $this->postAllocationUpload($client, $crawler, '', $hospitalId, ['hospitalOverride' => '1']);
@@ -748,61 +471,64 @@ final class NewImportControllerTest extends WebTestCase
         self::assertCheckboxChecked('import_create[hospitalOverride]');
     }
 
-    public function testSubmitWithAnUploadTokenImportsTheBackgroundUploadOnce(): void
+    public function testSubmitWithAnUploadTokenImportsTheBackgroundUpload(): void
     {
         $client = self::createClient();
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/new');
         $token = $this->uploadInBackground($client, $crawler);
-        $pendingFile = $this->pendingDir().'/'.$owner->getId().'/'.$token.'.upload';
-        self::assertFileExists($pendingFile);
 
         $this->postWithUploadToken($client, $crawler, 'Background Upload', $hospitalId, $token);
 
         self::assertResponseRedirects();
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $imports = $em->getRepository(Import::class)->findBy(['name' => 'Background Upload']);
-        self::assertCount(1, $imports);
-        self::assertSame('csv', $imports[0]->getFileExtension());
-        self::assertGreaterThan(0, $imports[0]->getFileSize());
-        self::assertFileDoesNotExist($pendingFile, 'The pending file moved into the import storage.');
+        $import = $this->importNamed('Background Upload');
+        self::assertSame('csv', $import->getFileExtension());
+        self::assertGreaterThan(0, $import->getFileSize());
+        self::assertFileDoesNotExist($this->pendingDir().'/'.$owner->getId().'/'.$token.'.upload', 'The pending file moved into the import storage.');
         self::assertFileDoesNotExist($this->pendingDir().'/'.$owner->getId().'/'.$token.'.json');
+    }
 
-        // A second submission of the same token (double click, back button) finds no file and creates nothing.
+    public function testASecondSubmitOfTheSameUploadTokenCreatesNoSecondImport(): void
+    {
+        // A double click or the back button sends the token again; the file is gone by then.
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+        $token = $this->uploadInBackground($client, $crawler);
+        $this->postWithUploadToken($client, $crawler, 'Background Upload', $hospitalId, $token);
+
         $this->postWithUploadToken($client, $crawler, 'Background Upload', $hospitalId, $token);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $em->getRepository(Import::class)->findBy(['name' => 'Background Upload']));
-        @\unlink(self::getContainer()->get(ImportFileStorage::class)->resolve((string) $imports[0]->getFilePath()));
+        self::assertCount(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(Import::class)->findBy(['name' => 'Background Upload']));
     }
 
     public function testAnUploadTokenOfAnotherUserIsNotUsed(): void
     {
         $client = self::createClient();
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
         $otherOwner = UserFactory::createOne(['username' => 'other-owner', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         HospitalFactory::createOne(['name' => 'Other Hospital', 'owner' => $otherOwner]);
-
         $client->loginUser($otherOwner);
         $foreignToken = $this->uploadInBackground($client, $client->request(Request::METHOD_GET, '/import/new'));
-
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/new');
+
         $this->postWithUploadToken($client, $crawler, 'Foreign Upload', $hospitalId, $foreignToken);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#import_create_file.is-invalid');
         self::assertSame('', $client->getCrawler()->filter('form')->attr('data-import-upload-pending-name-value'));
-        self::assertNull(self::getContainer()->get(EntityManagerInterface::class)->getRepository(Import::class)->findOneBy(['name' => 'Foreign Upload']));
+        self::assertNull($this->findImportNamed('Foreign Upload'));
         self::assertFileExists($this->pendingDir().'/'.$otherOwner->getId().'/'.$foreignToken.'.upload', 'The other user keeps the file.');
     }
 
     public function testAFileSentWithTheFormWinsOverAnUploadToken(): void
     {
         $client = self::createClient();
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/new');
         $token = $this->uploadInBackground($client, $crawler);
@@ -810,18 +536,14 @@ final class NewImportControllerTest extends WebTestCase
         $this->postAllocationUpload($client, $crawler, 'Direct Upload', $hospitalId, ['uploadToken' => $token]);
 
         self::assertResponseRedirects();
-        /** @var EntityManagerInterface $em */
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        $import = $em->getRepository(Import::class)->findOneBy(['name' => 'Direct Upload']);
-        self::assertNotNull($import);
+        self::assertNotNull($this->findImportNamed('Direct Upload'));
         self::assertFileExists($this->pendingDir().'/'.$owner->getId().'/'.$token.'.upload', 'The background upload was not used; the hourly job removes it.');
-        @\unlink(self::getContainer()->get(ImportFileStorage::class)->resolve((string) $import->getFilePath()));
     }
 
     public function testTheBackgroundUploadSurvivesAnErrorInAnotherField(): void
     {
         $client = self::createClient();
-        [$owner, $hospitalId] = $this->createOwnerWithHospital();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/new');
         $token = $this->uploadInBackground($client, $crawler);
@@ -836,16 +558,82 @@ final class NewImportControllerTest extends WebTestCase
         self::assertFileExists($this->pendingDir().'/'.$owner->getId().'/'.$token.'.upload');
     }
 
+    /**
+     * An owner with the import permission for one hospital. The upload authority (#1565) is stored, so tests of
+     * other behaviour upload without the checkbox.
+     *
+     * @return array{0: User, 1: int} owner and hospital id
+     */
+    private function ownerWithHospital(bool $confirmUploadAuthority = true, string $locale = 'en'): array
+    {
+        $owner = UserFactory::createOne(['username' => 'owner-user', 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'locale' => $locale]);
+        $state = StateFactory::createOne(['name' => 'Hessen']);
+        $hospital = HospitalFactory::createOne([
+            'name' => 'St. Test Hospital',
+            'owner' => $owner,
+            'createdBy' => $owner,
+            'state' => $state,
+            'dispatchArea' => DispatchAreaFactory::createOne(['name' => 'Test Area', 'state' => $state]),
+        ]);
+
+        if ($confirmUploadAuthority) {
+            $em = self::getContainer()->get(EntityManagerInterface::class);
+            $em->persist(new TermsAcceptance($owner, TermsAcceptanceKind::UploadAuthority, null, 'en', null, null, $hospital));
+            $em->flush();
+        }
+
+        return [$owner, (int) $hospital->getId()];
+    }
+
+    /**
+     * The catalog entries the rows of `allocation_import_sample.csv` use, for tests that need stored rows.
+     */
+    private function catalogOfTheSample(): void
+    {
+        flush_after(static function (): void {
+            SpecialityFactory::createOne(['name' => 'Innere Medizin']);
+            DepartmentFactory::createOne(['name' => 'Kardiologie']);
+            AssignmentFactory::createSequence([['name' => 'Patient'], ['name' => 'RD'], ['name' => 'ZLST']]);
+            OccasionFactory::createSequence([['name' => 'aus Arztpraxis'], ['name' => 'Häuslicher Einsatz'], ['name' => 'Öffentlicher Raum'], ['name' => 'Sonstiger Einsatz']]);
+            SecondaryTransportFactory::createOne(['name' => 'Kapazitätsengpass']);
+            InfectionFactory::createSequence([['name' => 'Noro'], ['name' => 'V.a. COVID']]);
+            IndicationRawFactory::createOne(['name' => 'Test Indication', 'code' => 123, 'hash' => '070f5e78cc3ce4b3c3378aeaa0a304a4']);
+        });
+    }
+
+    /**
+     * Replaces the uploader with one whose target directory for the fixed date is read-only, so moving the file fails.
+     */
+    private function useUploaderWithReadOnlyDirectory(): void
+    {
+        /** @var string $importsBaseDir */
+        $importsBaseDir = self::getContainer()->getParameter('app.imports_base_dir');
+        $this->readOnlyUploadBase = Path::join($importsBaseDir, '_chmod_'.bin2hex(random_bytes(4)));
+        $uploadDir = Path::join($this->readOnlyUploadBase, '2026', '03');
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($uploadDir, 0775);
+        $filesystem->chmod($uploadDir, 0555);
+        if (is_writable($uploadDir)) {
+            // Root (for example in a container) writes to directories regardless of their mode (#1464).
+            self::markTestSkipped('Directory permissions are not enforced for this user.');
+        }
+
+        self::getContainer()->set(FileUploader::class, new FileUploader(
+            $this->readOnlyUploadBase,
+            self::getContainer()->get(ImportFileStorage::class),
+            self::getContainer()->get('monolog.logger'),
+            $filesystem,
+            new MockClock('2026-03-15 10:00:00'),
+        ));
+    }
+
     private function uploadInBackground(KernelBrowser $client, Crawler $crawler): string
     {
-        $uploadPath = sys_get_temp_dir().'/allocation_import_sample_'.bin2hex(random_bytes(4)).'.csv';
-        self::assertTrue(copy($this->fixturesDir.'/allocation_import_sample.csv', $uploadPath));
-
         $client->request(
             Request::METHOD_POST,
             '/import/upload',
             ['_token' => (string) $crawler->filter('form')->attr('data-import-upload-csrf-value')],
-            ['file' => new UploadedFile($uploadPath, 'allocation_import_sample.csv', 'text/csv', null, true)],
+            ['file' => $this->sampleUpload()],
         );
         self::assertResponseStatusCodeSame(201);
 
@@ -866,28 +654,20 @@ final class NewImportControllerTest extends WebTestCase
         ]]);
     }
 
-    private function pendingDir(): string
-    {
-        $baseDir = self::getContainer()->getParameter('app.imports_base_dir');
-        self::assertIsString($baseDir);
-
-        return $baseDir.'/pending';
-    }
-
     /**
+     * Sends the upload form with the allocation sample, or the given file.
+     *
      * @param array<string, string> $extra additional form fields
      */
-    private function postAllocationUpload(KernelBrowser $client, Crawler $crawler, string $name, int $hospitalId, array $extra = []): void
+    private function postAllocationUpload(KernelBrowser $client, Crawler $crawler, string $name, int $hospitalId, array $extra = [], ?UploadedFile $file = null): void
     {
         $token = $crawler->filter('form')->form()['import_create[_token]']->getValue();
-        $uploadPath = sys_get_temp_dir().'/allocation_import_sample_'.bin2hex(random_bytes(4)).'.csv';
-        self::assertTrue(copy($this->fixturesDir.'/allocation_import_sample.csv', $uploadPath));
 
         $client->request(
             Request::METHOD_POST,
             '/import/new',
             ['import_create' => ['name' => $name, 'hospital' => (string) $hospitalId, 'type' => $this->allocationType($crawler), '_token' => $token, ...$extra]],
-            ['import_create' => ['file' => new UploadedFile($uploadPath, 'allocation_import_sample.csv', 'text/csv', null, true)]],
+            ['import_create' => ['file' => $file ?? $this->sampleUpload()]],
         );
     }
 
@@ -901,14 +681,41 @@ final class NewImportControllerTest extends WebTestCase
     }
 
     /**
-     * A temporary copy of a fixture for an upload: a successful upload moves the file, which must never be a tracked
-     * fixture (#1464).
+     * A temporary copy of the sample: a successful upload moves the file, which must never be a tracked fixture (#1464).
      */
-    private function uploadCopy(string $fixturePath): string
+    private function sampleUpload(): UploadedFile
     {
-        $uploadPath = sys_get_temp_dir().'/'.pathinfo($fixturePath, \PATHINFO_FILENAME).'_'.bin2hex(random_bytes(4)).'.csv';
-        self::assertTrue(copy($fixturePath, $uploadPath));
+        return $this->uploadedFile('allocation_import_sample.csv', (string) file_get_contents(self::SAMPLE_CSV), 'text/csv');
+    }
 
-        return $uploadPath;
+    private function uploadedFile(string $originalName, string $content, ?string $mimeType = null): UploadedFile
+    {
+        $path = Path::join(sys_get_temp_dir(), bin2hex(random_bytes(4)).'_'.$originalName);
+        new Filesystem()->dumpFile($path, $content);
+
+        return new UploadedFile($path, $originalName, $mimeType, null, true);
+    }
+
+    private function pendingDir(): string
+    {
+        $baseDir = self::getContainer()->getParameter('app.imports_base_dir');
+        self::assertIsString($baseDir);
+
+        return $baseDir.'/pending';
+    }
+
+    private function findImportNamed(string $name): ?Import
+    {
+        return self::getContainer()->get(EntityManagerInterface::class)->getRepository(Import::class)->findOneBy(['name' => $name]);
+    }
+
+    private function importNamed(string $name): Import
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $import = $em->getRepository(Import::class)->findOneBy(['name' => $name]);
+        self::assertInstanceOf(Import::class, $import);
+
+        return $import;
     }
 }
