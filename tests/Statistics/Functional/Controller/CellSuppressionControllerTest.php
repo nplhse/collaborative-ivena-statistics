@@ -63,6 +63,27 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertStringContainsString('CellFew,"< 10",', $csv);
     }
 
+    public function testOverviewTopCardHidesTheSameCells(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/overview/top-reports?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        $card = $crawler->filter('[data-testid="stats-overview-top-departments"]');
+        self::assertSame(
+            [['CellBig', '15', '68.2%'], ['CellAlone', '< 3 hospitals', '—'], ['CellFew', '< 10', '—']],
+            $card->filter('tbody tr')->each(static fn (\Symfony\Component\DomCrawler\Crawler $row): array => [
+                trim($row->filter('td')->eq(1)->text()),
+                trim($row->filter('td')->eq(2)->text()),
+                trim($row->filter('td')->eq(3)->text()),
+            ]),
+        );
+        self::assertCount(1, $card->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
     public function testAdministratorSeesEveryCount(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Unit\UI\Twig;
 
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
 use App\Statistics\Application\Insights\InsightValueRow;
 use App\Statistics\Application\TopList\TopListComparisonRow;
@@ -297,6 +298,32 @@ final class RankingTableRowsTest extends TestCase
         self::assertSame('stats-rank-shift-down', new RankingTableRankShift(rankDelta: -4)->cellClass());
         self::assertSame('', new RankingTableRankShift(rankDelta: 0)->cellClass());
         self::assertSame('', new RankingTableRankShift()->cellClass());
+    }
+
+    public function testHiddenComparisonCellsShowTheirTextInsteadOfTheCount(): void
+    {
+        $row = new TopListComparisonRow(
+            identity: 'acs',
+            label: 'ACS',
+            rankA: 2,
+            countA: null,
+            shareA: null,
+            rankB: 1,
+            countB: 40,
+            shareB: 20.0,
+            deltaCount: null,
+            deltaShare: null,
+            rankMovement: 1,
+            onlyInA: false,
+            onlyInB: false,
+            suppressionA: CellSuppressionReason::Cases,
+        );
+
+        $sideA = $this->rows()->comparisonRows([$row], false, 'side-a')[0];
+        $sideB = $this->rows()->comparisonRows([$row], true, 'side-b')[0];
+
+        self::assertSame(['stats.cell_suppression.cases', '—'], [$sideA->count, $sideA->share]);
+        self::assertSame(['40', null, null], [$sideB->count, $sideB->countDelta, $sideB->shareDelta]);
     }
 
     private function rows(): RankingTableRows
