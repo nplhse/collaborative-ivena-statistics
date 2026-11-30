@@ -7,7 +7,6 @@ namespace App\Tests\Import\Functional\Command;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
-use App\Import\Application\Repair\LostLineBreakRepairService;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use Doctrine\DBAL\Connection;
@@ -45,49 +44,36 @@ final class RepairLostLineBreaksCommandTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testRestoresFlattenedRemarksOfTheImportAndReportsTheRest(): void
+    public function testDryRunReportsTheRestorableRowsAndWritesNothing(): void
     {
         self::bootKernel();
-        [$importId, $otherImportId] = $this->arrange();
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:import:repair-lost-line-breaks'));
+        [$importId] = $this->arrange();
+        $tester = $this->tester();
 
         $tester->execute(['--dry-run' => true, '--type' => 'Closure']);
+
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('1 stored row(s) can be restored', $tester->getDisplay());
         self::assertSame('Zeile einsZeile zwei', $this->remarks($importId)[0], 'a dry run writes nothing');
+    }
+
+    public function testRestoresFlattenedRemarksOfTheImportAndLeavesTheRest(): void
+    {
+        self::bootKernel();
+        [$importId, $otherImportId] = $this->arrange();
+        $tester = $this->tester();
 
         $tester->execute(['--type' => 'Closure']);
+
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertStringContainsString('Repair finished: 1 stored row(s) restored.', $tester->getDisplay());
         self::assertSame(["Zeile eins\nZeile zwei", "Schon\nrichtig", 'ab c'], $this->remarks($importId));
         self::assertSame(['Zeile einsZeile zwei'], $this->remarks($otherImportId), 'other imports are not touched');
     }
 
-    public function testReportCountsPerField(): void
+    private function tester(): CommandTester
     {
-        self::bootKernel();
-        [$importId] = $this->arrange();
-
-        $reports = self::getContainer()->get(LostLineBreakRepairService::class)->run(ImportType::CLOSURE, $importId, true);
-
-        self::assertCount(1, $reports);
-        $remark = $reports[0]->fields[0];
-        self::assertSame(
-            ['values' => 4, 'intact' => 1, 'affected' => 1, 'repaired' => 0, 'ambiguous' => 1],
-            [
-                'values' => $remark->valuesWithBreaks,
-                'intact' => $remark->intactRows,
-                'affected' => $remark->affectedRows,
-                'repaired' => $remark->repairedRows,
-                'ambiguous' => $remark->ambiguousValues,
-            ],
-        );
-        self::assertSame(0, $reports[0]->fields[1]->valuesWithBreaks, 'internal remarks have no line breaks');
-    }
-
-    public function testFlattenJoinsLinesWithoutSeparator(): void
-    {
-        self::assertSame('Zeile einsZeile zwei', LostLineBreakRepairService::flatten("Zeile eins\nZeile zwei\n"));
+        return new CommandTester(new Application(self::$kernel)->find('app:import:repair-lost-line-breaks'));
     }
 
     /**

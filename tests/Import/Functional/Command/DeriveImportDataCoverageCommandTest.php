@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Functional\Command;
 
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
@@ -19,6 +20,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -44,32 +46,43 @@ final class DeriveImportDataCoverageCommandTest extends KernelTestCase
     public function testDryRunReportsWithoutWriting(): void
     {
         $seed = $this->seed();
-
         $tester = $this->commandTester();
-        self::assertSame(Command::SUCCESS, $tester->execute([]));
 
+        $exitCode = $tester->execute([]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Would update 2 import data coverage summaries', $tester->getDisplay());
         self::assertStringContainsString('2026-03-01 → 2026-03-04, 2/4 days, 1 gap(s)', $tester->getDisplay());
         $this->em->clear();
         self::assertNull($this->import($seed['completedId'])->getDataCoverage());
     }
 
-    public function testApplyStoresCoverageAndSkipsCalculatedImportsAfterwards(): void
+    public function testApplyStoresCoverageOfCompletedAndPartialImportsAndSkipsFailedOnes(): void
     {
         $seed = $this->seed();
-
         $tester = $this->commandTester();
-        self::assertSame(Command::SUCCESS, $tester->execute(['--apply' => true]));
-        self::assertStringContainsString('Updated 2 import data coverage summaries', $tester->getDisplay());
 
+        $exitCode = $tester->execute(['--apply' => true]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('Updated 2 import data coverage summaries', $tester->getDisplay());
         $this->em->clear();
         $coverage = $this->import($seed['completedId'])->getDataCoverage();
         self::assertNotNull($coverage);
         self::assertSame(['2026-03-01' => 1, '2026-03-04' => 1], $coverage->dailyCounts);
         self::assertTrue($this->import($seed['emptyId'])->getDataCoverage()?->isEmpty());
         self::assertNull($this->import($seed['failedId'])->getDataCoverage(), 'Failed imports are skipped.');
+    }
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--apply' => true]));
+    public function testApplySkipsImportsWhoseCoverageIsAlreadyCalculated(): void
+    {
+        $this->seed();
+        $tester = $this->commandTester();
+        $tester->execute(['--apply' => true]);
+
+        $exitCode = $tester->execute(['--apply' => true]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Updated 0 import data coverage summaries', $tester->getDisplay());
     }
 
@@ -79,8 +92,8 @@ final class DeriveImportDataCoverageCommandTest extends KernelTestCase
         $import = $this->import($seed['completedId']);
         $import->applyDataCoverage(ImportDataCoverage::empty());
         $this->em->flush();
-
         $tester = $this->commandTester();
+
         $tester->execute(['--apply' => true, '--all' => true, '--hospital' => $seed['hospitalId']]);
 
         self::assertStringContainsString('Updated 2 import data coverage summaries', $tester->getDisplay());
@@ -116,36 +129,44 @@ final class DeriveImportDataCoverageCommandTest extends KernelTestCase
         $speciality = SpecialityFactory::createOne();
         $department = DepartmentFactory::createOne();
         AssignmentFactory::createOne();
-        IndicationRawFactory::createOne(['code' => random_int(900, 999)]);
+        IndicationRawFactory::createOne(['code' => 900]);
         IndicationNormalizedFactory::createOne();
-        $imports = [];
-        foreach (['completed' => ImportStatus::COMPLETED, 'empty' => ImportStatus::PARTIAL, 'failed' => ImportStatus::FAILED] as $key => $status) {
-            $imports[$key] = ImportFactory::createOne([
-                'hospital' => $hospital,
-                'createdBy' => $user,
-                'type' => ImportType::ALLOCATION,
-                'status' => $status,
-            ]);
-        }
-        foreach (['2026-03-01 08:00:00', '2026-03-04 09:00:00'] as $createdAt) {
-            AllocationFactory::createOne([
-                'import' => $imports['completed'],
-                'hospital' => $hospital,
-                'state' => $state,
-                'dispatchArea' => $dispatch,
-                'speciality' => $speciality,
-                'department' => $department,
-                'createdAt' => new \DateTimeImmutable($createdAt),
-                'arrivalAt' => new \DateTimeImmutable($createdAt)->modify('+20 minutes'),
-                'urgency' => AllocationUrgency::EMERGENCY,
-            ]);
-        }
+        $completed = $this->allocationImport($hospital, $user, ImportStatus::COMPLETED);
+        $empty = $this->allocationImport($hospital, $user, ImportStatus::PARTIAL);
+        $failed = $this->allocationImport($hospital, $user, ImportStatus::FAILED);
+        $allocation = [
+            'import' => $completed,
+            'hospital' => $hospital,
+            'state' => $state,
+            'dispatchArea' => $dispatch,
+            'speciality' => $speciality,
+            'department' => $department,
+            'urgency' => AllocationUrgency::EMERGENCY,
+        ];
+        AllocationFactory::createOne($allocation + [
+            'createdAt' => new \DateTimeImmutable('2026-03-01 08:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2026-03-01 08:20:00'),
+        ]);
+        AllocationFactory::createOne($allocation + [
+            'createdAt' => new \DateTimeImmutable('2026-03-04 09:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2026-03-04 09:20:00'),
+        ]);
 
         return [
             'hospitalId' => (int) $hospital->getId(),
-            'completedId' => (int) $imports['completed']->getId(),
-            'emptyId' => (int) $imports['empty']->getId(),
-            'failedId' => (int) $imports['failed']->getId(),
+            'completedId' => (int) $completed->getId(),
+            'emptyId' => (int) $empty->getId(),
+            'failedId' => (int) $failed->getId(),
         ];
+    }
+
+    private function allocationImport(Hospital $hospital, User $user, ImportStatus $status): Import
+    {
+        return ImportFactory::createOne([
+            'hospital' => $hospital,
+            'createdBy' => $user,
+            'type' => ImportType::ALLOCATION,
+            'status' => $status,
+        ]);
     }
 }

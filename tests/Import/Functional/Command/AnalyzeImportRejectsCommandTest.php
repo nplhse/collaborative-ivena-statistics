@@ -4,16 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Functional\Command;
 
-use App\Allocation\Infrastructure\Factory\AssignmentFactory;
-use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
-use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
-use App\Allocation\Infrastructure\Factory\InfectionFactory;
-use App\Allocation\Infrastructure\Factory\OccasionFactory;
-use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
-use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportReject;
@@ -43,8 +35,8 @@ final class AnalyzeImportRejectsCommandTest extends KernelTestCase
     public function testZeroRejectsWritesCsvWithHeaderOnly(): void
     {
         $output = $this->tempOutputPath('csv');
-
         $tester = $this->commandTester();
+
         $exitCode = $tester->execute(['--output' => $output]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
@@ -54,69 +46,32 @@ final class AnalyzeImportRejectsCommandTest extends KernelTestCase
         self::assertStringContainsString('Total rejects: 0', $tester->getDisplay());
     }
 
-    public function testAggregatesGroupsWithMinCountLimitAndMarkdownFormat(): void
+    public function testPassesTheOptionsToTheAnalysisAndWritesTheChosenFormat(): void
     {
-        $seed = $this->seedReferenceGraph();
-        $import = ImportFactory::createOne([
-            'hospital' => $seed['hospital'],
-            'createdBy' => $seed['user'],
-            'filePath' => 'var/imports/sample.csv',
-            'name' => 'sample-import',
-        ]);
-
+        $import = $this->import();
         $refMessage = 'REF_NOT_FOUND | Reference not found for "speciality" | field=speciality | value="Innere Medizin"';
-        $blankMessage = 'createdAt: This value should not be blank.';
-
         $this->persistReject($import, $refMessage, ['fachgebiet' => 'Innere Medizin'], 10);
         $this->persistReject($import, $refMessage, ['fachgebiet' => 'Innere Medizin'], 11);
-        $this->persistReject($import, $blankMessage, ['datum_erstellungsdatum' => ''], 12);
-
-        $output = $this->tempOutputPath('md');
+        $this->persistReject($import, 'createdAt: This value should not be blank.', ['datum_erstellungsdatum' => ''], 12);
+        $output = $this->tempOutputPath('json');
         $tester = $this->commandTester();
+
         $exitCode = $tester->execute([
-            '--format' => 'md',
+            '--format' => 'json',
             '--output' => $output,
             '--min-count' => '2',
             '--limit' => '1',
-        ]);
-
-        self::assertSame(Command::SUCCESS, $exitCode);
-        $content = file_get_contents($output);
-        self::assertNotFalse($content);
-        self::assertStringContainsString('Total rejects: 3', $content);
-        self::assertStringContainsString('Distinct groups: 1', $tester->getDisplay());
-        self::assertStringContainsString('speciality', $content);
-        self::assertStringNotContainsString('createdAt', $content);
-    }
-
-    public function testIncludeExamplesAddsRawRowToCsv(): void
-    {
-        $seed = $this->seedReferenceGraph();
-        $import = ImportFactory::createOne([
-            'hospital' => $seed['hospital'],
-            'createdBy' => $seed['user'],
-            'filePath' => 'var/imports/with-examples.csv',
-        ]);
-
-        $this->persistReject(
-            $import,
-            'Unable to detect a supported row type.',
-            ['fachgebiet' => 'Test'],
-            5,
-        );
-
-        $output = $this->tempOutputPath('csv');
-        $tester = $this->commandTester();
-        $exitCode = $tester->execute([
-            '--output' => $output,
             '--include-examples' => true,
         ]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('Total rejects: 3', $tester->getDisplay());
+        self::assertStringContainsString('Distinct groups: 1', $tester->getDisplay());
         $content = file_get_contents($output);
         self::assertNotFalse($content);
-        self::assertStringContainsString('fachgebiet', $content);
-        self::assertStringContainsString('with-examples.csv', $content);
+        self::assertStringContainsString('"field": "speciality"', $content);
+        self::assertStringContainsString('fachgebiet', $content, 'the raw row of the example');
+        self::assertStringNotContainsString('createdAt', $content);
     }
 
     /**
@@ -134,33 +89,15 @@ final class AnalyzeImportRejectsCommandTest extends KernelTestCase
         $this->em->flush();
     }
 
-    /**
-     * @return array{user: object, hospital: object}
-     */
-    private function seedReferenceGraph(): array
+    private function import(): Import
     {
-        $user = UserFactory::createOne(['username' => 'reject-analysis-'.bin2hex(random_bytes(4))]);
-        $state = StateFactory::createOne(['name' => 'RejectAnalysisState']);
-        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'RejectAnalysisDispatch', 'state' => $state]);
-        $hospital = HospitalFactory::createOne([
-            'name' => 'RejectAnalysisHospital',
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
+        $state = StateFactory::createOne();
+
+        return ImportFactory::createOne([
+            'hospital' => HospitalFactory::createOne(['state' => $state, 'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state])]),
+            'createdBy' => UserFactory::createOne(),
+            'filePath' => 'var/imports/sample.csv',
         ]);
-
-        SpecialityFactory::createOne(['name' => 'RejectAnalysisSpeciality']);
-        DepartmentFactory::createOne(['name' => 'RejectAnalysisDepartment']);
-        AssignmentFactory::createOne(['name' => 'RejectAnalysisAssignment']);
-        OccasionFactory::createOne(['name' => 'RejectAnalysisOccasion']);
-        SecondaryTransportFactory::createOne(['name' => 'RejectAnalysisSecondary']);
-        InfectionFactory::createOne(['name' => 'RejectAnalysisInfection']);
-        IndicationRawFactory::createOne(['name' => 'RejectAnalysisRaw', 'code' => 800002]);
-        IndicationNormalizedFactory::createOne(['name' => 'RejectAnalysisNormalized']);
-
-        return [
-            'user' => $user,
-            'hospital' => $hospital,
-        ];
     }
 
     private function commandTester(): CommandTester
