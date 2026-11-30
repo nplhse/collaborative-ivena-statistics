@@ -11,6 +11,7 @@ use App\Onboarding\Domain\Enum\OnboardingStepKey;
 use App\Onboarding\Infrastructure\Repository\UserOnboardingStepRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,6 +37,26 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/');
         self::assertNotNull(self::getContainer()->get(UserOnboardingStepRepository::class)->findForUserAndStep($user, OnboardingStepKey::VerifyOwnClinic));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function referers(): iterable
+    {
+        yield 'path on this site' => ['http://localhost/explore', 'http://localhost/explore'];
+        yield 'foreign site' => ['https://evil.example/phish', '/'];
+        yield 'protocol-relative foreign site' => ['//evil.example/phish', '/'];
+    }
+
+    /** #1913: back to the page the step was marked on, but never to another site. */
+    #[DataProvider('referers')]
+    public function testRedirectsBackOnlyWithinTheSite(string $referer, string $expectedTarget): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->participantOwningAHospital());
+
+        $this->complete($client, OnboardingStepKey::VerifyOwnClinic, $referer);
+
+        self::assertResponseRedirects($expectedTarget);
     }
 
     public function testRequestStepCannotBeMarkedComplete(): void
@@ -110,11 +131,11 @@ final class CompleteOnboardingStepControllerTest extends WebTestCase
         return $user;
     }
 
-    private function complete(KernelBrowser $client, OnboardingStepKey $step): void
+    private function complete(KernelBrowser $client, OnboardingStepKey $step, ?string $referer = null): void
     {
         $client->request(Request::METHOD_POST, \sprintf('/onboarding/steps/%s/complete', $step->value), [
             '_token' => $this->csrfToken($client, 'onboarding_complete_'.$step->value),
-        ]);
+        ], server: null !== $referer ? ['HTTP_REFERER' => $referer] : []);
     }
 
     /**
