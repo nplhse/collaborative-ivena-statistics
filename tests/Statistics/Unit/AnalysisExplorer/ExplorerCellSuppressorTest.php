@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Statistics\Unit\AnalysisExplorer;
+
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCasesPerHospitalReaderInterface;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
+use App\Statistics\AnalysisExplorer\Application\ExplorerMetricProfileRegistry;
+use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
+use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
+use App\Statistics\Application\Contract\HospitalAccessInterface;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\User\Domain\Entity\User;
+use PHPUnit\Framework\TestCase;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The small-cell rule on explorer results (#1859). Hospitals 1–9 are foreign, 50 is the viewer's own; cells get their
+ * cases spread over three foreign hospitals unless a test says otherwise. Texts are the reason keys.
+ */
+final class ExplorerCellSuppressorTest extends TestCase
+{
+    private const string CASES = 'stats.cell_suppression.cases';
+
+    private const string HOSPITALS = 'stats.cell_suppression.hospitals';
+
+    private const string HIDDEN = 'stats.cell_suppression.complementary';
+
+    public function testAHiddenBucketHidesTheSmallestOtherBucket(): void
+    {
+        // a 20, b 30, c 5: c < 10, and a (the smallest other) hides it from the total of 55.
+        $result = $this->suppress($this->flat(['a' => 20, 'b' => 30, 'c' => 5]), $this->cellsOf(['a' => 20, 'b' => 30, 'c' => 5]));
+
+        self::assertSame(self::HIDDEN, $result->suppressedLabel('a', null));
+        self::assertNull($result->suppressedLabel('b', null));
+        self::assertSame(self::CASES, $result->suppressedLabel('c', null));
+        self::assertNull($result->grandTotalSuppressedLabel());
+        self::assertSame([null, 30, null], array_map(static fn (AnalysisResultRow $row): int|float|null => $row->valueFor(AnalysisMetricKey::AllocationCount), $result->rows));
+        self::assertSame(55, $result->totalFor(AnalysisMetricKey::AllocationCount), 'The total stays.');
+    }
+
+    public function testAMatrixRepeatsTheComplementUntilEveryRowAndColumnIsSafe(): void
+    {
+        // r1: s1 5, s2 20 (row 25); r2: s1 15, s2 25 (row 40); columns 20 and 45; total 65.
+        // r1s1 < 10 → row 1 hides r1s2, column s1 hides r2s1 → row 2 now has one hidden cell and hides r2s2.
+        $cells = ['r1|s1' => 5, 'r1|s2' => 20, 'r2|s1' => 15, 'r2|s2' => 25];
+        $result = $this->suppress($this->matrix($cells), $this->cellsOf($cells), columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender));
+
+        self::assertSame(self::CASES, $result->suppressedLabel('r1', 's1'));
+        self::assertSame(self::HIDDEN, $result->suppressedLabel('r1', 's2'));
+        self::assertSame(self::HIDDEN, $result->suppressedLabel('r2', 's1'));
+        self::assertSame(self::HIDDEN, $result->suppressedLabel('r2', 's2'));
+        self::assertNull($result->suppressedLabel('r1', AnalysisRunResult::TOTAL), 'Row and column totals are shown.');
+        self::assertNull($result->suppressedLabel(AnalysisRunResult::TOTAL, 's1'));
+        self::assertSame(25, $result->totals->byRow['r1']['allocation_count']);
+    }
+
+    public function testOverlappingBucketsOnlyHideSmallCells(): void
+    {
+        // One case can carry several clinical resources: the buckets do not add up, so nothing is hidden as complement.
+        $result = $this->suppress($this->flat(['icu' => 20, 'cath' => 5]), $this->cellsOf(['icu' => 20, 'cath' => 5]), rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources));
+
+        self::assertNull($result->suppressedLabel('icu', null));
+        self::assertSame(self::CASES, $result->suppressedLabel('cath', null));
+    }
+
+    public function testARateIsHiddenWhenItsNumeratorIsSmall(): void
+    {
+        // 20 cases: 25 % = 5 cases with resuscitation bay (hidden), 50 % = 10 with a physician (shown).
+        $result = $this->suppress(
+            $this->flat(['a' => 20, 'b' => 40], [AnalysisMetricKey::ResusRate->value => 25.0, AnalysisMetricKey::WithPhysicianRate->value => 50.0]),
+            $this->cellsOf(['a' => 20, 'b' => 40]),
+        );
+
+        self::assertNull($result->suppressedLabel('a', null, AnalysisMetricKey::AllocationCount));
+        self::assertSame(self::CASES, $result->suppressedLabel('a', null, AnalysisMetricKey::ResusRate));
+        self::assertNull($result->suppressedLabel('a', null, AnalysisMetricKey::WithPhysicianRate));
+        self::assertNull($result->rows[0]->valueFor(AnalysisMetricKey::ResusRate));
+        self::assertSame(50.0, $result->rows[0]->valueFor(AnalysisMetricKey::WithPhysicianRate));
+        self::assertNull($result->suppressedLabel('b', null, AnalysisMetricKey::ResusRate), '25 % of 40 = 10 cases.');
+    }
+
+    public function testOwnHospitalsAreAlwaysShown(): void
+    {
+        $cells = [
+            ['bucket' => 'a', 'series' => null, 'hospitalId' => 50, 'cases' => 3],
+            ...$this->spread('b', null, 30),
+        ];
+
+        $result = $this->suppress($this->flat(['a' => 3, 'b' => 30]), $cells);
+
+        self::assertFalse($result->hasSuppressedCells());
+    }
+
+    public function testAdministratorsSeeEverything(): void
+    {
+        $result = $this->suppress($this->flat(['a' => 20, 'c' => 5]), $this->cellsOf(['a' => 20, 'c' => 5]), admin: true);
+
+        self::assertFalse($result->hasSuppressedCells());
+    }
+
+    public function testTheHospitalSourceNeedsThreeHospitalsAndNeverShowsMinimumOrMaximum(): void
+    {
+        // Tier "basic": 2 hospitals (hidden), "max": 3 hospitals with 1 each; the complement of 2 hides max as well.
+        // "regional" with 4 hospitals stays.
+        $cells = [];
+        foreach (['basic' => [1, 2], 'max' => [3, 4, 5], 'regional' => [6, 7, 8, 9]] as $bucket => $hospitals) {
+            foreach ($hospitals as $hospitalId) {
+                $cells[] = ['bucket' => $bucket, 'series' => null, 'hospitalId' => $hospitalId, 'cases' => 1];
+            }
+        }
+        $rows = [];
+        foreach (['basic' => 2, 'max' => 3, 'regional' => 4] as $bucket => $count) {
+            $rows[] = new AnalysisResultRow($bucket, $bucket, null, null, ['hospital_count' => $count, 'max_beds' => 900]);
+        }
+        $result = new AnalysisRunResult('Tiers', [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::MaxBeds], AnalysisMetricKey::HospitalCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier), null, $rows, new AnalysisTotals(['hospital_count' => 9, 'max_beds' => 900]));
+
+        $suppressed = $this->suppress($result, $cells, source: AnalysisDataSourceKey::Hospitals);
+
+        self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('basic', null));
+        self::assertSame(self::HIDDEN, $suppressed->suppressedLabel('max', null));
+        self::assertNull($suppressed->suppressedLabel('regional', null, AnalysisMetricKey::HospitalCount));
+        self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('regional', null, AnalysisMetricKey::MaxBeds));
+        self::assertNull($suppressed->totalFor(AnalysisMetricKey::MaxBeds));
+        self::assertSame(9, $suppressed->totalFor(AnalysisMetricKey::HospitalCount));
+    }
+
+    public function testPerHospitalBoxPlotsEndAtTheQuartiles(): void
+    {
+        $box = new BoxPlotStats(4, 100.0, 200.0, 300.0, 400.0, 900.0);
+        $result = new AnalysisRunResult('Beds', [AnalysisMetricKey::BedsDistribution], AnalysisMetricKey::BedsDistribution, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier), null, [
+            new AnalysisResultRow('max', 'max', null, null, ['beds_distribution' => 300.0], $box),
+        ], new AnalysisTotals([]));
+        $cells = [];
+        foreach ([1, 2, 3, 4] as $hospitalId) {
+            $cells[] = ['bucket' => 'max', 'series' => null, 'hospitalId' => $hospitalId, 'cases' => 1];
+        }
+
+        $suppressed = $this->suppress($result, $cells, source: AnalysisDataSourceKey::Hospitals);
+
+        $shown = $suppressed->rows[0]->boxPlot;
+        self::assertInstanceOf(BoxPlotStats::class, $shown);
+        self::assertNull($shown->minimum);
+        self::assertNull($shown->maximum);
+        self::assertSame([200.0, 200.0, 300.0, 400.0, 400.0], $shown->apexValues());
+    }
+
+    /**
+     * @param list<array{bucket: string, series: ?string, hospitalId: int, cases: int}> $cells
+     */
+    private function suppress(
+        AnalysisRunResult $result,
+        array $cells,
+        ?AnalysisAxisRef $rowAxis = null,
+        ?AnalysisAxisRef $columnAxis = null,
+        AnalysisDataSourceKey $source = AnalysisDataSourceKey::Allocations,
+        bool $admin = false,
+    ): AnalysisRunResult {
+        $reader = self::createStub(ExplorerCasesPerHospitalReaderInterface::class);
+        $reader->method('cells')->willReturn($cells);
+        $access = self::createStub(HospitalAccessInterface::class);
+        $access->method('isAdminHospitalScopeUser')->willReturn($admin);
+        $access->method('accessibleHospitalIds')->willReturn([50]);
+        $translator = self::createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnArgument(0);
+
+        $suppressor = new ExplorerCellSuppressor($reader, new CellSuppressionViewer($access), new CellSuppressionLabel($translator), new ExplorerMetricProfileRegistry());
+
+        return $suppressor->apply(new AnalysisQuery(
+            dataSourceKey: $source,
+            metricKeys: $result->metricKeys,
+            visualMetricKey: $result->visualMetricKey,
+            rowAxis: $rowAxis ?? $result->rowAxis,
+            columnAxis: $columnAxis,
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        ), $result, new User());
+    }
+
+    /**
+     * @param array<string, int>   $counts bucket => cases
+     * @param array<string, float> $extra  more metric values of every row
+     */
+    private function flat(array $counts, array $extra = []): AnalysisRunResult
+    {
+        $rows = [];
+        foreach ($counts as $bucket => $count) {
+            $rows[] = new AnalysisResultRow($bucket, $bucket, null, null, ['allocation_count' => $count, ...$extra]);
+        }
+        $metrics = [AnalysisMetricKey::AllocationCount, ...array_map(AnalysisMetricKey::from(...), array_keys($extra))];
+
+        return new AnalysisRunResult('Flat', $metrics, AnalysisMetricKey::AllocationCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency), null, $rows, new AnalysisTotals(['allocation_count' => array_sum($counts)]));
+    }
+
+    /**
+     * @param array<string, int> $counts "row|series" => cases
+     */
+    private function matrix(array $counts): AnalysisRunResult
+    {
+        $rows = [];
+        $byRow = [];
+        $byColumn = [];
+        foreach ($counts as $key => $count) {
+            [$bucket, $series] = explode('|', $key);
+            $rows[] = new AnalysisResultRow($bucket, $bucket, $series, $series, ['allocation_count' => $count]);
+            $byRow[$bucket]['allocation_count'] = ($byRow[$bucket]['allocation_count'] ?? 0) + $count;
+            $byColumn[$series]['allocation_count'] = ($byColumn[$series]['allocation_count'] ?? 0) + $count;
+        }
+
+        return new AnalysisRunResult('Matrix', [AnalysisMetricKey::AllocationCount], AnalysisMetricKey::AllocationCount, AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency), AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender), $rows, new AnalysisTotals(['allocation_count' => array_sum($counts)], $byRow, $byColumn));
+    }
+
+    /**
+     * @param array<string, int> $counts "bucket" or "bucket|series" => cases
+     *
+     * @return list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>
+     */
+    private function cellsOf(array $counts): array
+    {
+        $cells = [];
+        foreach ($counts as $key => $count) {
+            [$bucket, $series] = [...explode('|', $key), null];
+            $cells = [...$cells, ...$this->spread($bucket, $series, $count)];
+        }
+
+        return $cells;
+    }
+
+    /**
+     * Cases of one cell over foreign hospitals 1, 2 and 3.
+     *
+     * @return list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>
+     */
+    private function spread(string $bucket, ?string $series, int $cases): array
+    {
+        $cells = [];
+        foreach ([1, 2, 3] as $i => $hospitalId) {
+            $share = intdiv($cases, 3) + ($i < $cases % 3 ? 1 : 0);
+            if ($share > 0) {
+                $cells[] = ['bucket' => $bucket, 'series' => $series, 'hospitalId' => $hospitalId, 'cases' => $share];
+            }
+        }
+
+        return $cells;
+    }
+}

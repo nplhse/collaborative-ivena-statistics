@@ -178,14 +178,17 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
 
     public function testTheViewersOtherOwnHospitalsAreLeftOutOfTheComparison(): void
     {
-        // Reference A for the owner of A and B: B is neither a reference nor one of the others (#1859).
+        // Reference A for the owner of A and B: B is neither a reference nor one of the others (#1859). More cases at
+        // C, D and E keep the cells of the others at 10 or more, so the small-cell rule does not hide them:
+        // others X = 3 + 3 + 2 + 2 = 10, Y = 2 + 3 + 3 + 2 = 10.
+        $this->insert(['C' => [self::X => 3, self::Y => 3], 'D' => [self::X => 2, self::Y => 3], 'E' => [self::X => 2, self::Y => 2]], '2024-03-11');
         $execution = $this->execute($this->config(['A']), $this->owner());
         $rows = $execution->result->rows;
 
         self::assertNull($execution->emptyReason);
-        self::assertSame([(string) self::X => 3, (string) self::Y => 1], $this->counts($rows, (string) $this->hospitals['A']));
-        self::assertSame([(string) self::X => 3, (string) self::Y => 2], $this->counts($rows, 'others'), 'C + D + E only.');
-        self::assertSame([(string) self::X => 60.0, (string) self::Y => 40.0], $this->shares($rows, 'others'));
+        self::assertSame([(string) self::X => 3, (string) self::Y => 1], $this->counts($rows, (string) $this->hospitals['A']), 'The reference is shown.');
+        self::assertSame([(string) self::X => 10, (string) self::Y => 10], $this->counts($rows, 'others'), 'C + D + E only, without B.');
+        self::assertSame([(string) self::X => 50.0, (string) self::Y => 50.0], $this->shares($rows, 'others'));
     }
 
     public function testAResultWithTooFewForeignHospitalsIsWithheld(): void
@@ -234,6 +237,22 @@ final class ReferenceComparisonExecutionTest extends KernelTestCase
 
         $filtered = $config->withFilters([new AnalysisFilter('urgency', AnalysisFilterOperator::Equals, 2)]);
         self::assertSame('withheld', $this->execute($filtered, $this->owner())->emptyReason, 'Urgency 2: only foreign C.');
+    }
+
+    public function testSmallCellsAreHiddenFromTheViewerButNotTheTotal(): void
+    {
+        // #1859, March without comparison: X 7 (A, B, C, D) and Y 5 (A, B, D, E), both < 10 with two foreign hospitals
+        // each; the total 12 stays. An administrator sees the counts.
+        $execution = $this->execute($this->config([]), $this->owner());
+
+        self::assertSame([(string) self::X => null, (string) self::Y => null], $this->counts($execution->result->rows, null));
+        self::assertSame('< 10', $execution->result->suppressedLabel((string) self::X, null));
+        self::assertSame('< 10', $execution->result->suppressedLabel((string) self::Y, null));
+        self::assertSame(12, (int) $execution->result->totalFor(AnalysisMetricKey::AllocationCount));
+        self::assertSame([null, null], $execution->chartSpecs['bar']['values']);
+        self::assertSame(['< 10', '< 10'], $execution->chartSpecs['bar']['suppressedLabels']);
+
+        self::assertSame([(string) self::X => 7, (string) self::Y => 5], $this->counts($this->execute($this->config([]))->result->rows, null));
     }
 
     private function owner(): User

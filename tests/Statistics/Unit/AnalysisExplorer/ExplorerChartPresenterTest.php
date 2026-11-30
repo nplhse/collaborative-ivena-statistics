@@ -65,6 +65,55 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertCount(7, $fullSpecs['bar']['labels']);
     }
 
+    public function testHiddenCellsAreGapsWithTheirText(): void
+    {
+        // #1859: one series (B hidden) and two series (Female of B hidden).
+        $presenter = $this->createExplorerChartPresenter();
+        $single = new AnalysisRunResult(
+            title: 'Departments',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
+            columnAxis: null,
+            rows: [
+                new AnalysisResultRow('1', 'A', null, null, ['allocation_count' => 30]),
+                new AnalysisResultRow('2', 'B', null, null, ['allocation_count' => null]),
+            ],
+            totals: new AnalysisTotals(grand: ['allocation_count' => 35]),
+            suppressedLabels: [AnalysisRunResult::cellKey('2', null) => [AnalysisRunResult::ALL_METRICS => '< 10']],
+        );
+
+        $bar = $presenter->buildSpecs($single, new PresentationConfig(chartType: ChartPresentationType::Bar))['bar'];
+        self::assertSame([30.0, null], $bar['values']);
+        self::assertSame([null, '< 10'], $bar['suppressedLabels']);
+
+        $matrix = new AnalysisRunResult(
+            title: 'Departments by gender',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rows: [
+                new AnalysisResultRow('1', 'A', 'm', 'Male', ['allocation_count' => 20]),
+                new AnalysisResultRow('1', 'A', 'f', 'Female', ['allocation_count' => 25]),
+                new AnalysisResultRow('2', 'B', 'm', 'Male', ['allocation_count' => 12]),
+                new AnalysisResultRow('2', 'B', 'f', 'Female', ['allocation_count' => null]),
+            ],
+            totals: new AnalysisTotals(grand: ['allocation_count' => 60]),
+            suppressedLabels: [AnalysisRunResult::cellKey('2', 'f') => [AnalysisRunResult::ALL_METRICS => '< 10']],
+        );
+
+        $grouped = $presenter->buildSpecs($matrix, new PresentationConfig(chartType: ChartPresentationType::GroupedBar))['grouped_bar'];
+        self::assertSame([20.0, 12.0], $grouped['series'][0]['data']);
+        self::assertSame([null, null], $grouped['series'][0]['suppressedLabels']);
+        self::assertSame([25.0, null], $grouped['series'][1]['data']);
+        self::assertSame([null, '< 10'], $grouped['series'][1]['suppressedLabels']);
+
+        $heatmap = $presenter->buildSpecs($matrix, new PresentationConfig(chartType: ChartPresentationType::Heatmap))['heatmap'];
+        self::assertSame([[20.0, 25.0], [12.0, null]], $heatmap['matrix']);
+        self::assertSame([[null, null], [null, '< 10']], $heatmap['suppressedLabels']);
+    }
+
     public function testDoesNotLimitTemporalRowAxis(): void
     {
         $presenter = $this->createExplorerChartPresenter();

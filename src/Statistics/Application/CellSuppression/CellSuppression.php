@@ -46,6 +46,77 @@ final class CellSuppression
     }
 
     /**
+     * Only the hospital part of {@see self::reason()}: for cells that count hospitals, not cases (the hospital data
+     * source and profiles of one value per hospital, #1859). A cell of the viewer's own hospitals only is shown.
+     *
+     * @param list<int> $hospitalIds
+     * @param list<int> $ownHospitalIds
+     */
+    public static function hospitalReason(array $hospitalIds, array $ownHospitalIds): ?CellSuppressionReason
+    {
+        return [] === $hospitalIds ? null : self::reason(ScopePrivacyPolicy::MIN_CASES_PER_CELL, $hospitalIds, $ownHospitalIds);
+    }
+
+    /**
+     * Several overlapping partitions, e.g. the rows and the columns of a matrix with their totals (#1859). A partition
+     * with exactly one hidden cell gets its secondary suppression like {@see self::partition()}; a cell hidden that way
+     * can leave another partition with one hidden cell, so this repeats until nothing changes.
+     *
+     * @template TKey of array-key
+     *
+     * @param array<TKey, array{cases: int, hospitalIds: list<int>}> $cells
+     * @param list<list<TKey>>                                       $partitions
+     * @param list<int>                                              $ownHospitalIds
+     * @param bool                                                   $hospitalsOnly  cells count hospitals: only the hospital rule applies
+     *
+     * @return array<TKey, CellSuppressionReason> hidden cells only
+     */
+    public static function partitions(array $cells, array $partitions, array $ownHospitalIds, bool $hospitalsOnly = false): array
+    {
+        $hidden = [];
+        foreach ($cells as $key => $cell) {
+            $reason = $hospitalsOnly
+                ? self::hospitalReason($cell['hospitalIds'], $ownHospitalIds)
+                : self::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
+            if ($reason instanceof CellSuppressionReason) {
+                $hidden[$key] = $reason;
+            }
+        }
+
+        do {
+            $changed = false;
+            foreach ($partitions as $partition) {
+                $hiddenInPartition = array_filter($partition, static fn (int|string $key): bool => isset($hidden[$key]));
+                if (1 !== \count($hiddenInPartition)) {
+                    continue;
+                }
+
+                $complementKey = null;
+                $complementCases = null;
+                foreach ($partition as $key) {
+                    $cell = $cells[$key] ?? null;
+                    if (null === $cell || isset($hidden[$key]) || $cell['cases'] <= 0
+                        || [] === array_diff($cell['hospitalIds'], $ownHospitalIds)) {
+                        continue;
+                    }
+
+                    if (null === $complementCases || $cell['cases'] < $complementCases) {
+                        $complementKey = $key;
+                        $complementCases = $cell['cases'];
+                    }
+                }
+
+                if (null !== $complementKey) {
+                    $hidden[$complementKey] = CellSuppressionReason::Complementary;
+                    $changed = true;
+                }
+            }
+        } while ($changed);
+
+        return $hidden;
+    }
+
+    /**
      * Cells of one partition, i.e. cells that together add up to a total that is shown. When exactly one cell is
      * hidden, the smallest shown cell with foreign hospitals is hidden as well (secondary suppression), so the
      * hidden one cannot be recovered by subtracting the others from the total.

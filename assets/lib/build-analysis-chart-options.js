@@ -232,13 +232,17 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     const horizontal = data.horizontal === true;
 
     // #1858: a payload with `suppressedLabels` keeps hidden points as null (no bar) and names them in the tooltip.
+    // #1859: with several series, each series carries its own `suppressedLabels`.
     const suppressedLabels = Array.isArray(data.suppressedLabels) ? data.suppressedLabels : [];
-    const coerceNumbers = (arr) => {
+    const seriesSuppressedLabels = Array.isArray(data.series)
+        ? data.series.map((s) => (s && Array.isArray(s.suppressedLabels) ? s.suppressedLabels : []))
+        : [];
+    const coerceNumbers = (arr, labelsOfSeries = suppressedLabels) => {
         if (!Array.isArray(arr)) {
             return [];
         }
         return arr.map((v, index) => {
-            if (v === null && suppressedLabels[index]) {
+            if (v === null && labelsOfSeries[index]) {
                 return null;
             }
             const n = typeof v === 'number' ? v : Number(v);
@@ -249,9 +253,9 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     /** @type {{ name: string, data: number[] }[]} */
     let series;
     if (Array.isArray(data.series) && data.series.length > 0) {
-        series = data.series.map((s) => ({
+        series = data.series.map((s, seriesIndex) => ({
             name: (s && typeof s.name === 'string' ? s.name : '') || '',
-            data: coerceNumbers(s && s.data),
+            data: coerceNumbers(s && s.data, seriesSuppressedLabels[seriesIndex] ?? []),
         }));
     } else {
         const values = Array.isArray(data.values)
@@ -301,6 +305,14 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     const categoryTitleSpace = !horizontal && categoryAxisTitle ? 22 : 0;
     const valueTitleSpace = !horizontal && valueAxisTitle ? 24 : 0;
     const chartFontFamily = resolveAnalysisChartFontFamily();
+
+    const hasSuppressedPoints =
+        suppressedLabels.some(Boolean) ||
+        seriesSuppressedLabels.some((labels) => labels.some(Boolean));
+    const suppressedLabelAt = (seriesIndex, dataPointIndex) =>
+        seriesSuppressedLabels[seriesIndex]?.[dataPointIndex] ||
+        suppressedLabels[dataPointIndex] ||
+        null;
 
     const formatPercentValue = (val) => {
         const n = typeof val === 'number' ? val : Number(val);
@@ -471,17 +483,22 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         tooltip: {
             shared: true,
             intersect: false,
-            ...(percentScale
+            ...(hasSuppressedPoints
                 ? {
                       y: {
-                          formatter: formatPercentValue,
+                          formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                              suppressedLabelAt(seriesIndex, dataPointIndex) ??
+                              (percentScale
+                                  ? formatPercentValue(value)
+                                  : value === null
+                                    ? ''
+                                    : value),
                       },
                   }
-                : suppressedLabels.length > 0
+                : percentScale
                   ? {
                         y: {
-                            formatter: (value, { dataPointIndex } = {}) =>
-                                suppressedLabels[dataPointIndex] ?? (value === null ? '' : value),
+                            formatter: formatPercentValue,
                         },
                     }
                   : {}),

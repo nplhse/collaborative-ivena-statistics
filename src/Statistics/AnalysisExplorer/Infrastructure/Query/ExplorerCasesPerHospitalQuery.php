@@ -18,7 +18,7 @@ use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericHospitalAnalysisQ
  */
 final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalReaderInterface
 {
-    /** @var array<string, array<int, int>> */
+    /** @var array<string, list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>> */
     private array $memo = [];
 
     public function __construct(
@@ -31,13 +31,24 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
     #[\Override]
     public function casesByHospital(AnalysisQuery $query): array
     {
+        $cases = [];
+        foreach ($this->cells($query) as $cell) {
+            $cases[$cell['hospitalId']] = ($cases[$cell['hospitalId']] ?? 0) + $cell['cases'];
+        }
+
+        return $cases;
+    }
+
+    #[\Override]
+    public function cells(AnalysisQuery $query): array
+    {
         $countQuery = $this->countQuery($query);
 
         return $this->memo[serialize($countQuery)] ??= $this->fetch($countQuery);
     }
 
     /**
-     * @return array<int, int>
+     * @return list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>
      */
     private function fetch(AnalysisQuery $query): array
     {
@@ -46,12 +57,18 @@ final class ExplorerCasesPerHospitalQuery implements ExplorerCasesPerHospitalRea
             ? $this->hospitalQuery->casesPerHospital($gaQuery)
             : $this->allocationQuery->casesPerHospital($gaQuery);
 
-        $cases = [];
+        $cells = [];
         foreach ($rows as $row) {
-            $cases[$row['hospitalId']] = ($cases[$row['hospitalId']] ?? 0) + $row['cases'];
+            // The same string keys as ExplorerAllocationResultMapper.
+            $cells[] = [
+                'bucket' => (string) $row['bucket'],
+                'series' => null === $row['series'] || '' === $row['series'] ? null : (string) $row['series'],
+                'hospitalId' => $row['hospitalId'],
+                'cases' => $row['cases'],
+            ];
         }
 
-        return $cases;
+        return $cells;
     }
 
     private function countQuery(AnalysisQuery $query): AnalysisQuery
