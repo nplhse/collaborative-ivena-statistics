@@ -65,6 +65,10 @@ parameters:
     app.backup.directory: '%env(default:app.backup.default_directory:BACKUP_DIR)%'
     env(BACKUP_PG_TOOLS): 'local'
     app.backup.pg_tools: '%env(BACKUP_PG_TOOLS)%'
+    # Longest run of one pg_dump, pg_restore, docker compose cp or tar call in seconds (#1890); 0: no limit. A
+    # complete backup takes a few minutes, so 30 minutes only stops a tool that hangs.
+    env(BACKUP_TOOL_TIMEOUT): '1800'
+    app.backup.tool_timeout: '%env(int:BACKUP_TOOL_TIMEOUT)%'
 
 app:
     title: '%env(default:app.default.title:APP_TITLE)%'
