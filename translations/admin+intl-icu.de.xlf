@@ -697,6 +697,10 @@
         <source>ops.notifications.reason.file_not_found</source>
         <target>Die Importdatei wurde nicht gefunden</target>
       </trans-unit>
+      <trans-unit id="opsNotReasonFormatUnsupportedde" resname="ops.notifications.reason.format_unsupported">
+        <source>ops.notifications.reason.format_unsupported</source>
+        <target>Der Aufbau der Importdatei wird nicht unterstützt</target>
+      </trans-unit>
       <trans-unit id="opsNotReasonInvalidFilede" resname="ops.notifications.reason.invalid_file">
         <source>ops.notifications.reason.invalid_file</source>
         <target>Die Datei hat die Prüfung nicht bestanden</target>

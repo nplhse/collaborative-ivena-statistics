@@ -46,6 +46,7 @@ queued ──▶ running ──▶ completed | partial | failed
 | Error | Examples | Result |
 |-------|----------|--------|
 | Precondition | missing creator, hospital or import permission, wrong type, missing or invalid file path, file not found | Run `failed` with a reason code, import `FAILED` |
+| File layout | required column missing, or ≥ 10 % (and ≥ 10) of the records with another column count than the header ([import-pipeline.md](import-pipeline.md#file-layout-pre-check)) | Run `failed` with `format_unsupported` before the earlier run's rows are removed; one reject holds the facts |
 | Validation | `ImportException` (e.g. closure list for another hospital) | Run `failed` with `invalid_file` |
 | Evaluation | no rows, rejection ratio ≥ 35 % | Run `failed` with `no_rows` / `rejection_ratio_exceeded` |
 | Other non-retryable error | bug, constraint violation | Run `failed` with `processing_error` |

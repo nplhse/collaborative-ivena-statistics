@@ -697,6 +697,10 @@
         <source>ops.notifications.reason.file_not_found</source>
         <target>Import file was not found</target>
       </trans-unit>
+      <trans-unit id="opsNotReasonFormatUnsupported" resname="ops.notifications.reason.format_unsupported">
+        <source>ops.notifications.reason.format_unsupported</source>
+        <target>Import file has an unsupported layout</target>
+      </trans-unit>
       <trans-unit id="opsNotReasonInvalidFile" resname="ops.notifications.reason.invalid_file">
         <source>ops.notifications.reason.invalid_file</source>
         <target>File failed validation</target>

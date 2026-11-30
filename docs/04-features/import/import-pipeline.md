@@ -128,6 +128,22 @@ Assessments are created when a CSV row has valid ABCD values (`AllocationAssessm
 
 To clean up historical import-generated `Assessment` `create` audit entries, see [../../05-operations/audit-log-maintenance.md](../../05-operations/audit-log-maintenance.md).
 
+## File layout pre-check
+
+Before any row of an allocation or closure import is mapped, `ImportFileStructureCheck` reads the source file once
+(#1005). The reader pads or cuts every record to the header length, so a layout the importer does not understand would
+otherwise turn into thousands of meaningless rejects. The run fails with `format_unsupported` when
+
+- a required column is missing (`ImportFileStructureCheck::requiredHeaders()`; the columns of required values, present
+  in every allocation and closure export on the production mirror), or
+- at least 10 % of the records, and at least 10, have another column count than the header.
+
+Single broken records stay below that threshold and become rejects as before. The check runs like the other
+preconditions (`ImportFileStructureGuard`): before the rows of an earlier run are removed, so a failed reprocess keeps
+them. The facts go into one reject (`FORMAT_UNSUPPORTED | Unsupported file layout | missing columns … | records …
+| header columns … | records with another column count … | first at record …`, records counted with the header as
+record 1), which shows in the reject list of the import. Empty files keep the existing `no_rows` result.
+
 ## Allocation rows: incomplete source values
 
 Some IVENA exports leave fields empty (#127). The allocation mapper and `AllocationRowDTO` handle them as follows:
