@@ -70,8 +70,14 @@ final readonly class HospitalPermissionAccess
     public function isOwner(User $user, Hospital $hospital): bool
     {
         $owner = $hospital->getOwner();
+        if (!$owner instanceof User) {
+            return false;
+        }
 
-        return $owner instanceof User && $owner->getId() === $user->getId();
+        // Fail closed (#1870): two unsaved users both have the id null and must not count as the same person.
+        $ownerId = $owner->getId();
+
+        return null !== $ownerId && $ownerId === $user->getId();
     }
 
     public function canEditHospital(User $user, Hospital $hospital): bool

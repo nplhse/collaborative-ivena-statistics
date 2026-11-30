@@ -92,7 +92,12 @@ final class IndicationRawReviewVoter extends Voter
         $firstMatcherId = $firstMatcher->getId();
         $userId = $user->getId();
 
-        return null === $firstMatcherId || null === $userId || $firstMatcherId !== $userId;
+        // Fail closed (#1870): without both ids the voter cannot tell the two people apart.
+        if (null === $firstMatcherId || null === $userId) {
+            return false;
+        }
+
+        return $firstMatcherId !== $userId;
     }
 
     private function isGranted(TokenInterface $token, string $role): bool
