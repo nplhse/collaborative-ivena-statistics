@@ -206,6 +206,25 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertCount(0, $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]), 'The earlier run\'s intervals were cleaned up.');
     }
 
+    public function testAFileWithoutRequiredColumnsEndsAsFormatUnsupportedAndKeepsTheEarlierIntervals(): void
+    {
+        ['id' => $id, 'path' => $path] = $this->arrangeRunnableImport();
+        $lifecycle = self::getContainer()->get(ImportRunLifecycle::class);
+        $first = $lifecycle->register($id, ImportRunTrigger::Console);
+        $this->handler->__invoke(new ImportClosuresMessage($id, $first->getId()->toRfc4122()));
+        // #1005: a file of another layout (two columns only) on a reprocess.
+        \file_put_contents($path, "\"Spalte A\";\"Spalte B\"\n\"1\";\"2\"\n");
+
+        $second = $lifecycle->register($id, ImportRunTrigger::Console);
+        $this->handler->__invoke(new ImportClosuresMessage($id, $second->getId()->toRfc4122()));
+
+        $this->em->clear();
+        $stored = self::getContainer()->get(ImportRunRepository::class)->find($second->getId());
+        self::assertSame(ImportRunStatus::Failed, $stored?->getStatus());
+        self::assertSame(ImportRunReasonCode::FormatUnsupported, $stored?->getReasonCode());
+        self::assertCount(1, $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]), 'The earlier run\'s intervals stay.');
+    }
+
     public function testRunAboveTheRejectionLimitDiscardsItsIntervalsAndKeepsTheRejects(): void
     {
         ['id' => $id, 'path' => $path] = $this->arrangeRunnableImport();

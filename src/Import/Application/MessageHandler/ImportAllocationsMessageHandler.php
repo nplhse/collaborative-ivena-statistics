@@ -28,10 +28,12 @@ use App\Import\Application\Service\ImportPreviousRunCleanupService;
 use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
+use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\Service\ImportEvaluation;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Infrastructure\Audit\AuditContext;
@@ -63,6 +65,7 @@ final readonly class ImportAllocationsMessageHandler
         private ManagerRegistry $managerRegistry,
         private ImportFileStorage $fileStorage,
         private ImportRunLifecycle $runLifecycle,
+        private ImportFileStructureGuard $structureGuard,
         private ImportRunCommitGuard $commitGuard,
         private ImportExportPeriodDeriver $exportPeriodDeriver,
         private ImportDataCoverageCalculator $dataCoverageCalculator,
@@ -155,6 +158,14 @@ final readonly class ImportAllocationsMessageHandler
         if ($source instanceof ImportRunReasonCode) {
             $failed = $this->runLifecycle->fail($context, $source);
             $this->telemetry->end($failed ? ImportRunStatus::Failed->value : ImportRunStatus::Superseded->value);
+
+            return;
+        }
+
+        // #1005: a layout the importer does not understand ends the run before any row is mapped.
+        $unsupported = $this->structureGuard->failUnsupported($context, $source, ImportType::ALLOCATION);
+        if (null !== $unsupported) {
+            $this->telemetry->end($unsupported ? ImportRunStatus::Failed->value : ImportRunStatus::Superseded->value);
 
             return;
         }
