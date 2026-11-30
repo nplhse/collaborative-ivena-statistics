@@ -5,7 +5,7 @@
 {% block page_header %}
     <div class="container-xl">
         <twig:Breadcrumbs :items="[
-            { label: 'cookie.preferences.title' }
+            { label: t('cookie.preferences.title', {}, 'shared') }
         ]" />
 
         <div class="page-header d-print-none">

@@ -9,7 +9,7 @@
 {% block page_header %}
     <div class="container-xl">
         <twig:Breadcrumbs :items="[
-            { label: 'sitemap.title' }
+            { label: t('sitemap.title', {}, 'shared') }
         ]" />
 
         <div class="page-header d-print-none">

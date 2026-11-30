@@ -2,27 +2,27 @@
     <nav aria-label="breadcrumb" class="mt-2 mb-2">
         <ol class="breadcrumb breadcrumb-arrows">
             {% for item in this.fullItems %}
+                {# #1141: a t(...) label translates itself; strings are printed unless they look like a key (legacy form). #}
+                {% if item.translatable_object is defined %}
+                    {% set label = item.label|trans %}
+                {% elseif item.translatable is defined and item.translatable is same as(false) %}
+                    {% set label = item.label %}
+                {% else %}
+                    {% set label = item.label|trans(item.label_params|default({}), item.label_domain|default('messages')) %}
+                {% endif %}
                 <li class="breadcrumb-item {% if loop.last %}active{% endif %}">
                     {% if item.path is defined and not loop.last %}
                         <a href="{{ item.path }}">
                             {% if item.icon is defined %}
                                 <twig:ux:icon name="{{ item.icon }}" class="w-3 h-3 me-1" />
                             {% endif %}
-                            {% if item.translatable is defined and item.translatable is same as(false) %}
-                                {{ item.label }}
-                            {% else %}
-                                {{ item.label|trans(item.label_params|default({}), item.label_domain|default('messages')) }}
-                            {% endif %}
+                            {{ label }}
                         </a>
                     {% else %}
                         {% if item.icon is defined %}
                             <twig:ux:icon name="{{ item.icon }}" class="w-3 h-3 me-1" />
                         {% endif %}
-                        {% if item.translatable is defined and item.translatable is same as(false) %}
-                            {{ item.label }}
-                        {% else %}
-                            {{ item.label|trans(item.label_params|default({}), item.label_domain|default('messages')) }}
-                        {% endif %}
+                        {{ label }}
                     {% endif %}
                 </li>
             {% endfor %}
