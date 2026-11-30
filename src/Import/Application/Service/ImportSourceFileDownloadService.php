@@ -57,6 +57,8 @@ final readonly class ImportSourceFileDownloadService
         $response = new BinaryFileResponse($absolutePath);
         $response->headers->set('Content-Type', $mimeType);
         $response->headers->set('X-Content-Type-Options', 'nosniff');
+        // The original file holds IVENA free text: keep it out of shared and browser caches (#1814).
+        $response->headers->set('Cache-Control', 'private, no-store');
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $filename);
 
         return $response;

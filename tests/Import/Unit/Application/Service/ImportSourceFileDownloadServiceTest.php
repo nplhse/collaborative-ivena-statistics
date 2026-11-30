@@ -54,6 +54,8 @@ final class ImportSourceFileDownloadServiceTest extends TestCase
         self::assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
         self::assertStringContainsString('My Import File.csv', (string) $response->headers->get('Content-Disposition'));
         self::assertSame('text/csv', $response->headers->get('Content-Type'));
+        // The original file holds IVENA free text and must not stay in a browser cache (#1814).
+        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
         self::assertSame(realpath($absolutePath), $response->getFile()->getPathname());
     }
 

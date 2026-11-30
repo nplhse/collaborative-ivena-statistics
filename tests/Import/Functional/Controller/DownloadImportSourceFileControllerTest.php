@@ -42,6 +42,7 @@ final class DownloadImportSourceFileControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('attachment', (string) $client->getResponse()->headers->get('Content-Disposition'));
         self::assertStringContainsString('Test Allocations.csv', (string) $client->getResponse()->headers->get('Content-Disposition'));
+        self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'), 'Cache-Control: no-store (#1814)');
         self::assertSame(\strlen($content), (int) $client->getResponse()->headers->get('Content-Length'));
 
         $projectDir = self::getContainer()->getParameter('kernel.project_dir');

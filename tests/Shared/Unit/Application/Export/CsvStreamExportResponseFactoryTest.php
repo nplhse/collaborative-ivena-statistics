@@ -9,10 +9,12 @@ use PHPUnit\Framework\TestCase;
 
 final class CsvStreamExportResponseFactoryTest extends TestCase
 {
-    public function testTheFilenameIsSentAsAttachment(): void
+    public function testTheExportIsNeitherCachedNorStored(): void
     {
         $response = new CsvStreamExportResponseFactory()->create('allocations.csv', static fn (): int => 0);
 
+        // Pseudonymised allocation rows must not stay in a browser cache, e.g. on a shared workstation (#1814).
+        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
         self::assertSame('attachment; filename=allocations.csv', $response->headers->get('Content-Disposition'));
     }
 

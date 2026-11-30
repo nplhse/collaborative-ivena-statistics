@@ -248,6 +248,7 @@ final class AllocationsExportControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('text/csv; charset=UTF-8', $client->getResponse()->headers->get('Content-Type'));
         self::assertStringContainsString('attachment', (string) $client->getResponse()->headers->get('Content-Disposition'));
+        self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'), 'Cache-Control: no-store (#1814)');
     }
 
     public function testGrantUserWithExportPermissionCanExportGrantHospital(): void
