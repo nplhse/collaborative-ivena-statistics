@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
@@ -29,6 +30,7 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
         private readonly ClosedDepartmentMetricsQuery $metricsQuery,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly ClosedDepartmentComparisonCheck $comparisonCheck,
+        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -42,7 +44,12 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
-        $criteria = $this->criteriaFactory->create($user, $filter, $this->isGranted('ROLE_PARTICIPANT'));
+        $criteria = $this->criteriaFactory->create(
+            $user,
+            $filter,
+            $this->isGranted('ROLE_PARTICIPANT'),
+            $this->drawerFilterFactory->fromRequest($request, ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS),
+        );
         if ($this->comparisonCheck->isWithheld($user, $criteria)) {
             // #1857: a withheld result renders an empty frame, also when the frame URL is called directly.
             return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-closed-department-rankings']);
@@ -87,6 +94,7 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
             $criteria->period->from,
             $criteria->period->toExclusive,
             $criteria->scope,
+            $criteria->drawerFilter,
         )->closedCount;
     }
 }

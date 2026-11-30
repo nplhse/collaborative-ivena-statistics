@@ -108,8 +108,8 @@ Pages that apply it:
   the check counts the same cases (`TopListDefinitionInterface::requiredProjectionColumn()`). The CSV export of a
   withheld list keeps its header and carries one notice row instead of figures; the page hides the export action.
 - Closed-department assignments and their frames: both the assignments to closed departments and all assignments in
-  scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`). Frames called directly return
-  an empty frame.
+  scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`), both after the drawer filter.
+  Frames called directly return an empty frame.
 
 **Scope choices (#1857, step 3).** For a viewer who is not an administrator, a state, dispatch area or cohort is only
 blocked, in the choice lists and from the URL, when its cases of the last 12 months
@@ -203,7 +203,7 @@ definition and covered by tests.
 **Where it applies.** Every query on Top Lists (including CSV export; the comparison side gets the
 same filter), Case Flow (the public baseline used for insights stays unfiltered) and the Analysis
 Explorer (including export; dropped when `age_group` is a row or column axis) and the monthly report
-(see below), the Overview, Benchmarking and Insights (see below).
+(see below), the Overview, Benchmarking, Insights and Closed department assignments (see below).
 
 **Monthly report.** Every drawer filter, not only `age_group`, applies to every number of the report
 (#1039): the allocation count, the shares, the urgency and gender distributions, the mean transport time,
@@ -214,7 +214,9 @@ month and the same month a year ago. Numerator and denominator are both filtered
 list refer to the filtered count. Only the rejection rate insight (hospital scope, `kpi_daily`) stays
 unfiltered: it counts rejected import rows, which never become allocations and have no urgency, age or other
 drawer field. While a drawer filter is active, the insight carries a short note that it applies to all
-imported rows (`HospitalInsight::$note`). The links to Dashboard and Benchmarking keep scope and period only.
+imported rows (`HospitalInsight::$note`). The links to the Overview, Benchmarking and Closed department assignments
+keep scope, period and the drawer filter (`StatisticsDrawerFilter::toQueryParams()`), because those pages apply it
+too.
 
 **Overview.** Since #1041 the Overview has the filter drawer, and every drawer filter applies to every number on
 it: the summary tiles, the distributions, the charts (time series, heatmaps, transport), the resources and clinical
@@ -224,8 +226,7 @@ the filtered count. The comparison rule (#1857) is checked on the filtered cases
 hospitals withholds the figures. The age-group card normally runs the Explorer analysis; the Explorer cannot express
 every drawer filter, so while a filter is active the card draws the Overview's own age-group counts instead (same
 buckets, same population as the tiles), and its link still opens the Explorer with scope and period. The map
-endpoint applies the drawer keys of its URL; Closed department assignments removes them from the map URL until that
-page reads the drawer.
+endpoint applies the drawer keys of its URL.
 
 **Benchmarking.** Since #1041 Benchmarking has the filter drawer, and it applies to both sides alike (there is no
 separate filter per side): the case counts in the selection card, the KPI tiles with their medians and ratios, all
@@ -248,6 +249,14 @@ dashboard of one value and the comparison of two values.
   infections hide *Infection*. The same applies to the value list of that dimension and, in Compare, to both
   subjects. Such a key in the URL sets no filter and is not counted. The overview shows several dimensions and hides
   nothing.
+
+**Closed department assignments.** Since #1041 the page has the filter drawer, and every drawer filter applies to
+every number on it: the KPI tiles, the time series and heatmap, the ranking cards, the dispatch area card, the closed
+versus regular details and the isochrone origin map. The filter narrows the assignments to closed departments and
+all assignments in scope alike, so shares (closed of all) refer to filtered cases on both sides. The page does not
+offer *Department was closed* (`ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS`): it shows closed
+assignments by definition, and the key in the URL sets no filter. The links to the allocation list in Explore keep
+scope, period and *Department was closed* only, because the list does not offer every drawer field.
 
 ## Sidebar links
 

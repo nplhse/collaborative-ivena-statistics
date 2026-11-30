@@ -115,6 +115,7 @@
                                     </select>
                                 </div>
                                 {% endif %}
+                                {% if 'departmentWasClosed' not in drawerHiddenKeys %}
                                 <div class="col-12">
                                     <label class="form-check form-switch">
                                         <input class="form-check-input"
@@ -127,6 +128,7 @@
                                         <span class="form-check-label">{{ 'field.departmentWasClosed'|trans({}, 'messages') }}</span>
                                     </label>
                                 </div>
+                                {% endif %}
                             </div>
                         </div>
                     {{ editAccordion.panel_end() }}
