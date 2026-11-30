@@ -19,8 +19,8 @@
     >
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.statistics', path: path('app_stats_dashboard') },
-                { label: 'stats.case_flow.title' }
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.case_flow.title', {}, 'statistics') }
             ]" />
         </twig:block>
         <twig:block name="meta">

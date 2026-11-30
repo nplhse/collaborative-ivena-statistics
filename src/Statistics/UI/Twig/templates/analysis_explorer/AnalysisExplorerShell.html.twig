@@ -3,13 +3,13 @@
     {% set contextPeriodLabel = this.contextPeriodLabel %}
     {% set activeFilters = this.activeFilterBadges %}
     {% set breadcrumbItems = [
-        {label: 'link.statistics', path: path('app_stats_dashboard')},
-        {label: 'link.stats.analysis_explorer_library', path: libraryUrl},
+        {label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard')},
+        {label: t('link.stats.analysis_explorer_library', {}, 'shared'), path: libraryUrl},
     ] %}
     {% if savedViewTitle %}
         {% set breadcrumbItems = breadcrumbItems|merge([{label: savedViewTitle, translatable: false}]) %}
     {% else %}
-        {% set breadcrumbItems = breadcrumbItems|merge([{label: 'stats.analysis_explorer.title'}]) %}
+        {% set breadcrumbItems = breadcrumbItems|merge([{label: t('stats.analysis_explorer.title', {}, 'statistics')}]) %}
     {% endif %}
     <twig:PageHeader
         :title="savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics'))"

@@ -11,8 +11,8 @@
 {% block page_header %}
     <div class="container-xl">
         <twig:Breadcrumbs :items="[
-            { label: 'link.statistics', path: path('app_stats_dashboard') },
-            { label: 'stats.closure.title', path: path('app_stats_closure_analytics', app.request.query.all) },
+            { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+            { label: t('stats.closure.title', {}, 'statistics'), path: path('app_stats_closure_analytics', app.request.query.all) },
             { label: interval.departmentName }
         ]" />
         <div class="row align-items-center">
