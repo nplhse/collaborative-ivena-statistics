@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Monitoring;
+namespace App\Tests\Import\Integration\Infrastructure\Monitoring;
 
 use App\Import\Application\Contracts\ImportRunTelemetryInterface;
 use App\Import\Application\DTO\ImportRunContext;
@@ -20,7 +20,7 @@ use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
 use App\Tests\Import\Doubles\InMemoryRowReader;
-use App\Tests\Import\Integration\MessageHandler\ImportAllocationsMessageHandlerTestCase;
+use App\Tests\Import\Integration\Application\MessageHandler\ImportAllocationsMessageHandlerTestCase;
 use Doctrine\DBAL\Connection;
 use Sentry\State\HubInterface;
 use Symfony\Component\ErrorHandler\BufferingLogger;
@@ -29,17 +29,20 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 
 final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCase
 {
-    /** @var list<BufferingLogger> */
-    private array $loggers = [];
+    private BufferingLogger $logger;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->logger = new BufferingLogger();
+    }
 
     #[\Override]
     protected function tearDown(): void
     {
         // A BufferingLogger prints the logs nobody read when it is destroyed.
-        foreach ($this->loggers as $logger) {
-            $logger->cleanLogs();
-        }
-        $this->loggers = [];
+        $this->logger->cleanLogs();
         parent::tearDown();
     }
 
@@ -179,12 +182,12 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
     }
 
     /**
+     * A telemetry of its own, as on a separate worker; all of them log into $this->logger.
+     *
      * @return array{ImportRunTelemetry, BufferingLogger}
      */
     private function telemetry(): array
     {
-        $logger = new BufferingLogger();
-        $this->loggers[] = $logger;
         $container = self::getContainer();
 
         return [new ImportRunTelemetry(
@@ -193,8 +196,8 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
             new JobRunThresholdConfig([]),
             $container->get(HubInterface::class),
             $this->connection(),
-            $logger,
-        ), $logger];
+            $this->logger,
+        ), $this->logger];
     }
 
     /**
@@ -220,14 +223,10 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
      */
     private function contextsOf(array $logs, string $message): array
     {
-        $contexts = [];
-        foreach ($logs as [, $logged, $context]) {
-            if ($logged === $message) {
-                $contexts[] = $context;
-            }
-        }
-
-        return $contexts;
+        return array_values(array_map(
+            static fn (array $log): array => $log[2],
+            array_filter($logs, static fn (array $log): bool => $log[1] === $message),
+        ));
     }
 
     private function connection(): Connection

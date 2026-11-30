@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\MessageHandler;
+namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Import\Domain\Enum\ImportStatus;
 
@@ -32,7 +32,7 @@ final class ImportAllocationsMessageHandlerCaseloadIntegrityTest extends ImportA
         self::assertSame(6, $import->getRowsPassed());
         self::assertSame(6, $this->countAllocationsForImport($id));
         self::assertSame(6, $this->countProjectionRowsForImport($id));
-        self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM import_reject WHERE import_id = ?', [$id]));
+        self::assertSame(1, $this->countRejectsForImport($id));
     }
 
     private function partialCsv(string $csvPath): string

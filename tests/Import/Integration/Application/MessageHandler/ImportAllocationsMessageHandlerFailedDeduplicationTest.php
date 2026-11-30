@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\MessageHandler;
+namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Import\Domain\Enum\ImportStatus;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;

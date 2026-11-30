@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\MessageHandler;
+namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
@@ -54,6 +54,7 @@ final class DeleteImportsMessageHandlerTest extends DatabaseKernelTestCase
         $this->actAs($owner);
 
         $message = new DeleteImportsMessage('0199e000-0000-7000-8000-000000000001', (int) $owner->getId(), $ids);
+
         $this->handler()($message);
 
         self::assertSame(
@@ -77,8 +78,9 @@ final class DeleteImportsMessageHandlerTest extends DatabaseKernelTestCase
         $import = $this->import($owner, $this->hospital($owner));
         $this->actAs($owner);
         $message = new DeleteImportsMessage('0199e000-0000-7000-8000-000000000002', (int) $owner->getId(), [(int) $import->getId()]);
-
+        // The first delivery deletes the import and sends the summary.
         $this->handler()($message);
+
         $this->handler()($message);
 
         self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM notification WHERE recipient_id = ?', [$owner->getId()]));
@@ -106,19 +108,15 @@ final class DeleteImportsMessageHandlerTest extends DatabaseKernelTestCase
         $deleted = $this->import($owner, $hospital);
         $this->actAs($owner);
         $connection = $this->connection();
-        // A database error while deleting one import, as a lock timeout or a constraint would cause it.
+        // A database error while deleting one import, as a lock timeout or a constraint would cause it. The trigger
+        // is created inside the test transaction, so it is rolled back with the test data.
         $connection->executeStatement(\sprintf(
             "CREATE FUNCTION test_block_import_delete() RETURNS trigger AS $$ BEGIN IF OLD.id = %d THEN RAISE EXCEPTION 'blocked'; END IF; RETURN OLD; END $$ LANGUAGE plpgsql",
             (int) $failing->getId(),
         ));
         $connection->executeStatement('CREATE TRIGGER test_block_import_delete BEFORE DELETE ON import FOR EACH ROW EXECUTE FUNCTION test_block_import_delete()');
 
-        try {
-            $this->handler()(new DeleteImportsMessage('0199e000-0000-7000-8000-000000000004', (int) $owner->getId(), [(int) $failing->getId(), (int) $deleted->getId()]));
-        } finally {
-            $connection->executeStatement('DROP TRIGGER IF EXISTS test_block_import_delete ON import');
-            $connection->executeStatement('DROP FUNCTION IF EXISTS test_block_import_delete()');
-        }
+        $this->handler()(new DeleteImportsMessage('0199e000-0000-7000-8000-000000000004', (int) $owner->getId(), [(int) $failing->getId(), (int) $deleted->getId()]));
 
         $remaining = array_map(intval(...), $connection->fetchFirstColumn('SELECT id FROM import'));
         self::assertContains((int) $failing->getId(), $remaining);
