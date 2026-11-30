@@ -274,7 +274,7 @@ Useful tests:
 - `tests/Import/Integration/...`
 - `tests/Import/Functional/Command/StartImportCommandTest.php`
 - `tests/Import/Functional/Command/RequeueAllImportsCommandTest.php`
-- `tests/Import/Unit/Application/Service/ImportStartDispatcherTest.php`
+- `tests/Import/Integration/Application/Service/ImportStartDispatcherTest.php`
 - `tests/Import/Functional/Controller/DownloadImportSourceFileControllerTest.php` (source file download)
 - `tests/Import/Unit/Application/Service/ImportUploadGuardTest.php`
 - `tests/Import/Unit/Domain/Validation/Constraints/ImportSourceFileValidatorTest.php`

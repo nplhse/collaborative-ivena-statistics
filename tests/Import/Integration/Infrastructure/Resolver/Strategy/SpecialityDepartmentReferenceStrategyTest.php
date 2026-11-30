@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service\Resolver;
+namespace App\Tests\Import\Integration\Infrastructure\Resolver\Strategy;
 
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Department;
@@ -11,19 +11,14 @@ use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
-use App\Allocation\Infrastructure\Repository\DepartmentRepository;
-use App\Allocation\Infrastructure\Repository\SpecialityRepository;
 use App\Import\Application\Exception\ReferenceNotFoundException;
 use App\Import\Infrastructure\Resolver\Strategy\SpecialityDepartmentReferenceStrategy;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
 
-#[ResetDatabase]
-final class SpecialityDepartmentReferenceStrategyTest extends KernelTestCase
+final class SpecialityDepartmentReferenceStrategyTest extends DatabaseKernelTestCase
 {
     private SpecialityDepartmentReferenceStrategy $strategy;
 
@@ -34,14 +29,10 @@ final class SpecialityDepartmentReferenceStrategyTest extends KernelTestCase
         UserFactory::createOne();
         $department = DepartmentFactory::createOne(['name' => 'Geburtshilfe']);
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        foreach ([
-            'Geburtszentrum A',
-            'Geburtszentrum B',
-            'Entbindungsstation',
-            'Geburtsabteilung',
-        ] as $alias) {
-            $em->persist(new DepartmentAlias($department, $alias, 'historical', 'local-catalog'));
-        }
+        $em->persist(new DepartmentAlias($department, 'Geburtszentrum A', 'historical', 'local-catalog'));
+        $em->persist(new DepartmentAlias($department, 'Geburtszentrum B', 'historical', 'local-catalog'));
+        $em->persist(new DepartmentAlias($department, 'Entbindungsstation', 'historical', 'local-catalog'));
+        $em->persist(new DepartmentAlias($department, 'Geburtsabteilung', 'historical', 'local-catalog'));
         $em->flush();
 
         $this->strategy = self::getContainer()->get(SpecialityDepartmentReferenceStrategy::class);
@@ -132,6 +123,7 @@ final class SpecialityDepartmentReferenceStrategyTest extends KernelTestCase
         $em->flush();
 
         $this->expectException(\DomainException::class);
+
         $this->strategy->warm();
     }
 
@@ -141,50 +133,44 @@ final class SpecialityDepartmentReferenceStrategyTest extends KernelTestCase
         $this->strategy->warm();
 
         $this->expectException(ReferenceNotFoundException::class);
+
         $this->strategy->requirePair('   ', 'Kardiologie');
     }
 
     public function testWarmRejectsASpecialityAliasWhoseOwnerHasNoId(): void
     {
-        $owner = $this->createStub(Speciality::class);
-        $owner->method('getId')->willReturn(null);
-        $alias = $this->createStub(SpecialityAlias::class);
-        $alias->method('getSpeciality')->willReturn($owner);
-        $alias->method('getNormalizedName')->willReturn('innere');
-        $alias->method('getName')->willReturn('Innere');
+        $speciality = SpecialityFactory::createOne(['name' => 'Innere Medizin']);
+        $alias = new SpecialityAlias($speciality, 'Innere', 'historical', 'local-catalog');
+        $this->persistAliasWithUnsavedOwner($alias, 'speciality', new Speciality());
 
         $this->expectException(\DomainException::class);
-        $this->strategyWithAlias(SpecialityAlias::class, $alias)->warm();
+        $this->expectExceptionMessage('Speciality id must not be null.');
+
+        $this->strategy->warm();
     }
 
     public function testWarmRejectsADepartmentAliasWhoseOwnerHasNoId(): void
     {
-        $owner = $this->createStub(Department::class);
-        $owner->method('getId')->willReturn(null);
-        $alias = $this->createStub(DepartmentAlias::class);
-        $alias->method('getDepartment')->willReturn($owner);
-        $alias->method('getNormalizedName')->willReturn('kardiologie');
-        $alias->method('getName')->willReturn('Kardiologie');
+        $department = DepartmentFactory::createOne(['name' => 'Kardiologie']);
+        $alias = new DepartmentAlias($department, 'Herzmedizin', 'historical', 'local-catalog');
+        $this->persistAliasWithUnsavedOwner($alias, 'department', new Department());
 
         $this->expectException(\DomainException::class);
-        $this->strategyWithAlias(DepartmentAlias::class, $alias)->warm();
+        $this->expectExceptionMessage('Department id must not be null.');
+
+        $this->strategy->warm();
     }
 
-    private function strategyWithAlias(string $aliasClass, object $alias): SpecialityDepartmentReferenceStrategy
+    /**
+     * Saves the alias row, then points the managed alias at an owner that has no id yet.
+     * warm() reads the alias row again and gets this managed instance from the unit of work.
+     */
+    private function persistAliasWithUnsavedOwner(object $alias, string $ownerProperty, object $unsavedOwner): void
     {
-        $aliasRepository = $this->createStub(EntityRepository::class);
-        $aliasRepository->method('findBy')->willReturn([$alias]);
-        $emptyRepository = $this->createStub(EntityRepository::class);
-        $emptyRepository->method('findBy')->willReturn([]);
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('getRepository')->willReturnCallback(
-            static fn (string $class): EntityRepository => $class === $aliasClass ? $aliasRepository : $emptyRepository,
-        );
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($alias);
+        $em->flush();
 
-        return new SpecialityDepartmentReferenceStrategy(
-            self::getContainer()->get(SpecialityRepository::class),
-            self::getContainer()->get(DepartmentRepository::class),
-            $entityManager,
-        );
+        new \ReflectionProperty($alias, $ownerProperty)->setValue($alias, $unsavedOwner);
     }
 }

@@ -2,20 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Unit\Application\Service;
+namespace App\Tests\Import\Integration\Application\Service;
 
 use App\Import\Application\DTO\ImportSummary;
 use App\Import\Application\Service\ImportAllocationDeduplicationService;
 use App\Import\Domain\Entity\Import;
-use App\Statistics\Application\Projection\AllocationProjectionDeduplicator;
 use App\Statistics\Application\Projection\Dto\DeduplicationReport;
 use App\Statistics\Application\Projection\Dto\DeduplicationResult;
 use App\Statistics\Application\Projection\Dto\DeduplicationStrategySummary;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-final class ImportAllocationDeduplicationServiceTest extends TestCase
+final class ImportAllocationDeduplicationServiceTest extends KernelTestCase
 {
     public function testDeduplicateForImportRequiresPersistedImportWithHospital(): void
     {
@@ -95,15 +93,7 @@ final class ImportAllocationDeduplicationServiceTest extends TestCase
 
     private function createService(): ImportAllocationDeduplicationService
     {
-        $logger = $this->createStub(LoggerInterface::class);
-
-        return new ImportAllocationDeduplicationService(
-            new AllocationProjectionDeduplicator(
-                $this->createStub(\Doctrine\DBAL\Connection::class),
-                $logger,
-            ),
-            $logger,
-        );
+        return self::getContainer()->get(ImportAllocationDeduplicationService::class);
     }
 
     private function createDeduplicationResult(

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service;
+namespace App\Tests\Import\Integration\Application\Service;
 
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
@@ -14,30 +14,88 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Application\Contracts\ImportSourceRangeReaderInterface;
+use App\Import\Application\ExportPeriod\ExportPeriod;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportExportPeriodSource;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureCoverageQuery;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\Test;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
+use PHPUnit\Framework\Attributes\CoversClass;
 
-#[ResetDatabase]
-final class ImportExportPeriodDeriverTest extends KernelTestCase
+#[CoversClass(ImportExportPeriodDeriver::class)]
+final class ImportExportPeriodDeriverTest extends DatabaseKernelTestCase
 {
-    use Factories;
-
-    #[Test]
-    public function derivesAllocationAndClosurePeriodsAndExposesThemAsCoverage(): void
+    protected function setUp(): void
     {
         self::bootKernel();
+    }
+
+    public function testAppliesTheMonthsCoveredByTheAllocationRange(): void
+    {
+        $ranges = $this->createStub(ImportSourceRangeReaderInterface::class);
+        $ranges->method('allocationRange')->willReturn([
+            new \DateTimeImmutable('2026-03-01 00:10:00'),
+            new \DateTimeImmutable('2026-03-31 22:00:00'),
+        ]);
+        $import = $this->import(ImportType::ALLOCATION);
+
+        $changed = $this->deriver($ranges)->apply($import);
+
+        self::assertTrue($changed);
+        self::assertSame('2026-03-01 00:00', $import->getExportStartsAt()?->format('Y-m-d H:i'));
+        self::assertSame('2026-04-01 00:00', $import->getExportEndsAt()?->format('Y-m-d H:i'));
+    }
+
+    public function testClosurePeriodUsesStoredAllocationPeriodsOfTheHospital(): void
+    {
+        $import = $this->import(ImportType::CLOSURE);
+        $hospitalId = $import->getHospital()?->getId();
+        $ranges = $this->createStub(ImportSourceRangeReaderInterface::class);
+        $ranges->method('closureRange')->willReturn([
+            new \DateTimeImmutable('2026-03-04 08:00:00'),
+            new \DateTimeImmutable('2026-03-30 12:00:00'),
+        ]);
+        // Only the hospital of the import has a stored allocation period (March).
+        $ranges->method('allocationExportPeriods')->willReturnCallback(static fn (int $id): array => $id === $hospitalId
+            ? [new ExportPeriod(new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-04-01'))]
+            : []);
+
+        $period = $this->deriver($ranges)->derive($import);
+
+        self::assertNotNull($period);
+        self::assertSame('2026-03-01', $period->startsAt->format('Y-m-d'));
+        self::assertSame('2026-04-01', $period->endsAt->format('Y-m-d'));
+    }
+
+    public function testExplicitAllocationPeriodsOverrideStoredOnes(): void
+    {
+        $ranges = $this->createStub(ImportSourceRangeReaderInterface::class);
+        $ranges->method('closureRange')->willReturn([
+            new \DateTimeImmutable('2026-03-04 08:00:00'),
+            new \DateTimeImmutable('2026-03-30 12:00:00'),
+        ]);
+        // The stored period (March) would widen the result to 2026-03-01 – 2026-04-01.
+        $ranges->method('allocationExportPeriods')->willReturn([
+            new ExportPeriod(new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-04-01')),
+        ]);
+
+        $period = $this->deriver($ranges)->derive($this->import(ImportType::CLOSURE), []);
+
+        self::assertNotNull($period);
+        self::assertSame('2026-03-04', $period->startsAt->format('Y-m-d'));
+        self::assertSame('2026-03-31', $period->endsAt->format('Y-m-d'));
+    }
+
+    public function testDerivesAllocationAndClosurePeriodsAndExposesThemAsCoverage(): void
+    {
         $connection = self::getContainer()->get(Connection::class);
         $seed = $this->seed($connection);
         $deriver = self::getContainer()->get(ImportExportPeriodDeriver::class);
@@ -75,6 +133,28 @@ final class ImportExportPeriodDeriverTest extends KernelTestCase
         );
     }
 
+    private function deriver(ImportSourceRangeReaderInterface $ranges): ImportExportPeriodDeriver
+    {
+        return new ImportExportPeriodDeriver(
+            $ranges,
+            self::getContainer()->get(EntityManagerInterface::class),
+            $this->createStub(ClosureRebuildRequestInterface::class),
+        );
+    }
+
+    private function import(ImportType $type): Import
+    {
+        $user = UserFactory::createOne();
+        $state = StateFactory::createOne();
+
+        return ImportFactory::createOne([
+            'hospital' => HospitalFactory::createOne(['state' => $state, 'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state]), 'owner' => $user, 'createdBy' => $user]),
+            'createdBy' => $user,
+            'type' => $type,
+            'status' => ImportStatus::COMPLETED,
+        ]);
+    }
+
     /**
      * @return array{hospitalId: int, allocationImportId: int, closureImportId: int}
      */
@@ -101,19 +181,20 @@ final class ImportExportPeriodDeriverTest extends KernelTestCase
             'type' => ImportType::CLOSURE,
             'status' => ImportStatus::COMPLETED,
         ]);
-        foreach (['2026-03-01 00:20:00', '2026-03-15 12:00:00', '2026-03-31 23:40:00'] as $createdAt) {
-            AllocationFactory::createOne([
-                'import' => $allocationImport,
-                'hospital' => $hospital,
-                'state' => $state,
-                'dispatchArea' => $dispatch,
-                'speciality' => $speciality,
-                'department' => $department,
-                'createdAt' => new \DateTimeImmutable($createdAt),
-                'arrivalAt' => new \DateTimeImmutable($createdAt)->modify('+20 minutes'),
-                'urgency' => AllocationUrgency::EMERGENCY,
-            ]);
-        }
+        $allocation = [
+            'import' => $allocationImport,
+            'hospital' => $hospital,
+            'state' => $state,
+            'dispatchArea' => $dispatch,
+            'speciality' => $speciality,
+            'department' => $department,
+            'urgency' => AllocationUrgency::EMERGENCY,
+        ];
+        AllocationFactory::createSequence([
+            [...$allocation, 'createdAt' => new \DateTimeImmutable('2026-03-01 00:20:00'), 'arrivalAt' => new \DateTimeImmutable('2026-03-01 00:40:00')],
+            [...$allocation, 'createdAt' => new \DateTimeImmutable('2026-03-15 12:00:00'), 'arrivalAt' => new \DateTimeImmutable('2026-03-15 12:20:00')],
+            [...$allocation, 'createdAt' => new \DateTimeImmutable('2026-03-31 23:40:00'), 'arrivalAt' => new \DateTimeImmutable('2026-04-01 00:00:00')],
+        ]);
         $connection->insert('closure_interval', [
             'hospital_id' => $hospital->getId(),
             'import_id' => $closureImport->getId(),

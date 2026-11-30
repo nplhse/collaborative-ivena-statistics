@@ -68,7 +68,7 @@ Line numbers refer to `develop` at the time of the review.
   All of this is schema-agnostic.
 - Tests: `tests/Encounter/Functional/Controller/EncounterImportControllerTest.php`,
   `EncounterAccessGrantControllerTest.php`, `tests/Encounter/Integration/Infrastructure/Security/EncounterVoterTest.php`,
-  `tests/Import/Unit/Application/Service/ImportStartDispatcherTest.php`.
+  `tests/Import/Integration/Application/Service/ImportStartDispatcherTest.php`.
 
 ### 3. Background processing
 

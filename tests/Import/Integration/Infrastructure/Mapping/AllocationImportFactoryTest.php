@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service\Mapping;
+namespace App\Tests\Import\Integration\Infrastructure\Mapping;
 
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
@@ -196,5 +197,33 @@ final class AllocationImportFactoryTest extends KernelTestCase
         ]), $this->import);
 
         self::assertNull($allocation->getAssessment());
+    }
+
+    public function testFromDtoThrowsWhenImportHasNoHospital(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Import has no hospital assigned');
+
+        $this->factory->fromDto(new AllocationRowDTO(), new Import());
+    }
+
+    public function testFromDtoThrowsWhenHospitalHasNoId(): void
+    {
+        $import = new Import()->setHospital(new Hospital());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Import hospital has no id assigned');
+
+        $this->factory->fromDto(new AllocationRowDTO(), $import);
+    }
+
+    public function testFromDtoThrowsWhenImportHasNoId(): void
+    {
+        $import = new Import()->setHospital($this->import->getHospital());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Import has no id assigned');
+
+        $this->factory->fromDto(new AllocationRowDTO(), $import);
     }
 }
