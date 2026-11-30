@@ -9,6 +9,13 @@ use PHPUnit\Framework\TestCase;
 
 final class CsvStreamExportResponseFactoryTest extends TestCase
 {
+    public function testTheFilenameIsSentAsAttachment(): void
+    {
+        $response = new CsvStreamExportResponseFactory()->create('allocations.csv', static fn (): int => 0);
+
+        self::assertSame('attachment; filename=allocations.csv', $response->headers->get('Content-Disposition'));
+    }
+
     public function testWriteRowWritesCsvLine(): void
     {
         $factory = new CsvStreamExportResponseFactory();

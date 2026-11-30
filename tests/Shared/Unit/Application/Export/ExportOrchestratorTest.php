@@ -132,7 +132,7 @@ final class ExportOrchestratorTest extends TestCase
 
         $response = $orchestrator->download($this->user, self::KEY, $this->criteria);
 
-        self::assertSame('attachment; filename="test-export.csv"', $response->headers->get('Content-Disposition'));
+        self::assertSame('attachment; filename=test-export.csv', $response->headers->get('Content-Disposition'));
     }
 
     public function testDownloadStreamsTheRowsOfTheExporter(): void
