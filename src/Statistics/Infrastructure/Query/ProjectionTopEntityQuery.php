@@ -6,7 +6,7 @@ namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
-use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
+use App\Statistics\Infrastructure\Query\Privacy\EntityHospitalIds;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Uid\Uuid;
@@ -45,16 +45,16 @@ final readonly class ProjectionTopEntityQuery
             $qb->leftJoin($entityFqcn, 'ent', 'WITH', sprintf('ent.id = p.%s', $projectionJoinProperty));
         }
 
-        $qb->select('ent.id AS entityId', 'ent.publicId AS publicId', 'COALESCE(ent.name, :unknown) AS label', 'COUNT(p.id) AS cnt', 'DISTINCT_ID_LIST(p.hospitalId) AS hospitalIds')
+        $qb->select('ent.id AS entityId', 'ent.publicId AS publicId', 'COALESCE(ent.name, :unknown) AS label', 'COUNT(p.id) AS cnt')
             ->setParameter('unknown', 'Unknown')
             ->groupBy('entityId', 'publicId', 'label')
             ->orderBy('cnt', \SortDirection::Descending)
             ->setMaxResults($limit);
 
-        /** @var list<array{entityId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int,hospitalIds:?string}> $rows */
+        /** @var list<array{entityId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int}> $rows */
         $rows = $qb->getQuery()->getArrayResult();
 
-        return array_map(
+        $ranked = array_map(
             static function (array $row): array {
                 $entityId = $row['entityId'] ?? null;
                 $publicId = $row['publicId'] ?? null;
@@ -69,10 +69,20 @@ final readonly class ProjectionTopEntityQuery
                     'count' => (int) $row['cnt'],
                     'entityId' => null !== $entityId && '' !== $entityId ? (int) $entityId : null,
                     'publicId' => $publicId,
-                    'hospitalIds' => HospitalIdList::parse($row['hospitalIds'] ?? null),
                 ];
             },
             $rows,
+        );
+
+        $hospitalIdsByEntity = EntityHospitalIds::fetch(
+            $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
+            $projectionJoinProperty,
+            array_column($ranked, 'entityId'),
+        );
+
+        return array_map(
+            static fn (array $row): array => $row + ['hospitalIds' => $hospitalIdsByEntity[(string) $row['entityId']] ?? []],
+            $ranked,
         );
     }
 

@@ -148,8 +148,10 @@ cell with foreign hospitals is hidden as well and shows "hidden" (secondary supp
 recovered by subtraction. Totals stay exact. A table with hidden cells explains the texts below it; the CSV export
 writes the same texts. Populations, numerators, denominators and totals do not change, only how small cells are shown.
 
-Queries deliver the hospitals behind each cell (`DISTINCT_ID_LIST` in DQL, `HospitalIdList::SQL` in DBAL), so the
-query results stay independent of the viewer. A cell with cases but no known hospitals is hidden (fail closed).
+Queries deliver the hospitals behind each cell, so the query results stay independent of the viewer. They group by
+hospital first and aggregate the ids without `DISTINCT` (`HospitalIdList`), or read them in a second query for the
+ranked values only (`EntityHospitalIds`): a `DISTINCT` aggregate sorts every row and costs seconds on the whole
+projection. A cell with cases but no known hospitals is hidden (fail closed).
 
 Pages that apply it so far: top lists (table, comparison mode, CSV export) and the top-list cards of the overview.
 Distributions, charts, reports and the remaining tables follow in further steps of #1858.

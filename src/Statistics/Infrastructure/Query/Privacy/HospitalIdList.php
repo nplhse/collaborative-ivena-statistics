@@ -6,12 +6,11 @@ namespace App\Statistics\Infrastructure\Query\Privacy;
 
 /**
  * The hospitals behind one aggregated cell, for {@see \App\Statistics\Application\CellSuppression\CellSuppression}
- * (#1858). Queries select them with {@see self::SQL} (DBAL) or DISTINCT_ID_LIST(p.hospitalId) (DQL).
+ * (#1858). Queries group by hospital first and aggregate the ids without DISTINCT: a DISTINCT aggregate sorts every
+ * row and costs seconds on the whole projection.
  */
 final class HospitalIdList
 {
-    public const string SQL = "STRING_AGG(DISTINCT hospital_id::text, ',')";
-
     /**
      * @return list<int>
      */
@@ -28,6 +27,7 @@ final class HospitalIdList
             }
         }
 
+        $ids = array_values(array_unique($ids));
         sort($ids);
 
         return $ids;
