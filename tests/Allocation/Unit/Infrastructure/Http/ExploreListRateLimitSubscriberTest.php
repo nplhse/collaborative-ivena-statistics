@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Unit\Infrastructure\Http;
 
 use App\Allocation\Infrastructure\Http\ExploreListRateLimitSubscriber;
+use App\Shared\Application\Privacy\KeyedHash;
+use App\Shared\Application\RateLimit\ClientRateLimit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -20,9 +22,11 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final class ExploreListRateLimitSubscriberTest extends TestCase
 {
+    private const string SECRET = 'test-secret';
+
     public function testIgnoresNonExplorePaths(): void
     {
-        $subscriber = new ExploreListRateLimitSubscriber($this->createFactory(), $this->createStub(TokenStorageInterface::class));
+        $subscriber = new ExploreListRateLimitSubscriber(new ClientRateLimit(new KeyedHash(self::SECRET)), $this->createFactory(), $this->createStub(TokenStorageInterface::class));
         $event = $this->createGetRequestEvent('/statistics/');
 
         $subscriber->onKernelRequest($event);
@@ -32,7 +36,7 @@ final class ExploreListRateLimitSubscriberTest extends TestCase
 
     public function testIgnoresNonGetMethods(): void
     {
-        $subscriber = new ExploreListRateLimitSubscriber($this->createFactory(), $this->createStub(TokenStorageInterface::class));
+        $subscriber = new ExploreListRateLimitSubscriber(new ClientRateLimit(new KeyedHash(self::SECRET)), $this->createFactory(), $this->createStub(TokenStorageInterface::class));
         $event = $this->createRequestEvent(Request::create('/explore/allocation', Request::METHOD_POST));
 
         $subscriber->onKernelRequest($event);
@@ -52,7 +56,7 @@ final class ExploreListRateLimitSubscriberTest extends TestCase
         $tokenStorage->method('getToken')->willReturn($token);
 
         $factory = $this->createFactory(limit: 3);
-        $subscriber = new ExploreListRateLimitSubscriber($factory, $tokenStorage);
+        $subscriber = new ExploreListRateLimitSubscriber(new ClientRateLimit(new KeyedHash(self::SECRET)), $factory, $tokenStorage);
 
         for ($i = 0; $i < 3; ++$i) {
             $event = $this->createGetRequestEvent('/explore/indication');
@@ -73,7 +77,7 @@ final class ExploreListRateLimitSubscriberTest extends TestCase
         $tokenStorage = $this->createStub(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn(null);
 
-        $subscriber = new ExploreListRateLimitSubscriber($this->createFactory(limit: 3), $tokenStorage);
+        $subscriber = new ExploreListRateLimitSubscriber(new ClientRateLimit(new KeyedHash(self::SECRET)), $this->createFactory(limit: 3), $tokenStorage);
         $event = $this->createGetRequestEvent('/explore/allocation/019fa883-a780-7929-bf8b-2392e0ae1565');
 
         $subscriber->onKernelRequest($event);
@@ -81,21 +85,26 @@ final class ExploreListRateLimitSubscriberTest extends TestCase
         self::assertNull($event->getResponse());
     }
 
-    /** #1675: the limiter key holds hashes of user and IP, never the raw client IP. */
+    /** #1675, #1982: the limiter key holds keyed hashes of user and IP, never the raw client IP or its sha1(). */
     public function testLimiterKeyHoldsNoRawIpAddress(): void
     {
         $tokenStorage = $this->createStub(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn(null);
 
         $storage = new InMemoryStorage();
-        $subscriber = new ExploreListRateLimitSubscriber($this->createFactory(storage: $storage), $tokenStorage);
+        $subscriber = new ExploreListRateLimitSubscriber(new ClientRateLimit(new KeyedHash(self::SECRET)), $this->createFactory(storage: $storage), $tokenStorage);
         $request = Request::create('/explore/allocation', Request::METHOD_GET, server: ['REMOTE_ADDR' => '203.0.113.7']);
 
         $subscriber->onKernelRequest($this->createRequestEvent($request));
 
         $keys = implode("\n", array_keys((array) new \ReflectionProperty(InMemoryStorage::class, 'buckets')->getValue($storage)));
         self::assertStringNotContainsString('203.0.113.7', $keys);
-        self::assertStringContainsString(sprintf('explore_list_%s_%s', sha1('anon'), sha1('203.0.113.7')), $keys);
+        self::assertStringNotContainsString(sha1('203.0.113.7'), $keys);
+        self::assertStringContainsString(sprintf(
+            'explore_list_%s_%s',
+            hash_hmac('sha256', 'user:anon', self::SECRET),
+            hash_hmac('sha256', 'ip:203.0.113.7', self::SECRET),
+        ), $keys);
     }
 
     #[DataProvider('limitedExplorePathsProvider')]
@@ -104,7 +113,7 @@ final class ExploreListRateLimitSubscriberTest extends TestCase
         $tokenStorage = $this->createStub(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn(null);
 
-        $subscriber = new ExploreListRateLimitSubscriber($this->createFactory(limit: 10), $tokenStorage);
+        $subscriber = new ExploreListRateLimitSubscriber(new ClientRateLimit(new KeyedHash(self::SECRET)), $this->createFactory(limit: 10), $tokenStorage);
         $event = $this->createGetRequestEvent($path);
 
         $subscriber->onKernelRequest($event);

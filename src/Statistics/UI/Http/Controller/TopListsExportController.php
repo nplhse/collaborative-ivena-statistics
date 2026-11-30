@@ -25,6 +25,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class TopListsExportController extends AbstractController
 {
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly TopListsRequestModelFactory $topListsRequestModelFactory,
         private readonly TopListDefinitionRegistry $topListDefinitionRegistry,
         private readonly TopListResultLoader $topListResultLoader,
@@ -52,7 +53,7 @@ final class TopListsExportController extends AbstractController
         $userKey = $user instanceof User && null !== $user->getId()
             ? (string) $user->getId()
             : 'anon';
-        if (!ClientRateLimit::acceptUserAndIp($topListsExportLimiter, 'top_lists_export', $userKey, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($topListsExportLimiter, 'top_lists_export', $userKey, $request)) {
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 

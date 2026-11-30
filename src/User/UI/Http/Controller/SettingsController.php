@@ -7,6 +7,7 @@ namespace App\User\UI\Http\Controller;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Application\Locale\SupportedLocales;
 use App\Shared\Application\Locale\UserLocalePreferenceUpdater;
+use App\Shared\Application\Privacy\KeyedHash;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
@@ -42,6 +43,7 @@ final class SettingsController extends AbstractController
         private readonly LocaleResolver $localeResolver,
         private readonly TwoFactorAvailability $twoFactorAvailability,
         private readonly TwoFactorRecommendationQuery $twoFactorRecommendation,
+        private readonly KeyedHash $keyedHash,
     ) {
     }
 
@@ -138,11 +140,11 @@ final class SettingsController extends AbstractController
             return $this->redirectToRoute('app_settings_account');
         }
 
+        // Per account and address, without the IP address (#1982).
         $limiterKey = sprintf(
-            'verify_email_resend_%d_%s_%s',
+            'verify_email_resend_%d_%s',
             (int) $user->getId(),
-            sha1((string) $user->getEmail()),
-            $request->getClientIp() ?? 'unknown'
+            $this->keyedHash->of('email', mb_strtolower((string) $user->getEmail())),
         );
         $limit = $verifyEmailResendLimiter->create($limiterKey)->consume(1);
 

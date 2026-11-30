@@ -9,6 +9,7 @@ use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\Infrastructure\Repository\FeedbackRepository;
 use App\Kernel;
+use App\Shared\Application\Privacy\KeyedHash;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\User\Domain\Factory\UserFactory;
@@ -205,7 +206,8 @@ final class FeedbackSubmitControllerTest extends WebTestCase
         $client->disableReboot();
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $client->loginUser($user);
-        $this->denyRateLimiter('limiter.feedback_submit', \sprintf('feedback_user_%d_127.0.0.1', (int) $user->getId()));
+        // Signed-in users are limited per account, without the IP address in the key (#1910).
+        $this->denyRateLimiter('limiter.feedback_submit', \sprintf('feedback_user_%d', (int) $user->getId()));
 
         $this->submitFeedback($client, ['category' => 'bug', 'message' => 'One more report.']);
 
@@ -215,20 +217,24 @@ final class FeedbackSubmitControllerTest extends WebTestCase
         self::assertSame(0, $this->feedbackRepository()->count([]));
     }
 
-    /** @return iterable<string, array{string, string}> */
+    /**
+     * Key prefix, then purpose and value of the keyed hash (#1910, #1982): no raw or sha1() IP address in the key.
+     *
+     * @return iterable<string, array{string, string, string, string}>
+     */
     public static function guestLimits(): iterable
     {
-        yield 'submit limit' => ['limiter.feedback_submit', 'feedback_ip_'.sha1('127.0.0.1').'_127.0.0.1'];
-        yield 'anonymous IP limit' => ['limiter.feedback_submit_anonymous_ip', 'anon_ip_'.sha1('127.0.0.1')];
-        yield 'anonymous email limit' => ['limiter.feedback_submit_anonymous_email', 'anon_email_'.sha1('guest@example.test')];
+        yield 'submit limit' => ['limiter.feedback_submit', 'feedback_ip_', 'ip', '127.0.0.1'];
+        yield 'anonymous IP limit' => ['limiter.feedback_submit_anonymous_ip', 'anon_ip_', 'ip', '127.0.0.1'];
+        yield 'anonymous email limit' => ['limiter.feedback_submit_anonymous_email', 'anon_email_', 'email', 'guest@example.test'];
     }
 
     #[DataProvider('guestLimits')]
-    public function testGuestAboveALimitSeesSuccessButNothingIsStored(string $limiter, string $key): void
+    public function testGuestAboveALimitSeesSuccessButNothingIsStored(string $limiter, string $keyPrefix, string $purpose, string $value): void
     {
         $client = $this->guestClient();
         $client->disableReboot();
-        $this->denyRateLimiter($limiter, $key);
+        $this->denyRateLimiter($limiter, $keyPrefix.self::getContainer()->get(KeyedHash::class)->of($purpose, $value));
 
         $this->submitFeedback($client, ['guestEmail' => 'Guest@example.test', 'category' => 'bug', 'message' => 'One more report.']);
 

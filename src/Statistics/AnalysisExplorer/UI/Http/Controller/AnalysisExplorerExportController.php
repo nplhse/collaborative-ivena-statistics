@@ -32,6 +32,7 @@ final class AnalysisExplorerExportController extends AbstractController
     private const string CSRF_TOKEN_ID = 'explorer_export_csv';
 
     public function __construct(
+        private readonly ClientRateLimit $clientRateLimit,
         private readonly ExplorerReferenceComparisonPolicy $referenceComparisonPolicy,
         private readonly ExplorerConfigMapper $configMapper,
         private readonly AnalysisViewConfigNormalizer $configNormalizer,
@@ -63,7 +64,7 @@ final class AnalysisExplorerExportController extends AbstractController
         $userKey = $user instanceof User && null !== $user->getId()
             ? (string) $user->getId()
             : 'anon';
-        if (!ClientRateLimit::acceptUserAndIp($analysisExplorerExportLimiter, 'analysis_explorer_export', $userKey, $request)) {
+        if (!$this->clientRateLimit->acceptUserAndIp($analysisExplorerExportLimiter, 'analysis_explorer_export', $userKey, $request)) {
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 

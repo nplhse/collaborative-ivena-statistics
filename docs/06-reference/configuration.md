@@ -84,7 +84,7 @@ Three secrets protect different data. Back them up together with `shared/.env.lo
 
 | Secret | Protects | Effect of a change |
 |---|---|---|
-| `APP_SECRET` | Sessions and remember-me cookies, login links, CSRF tokens, the hashes of failed sign-ins (kept 30 days) | Users sign in again; open login links stop working; failed sign-ins of the current day may be counted as new identifiers. Safe to rotate once `APP_HASH_KEY` is set |
+| `APP_SECRET` | Sessions and remember-me cookies, login links, CSRF tokens, the hashes of failed sign-ins (kept 30 days), the IP and email hashes in rate limiter keys and log context (`KeyedHash`, #1982) | Users sign in again; open login links stop working; failed sign-ins of the current day may be counted as new identifiers; running rate limit windows start over and log hashes no longer match earlier entries. Safe to rotate once `APP_HASH_KEY` is set |
 | `APP_HASH_KEY` | Case-ID hashes of allocations (duplicate detection on re-import), analytics user keys | Re-imports no longer match earlier cases and inflate the statistics; access statistics break their series. Do not change it |
 | `APP_TWO_FACTOR_KEY` | TOTP secrets of two-factor authentication | Existing setups only accept backup codes (ADR 040) |
 
