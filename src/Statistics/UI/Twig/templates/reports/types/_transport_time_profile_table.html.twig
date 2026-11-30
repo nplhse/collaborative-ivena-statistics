@@ -27,7 +27,15 @@
                         </th>
                         {% for bucket, cell in row.cells %}
                             <td class="{{ row.kind == 'ranked' ? 'stats-ttp-ranked-td' : 'text-end' }} {{ cell.heatClass }} {{ cell.rankShiftClass }}{% if cell.smallSample %} stats-ttp-small-n{% endif %}">
-                                {% if cell.isEmpty %}
+                                {% if (cell.suppressionLabel ?? null) and row.kind == 'ranked' %}
+                                    {# #1858: the entity stays, its share is hidden. #}
+                                    <div class="stats-ttp-ranked-cell">
+                                        <span class="stats-ttp-ranked-label">{{ cell.entityLabel }}</span>
+                                        <div class="small text-secondary stats-ttp-ranked-meta">{{ cell.suppressionLabel }}</div>
+                                    </div>
+                                {% elseif cell.suppressionLabel ?? null %}
+                                    <span class="text-secondary text-nowrap">{{ cell.suppressionLabel }}</span>
+                                {% elseif cell.isEmpty %}
                                     <span class="text-secondary">—</span>
                                 {% elseif row.kind == 'count' %}
                                     {{ cell.count|number_format(0, ',', '.') }}

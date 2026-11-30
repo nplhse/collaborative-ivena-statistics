@@ -38,7 +38,11 @@
                                 {% endif %}
                             </span>
                             <span class="text-secondary text-nowrap ms-2">
+                                {% if row.suppressionLabel ?? null %}
+                                {{ row.suppressionLabel }}
+                                {% else %}
                                 {{ row.closedCount|number_format(0, ',', '.') }}
+                                {% endif %}
                                 {% if row.shareOfClosed is not null %}
                                     &nbsp;·&nbsp;{{ row.shareOfClosed|number_format(1, ',', '.') }}%
                                 {% endif %}

@@ -13,6 +13,9 @@ final readonly class ClosedDepartmentKpiSet
         public int $departmentCount,
         public int $totalDepartmentCount,
         public ?float $meanTransportMinutes,
+        /** Texts shown instead of hidden counts (#1858); a hidden closed count hides its share and departments. */
+        public ?string $closedCountSuppressionLabel = null,
+        public ?string $totalCountSuppressionLabel = null,
     ) {
     }
 }

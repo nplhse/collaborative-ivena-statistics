@@ -11,6 +11,7 @@ use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileSliceData;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\TransportTimeProfileSliceQueryInterface;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -150,6 +151,80 @@ SQL;
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);
 
         return $this->parseRows($rows);
+    }
+
+    #[\Override]
+    public function hospitalsByCell(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawerFilter = null,
+    ): array {
+        if (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds) {
+            return [];
+        }
+
+        [$scopeConditions, $params] = $this->scopeSqlFilter->applyScopeAndPeriod($scope, $period);
+        $types = $this->scopeSqlFilter->parameterTypes($params);
+        if ($drawerFilter instanceof StatisticsDrawerFilter && $drawerFilter->isActive()) {
+            [$drawerConditions, $drawerParams] = $this->drawerFilterSql->apply($drawerFilter);
+            $scopeConditions = [...$scopeConditions, ...$drawerConditions];
+            $params = [...$params, ...$drawerParams];
+        }
+
+        $where = implode(' AND ', $scopeConditions);
+        $bucketCase = StatisticsTransportTimeBucketSql::CASE_EXPRESSION;
+        $known = "transport_bucket <> 'unknown'";
+        $branches = [
+            ['total', "'total'", null],
+            ['unknown', "'unknown'", "transport_bucket = 'unknown'"],
+            ['volume', 'transport_bucket', $known],
+            ['gender', "transport_bucket || '.' || COALESCE(gender_code::text, 'unknown')", $known],
+            ['urgency', "transport_bucket || '.' || urgency_code::text", $known],
+            ['transport_type', "transport_bucket || '.' || COALESCE(transport_type_code::text, 'unknown')", $known],
+            ['physician', "transport_bucket || '.1'", $known.' AND is_with_physician IS TRUE'],
+            ['resus', "transport_bucket || '.1'", $known.' AND requires_resus IS TRUE'],
+            ['cathlab', "transport_bucket || '.1'", $known.' AND requires_cathlab IS TRUE'],
+            ['department', "transport_bucket || '.' || department_id::text", $known.' AND department_id IS NOT NULL'],
+            ['speciality', "transport_bucket || '.' || speciality_id::text", $known.' AND speciality_id IS NOT NULL'],
+            ['indication', "transport_bucket || '.' || indication_normalized_id::text", $known.' AND indication_normalized_id IS NOT NULL'],
+        ];
+
+        // Each group is formed per hospital first, so no DISTINCT sort is needed.
+        $selects = [];
+        foreach ($branches as [$kind, $keyExpression, $condition]) {
+            $selects[] = sprintf(
+                "SELECT '%s' AS kind, k, STRING_AGG(hospital_id::text, ',') AS hospitals
+FROM (SELECT %s AS k, hospital_id FROM slice%s GROUP BY 1, 2) g
+GROUP BY k",
+                $kind,
+                $keyExpression,
+                null === $condition ? '' : ' WHERE '.$condition,
+            );
+        }
+
+        $sql = sprintf(
+            'WITH slice AS (
+    SELECT hospital_id, %s AS transport_bucket, gender_code, urgency_code, department_id, speciality_id,
+        indication_normalized_id, is_with_physician, requires_resus, requires_cathlab, transport_type_code
+    FROM allocation_stats_projection
+    WHERE %s
+)
+%s',
+            $bucketCase,
+            $where,
+            implode("\nUNION ALL\n", $selects),
+        );
+
+        /** @var list<array{kind: string, k: ?string, hospitals: ?string}> $rows */
+        $rows = $this->connection->fetchAllAssociative($sql, $params, $types);
+
+        $hospitals = [];
+        foreach ($rows as $row) {
+            $key = \in_array($row['kind'], ['total', 'unknown'], true) ? $row['kind'] : $row['kind'].'.'.$row['k'];
+            $hospitals[$key] = HospitalIdList::parse($row['hospitals']);
+        }
+
+        return $hospitals;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
@@ -31,6 +32,7 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly ClosedDepartmentComparisonCheck $comparisonCheck,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -59,7 +61,7 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
             fn (ClosedDepartmentNamedCardView $card): ClosedDepartmentNamedCardView => $card->withTopListUrl(
                 $this->topListUrl($request, $card),
             ),
-            $this->dashboardService->buildRankingCards($criteria, $closedCount),
+            $this->dashboardService->buildRankingCards($criteria, $closedCount, $this->cellSuppressionViewer->context($user)),
         );
 
         return $this->render('@Statistics/closed_department_assignments/_rankings_frame.html.twig', [

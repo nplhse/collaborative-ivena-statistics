@@ -31,7 +31,8 @@ use Symfony\Component\HttpFoundation\Request;
  *   CellAlone: A 4            =  4 cases, 1 hospital  → "< 3 hospitals"
  * The whole result passes the comparison rule (A 10, B 6, C 6 cases). Only the four CellAlone cases of A are CPR
  * cases, so the CPR cell of the overview and the insights dashboard has one hospital. The CellFew cases have their
- * own indication (3 cases, 3 hospitals); the other 19 cases share one.
+ * own indication (3 cases, 3 hospitals); the other 19 cases share one. CellBig and CellAlone (19 cases, A 9, B 5,
+ * C 5) are assignments to a closed department.
  */
 final class CellSuppressionControllerTest extends DashboardControllerTestCase
 {
@@ -196,6 +197,61 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         self::assertStringContainsString('hidden', $members);
     }
 
+    public function testTransportTimeProfileHidesSmallDepartmentsOfABucket(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/reports/transport_time_profile?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        // All 22 cases take 20 minutes, so they share one bucket; its department ranking holds CellAlone (one
+        // hospital) and CellFew (3 cases).
+        $page = (string) preg_replace('/\s+/', ' ', $crawler->filter('body')->text());
+        self::assertStringContainsString('CellAlone < 3 hospitals', $page);
+        self::assertStringContainsString('CellFew < 10', $page);
+        self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
+    public function testClosedDepartmentRankingHidesTheDepartmentOfOneHospital(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments/rankings?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        // Department ranking of the 19 closed cases: CellBig 15 and CellAlone 4 (one hospital).
+        $text = (string) preg_replace('/\s+/', ' ', $crawler->filter('body')->text());
+        self::assertStringContainsString('CellAlone < 3 hospitals', $text);
+        self::assertStringContainsString('CellBig 15', $text);
+        self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
+    /**
+     * Buckets: 3 cases under 10 minutes (CellFew, 3 hospitals) and 19 at 20–30 minutes. The small bucket is hidden,
+     * and the other one with it, because together they add up to the known total; their columns and chart bars are hidden.
+     */
+    public function testTransportTimeProfileHidesTheColumnsOfHiddenBuckets(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed(fewArrivesEarly: true);
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/reports/transport_time_profile?scope=public&period=all');
+
+        $this->assertResponseIsSuccessful();
+        $page = (string) preg_replace('/\s+/', ' ', $crawler->filter('body')->text());
+        // The bucket counts and the rankings: each hidden column keeps its ranked names, not their figures.
+        self::assertStringContainsString('Cases < 10 0 hidden', $page);
+        self::assertStringContainsString('CellFew < 10', $page);
+        self::assertStringContainsString('CellBig hidden', $page);
+        $specs = (string) $crawler->filter('[data-generic-analysis-chart-specs-value]')->attr('data-generic-analysis-chart-specs-value');
+        self::assertStringContainsString('"suppressedLabels"', $specs);
+    }
+
     public function testAdministratorSeesTheCprCount(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
@@ -239,8 +295,12 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         );
     }
 
-    /** @return int the normalized indication id */
-    private function seed(): int
+    /**
+     * @param bool $fewArrivesEarly the 3 CellFew cases take 5 minutes instead of 20, so they form their own bucket
+     *
+     * @return int the normalized indication id
+     */
+    private function seed(bool $fewArrivesEarly = false): int
     {
         $user = UserFactory::createOne(['username' => 'cell-suppression-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne(['name' => 'CellSuppressionState']);
@@ -287,9 +347,10 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
                         'dispatchArea' => $dispatchArea,
                         'department' => $department,
                         'isCPR' => $department === $alone,
+                        'departmentWasClosed' => $department !== $few,
                         'indicationNormalized' => $department === $few ? $fewIndication : $indication,
                         'createdAt' => $createdAt,
-                        'arrivalAt' => $createdAt->modify('+20 minutes'),
+                        'arrivalAt' => $createdAt->modify($fewArrivesEarly && $department === $few ? '+5 minutes' : '+20 minutes'),
                     ]);
                 }
             }

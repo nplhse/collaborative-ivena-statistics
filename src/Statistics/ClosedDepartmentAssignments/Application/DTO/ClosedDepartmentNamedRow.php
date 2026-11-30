@@ -12,6 +12,8 @@ final readonly class ClosedDepartmentNamedRow
         public int $closedCount,
         public ?float $shareOfClosed,
         public ?string $exploreUrl,
+        /** Text shown instead of count and share when the cell is hidden (#1858). */
+        public ?string $suppressionLabel = null,
     ) {
     }
 }

@@ -19,8 +19,12 @@
                     </span>
                 </span>
                 <span class="text-secondary text-nowrap ms-2">
+                    {% if row.suppressionLabel ?? null %}
+                    {{ row.suppressionLabel }}
+                    {% else %}
                     {{ row.count|number_format(0, ',', '.') }}
                     &nbsp;·&nbsp;{{ (row.percent ?? 0)|number_format(1, ',', '.') }}%
+                    {% endif %}
                     {% if row.deltaPp is not null and row.deltaPp != 0 %}
                         {% set regularLabel = row.regularPercent is not null
                             ? ('stats.closed_department.compare.regular'|trans({}, 'statistics') ~ ': ' ~ row.regularPercent|number_format(1, ',', '.') ~ ' %')

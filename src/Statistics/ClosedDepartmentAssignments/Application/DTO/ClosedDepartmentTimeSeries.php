@@ -7,14 +7,16 @@ namespace App\Statistics\ClosedDepartmentAssignments\Application\DTO;
 final readonly class ClosedDepartmentTimeSeries
 {
     /**
-     * @param list<string> $labels
-     * @param list<int>    $counts
-     * @param list<?float> $shares
+     * @param list<string>      $labels
+     * @param list<int|null>    $counts           null for a hidden point (#1858)
+     * @param list<?float>      $shares
+     * @param list<string|null> $suppressedLabels text of each hidden point
      */
     public function __construct(
         public array $labels,
         public array $counts,
         public array $shares,
+        public array $suppressedLabels = [],
     ) {
     }
 

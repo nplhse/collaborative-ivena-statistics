@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\SummarizedReport\TransportTimeProfile;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -15,6 +17,7 @@ final readonly class TransportTimeProfileReportType implements ReportTypeInterfa
     public function __construct(
         private TransportTimeProfileBuilder $builder,
         private ComparisonPrivacyGate $comparisonPrivacyGate,
+        private CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -45,10 +48,13 @@ final readonly class TransportTimeProfileReportType implements ReportTypeInterfa
     #[\Override]
     public function build(StatisticsContext $context, string $locale, array $options = []): ReportBuildResult
     {
+        $withheld = $this->isComparisonWithheld($context, $options);
+
         return new ReportBuildResult(
             '@Statistics/reports/types/transport_time_profile.html.twig',
-            $this->builder->build($context, $locale),
-            $this->isComparisonWithheld($context, $options),
+            // #1858: small cells are hidden from restricted viewers.
+            $this->builder->build($context, $locale, $withheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($context->user)),
+            $withheld,
         );
     }
 

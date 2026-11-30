@@ -21,7 +21,17 @@ final readonly class TransportTimeProfileCell
         public ?string $entityLabel = null,
         public ?string $linkUrl = null,
         public ?int $entityId = null,
+        /** Text shown instead of count and share when the cell is hidden (#1858). */
+        public ?string $suppressionLabel = null,
     ) {
+    }
+
+    /**
+     * The cell without its figures: count and share become null, the bucket size is not shown either.
+     */
+    public function suppressed(string $label): self
+    {
+        return new self(0, false, null, null, null, '', $this->rank, null, false, $this->entityLabel, $this->linkUrl, $this->entityId, $label);
     }
 
     public function isEmpty(): bool

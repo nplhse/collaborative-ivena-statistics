@@ -185,7 +185,19 @@ Pages that apply it so far:
   same month a year ago (relative change, percentage points) is left out when either month's cell is hidden. The
   sparkline of the allocation tile cannot show a gap, so it is left out when one of its months is hidden.
 
-The transport time profile and the closed-department assignments page follow in the last step of #1858.
+- The transport time profile: the case counts of the buckets are one partition, and a hidden bucket hides its
+  whole column, because its rows would add up to the hidden count; gender, urgency and transport mode are partitions
+  per bucket; the rates and the top 5 rankings are single cells (a hidden ranking keeps its entity and hides its
+  share). Charts leave hidden buckets out; insights skip hidden cells and need every bucket for an overall rate. The
+  former "small sample" marking stays for cells that are shown.
+- The closed-department assignments page and its frames: the closed count (a hidden count hides its share and the
+  number of departments), the time series and the weekday heatmap (partitions of the closed count), the rankings
+  (single cells; the full list of a named card is a partition) and the details closed versus regular (gender and
+  urgency are partitions of each side, resources and clinical features single cells; the difference is left out when
+  either side is hidden). The hospitals come from `ClosedDepartmentMetricsQuery::hospitalsByCell()` and
+  `ClosedDepartmentSliceQuery::closedHospitalsByCell()`, read only for restricted viewers.
+
+Not covered: the Analysis Explorer and its exports, which have their own minimum for reference hospital comparisons.
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.
 
