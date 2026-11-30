@@ -169,7 +169,7 @@
                             <tbody>
                             {% for row in profile.careLevels %}
                                 <tr>
-                                    <td>{{ ('stats.closure.care_level.' ~ row.careLevel)|trans({}, 'statistics') }}</td>
+                                    <td>{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: row.careLevel}) }}</td>
                                     <td class="text-end">{{ row.eventCount }}</td>
                                 </tr>
                             {% else %}

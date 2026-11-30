@@ -1,7 +1,3 @@
-{% set urgencyKey = 'label.urgency.' ~ careLevel %}
-{% set urgencyLabel = urgencyKey|trans({}, 'messages') %}
-{% if urgencyLabel == urgencyKey %}
-    {{ ('stats.closure.care_level.' ~ careLevel)|trans({}, 'statistics') }}
-{% else %}
-    {{ urgencyLabel }}
-{% endif %}
+{#- Plain full label of a closure care level, for example "Notfallversorgung (SK1)" (#1021). For visible text use
+    _care_level_label.html.twig, which shortens to "SK1" on very narrow screens. -#}
+{{ ('stats.closure.care_level.' ~ careLevel)|trans({}, 'statistics') }}

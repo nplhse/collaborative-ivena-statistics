@@ -76,14 +76,9 @@ final readonly class ClosureTableCsvCellFormatter
         return $label.'; '.$sourceGroupId;
     }
 
+    /** Full label with the SK code, for example "Notfallversorgung (SK1)" (#1021). */
     private function careLevelLabel(string $careLevel): string
     {
-        $urgencyKey = 'label.urgency.'.$careLevel;
-        $urgencyLabel = $this->translator->trans($urgencyKey, domain: 'messages');
-        if ($urgencyLabel !== $urgencyKey) {
-            return $urgencyLabel;
-        }
-
         return $this->translator->trans('stats.closure.care_level.'.$careLevel, domain: 'statistics');
     }
 
