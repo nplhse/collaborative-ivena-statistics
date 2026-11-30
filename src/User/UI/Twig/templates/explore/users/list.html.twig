@@ -16,8 +16,8 @@
     <twig:PageHeader :title="'title.user.list'|trans({}, 'user')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.explore', path: path('app_explore_index') },
-                { label: 'link.users' }
+                { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                { label: t('link.users', {}, 'shared') }
             ]" />
         </twig:block>
         <twig:block name="context">

@@ -34,9 +34,9 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'link.explore', path: path('app_explore_index') },
-                { label: 'encounter.visit_list.title', label_domain: 'encounter', translatable: true, path: list_url },
-                { label: 'encounter.visit.breadcrumb', label_domain: 'encounter', translatable: true },
+                { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                { label: t('encounter.visit_list.title', {}, 'encounter'), path: list_url },
+                { label: t('encounter.visit.breadcrumb', {}, 'encounter') },
             ]"
         />
 

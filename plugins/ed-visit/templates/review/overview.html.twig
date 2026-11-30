@@ -6,9 +6,9 @@
     <twig:PageHeader :title="'encounter.review.overview.title'|trans({}, 'encounter')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
-                { label: 'link.tools', label_domain: 'shared', path: path('app_tools_index') },
-                { label: 'encounter.review.title', label_domain: 'encounter', translatable: true, path: path('app_tools_encounter_review_hospital', {id: hospital.id}|merge(context.period.query())) },
-                { label: 'encounter.review.overview.title', label_domain: 'encounter', translatable: true }
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.review.title', {}, 'encounter'), path: path('app_tools_encounter_review_hospital', {id: hospital.id}|merge(context.period.query())) },
+                { label: t('encounter.review.overview.title', {}, 'encounter') }
             ]" />
         </twig:block>
         <twig:block name="context">

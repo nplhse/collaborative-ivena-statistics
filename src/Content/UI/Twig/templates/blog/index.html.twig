@@ -6,8 +6,8 @@
     <div class="container-xl">
         <twig:Breadcrumbs
             :items="[
-                { label: 'link.blog', path: path('app_blog_index') },
-                { label: list_title, label_params: list_title_params|default({}), label_domain: 'content' }
+                { label: t('link.blog', {}, 'shared'), path: path('app_blog_index') },
+                { label: t(list_title, list_title_params|default({}), 'content') }
             ]"
         />
 

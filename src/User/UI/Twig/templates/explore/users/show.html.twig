@@ -21,8 +21,8 @@
         {% if can_explore %}
             <twig:Breadcrumbs
                 :items="[
-                        { label: 'link.explore', path: path('app_explore_index') },
-                        { label: 'link.users', path: path('app_explore_user_list') },
+                        { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
+                        { label: t('link.users', {}, 'shared'), path: path('app_explore_user_list') },
                         { label: user_display_name(profile.displayName, profile.username), translatable: false }
                     ]"
             />
