@@ -38,9 +38,46 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
     {
         self::bootKernel();
         $provider = self::getContainer()->get(DefaultScheduleProvider::class);
-        $recurringMessages = $provider->getSchedule()->getRecurringMessages();
-        self::assertCount(21, $recurringMessages);
 
+        $recurringMessages = $provider->getSchedule()->getRecurringMessages();
+
+        self::assertEqualsCanonicalizing(
+            [
+                GenerateDailyKpisMessage::class,
+                SendMonthlySubmissionRemindersMessage::class,
+                AggregateDailyAnalyticsMessage::class,
+                RebuildClosureVolumeProjection::class,
+                CleanUpNotificationsMessage::class,
+                ReconcileNotificationsMessage::class,
+                MeasureStorageMessage::class,
+                EvaluateDataRequestDeadlinesMessage::class,
+                CleanUpDataExportsMessage::class,
+                SampleMessengerQueuesMessage::class,
+                CleanUpMonitoringMessage::class,
+                DeleteExpiredEncounterSourceFilesMessage::class,
+                CleanUpEncountersMessage::class,
+                SendFeedbackQuarantineSummaryMessage::class,
+                PurgeQuarantinedFeedbackMessage::class,
+                PurgePendingImportUploadsMessage::class,
+                CheckImportCyclesMessage::class,
+                CheckMediaIntegrityMessage::class,
+                CleanUpReactionsMessage::class,
+                AggregateLoginFailuresMessage::class,
+                CheckOverviewMaterializedViews::class,
+            ],
+            $this->messageClasses($recurringMessages),
+        );
+    }
+
+    /**
+     * The class of the one message each recurring message sends.
+     *
+     * @param array<array-key, mixed> $recurringMessages
+     *
+     * @return list<class-string>
+     */
+    private function messageClasses(array $recurringMessages): array
+    {
         $classes = [];
         foreach ($recurringMessages as $recurringMessage) {
             self::assertInstanceOf(RecurringMessage::class, $recurringMessage);
@@ -58,26 +95,6 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
             $classes[] = $messages[0]::class;
         }
 
-        self::assertContains(GenerateDailyKpisMessage::class, $classes);
-        self::assertContains(SendMonthlySubmissionRemindersMessage::class, $classes);
-        self::assertContains(AggregateDailyAnalyticsMessage::class, $classes);
-        self::assertContains(RebuildClosureVolumeProjection::class, $classes);
-        self::assertContains(CleanUpNotificationsMessage::class, $classes);
-        self::assertContains(ReconcileNotificationsMessage::class, $classes);
-        self::assertContains(MeasureStorageMessage::class, $classes);
-        self::assertContains(EvaluateDataRequestDeadlinesMessage::class, $classes);
-        self::assertContains(CleanUpDataExportsMessage::class, $classes);
-        self::assertContains(SampleMessengerQueuesMessage::class, $classes);
-        self::assertContains(CleanUpMonitoringMessage::class, $classes);
-        self::assertContains(DeleteExpiredEncounterSourceFilesMessage::class, $classes);
-        self::assertContains(CleanUpEncountersMessage::class, $classes);
-        self::assertContains(SendFeedbackQuarantineSummaryMessage::class, $classes);
-        self::assertContains(PurgeQuarantinedFeedbackMessage::class, $classes);
-        self::assertContains(PurgePendingImportUploadsMessage::class, $classes);
-        self::assertContains(CheckImportCyclesMessage::class, $classes);
-        self::assertContains(CheckMediaIntegrityMessage::class, $classes);
-        self::assertContains(CleanUpReactionsMessage::class, $classes);
-        self::assertContains(AggregateLoginFailuresMessage::class, $classes);
-        self::assertContains(CheckOverviewMaterializedViews::class, $classes);
+        return $classes;
     }
 }

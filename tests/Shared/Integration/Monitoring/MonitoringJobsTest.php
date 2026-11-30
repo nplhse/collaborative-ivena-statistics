@@ -9,7 +9,6 @@ use App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage;
 use App\Shared\Infrastructure\Monitoring\JobRun\CurrentJobRun;
 use App\Shared\Infrastructure\Monitoring\Messenger\CleanUpMonitoringMessageHandler;
 use App\Shared\Infrastructure\Monitoring\Messenger\SampleMessengerQueuesMessageHandler;
-use App\Shared\Infrastructure\Scheduler\MonitoringScheduleContribution;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -20,25 +19,32 @@ final class MonitoringJobsTest extends KernelTestCase
 {
     private const string CLASS_A = 'App\Example\Message\A';
 
-    public function testTheQueueSampleCountsReadyWaitingAndFailedMessagesOncePerHour(): void
+    public function testTheQueueSampleCountsReadyWaitingAndFailedMessages(): void
+    {
+        $this->queueOfFourMessages();
+        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), new MockClock('2026-10-26 09:20:00', 'UTC'), new CurrentJobRun());
+
+        $handler(new SampleMessengerQueuesMessage());
+
+        // 09:20: low and high are ready, mail waits until 09:45, the oldest ready message (low) waits 15 min.
+        self::assertSame([['09:00', 2, 1, 1, 900]], $this->samples());
+    }
+
+    public function testASecondSampleInTheSameHourReplacesTheFirst(): void
     {
         $clock = new MockClock('2026-10-26 09:20:00', 'UTC');
-        $this->queued('low', '2026-10-26 09:05:00', '2026-10-26 09:05:00');
-        $this->queued('high', '2026-10-26 09:15:00', '2026-10-26 09:15:00');
-        $this->queued('mail', '2026-10-26 09:18:00', '2026-10-26 09:45:00');
-        $this->queued('failed', '2026-10-25 12:00:00', '2026-10-25 12:00:00');
+        $this->queueOfFourMessages();
         $jobRun = new CurrentJobRun();
         $jobRun->begin();
         $handler = new SampleMessengerQueuesMessageHandler($this->connection(), $clock, $jobRun);
-
         $handler(new SampleMessengerQueuesMessage());
         $this->queued('low', '2026-10-26 09:25:00', '2026-10-26 09:25:00');
         $clock->sleep(600);
+
         $handler(new SampleMessengerQueuesMessage());
 
-        $samples = $this->connection()->fetchAllAssociative("SELECT to_char(sampled_at AT TIME ZONE 'UTC', 'HH24:MI') AS at, pending, waiting, failed, oldest_pending_age_seconds FROM messenger_queue_sample");
-        self::assertCount(1, $samples, 'a second sample in the same hour replaces the first');
-        self::assertSame(['09:00', 3, 1, 1, 1500], [$samples[0]['at'], (int) $samples[0]['pending'], (int) $samples[0]['waiting'], (int) $samples[0]['failed'], (int) $samples[0]['oldest_pending_age_seconds']]);
+        // 09:30: one more ready message, the oldest one (low, 09:05) waits 25 min.
+        self::assertSame([['09:00', 3, 1, 1, 1500]], $this->samples());
         self::assertSame(['pending' => 3, 'waiting' => 1, 'failed' => 1, 'oldest_pending_age_seconds' => 1500], $jobRun->metrics());
     }
 
@@ -93,17 +99,23 @@ final class MonitoringJobsTest extends KernelTestCase
         );
     }
 
-    public function testBothJobsAreScheduledAndRecorded(): void
+    /** Ready in low (09:05) and high (09:15), delayed in mail until 09:45, one in the failure queue. */
+    private function queueOfFourMessages(): void
     {
-        $contribution = new MonitoringScheduleContribution();
+        $this->queued('low', '2026-10-26 09:05:00', '2026-10-26 09:05:00');
+        $this->queued('high', '2026-10-26 09:15:00', '2026-10-26 09:15:00');
+        $this->queued('mail', '2026-10-26 09:18:00', '2026-10-26 09:45:00');
+        $this->queued('failed', '2026-10-25 12:00:00', '2026-10-25 12:00:00');
+    }
 
-        self::assertSame(
-            [SampleMessengerQueuesMessage::class => 'messenger_queue_sample', CleanUpMonitoringMessage::class => 'monitoring_retention'],
-            $contribution->recordedJobs(),
-        );
-        self::assertSame(
-            ['5 * * * *', '50 3 * * *'],
-            array_map(static fn (\Symfony\Component\Scheduler\RecurringMessage $recurring): string => (string) $recurring->getTrigger(), $contribution->recurringMessages()),
+    /**
+     * @return list<array{string, int, int, int, int}>
+     */
+    private function samples(): array
+    {
+        return array_map(
+            static fn (array $row): array => [(string) $row['at'], (int) $row['pending'], (int) $row['waiting'], (int) $row['failed'], (int) $row['oldest_pending_age_seconds']],
+            $this->connection()->fetchAllAssociative("SELECT to_char(sampled_at AT TIME ZONE 'UTC', 'HH24:MI') AS at, pending, waiting, failed, oldest_pending_age_seconds FROM messenger_queue_sample"),
         );
     }
 

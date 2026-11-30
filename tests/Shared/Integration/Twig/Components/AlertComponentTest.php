@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Twig\Components;
 
-use App\Shared\UI\Twig\Components\Alert;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
+/**
+ * Covered at unit level: the variant and role mapping of the types, including the error alias
+ * (Unit\Twig\Components\AlertTest::testVariantMapping, ::testRoleForVariant). Here only the rendered markup.
+ */
 final class AlertComponentTest extends KernelTestCase
 {
     use InteractsWithTwigComponents;
@@ -75,15 +78,6 @@ final class AlertComponentTest extends KernelTestCase
 
     public function testMapsErrorAliasWhenRendering(): void
     {
-        $component = $this->mountTwigComponent('Alert', [
-            'type' => 'error',
-            'message' => 'Boom',
-        ]);
-
-        self::assertInstanceOf(Alert::class, $component);
-        self::assertSame('danger', $component->getVariant());
-        self::assertSame('alert', $component->getRole());
-
         $html = (string) $this->renderTwigComponent('Alert', [
             'type' => 'error',
             'message' => 'Boom',
