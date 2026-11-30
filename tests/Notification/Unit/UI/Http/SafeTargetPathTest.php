@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Notification\Unit\UI;
+namespace App\Tests\Notification\Unit\UI\Http;
 
 use App\Notification\UI\Http\SafeTargetPath;
 use PHPUnit\Framework\Attributes\DataProvider;

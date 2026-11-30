@@ -60,25 +60,26 @@ final class NotificationPreferenceMatrixTest extends TestCase
         );
     }
 
-    public function testChangedTypeStoresAnOverrideAndResettingItRemovesIt(): void
+    public function testChangedTypeStoresAnOverride(): void
     {
         $matrix = $this->matrix([]);
         $checked = $this->shown($matrix);
         $checked['type-test-in_app-in_app'] = false;
 
-        self::assertEquals(
-            [$this->change(NotificationPreferenceScope::Type, 'test.in_app', NotificationChannel::InApp, false)],
-            $matrix->changesFor($checked),
-        );
+        $changes = $matrix->changesFor($checked);
 
-        $stored = $this->matrix([$this->change(NotificationPreferenceScope::Type, 'test.in_app', NotificationChannel::InApp, false)]);
-        $checked = $this->shown($stored);
+        self::assertEquals([$this->change(NotificationPreferenceScope::Type, 'test.in_app', NotificationChannel::InApp, false)], $changes);
+    }
+
+    public function testTypeBackToItsDefaultRemovesItsOverride(): void
+    {
+        $matrix = $this->matrix([$this->change(NotificationPreferenceScope::Type, 'test.in_app', NotificationChannel::InApp, false)]);
+        $checked = $this->shown($matrix);
         $checked['type-test-in_app-in_app'] = true;
 
-        self::assertEquals(
-            [$this->change(NotificationPreferenceScope::Type, 'test.in_app', NotificationChannel::InApp, null)],
-            $stored->changesFor($checked),
-        );
+        $changes = $matrix->changesFor($checked);
+
+        self::assertEquals([$this->change(NotificationPreferenceScope::Type, 'test.in_app', NotificationChannel::InApp, null)], $changes);
     }
 
     public function testCategoryBackToItsDefaultAlsoDropsTypeSettingsThatNowMatchIt(): void
