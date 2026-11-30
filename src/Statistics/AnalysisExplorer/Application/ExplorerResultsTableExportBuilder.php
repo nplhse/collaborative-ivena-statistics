@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
@@ -41,6 +42,27 @@ final readonly class ExplorerResultsTableExportBuilder
             TableLayout::MatrixMetricsAsRows => $this->buildMatrixMetricsAsRowsDocument($viewConfig, $result),
             default => $this->buildMatrixDocument($viewConfig, $result),
         };
+    }
+
+    /**
+     * A result withheld by the comparison rule (#1859): the header of an empty result, so no bucket label of the
+     * withheld result reaches the file, and one notice row instead of figures, like the top lists (#1857).
+     */
+    public function buildWithheld(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): TabularExportDocument
+    {
+        $document = $this->build($viewConfig, new AnalysisRunResult(
+            title: $result->title,
+            metricKeys: $result->metricKeys,
+            visualMetricKey: $result->visualMetricKey,
+            rowAxis: $result->rowAxis,
+            columnAxis: $result->columnAxis,
+            rows: [],
+            totals: new AnalysisTotals([]),
+        ));
+        $notice = array_fill(0, \count($document->headers), null);
+        $notice[0] = $this->translator->trans('stats.comparison_withheld.export_notice', [], 'statistics');
+
+        return new TabularExportDocument($document->headers, [$notice]);
     }
 
     private function buildFlatDocument(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): TabularExportDocument

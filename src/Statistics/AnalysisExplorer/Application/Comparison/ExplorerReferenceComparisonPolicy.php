@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Application\Comparison;
 
 use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigNormalizer;
+use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
@@ -26,7 +27,9 @@ use App\User\Domain\Entity\User;
  * - 1–5 distinct references;
  * - the viewer holds Benchmarking on every reference (administrators on every hospital);
  * - every reference belongs to the scope, and the scope minus the references still has
- *   ScopePrivacyPolicy::MIN_HOSPITALS hospitals.
+ *   ScopePrivacyPolicy::MIN_HOSPITALS hospitals;
+ * - after period and filters, "other hospitals" still holds ScopePrivacyPolicy::MIN_HOSPITALS hospitals with cases
+ *   (#1859). For non-admins the viewer's other own hospitals are not part of it (see ExplorerAnalysisQueryFactory).
  *
  * Otherwise the whole comparison is dropped from the effective configuration: the references and the share within
  * series, so no reference id or name reaches the page or the download. There is no partial comparison. The rest is
@@ -41,6 +44,8 @@ final readonly class ExplorerReferenceComparisonPolicy
         private ScopeHospitalIdsReaderInterface $scopeHospitalIds,
         private GenericAnalysisEntityLabelResolverInterface $entityLabelResolver,
         private AnalysisViewConfigNormalizer $configNormalizer,
+        private ExplorerAnalysisQueryFactory $queryFactory,
+        private ExplorerCasesPerHospitalReaderInterface $casesPerHospital,
     ) {
     }
 
@@ -107,7 +112,24 @@ final readonly class ExplorerReferenceComparisonPolicy
             return false;
         }
 
-        return \count($scopeHospitals) - \count($references) >= ScopePrivacyPolicy::MIN_HOSPITALS;
+        if (\count($scopeHospitals) - \count($references) < ScopePrivacyPolicy::MIN_HOSPITALS) {
+            return false;
+        }
+
+        return $this->othersWithCases($config, $viewer, $references) >= ScopePrivacyPolicy::MIN_HOSPITALS;
+    }
+
+    /**
+     * @param list<int> $references
+     */
+    private function othersWithCases(AnalysisViewConfig $config, User $viewer, array $references): int
+    {
+        $cases = $this->casesPerHospital->casesByHospital($this->queryFactory->create($config, $viewer));
+
+        return \count(array_filter(
+            array_diff_key($cases, array_flip($references)),
+            static fn (int $count): bool => $count > 0,
+        ));
     }
 
     /**

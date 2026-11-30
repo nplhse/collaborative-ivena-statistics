@@ -39,6 +39,26 @@ final readonly class GenericAllocationAnalysisSqlBuilder
      */
     public function build(AnalysisQuery $query): array
     {
+        return $this->compose($query, false);
+    }
+
+    /**
+     * Cases per bucket, series and hospital with the same population as {@see self::build()}: scope, period,
+     * filters, the axes' null conditions and the indicator unpivot (#1859). Feeds the comparison rule and the
+     * small-cell rule; selects bucket, series (when set), hospital_id and cases.
+     *
+     * @return SqlBuildResult
+     */
+    public function buildCasesPerHospital(AnalysisQuery $query): array
+    {
+        return $this->compose($query, true);
+    }
+
+    /**
+     * @return SqlBuildResult
+     */
+    private function compose(AnalysisQuery $query, bool $perHospital): array
+    {
         $primary = $this->dimensionRegistry->get($query->primaryDimensionKey);
         $series = null !== $query->seriesDimensionKey
             ? $this->dimensionRegistry->get($query->seriesDimensionKey)
@@ -71,7 +91,15 @@ final readonly class GenericAllocationAnalysisSqlBuilder
             $groupParts[] = 'series';
         }
 
-        foreach ($this->sqlAggregateMetricKeys($query) as $metricKey) {
+        if ($perHospital) {
+            $selectParts[] = sprintf('%s AS hospital_id', $usesAllocationAlias ? self::ALLOCATION_ALIAS.'.hospital_id' : 'hospital_id');
+            $groupParts[] = 'hospital_id';
+            $selectParts[] = $usesAllocationAlias
+                ? str_replace(' AS count', ' AS cases', $this->unpivotCountExpression($primaryIsUnpivot, $seriesIsUnpivot))
+                : 'COUNT(*)::INT AS cases';
+        }
+
+        foreach ($perHospital ? [] : $this->sqlAggregateMetricKeys($query) as $metricKey) {
             if ($usesAllocationAlias) {
                 $selectParts[] = match ($metricKey) {
                     'count' => $this->unpivotCountExpression($primaryIsUnpivot, $seriesIsUnpivot),
@@ -99,6 +127,12 @@ final readonly class GenericAllocationAnalysisSqlBuilder
 
         $types = $this->scopeSqlFilter->parameterTypes($params);
         ReferenceGroupSqlParameters::apply($query, $primary, $series, $params, $types);
+
+        if ([] !== $query->excludedHospitalIds) {
+            $conditions[] = sprintf('%s NOT IN (:excluded_hospital_ids)', $usesAllocationAlias ? self::ALLOCATION_ALIAS.'.hospital_id' : 'hospital_id');
+            $params['excluded_hospital_ids'] = $query->excludedHospitalIds;
+            $types['excluded_hospital_ids'] = ArrayParameterType::INTEGER;
+        }
 
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary, $usesAllocationAlias);

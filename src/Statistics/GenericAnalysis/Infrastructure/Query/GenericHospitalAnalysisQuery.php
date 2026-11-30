@@ -69,6 +69,31 @@ final readonly class GenericHospitalAnalysisQuery
     }
 
     /**
+     * Hospitals per bucket and series of the query's population, each with cases = 1 (#1859).
+     *
+     * @return list<array{bucket: string|int|float|null, series: string|int|float|null, hospitalId: int, cases: int}>
+     */
+    public function casesPerHospital(AnalysisQuery $query): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildCasesPerHospital($query);
+        $rows = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $rows[] = [
+                'bucket' => $this->normalizeBucketValue($row['bucket']),
+                'series' => \array_key_exists('series', $row) ? $this->normalizeBucketValue($row['series']) : null,
+                'hospitalId' => (int) $row['hospital_id'],
+                'cases' => (int) $row['cases'],
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
      * @return list<string>
      */
     private function sqlMetricKeys(AnalysisQuery $query): array

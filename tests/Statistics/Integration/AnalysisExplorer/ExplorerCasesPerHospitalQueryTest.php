@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Statistics\Integration\AnalysisExplorer;
+
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCasesPerHospitalReaderInterface;
+use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerHospitalPopulationMode;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
+use Zenstruck\Foundry\Test\Factories;
+
+/**
+ * The input of the explorer comparison rule (#1859), on PostgreSQL. March 2024: A 3 cases (urgency 1 and 2), B 2,
+ * C 1; D has no case. Allocations count cases per hospital whatever the metric; the hospitals data source counts
+ * every hospital of the population once, with or without cases.
+ */
+#[ResetDatabase]
+final class ExplorerCasesPerHospitalQueryTest extends KernelTestCase
+{
+    use Factories;
+
+    /** @var array<string, int> */
+    private array $hospitals = [];
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        foreach (['A', 'B', 'C', 'D'] as $letter) {
+            $this->hospitals[$letter] = (int) HospitalFactory::createOne(['name' => 'Hospital '.$letter])->getId();
+        }
+        $this->insert(['A' => [1, 1, 2], 'B' => [1, 1], 'C' => [2]]);
+    }
+
+    public function testAllocationsCountTheCasesPerHospital(): void
+    {
+        $cases = $this->reader()->casesByHospital($this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::MeanTransportTime));
+
+        self::assertSame([$this->hospitals['A'] => 3, $this->hospitals['B'] => 2, $this->hospitals['C'] => 1], $this->sorted($cases));
+    }
+
+    public function testExcludedHospitalsAndTheSeriesAreApplied(): void
+    {
+        $query = $this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount, excluded: [$this->hospitals['B']]);
+
+        self::assertSame([$this->hospitals['A'] => 3, $this->hospitals['C'] => 1], $this->sorted($this->reader()->casesByHospital($query)));
+    }
+
+    public function testTheClinicalIndicatorUnpivotRunsPerHospital(): void
+    {
+        // No case carries a clinical resource here: the unpivot query runs and finds no contributing hospital.
+        $query = $this->query(AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount);
+        $query = new AnalysisQuery(
+            dataSourceKey: $query->dataSourceKey,
+            metricKeys: $query->metricKeys,
+            visualMetricKey: $query->visualMetricKey,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            columnAxis: null,
+            scopeCriteria: $query->scopeCriteria,
+            periodBounds: $query->periodBounds,
+            excludedHospitalIds: [$this->hospitals['B']],
+        );
+
+        self::assertSame([], array_filter($this->reader()->casesByHospital($query)));
+    }
+
+    public function testTheHospitalsDataSourceCountsEveryHospitalOnce(): void
+    {
+        $cases = $this->reader()->casesByHospital($this->query(AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::MaxBeds));
+
+        self::assertSame(array_fill_keys(array_values($this->hospitals), 1), $this->sorted($cases));
+    }
+
+    private function reader(): ExplorerCasesPerHospitalReaderInterface
+    {
+        return self::getContainer()->get(ExplorerCasesPerHospitalReaderInterface::class);
+    }
+
+    /**
+     * @param list<int> $excluded
+     */
+    private function query(AnalysisDataSourceKey $source, AnalysisMetricKey $metric, array $excluded = []): AnalysisQuery
+    {
+        $allocations = AnalysisDataSourceKey::Allocations === $source;
+
+        return new AnalysisQuery(
+            dataSourceKey: $source,
+            metricKeys: [$metric],
+            visualMetricKey: $metric,
+            rowAxis: $allocations ? AnalysisAxisRef::time(AnalysisDimensionGrain::Month) : AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            columnAxis: $allocations ? AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency) : null,
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(new \DateTimeImmutable('2024-03-01'), new \DateTimeImmutable('2024-04-01')),
+            hospitalPopulationMode: ExplorerHospitalPopulationMode::All,
+            excludedHospitalIds: $excluded,
+        );
+    }
+
+    /**
+     * @param array<int, int> $cases
+     *
+     * @return array<int, int>
+     */
+    private function sorted(array $cases): array
+    {
+        ksort($cases);
+
+        return $cases;
+    }
+
+    /**
+     * @param array<string, list<int>> $urgenciesByHospital one case per entry, by hospital letter
+     */
+    private function insert(array $urgenciesByHospital): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $id = (int) $connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM allocation_stats_projection');
+        $date = new \DateTimeImmutable('2024-03-10 08:00:00');
+
+        foreach ($urgenciesByHospital as $letter => $urgencies) {
+            foreach ($urgencies as $urgency) {
+                $connection->insert('allocation_stats_projection', [
+                    'id' => ++$id,
+                    'import_id' => 1,
+                    'hospital_id' => $this->hospitals[$letter],
+                    'state_id' => 1,
+                    'dispatch_area_id' => 1,
+                    'speciality_id' => 1,
+                    'department_id' => 1,
+                    'assignment_id' => 1,
+                    'indication_normalized_id' => 101,
+                    'created_at' => $date->format('Y-m-d H:i:s'),
+                    'arrival_at' => $date->modify('+20 minutes')->format('Y-m-d H:i:s'),
+                    'created_year' => 2024,
+                    'created_quarter' => 1,
+                    'created_month' => 3,
+                    'created_week' => (int) $date->format('W'),
+                    'created_day' => 10,
+                    'created_weekday' => (int) $date->format('N'),
+                    'created_hour' => 8,
+                    'day_time_bucket_code' => 1,
+                    'shift_bucket_code' => 1,
+                    'transport_time_minutes' => 20,
+                    'urgency_code' => $urgency,
+                ]);
+            }
+        }
+    }
+}

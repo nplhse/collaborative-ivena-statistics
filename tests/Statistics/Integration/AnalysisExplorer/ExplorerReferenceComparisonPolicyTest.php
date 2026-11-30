@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 
 use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigNormalizer;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCasesPerHospitalReaderInterface;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ScopeHospitalIdsReaderInterface;
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
+use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
@@ -27,7 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * Which reference comparison is effective for a viewer (#1346). Scope membership and Benchmarking grants are stubbed,
  * so every rule is checked with explicit hospital ids: hospitals in scope minus references must stay ≥ 3 for every
- * scope kind, references must be distinct, inside the scope and carry Benchmarking, at most 5.
+ * scope kind, references must be distinct, inside the scope and carry Benchmarking, at most 5. After period and
+ * filters, "other hospitals" must still hold 3 hospitals with cases (#1859).
  */
 final class ExplorerReferenceComparisonPolicyTest extends KernelTestCase
 {
@@ -115,6 +118,16 @@ final class ExplorerReferenceComparisonPolicyTest extends KernelTestCase
         self::assertSame([AnalysisMetricKey::AllocationCount], $decision->config->metricKeys);
     }
 
+    public function testOtherHospitalsAreCountedAfterPeriodAndFilters(): void
+    {
+        // 4 hospitals in scope, but after the filters only 2 others have cases (hospital 4 has none).
+        $policy = $this->policy(scope: [1, 2, 3, 4], benchmarking: [1], cases: [1 => 40, 2 => 12, 3 => 9, 4 => 0]);
+
+        self::assertTrue($policy->effective($this->config([1]), new User())->dropped);
+        self::assertFalse($this->policy(scope: [1, 2, 3, 4], benchmarking: [1], cases: [1 => 40, 2 => 12, 3 => 9, 4 => 1])
+            ->effective($this->config([1]), new User())->dropped);
+    }
+
     public function testCandidatesAreBenchmarkingHospitalsOfTheScopeWithTheAllowedMaximum(): void
     {
         $filter = $this->filter(StatisticsFilterScope::Public);
@@ -129,10 +142,12 @@ final class ExplorerReferenceComparisonPolicyTest extends KernelTestCase
     }
 
     /**
-     * @param list<int> $scope        hospitals of the scope
-     * @param list<int> $benchmarking hospitals with Benchmarking for the viewer
+     * @param list<int>            $scope        hospitals of the scope
+     * @param list<int>            $benchmarking hospitals with Benchmarking for the viewer
+     * @param array<int, int>|null $cases        cases per hospital after period and filters; default 10 for each
+     *                                           hospital of the scope
      */
-    private function policy(array $scope, array $benchmarking): ExplorerReferenceComparisonPolicy
+    private function policy(array $scope, array $benchmarking, ?array $cases = null): ExplorerReferenceComparisonPolicy
     {
         self::bootKernel();
         $container = self::getContainer();
@@ -155,6 +170,9 @@ final class ExplorerReferenceComparisonPolicyTest extends KernelTestCase
             return $names;
         });
 
+        $casesPerHospital = self::createStub(ExplorerCasesPerHospitalReaderInterface::class);
+        $casesPerHospital->method('casesByHospital')->willReturn($cases ?? array_fill_keys($scope, 10));
+
         return new ExplorerReferenceComparisonPolicy(
             $hospitalAccess,
             $container->get(StatisticsContextFactory::class),
@@ -162,6 +180,8 @@ final class ExplorerReferenceComparisonPolicyTest extends KernelTestCase
             $scopeHospitals,
             $labels,
             $container->get(AnalysisViewConfigNormalizer::class),
+            $container->get(ExplorerAnalysisQueryFactory::class),
+            $casesPerHospital,
         );
     }
 

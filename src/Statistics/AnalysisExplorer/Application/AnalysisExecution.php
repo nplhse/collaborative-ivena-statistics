@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Shared\Infrastructure\Monitoring\Sentry\SentrySpanTracer;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ReferenceComparisonDecision;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisExecutionResult;
@@ -34,6 +35,7 @@ final readonly class AnalysisExecution
         private StatisticsSourceDataProbe $sourceDataProbe,
         private LoggerInterface $logger,
         private SentrySpanTracer $spanTracer,
+        private ExplorerComparisonGate $comparisonGate,
     ) {
     }
 
@@ -106,6 +108,8 @@ final readonly class AnalysisExecution
         try {
             $query = $this->queryFactory->create($normalized, $user);
             $result = $this->runnerRegistry->run($normalized, $query);
+            // The comparison rule (#1859): too few hospitals, or one dominates, and no figure reaches the page.
+            $withheld = [] !== $result->rows && $this->comparisonGate->isWithheld($query, $user);
         } catch (UnsupportedAnalysisException) {
             return $this->failed($normalized, $rewritten, 'unsupported', 'stats.analysis_explorer.unsupported_config');
         } catch (\Throwable $exception) {
@@ -118,6 +122,10 @@ final readonly class AnalysisExecution
             ]);
 
             return $this->failed($normalized, $rewritten, 'query_error', 'stats.analysis_explorer.query_failed');
+        }
+
+        if ($withheld) {
+            return $this->failed($normalized, $rewritten, 'withheld', $warningKey);
         }
 
         $emptyReason = null;

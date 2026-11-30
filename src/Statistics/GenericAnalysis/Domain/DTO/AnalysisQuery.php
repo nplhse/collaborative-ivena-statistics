@@ -15,6 +15,8 @@ final readonly class AnalysisQuery
      * @param list<AnalysisFilter> $filters
      * @param list<string>         $metricKeys
      * @param list<int>            $referenceHospitalIds reference hospitals of the comparison series (#1346); empty = none
+     * @param list<int>            $excludedHospitalIds  hospitals left out of the result: the viewer's other own hospitals
+     *                                                   in a reference comparison (#1859); empty = none
      */
     public function __construct(
         public string $primaryDimensionKey,
@@ -28,6 +30,7 @@ final readonly class AnalysisQuery
         public AnalysisDataSource $dataSource = AnalysisDataSource::Allocations,
         public HospitalPopulationMode $hospitalPopulationMode = HospitalPopulationMode::All,
         public array $referenceHospitalIds = [],
+        public array $excludedHospitalIds = [],
     ) {
     }
 

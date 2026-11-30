@@ -108,6 +108,41 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         self::assertSame(ArrayParameterType::INTEGER, $types['reference_hospitals']);
     }
 
+    public function testCasesPerHospitalGroupsByHospitalWithoutMetrics(): void
+    {
+        [$sql, $params, $types] = $this->builder->buildCasesPerHospital(new AnalysisQuery(
+            primaryDimensionKey: 'indication',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+            seriesDimensionKey: ReferenceComparison::DIMENSION_KEY,
+            metricKeys: ['mean_transport_time'],
+            referenceHospitalIds: [7],
+            excludedHospitalIds: [4, 5],
+        ));
+
+        self::assertStringContainsString('hospital_id AS hospital_id', $sql);
+        self::assertStringContainsString('COUNT(*)::INT AS cases', $sql);
+        self::assertStringContainsString('GROUP BY bucket, series, hospital_id', $sql);
+        self::assertStringContainsString('hospital_id NOT IN (:excluded_hospital_ids)', $sql);
+        self::assertStringNotContainsString('transport_time', $sql, 'Metrics do not change who contributes.');
+        self::assertSame([4, 5], $params['excluded_hospital_ids']);
+        self::assertSame(ArrayParameterType::INTEGER, $types['excluded_hospital_ids']);
+    }
+
+    public function testCasesPerHospitalOfTheClinicalUnpivotQualifiesTheHospital(): void
+    {
+        [$sql] = $this->builder->buildCasesPerHospital(new AnalysisQuery(
+            primaryDimensionKey: 'clinical_resources',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+            excludedHospitalIds: [4],
+        ));
+
+        self::assertStringContainsString('a.hospital_id AS hospital_id', $sql);
+        self::assertStringContainsString(' AS cases', $sql);
+        self::assertStringContainsString('a.hospital_id NOT IN (:excluded_hospital_ids)', $sql);
+    }
+
     public function testReferenceComparisonSeriesWithoutReferencesIsInvalid(): void
     {
         $this->expectException(InvalidAnalysisConfigurationException::class);
