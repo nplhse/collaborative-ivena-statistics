@@ -9,7 +9,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 
 /**
- * Sets read and removal timestamps directly, because the entity is read-only and has no setters.
+ * Sets read and removal timestamps directly, because the entity is read-only and has no setters, and stores
+ * email deliveries in a given state.
  */
 final readonly class NotificationTestState
 {
@@ -26,6 +27,17 @@ final readonly class NotificationTestState
     public function markRemoved(Notification $notification, \DateTimeImmutable $at): void
     {
         $this->set($notification, 'removed_at', $at);
+    }
+
+    /**
+     * @return int the id of the new delivery
+     */
+    public function addEmailDelivery(Notification $notification, string $status, string $at = '2026-10-23 07:00:00', int $attempts = 1): int
+    {
+        return (int) $this->connection->fetchOne(
+            "INSERT INTO notification_delivery (notification_id, channel, status, attempt_count, created_at, status_changed_at) VALUES (?, 'email', ?, ?, ?, ?) RETURNING id",
+            [$notification->getId(), $status, $attempts, $at, $at],
+        );
     }
 
     private function set(Notification $notification, string $column, \DateTimeImmutable $at): void
