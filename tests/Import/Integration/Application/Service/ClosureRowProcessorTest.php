@@ -14,25 +14,23 @@ final class ClosureRowProcessorTest extends KernelTestCase
 {
     public function testBlankRowIsRejectedBeforeItIsStored(): void
     {
-        self::bootKernel();
         $processor = self::getContainer()->get(ClosureRowProcessor::class);
+        $profile = new ClosureHospitalProfile(
+            selectedHospitalId: 1,
+            selectedDisplayName: 'Klinikum Beispiel',
+            selectedNormalizedName: 'klinikum beispiel',
+            multiple: false,
+            distinctDisplays: [],
+            normalizedShortNames: [],
+            hospitalIdsByNormalizedName: [],
+            catalogDisplayByNormalized: [],
+            differingFileLabel: null,
+        );
 
-        try {
-            $processor->process([], new Import(), new ClosureHospitalProfile(
-                selectedHospitalId: 1,
-                selectedDisplayName: 'Klinikum Beispiel',
-                selectedNormalizedName: 'klinikum beispiel',
-                multiple: false,
-                distinctDisplays: [],
-                normalizedShortNames: [],
-                hospitalIdsByNormalizedName: [],
-                catalogDisplayByNormalized: [],
-                differingFileLabel: null,
-            ));
-            self::fail('A blank closure row must be rejected.');
-        } catch (RowRejectException $exception) {
-            self::assertNotEmpty($exception->messages());
-            self::assertStringContainsString('hospitalShortName', $exception->messages()[0]);
-        }
+        // RowRejectException uses its first message as the exception message.
+        $this->expectException(RowRejectException::class);
+        $this->expectExceptionMessage('hospitalShortName');
+
+        $processor->process([], new Import(), $profile);
     }
 }

@@ -20,6 +20,7 @@ use App\Import\Infrastructure\Mapping\AllocationImportFactory;
 use App\Import\Infrastructure\Mapping\AllocationRowMapper;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -32,7 +33,6 @@ final class DispatchAreaImportMappingTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        self::bootKernel();
         $em = self::getContainer()->get(EntityManagerInterface::class);
 
         UserFactory::createOne();
@@ -64,52 +64,28 @@ final class DispatchAreaImportMappingTest extends KernelTestCase
         $this->mapper = self::getContainer()->get(AllocationRowMapper::class);
     }
 
-    public function testSchwalmEderDisponentResolvesToDispatchAreaEntity(): void
+    #[DataProvider('resolvableAccounts')]
+    public function testAssigningAccountResolvesToDispatchAreaEntity(string $assignedBy, string $supplyArea, string $expectedDispatchArea): void
     {
         $dto = $this->mapper->mapAssoc($this->baseRow([
-            'zuweisung_durch' => 'Leitstelle Schwalm-Eder (Disponent)',
-            'versorgungsbereich' => 'Leitstelle Waldeck-Frankenberg',
+            'zuweisung_durch' => $assignedBy,
+            'versorgungsbereich' => $supplyArea,
         ]));
 
         $allocation = $this->factory->fromDto($dto, $this->import);
 
-        self::assertSame('Schwalm-Eder', $allocation->getDispatchArea()->getName());
+        self::assertSame($expectedDispatchArea, $allocation->getDispatchArea()->getName());
     }
 
-    public function testKoordinierungsstelleUsesVersorgungsbereichForLookup(): void
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function resolvableAccounts(): iterable
     {
-        $dto = $this->mapper->mapAssoc($this->baseRow([
-            'zuweisung_durch' => 'Koordinierungsstelle für Sekundärtransporte - HE (Einsatzbearbeiter KST Hessen)',
-            'versorgungsbereich' => 'Leitstelle Frankfurt',
-        ]));
-
-        $allocation = $this->factory->fromDto($dto, $this->import);
-
-        self::assertSame('Frankfurt', $allocation->getDispatchArea()->getName());
-    }
-
-    public function testGoettingenIvenaPrefixResolvesToDispatchAreaEntity(): void
-    {
-        $dto = $this->mapper->mapAssoc($this->baseRow([
-            'zuweisung_durch' => '_Kommunale Regionalleitstelle Göttingen',
-            'versorgungsbereich' => 'Leitstelle Waldeck-Frankenberg',
-        ]));
-
-        $allocation = $this->factory->fromDto($dto, $this->import);
-
-        self::assertSame('Göttingen', $allocation->getDispatchArea()->getName());
-    }
-
-    public function testFuehrungsstabResolvesToCanonicalDispatchArea(): void
-    {
-        $dto = $this->mapper->mapAssoc($this->baseRow([
-            'zuweisung_durch' => 'Frankfurt Führungsstab',
-            'versorgungsbereich' => 'Leitstelle Waldeck-Frankenberg',
-        ]));
-
-        $allocation = $this->factory->fromDto($dto, $this->import);
-
-        self::assertSame('Frankfurt', $allocation->getDispatchArea()->getName());
+        yield 'Schwalm-Eder dispatcher' => ['Leitstelle Schwalm-Eder (Disponent)', 'Leitstelle Waldeck-Frankenberg', 'Schwalm-Eder'];
+        yield 'coordination centre uses the supply area' => ['Koordinierungsstelle für Sekundärtransporte - HE (Einsatzbearbeiter KST Hessen)', 'Leitstelle Frankfurt', 'Frankfurt'];
+        yield 'Göttingen with IVENA prefix' => ['_Kommunale Regionalleitstelle Göttingen', 'Leitstelle Waldeck-Frankenberg', 'Göttingen'];
+        yield 'command staff resolves to the canonical area' => ['Frankfurt Führungsstab', 'Leitstelle Waldeck-Frankenberg', 'Frankfurt'];
     }
 
     public function testBerlinAccountFailsLookup(): void
@@ -120,6 +96,7 @@ final class DispatchAreaImportMappingTest extends KernelTestCase
         ]));
 
         $this->expectException(ReferenceNotFoundException::class);
+
         $this->factory->fromDto($dto, $this->import);
     }
 

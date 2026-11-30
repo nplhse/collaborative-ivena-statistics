@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Integration\Service;
+namespace App\Tests\Import\Integration\Application\Service;
 
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
@@ -29,11 +29,6 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class ImportClosuresDispatcherTest extends DatabaseKernelTestCase
 {
-    protected function setUp(): void
-    {
-        self::bootKernel();
-    }
-
     public function testUnknownImportIsRejected(): void
     {
         $this->expectException(ImportNotFoundException::class);
@@ -70,13 +65,27 @@ final class ImportClosuresDispatcherTest extends DatabaseKernelTestCase
         $bus = $this->createStub(MessageBusInterface::class);
         $bus->method('dispatch')->willThrowException(new \RuntimeException('bus down'));
 
+        $this->expectException(DispatchException::class);
+        $this->expectExceptionMessage('bus down');
+
+        $this->dispatcher($bus)->dispatch((int) $import->getId(), ImportRunTrigger::Console);
+    }
+
+    public function testFailedDispatchLeavesNoQueuedRunBehind(): void
+    {
+        $import = $this->closureImport();
+        $bus = $this->createStub(MessageBusInterface::class);
+        $bus->method('dispatch')->willThrowException(new \RuntimeException('bus down'));
+
+        // The state after the failure is the spec, so the exception is caught here.
+        $error = null;
         try {
             $this->dispatcher($bus)->dispatch((int) $import->getId(), ImportRunTrigger::Console);
-            self::fail('Expected a DispatchException.');
         } catch (DispatchException $e) {
-            self::assertStringContainsString('bus down', $e->getMessage());
+            $error = $e;
         }
 
+        self::assertInstanceOf(DispatchException::class, $error);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->clear();
         self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId()), 'A failed dispatch leaves no queued run behind.');
@@ -124,12 +133,15 @@ final class ImportClosuresDispatcherTest extends DatabaseKernelTestCase
         $token = new UsernamePasswordToken($admin, 'main', $admin->getRoles());
         $tokenStorage->setToken($token);
 
+        // The token after the failure is the spec, so the exception is caught here.
+        $error = null;
         try {
             $this->dispatcher($bus)->dispatch((int) $import->getId(), ImportRunTrigger::Reprocess, $admin->getId());
-            self::fail('Expected a DispatchException.');
-        } catch (DispatchException) {
+        } catch (DispatchException $e) {
+            $error = $e;
         }
 
+        self::assertInstanceOf(DispatchException::class, $error);
         self::assertSame($token, $tokenStorage->getToken());
     }
 

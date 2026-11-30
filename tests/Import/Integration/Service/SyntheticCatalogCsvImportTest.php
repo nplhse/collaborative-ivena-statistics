@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Service;
 
 use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Infrastructure\Faker\Provider\PzcCodes;
 use App\Import\Application\Factory\AllocationImporterFactory;
 use App\Import\Domain\Entity\Import;
@@ -23,8 +25,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Clock\NativeClock;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -43,9 +44,7 @@ final class SyntheticCatalogCsvImportTest extends KernelTestCase
 
     public function testEveryRowImportsAndResolvesAgainstTheSyntheticCatalog(): void
     {
-        self::bootKernel();
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
+        $container = self::getContainer();
         /** @var EntityManagerInterface $em */
         $em = $container->get(EntityManagerInterface::class);
         /** @var SymfonyFixturesLoader $loader */
@@ -53,7 +52,6 @@ final class SyntheticCatalogCsvImportTest extends KernelTestCase
         /** @var ORMPurgerFactory $purgerFactory */
         $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
         new ORMExecutor($em, $purgerFactory->createForEntityManager('default', $em, []))->execute($loader->getFixtures(['reference']), true);
-
         /** @var Connection $connection */
         $connection = $container->get(Connection::class);
         $hospitalId = $connection->fetchOne("SELECT h.id FROM hospital h JOIN dispatch_area d ON d.id = h.dispatch_area_id WHERE d.name = 'Kassel' ORDER BY h.public_id LIMIT 1");
@@ -63,15 +61,14 @@ final class SyntheticCatalogCsvImportTest extends KernelTestCase
         self::assertInstanceOf(User::class, $user);
         $import = $em->getRepository(Import::class)->find(ImportFactory::createOne(['name' => 'Synthetic', 'hospital' => $hospital, 'createdBy' => $user, 'status' => ImportStatus::PENDING])->getId());
         self::assertInstanceOf(Import::class, $import);
-
-        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+        $projectDir = (string) $container->getParameter('kernel.project_dir');
         /** @var LoggerInterface $logger */
         $logger = $container->get(LoggerInterface::class);
         /** @var Filesystem $filesystem */
         $filesystem = $container->get(Filesystem::class);
         $file = $this->writeCsv($projectDir, $hospital, $connection);
         $reader = new SplCsvRowReader(new \SplFileObject($file, 'r'), new EncodingDetector(), new SplCsvStreamFactory($logger), encodingHint: 'UTF-8', delimiter: ';', enclosure: '"');
-        $rejects = new SplCsvRejectWriter(filesystem: $filesystem, rejectsBaseDir: 'var/tests/rejects', clock: new NativeClock(), delimiter: ';', enclosure: "\0", escape: '\\');
+        $rejects = new SplCsvRejectWriter(filesystem: $filesystem, rejectsBaseDir: 'var/tests/rejects', clock: new MockClock('2026-03-15 10:00:00'), delimiter: ';', enclosure: "\0", escape: '\\');
         $rejects->start($import);
         /** @var AllocationImporterFactory $factory */
         $factory = $container->get(AllocationImporterFactory::class);
@@ -81,22 +78,23 @@ final class SyntheticCatalogCsvImportTest extends KernelTestCase
         self::assertSame(5, $summary->total);
         self::assertSame(5, $summary->ok);
         self::assertSame(0, $summary->rejected);
-
-        $indications = [];
-        foreach ($em->getRepository(Allocation::class)->findBy([], ['arrivalAt' => 'ASC']) as $allocation) {
-            self::assertSame('Kassel', $allocation->getDispatchArea()?->getName());
-            self::assertNotNull($allocation->getDepartment());
-            self::assertNotNull($allocation->getSpeciality());
-            $indications[] = $allocation->getIndicationNormalized()?->getName();
-        }
-
+        $resolved = array_map(
+            static fn (Allocation $allocation): array => [
+                'dispatchArea' => $allocation->getDispatchArea()?->getName(),
+                'hasDepartment' => $allocation->getDepartment() instanceof Department,
+                'hasSpeciality' => $allocation->getSpeciality() instanceof Speciality,
+                'indication' => $allocation->getIndicationNormalized()?->getName(),
+            ],
+            $em->getRepository(Allocation::class)->findBy([], ['arrivalAt' => 'ASC']),
+        );
+        // Variants map to their official indication; the unmapped label stays unmapped.
         self::assertSame([
-            PzcCodes::name('322'),
-            PzcCodes::name('311'),
-            PzcCodes::name('421'),
-            null,
-            PzcCodes::name('353'),
-        ], $indications, 'variants map to their official indication; the unmapped label stays unmapped');
+            ['dispatchArea' => 'Kassel', 'hasDepartment' => true, 'hasSpeciality' => true, 'indication' => PzcCodes::name('322')],
+            ['dispatchArea' => 'Kassel', 'hasDepartment' => true, 'hasSpeciality' => true, 'indication' => PzcCodes::name('311')],
+            ['dispatchArea' => 'Kassel', 'hasDepartment' => true, 'hasSpeciality' => true, 'indication' => PzcCodes::name('421')],
+            ['dispatchArea' => 'Kassel', 'hasDepartment' => true, 'hasSpeciality' => true, 'indication' => null],
+            ['dispatchArea' => 'Kassel', 'hasDepartment' => true, 'hasSpeciality' => true, 'indication' => PzcCodes::name('353')],
+        ], $resolved);
     }
 
     /**

@@ -191,30 +191,56 @@ final class ListImportsQueryTest extends KernelTestCase
         self::assertSame(['Ends on first day', 'Inside', 'Starts on last day'], $names);
     }
 
-    public function testDataPeriodFilterWorksWithOneBound(): void
+    public function testDataPeriodFilterWithOnlyAStartMatchesPeriodsEndingOnOrAfterIt(): void
     {
         [$owner, $hospital, $createdBy] = $this->seedOwnHospital();
         $this->createImport('Old', $hospital, $createdBy, $this->period('2024-01-01 00:00', '2024-12-31 23:59'));
         $this->createImport('New', $hospital, $createdBy, $this->period('2025-01-01 00:00', '2025-01-31 23:59'));
 
-        $from = $this->extractImportNames($this->paginateImports($owner, new ListImportQueryParametersDTO(periodFrom: '2025-01-01')));
-        $until = $this->extractImportNames($this->paginateImports($owner, new ListImportQueryParametersDTO(periodUntil: '2024-12-31')));
+        $names = $this->extractImportNames($this->paginateImports($owner, new ListImportQueryParametersDTO(periodFrom: '2025-01-01')));
 
-        self::assertSame(['New'], $from);
-        self::assertSame(['Old'], $until);
+        self::assertSame(['New'], $names);
     }
 
-    public function testTypeChoicesFollowTheListVisibility(): void
+    public function testDataPeriodFilterWithOnlyAnEndMatchesPeriodsStartingOnOrBeforeIt(): void
+    {
+        [$owner, $hospital, $createdBy] = $this->seedOwnHospital();
+        $this->createImport('Old', $hospital, $createdBy, $this->period('2024-01-01 00:00', '2024-12-31 23:59'));
+        $this->createImport('New', $hospital, $createdBy, $this->period('2025-01-01 00:00', '2025-01-31 23:59'));
+
+        $names = $this->extractImportNames($this->paginateImports($owner, new ListImportQueryParametersDTO(periodUntil: '2024-12-31')));
+
+        self::assertSame(['Old'], $names);
+    }
+
+    public function testTypeChoicesOfAHospitalUserWithoutEncounterHospitals(): void
     {
         [$owner] = $this->seedOwnHospital();
+        $query = $this->queryWithEncounterHospitals([]);
+
+        $types = $query->visibleTypes($owner);
+
+        self::assertSame([ImportType::ALLOCATION, ImportType::CLOSURE], $types);
+    }
+
+    public function testTypeChoicesIncludeEncounterWhenAnEncounterHospitalIsVisible(): void
+    {
+        [$owner] = $this->seedOwnHospital();
+        $query = $this->queryWithEncounterHospitals([42]);
+
+        $types = $query->visibleTypes($owner);
+
+        self::assertSame([ImportType::ALLOCATION, ImportType::CLOSURE, ImportType::ENCOUNTER], $types);
+    }
+
+    public function testTypeChoicesAreEmptyForAUserWithoutHospitalAccess(): void
+    {
         $withoutAccess = UserFactory::createOne(['username' => 'nobody-'.bin2hex(random_bytes(4))]);
+        $query = $this->queryWithEncounterHospitals([]);
 
-        $withoutEncounter = $this->queryWithEncounterHospitals([]);
-        $withEncounter = $this->queryWithEncounterHospitals([42]);
+        $types = $query->visibleTypes($withoutAccess);
 
-        self::assertSame([ImportType::ALLOCATION, ImportType::CLOSURE], $withoutEncounter->visibleTypes($owner));
-        self::assertSame([ImportType::ALLOCATION, ImportType::CLOSURE, ImportType::ENCOUNTER], $withEncounter->visibleTypes($owner));
-        self::assertSame([], $withoutEncounter->visibleTypes($withoutAccess));
+        self::assertSame([], $types);
     }
 
     public function testStatusFilterUsesEnumValue(): void
@@ -323,7 +349,7 @@ final class ListImportsQueryTest extends KernelTestCase
             'rowsRejected' => 1,
             'runCount' => 0,
             'runTime' => 0,
-            'createdAt' => new \DateTimeImmutable('now'),
+            'createdAt' => new \DateTimeImmutable('2026-03-15 10:00:00'),
             'createdBy' => $createdBy,
         ], $extra));
     }
@@ -335,14 +361,10 @@ final class ListImportsQueryTest extends KernelTestCase
      */
     private function extractImportNames(NumberedPaginationInterface $paginator): array
     {
-        $names = [];
-        foreach ($paginator->getItems() as $import) {
-            if ($import instanceof Import) {
-                $names[] = (string) $import->getName();
-            }
-        }
+        $imports = iterator_to_array($paginator->getItems(), false);
+        self::assertContainsOnlyInstancesOf(Import::class, $imports);
 
-        return $names;
+        return array_map(static fn (Import $import): string => (string) $import->getName(), $imports);
     }
 
     /**

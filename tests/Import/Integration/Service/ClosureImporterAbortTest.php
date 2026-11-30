@@ -41,6 +41,7 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
 
     public function testFlushFailureDuringAbortIsLoggedAndOriginalErrorIsRethrown(): void
     {
+        // The listener lives on this test's entity manager; the kernel is shut down after the test.
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $listener = new class {
             public function onFlush(OnFlushEventArgs $args): never
@@ -49,20 +50,15 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
             }
         };
         $em->getEventManager()->addEventListener(Events::onFlush, $listener);
-
         $importer = $this->importer(
             reader: $this->throwingReader(new \RuntimeException('reader failed')),
             persister: self::getContainer()->get(DoctrineClosureIntervalPersister::class),
         );
 
-        try {
-            $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('reader failed');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('reader failed');
 
-            $importer->import(new Import(), $this->profile());
-        } finally {
-            $em->getEventManager()->removeEventListener(Events::onFlush, $listener);
-        }
+        $importer->import(new Import(), $this->profile());
     }
 
     public function testSupersededRunDropsThePendingChunkAndRethrows(): void

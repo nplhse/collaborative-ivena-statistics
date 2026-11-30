@@ -24,12 +24,17 @@ final class ImportFailedRunRebuildRequestTest extends KernelTestCase
     #[DataProvider('cases')]
     public function testRebuildRequests(ImportType $type, bool $previousRunRemoved, int $allocations, array $expected): void
     {
-        self::bootKernel();
-        $requests = $this->createMock(ClosureRebuildRequestInterface::class);
-        $requests->expects($this->exactly($expected['analysis']))->method('requestAnalysis');
-        $requests->expects($this->exactly($expected['volume']))->method('requestVolume');
-        self::getContainer()->set(ClosureRebuildRequestInterface::class, $requests);
+        $calls = ['analysis' => 0, 'volume' => 0];
+        $requests = $this->createStub(ClosureRebuildRequestInterface::class);
+        $requests->method('requestAnalysis')->willReturnCallback(static function () use (&$calls): bool {
+            ++$calls['analysis'];
 
+            return true;
+        });
+        $requests->method('requestVolume')->willReturnCallback(static function () use (&$calls): void {
+            ++$calls['volume'];
+        });
+        self::getContainer()->set(ClosureRebuildRequestInterface::class, $requests);
         $removal = new ImportDataRemoval(
             ['projection' => 0, 'rejects' => 0, 'allocations' => $allocations, 'closure_intervals' => 0, 'assessments' => 0, 'mci_cases' => 0],
             false,
@@ -37,6 +42,8 @@ final class ImportFailedRunRebuildRequestTest extends KernelTestCase
 
         self::getContainer()->get(ImportRelatedDataCleanupService::class)
             ->completeFailedRunRemoval(new Import()->setType($type), $removal, $previousRunRemoved);
+
+        self::assertSame($expected, $calls);
     }
 
     /**

@@ -30,7 +30,8 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The cached My Hospitals snapshot follows import and projection changes without a page having to clear it.
- * Warm messages run synchronously in the test environment, so every read below comes from the cache.
+ * Warm messages run synchronously in the test environment, so every read below comes from the cache;
+ * each test warms the cache with a first read before the change.
  */
 #[ResetDatabase]
 final class HospitalDataSnapshotInvalidationTest extends KernelTestCase
@@ -52,42 +53,73 @@ final class HospitalDataSnapshotInvalidationTest extends KernelTestCase
         IndicationRawFactory::createOne();
     }
 
-    public function testImportChangesRefreshTheCachedSnapshot(): void
+    public function testNewImportRefreshesTheCachedSnapshot(): void
+    {
+        $hospital = $this->hospital();
+        $this->import($hospital, ImportStatus::COMPLETED);
+        $this->snapshot($hospital);
+
+        $this->import($hospital, ImportStatus::FAILED);
+
+        self::assertSame(1, $this->snapshot($hospital)->failedImports);
+    }
+
+    public function testEndOfAnImportRunRefreshesTheCachedSnapshot(): void
     {
         $hospital = $this->hospital();
         $import = $this->import($hospital, ImportStatus::COMPLETED);
-        self::assertSame(1, $this->snapshot($hospital)->relevantImports);
-
-        $this->import($hospital, ImportStatus::FAILED);
-        self::assertSame(1, $this->snapshot($hospital)->failedImports, 'A new import counts at once.');
+        $this->snapshot($hospital);
 
         $import->setStatus(ImportStatus::CANCELLED);
         $this->em()->flush();
+
         $snapshot = $this->snapshot($hospital);
-        self::assertSame(0, $snapshot->relevantImports, 'The end of an import run counts at once.');
+        self::assertSame(0, $snapshot->relevantImports);
         self::assertSame(1, $snapshot->cancelledImports);
+    }
+
+    public function testDeletedImportRefreshesTheCachedSnapshot(): void
+    {
+        $hospital = $this->hospital();
+        $import = $this->import($hospital, ImportStatus::CANCELLED);
+        $this->snapshot($hospital);
 
         $this->em()->remove($import);
         $this->em()->flush();
-        self::assertSame(0, $this->snapshot($hospital)->cancelledImports, 'A deleted import counts at once.');
+
+        self::assertSame(0, $this->snapshot($hospital)->cancelledImports);
+    }
+
+    public function testWithoutProjectionRowsThereIsNoMonthlyVolume(): void
+    {
+        $hospital = $this->hospital();
+        $this->importWithOneAllocationInJanuary($hospital);
+
+        $snapshot = $this->snapshot($hospital);
+
+        self::assertSame([], $snapshot->monthlyVolumes);
     }
 
     public function testProjectionRebuildRefreshesTheMonthlyVolumes(): void
     {
         $hospital = $this->hospital();
-        $import = $this->import($hospital, ImportStatus::COMPLETED);
-        AllocationFactory::createOne([
-            'hospital' => $hospital,
-            'import' => $import,
-            'createdAt' => new \DateTimeImmutable('2026-01-03 08:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-01-03 08:20:00'),
-        ]);
-        self::assertSame([], $this->snapshot($hospital)->monthlyVolumes, 'Without projection rows there is no volume yet.');
+        $import = $this->importWithOneAllocationInJanuary($hospital);
+        $this->snapshot($hospital);
 
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport((int) $import->getId());
+
         self::assertSame(['2026-01' => 1], $this->snapshot($hospital)->monthlyVolumes);
+    }
+
+    public function testProjectionDeletionRefreshesTheMonthlyVolumes(): void
+    {
+        $hospital = $this->hospital();
+        $import = $this->importWithOneAllocationInJanuary($hospital);
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport((int) $import->getId());
+        $this->snapshot($hospital);
 
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->deleteForImport((int) $import->getId());
+
         self::assertSame([], $this->snapshot($hospital)->monthlyVolumes);
     }
 
@@ -96,8 +128,8 @@ final class HospitalDataSnapshotInvalidationTest extends KernelTestCase
         $from = $this->hospital();
         $to = $this->hospital();
         $import = $this->import($from, ImportStatus::COMPLETED);
-        self::assertSame(1, $this->snapshot($from)->relevantImports);
-        self::assertSame(0, $this->snapshot($to)->relevantImports);
+        $this->snapshot($from);
+        $this->snapshot($to);
 
         $import->setHospital($to);
         $this->em()->flush();
@@ -111,22 +143,51 @@ final class HospitalDataSnapshotInvalidationTest extends KernelTestCase
         $hospital = $this->hospital();
         $import = $this->import($hospital, ImportStatus::COMPLETED);
         $closure = $this->import($hospital, ImportStatus::COMPLETED, ImportType::CLOSURE);
-        self::assertSame(1, $this->snapshot($hospital)->relevantImports);
-
-        // Changed behind Doctrine's back: only an invalidation would reveal it.
-        self::getContainer()->get(Connection::class)->executeStatement(
-            'UPDATE import SET status = :status WHERE id = :id',
-            ['status' => ImportStatus::FAILED->value, 'id' => $import->getId()],
-        );
+        $this->snapshot($hospital);
+        $this->failBehindDoctrinesBack($import);
 
         $import->setRowsPassed(10)->setRunTime(1500);
         $closure->setStatus(ImportStatus::FAILED);
         $this->em()->flush();
+
         self::assertSame(1, $this->snapshot($hospital)->relevantImports, 'Progress and closure imports keep the entry.');
+    }
+
+    public function testChangingAFieldTheSnapshotReadsDropsTheCachedEntry(): void
+    {
+        $hospital = $this->hospital();
+        $import = $this->import($hospital, ImportStatus::COMPLETED);
+        $this->snapshot($hospital);
+        $this->failBehindDoctrinesBack($import);
 
         $import->setRowsRejected(2);
         $this->em()->flush();
-        self::assertSame(0, $this->snapshot($hospital)->relevantImports, 'A field the snapshot reads drops it.');
+
+        self::assertSame(0, $this->snapshot($hospital)->relevantImports);
+    }
+
+    /**
+     * Changed behind Doctrine's back: only an invalidation of the cached entry reveals it.
+     */
+    private function failBehindDoctrinesBack(Import $import): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE import SET status = :status WHERE id = :id',
+            ['status' => ImportStatus::FAILED->value, 'id' => $import->getId()],
+        );
+    }
+
+    private function importWithOneAllocationInJanuary(Hospital $hospital): Import
+    {
+        $import = $this->import($hospital, ImportStatus::COMPLETED);
+        AllocationFactory::createOne([
+            'hospital' => $hospital,
+            'import' => $import,
+            'createdAt' => new \DateTimeImmutable('2026-01-03 08:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2026-01-03 08:20:00'),
+        ]);
+
+        return $import;
     }
 
     private function snapshot(Hospital $hospital): HospitalDataSnapshot

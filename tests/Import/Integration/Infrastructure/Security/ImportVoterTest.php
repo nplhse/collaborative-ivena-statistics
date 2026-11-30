@@ -19,7 +19,8 @@ use App\Import\Infrastructure\Security\Voter\ImportVoter;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -59,10 +60,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::VIEW]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::VIEW]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testViewDeniedForForeignParticipant(): void
@@ -71,46 +71,38 @@ final class ImportVoterTest extends KernelTestCase
         $intruder = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::VIEW]),
-        );
+        $vote = $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::VIEW]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testViewDeniedForAnonymousUser(): void
     {
-        $import = $this->createStub(Import::class);
-        $token = $this->createStub(TokenInterface::class);
-        $token->method('getUser')->willReturn(null);
+        $import = new Import();
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($token, $import, [ImportVoter::VIEW]),
-        );
+        $vote = $this->voter->vote(new NullToken(), $import, [ImportVoter::VIEW]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testViewDeniedWhenImportHasNoHospital(): void
     {
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $import = $this->createStub(Import::class);
-        $import->method('getHospital')->willReturn(null);
+        $import = new Import();
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::VIEW]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::VIEW]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDownloadSourceDeniedWhenImportHasNoHospital(): void
     {
         $admin = UserFactory::new()->asAdmin()->create();
-        $import = $this->createStub(Import::class);
-        $import->method('getHospital')->willReturn(null);
+        $import = new Import();
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DOWNLOAD_SOURCE]),
-        );
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DOWNLOAD_SOURCE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDeleteGrantedForHospitalOwner(): void
@@ -118,10 +110,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDeleteGrantedForHospitalOwnerEvenWhenNotCreator(): void
@@ -137,10 +128,9 @@ final class ImportVoterTest extends KernelTestCase
             'createdBy' => $owner,
         ]);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDeleteGrantedForAdmin(): void
@@ -149,10 +139,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDownloadSourceGrantedForAdmin(): void
@@ -161,10 +150,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DOWNLOAD_SOURCE]),
-        );
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DOWNLOAD_SOURCE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDownloadSourceGrantedForHospitalOwner(): void
@@ -172,10 +160,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DOWNLOAD_SOURCE]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DOWNLOAD_SOURCE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDownloadSourceGrantedForHospitalOwnerOfAClosureImport(): void
@@ -183,10 +170,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, type: ImportType::CLOSURE);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DOWNLOAD_SOURCE]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DOWNLOAD_SOURCE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDownloadSourceDeniedForTheCreatorWithAnImportGrantWhoIsNotTheOwner(): void
@@ -201,10 +187,9 @@ final class ImportVoterTest extends KernelTestCase
             'createdBy' => $owner,
         ]);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($creator), $import, [ImportVoter::DOWNLOAD_SOURCE]),
-        );
+        $vote = $this->voter->vote($this->createToken($creator), $import, [ImportVoter::DOWNLOAD_SOURCE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDownloadSourceDeniedForTheOwnerOfAnotherHospital(): void
@@ -214,10 +199,9 @@ final class ImportVoterTest extends KernelTestCase
         $import = $this->createImportForOwner($owner);
         $this->createImportForOwner($otherOwner);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($otherOwner), $import, [ImportVoter::DOWNLOAD_SOURCE]),
-        );
+        $vote = $this->voter->vote($this->createToken($otherOwner), $import, [ImportVoter::DOWNLOAD_SOURCE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDownloadSourceDeniedForForeignParticipant(): void
@@ -226,10 +210,9 @@ final class ImportVoterTest extends KernelTestCase
         $intruder = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::DOWNLOAD_SOURCE]),
-        );
+        $vote = $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::DOWNLOAD_SOURCE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDeleteDeniedForCreatorWithoutHospitalAccess(): void
@@ -238,10 +221,9 @@ final class ImportVoterTest extends KernelTestCase
         $creator = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, $creator);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($creator), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($creator), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDeleteGrantedForCreatorWithImportGrant(): void
@@ -257,10 +239,9 @@ final class ImportVoterTest extends KernelTestCase
             'createdBy' => $owner,
         ]);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($creator), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($creator), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testDeleteDeniedForForeignParticipant(): void
@@ -269,10 +250,9 @@ final class ImportVoterTest extends KernelTestCase
         $intruder = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testDeleteDeniedForGranteeWithImportPermissionButNotCreator(): void
@@ -289,10 +269,9 @@ final class ImportVoterTest extends KernelTestCase
             'createdBy' => $owner,
         ]);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($grantee), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($grantee), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testViewGrantedForUserWithImportGrant(): void
@@ -308,10 +287,9 @@ final class ImportVoterTest extends KernelTestCase
             'createdBy' => $owner,
         ]);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($grantee), $import, [ImportVoter::VIEW]),
-        );
+        $vote = $this->voter->vote($this->createToken($grantee), $import, [ImportVoter::VIEW]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testViewDeniedForUserWithOnlyViewGrant(): void
@@ -327,10 +305,9 @@ final class ImportVoterTest extends KernelTestCase
             'createdBy' => $owner,
         ]);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($grantee), $import, [ImportVoter::VIEW]),
-        );
+        $vote = $this->voter->vote($this->createToken($grantee), $import, [ImportVoter::VIEW]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testReprocessGrantedForHospitalOwnerWhoCreatedTheImport(): void
@@ -338,10 +315,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, filePath: $this->storedFile());
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testReprocessGrantedForAdmin(): void
@@ -350,10 +326,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, filePath: $this->storedFile());
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]),
-        );
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testReprocessDeniedForForeignParticipant(): void
@@ -362,10 +337,9 @@ final class ImportVoterTest extends KernelTestCase
         $intruder = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, filePath: $this->storedFile());
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::REPROCESS]),
-        );
+        $vote = $this->voter->vote($this->createToken($intruder), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testReprocessDeniedWhenTheSourceFileIsGone(): void
@@ -374,31 +348,43 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner);
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]),
-        );
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
-    public function testReprocessDeniedWhenTheCreatorLostTheImportPermission(): void
+    public function testDeleteStillGrantedWhenTheSourceFileIsGone(): void
+    {
+        $admin = UserFactory::new()->asAdmin()->create();
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $import = $this->createImportForOwner($owner);
+
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
+    }
+
+    public function testReprocessDeniedForAdminWhenTheCreatorLostTheImportPermission(): void
     {
         $admin = UserFactory::new()->asAdmin()->create();
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $creator = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, $creator, filePath: $this->storedFile());
 
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]),
-        );
-        self::assertSame(
-            Voter::ACCESS_DENIED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]),
-        );
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
+    }
+
+    public function testReprocessDeniedForOwnerWhenTheCreatorLostTheImportPermission(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $creator = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $import = $this->createImportForOwner($owner, $creator, filePath: $this->storedFile());
+
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_DENIED, $vote);
     }
 
     public function testReprocessGrantedWhileTheCreatorKeepsAnImportGrant(): void
@@ -414,10 +400,9 @@ final class ImportVoterTest extends KernelTestCase
             'createdBy' => $owner,
         ]);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($creator), $import, [ImportVoter::REPROCESS]),
-        );
+        $vote = $this->voter->vote($this->createToken($creator), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testClosureReprocessByAdminNeedsNoExtraRoleOfTheCreator(): void
@@ -427,10 +412,9 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, type: ImportType::CLOSURE, filePath: $this->storedFile());
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]),
-        );
+        $vote = $this->voter->vote($this->createToken($admin), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     public function testClosureReprocessGrantedForTheCreator(): void
@@ -438,32 +422,45 @@ final class ImportVoterTest extends KernelTestCase
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, type: ImportType::CLOSURE, filePath: $this->storedFile());
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
-    public function testSupportsTypeForImportOnly(): void
+    public function testSupportsTheImportType(): void
     {
-        self::assertTrue($this->voter->supportsType(Import::class));
-        self::assertFalse($this->voter->supportsType(Hospital::class));
+        $supported = $this->voter->supportsType(Import::class);
+
+        self::assertTrue($supported);
     }
 
-    public function testClosureImportIsVisibleAndDeletableLikeOtherImports(): void
+    public function testDoesNotSupportOtherTypes(): void
+    {
+        $supported = $this->voter->supportsType(Hospital::class);
+
+        self::assertFalse($supported);
+    }
+
+    public function testClosureImportIsVisibleLikeOtherImports(): void
     {
         // Closure imports left the beta (#1350): no extra role is needed.
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $import = $this->createImportForOwner($owner, type: ImportType::CLOSURE);
 
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::VIEW]),
-        );
-        self::assertSame(
-            Voter::ACCESS_GRANTED,
-            $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DELETE]),
-        );
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::VIEW]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
+    }
+
+    public function testClosureImportIsDeletableLikeOtherImports(): void
+    {
+        // Closure imports left the beta (#1350): no extra role is needed.
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $import = $this->createImportForOwner($owner, type: ImportType::CLOSURE);
+
+        $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DELETE]);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
     private function createImportForOwner(object $owner, ?object $createdBy = null, ImportType $type = ImportType::ALLOCATION, string $filePath = '/tmp/test.csv'): object
@@ -496,9 +493,7 @@ final class ImportVoterTest extends KernelTestCase
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
         $testToken = getenv('TEST_TOKEN') ?: '0';
         $targetDir = $importsBaseDir.'/_tests/'.$testToken.'/'.bin2hex(random_bytes(4));
-        if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
-            self::fail('Unable to create imports test directory: '.$targetDir);
-        }
+        new Filesystem()->mkdir($targetDir, 0775);
 
         $absolutePath = $targetDir.'/source.csv';
         file_put_contents($absolutePath, "a;b\n");
