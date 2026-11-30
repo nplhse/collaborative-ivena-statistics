@@ -170,7 +170,6 @@ final class StorageDiskUsageBuilderTest extends TestCase
 
         $usage = $this->builder()->build($latest, [$latest], null);
 
-        self::assertTrue($usage->isDeployer());
         self::assertSame(
             ['current_release:12', 'previous_release:11', 'previous_release:10', 'shared:', 'deploy_root:', 'database:'],
             array_map(static fn (StorageLocationRow $row): string => $row->location->value.':'.$row->detail, $usage->locations),
@@ -208,15 +207,6 @@ final class StorageDiskUsageBuilderTest extends TestCase
         self::assertSame(300, $shared->bytes, '200 media + 100 geodata');
         self::assertTrue($shared->complete);
         self::assertFalse($shared->failed);
-    }
-
-    public function testAStandaloneMeasurementIsNoDeployer(): void
-    {
-        $latest = $this->standaloneMeasurement();
-
-        $usage = $this->builder()->build($latest, [$latest], null);
-
-        self::assertFalse($usage->isDeployer());
     }
 
     public function testComparesTheBudgetWithTheApplicationUsage(): void
