@@ -138,7 +138,7 @@ final readonly class TransportTimeProfileBuilder
             foreach (array_keys($hiddenBuckets) as $bucket) {
                 $volume[$bucket] = 0;
             }
-            if (null !== $cells->reason('unknown', $unknownCount)) {
+            if ($cells->reason('unknown', $unknownCount) instanceof CellSuppressionReason) {
                 $unknownCount = 0;
             }
         }

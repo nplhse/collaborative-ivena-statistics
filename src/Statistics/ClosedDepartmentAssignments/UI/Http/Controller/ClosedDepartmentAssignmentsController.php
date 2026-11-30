@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
@@ -45,6 +47,7 @@ final class ClosedDepartmentAssignmentsController extends AbstractController
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -69,8 +72,12 @@ final class ClosedDepartmentAssignmentsController extends AbstractController
             $this->isGranted('ROLE_PARTICIPANT'),
             $this->drawerFilterFactory->fromRequest($request, ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS),
         );
-        $result = $this->dashboardService->buildSummary($criteria);
         $comparisonWithheld = $this->comparisonCheck->isWithheld($user, $criteria);
+        // #1858: small cells are hidden from restricted viewers.
+        $result = $this->dashboardService->buildSummary(
+            $criteria,
+            $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
+        );
 
         $pageViewModel = $this->statisticsPageViewModelFactory->create(
             $request,

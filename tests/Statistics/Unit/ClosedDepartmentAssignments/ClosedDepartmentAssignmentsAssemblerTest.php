@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\ClosedDepartmentAssignments;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -13,6 +15,7 @@ use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsAssembler;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentExploreUrlFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
+use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedRow;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentMetricsRow;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentSliceData;
 use PHPUnit\Framework\TestCase;
@@ -148,6 +151,33 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(4, $rows[0]->closedCount);
         self::assertSame(40.0, $rows[0]->shareOfClosed);
         self::assertSame('/explore/allocation', $rows[0]->exploreUrl);
+    }
+
+    /**
+     * #1858: a complete list of 30 closed cases: Innere 20 (hospitals 1–3), Chirurgie 6 (too few), Neuro 4 (one
+     * hospital). Two rows are hidden, so no complement is needed; hospital 9 is the viewer's own.
+     */
+    public function testNamedRowsHideSmallCellsForRestrictedViewers(): void
+    {
+        $rows = $this->assembler()->namedRows(
+            [
+                ['id' => 7, 'name' => 'Innere', 'closed' => 20, 'total' => 40],
+                ['id' => 8, 'name' => 'Chirurgie', 'closed' => 6, 'total' => 12],
+                ['id' => 9, 'name' => 'Neuro', 'closed' => 4, 'total' => 9],
+            ],
+            30,
+            $this->criteria(),
+            'speciality',
+            cells: new CellSuppressionContext([9], ['speciality.7' => [1, 2, 3], 'speciality.8' => [1, 2, 3], 'speciality.9' => [1]]),
+            cellKind: 'speciality',
+            complete: true,
+        );
+
+        self::assertSame(
+            [[20, null], [0, 'stats.cell_suppression.cases'], [0, 'stats.cell_suppression.hospitals']],
+            array_map(static fn (ClosedDepartmentNamedRow $row): array => [$row->closedCount, $row->suppressionLabel], $rows),
+        );
+        self::assertNull($rows[1]->shareOfClosed);
     }
 
     public function testTransportKeepsUnknownBucketAndNullMedian(): void
@@ -338,6 +368,7 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
             new IdentityTranslator(),
             new ClosedDepartmentExploreUrlFactory($router),
             new NativeClock(),
+            new CellSuppressionLabel(new IdentityTranslator()),
         );
     }
 

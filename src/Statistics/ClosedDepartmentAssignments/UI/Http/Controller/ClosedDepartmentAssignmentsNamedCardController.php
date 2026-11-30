@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
@@ -31,6 +32,7 @@ final class ClosedDepartmentAssignmentsNamedCardController extends AbstractContr
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private readonly ClosedDepartmentComparisonCheck $comparisonCheck,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -62,7 +64,7 @@ final class ClosedDepartmentAssignmentsNamedCardController extends AbstractContr
             'frameId' => $card->frameId(),
             'titleKey' => $card->titleKey(),
             'testId' => $card->testId(),
-            'rows' => $this->dashboardService->buildNamedCard($criteria, $card, $closedCount),
+            'rows' => $this->dashboardService->buildNamedCard($criteria, $card, $closedCount, $this->cellSuppressionViewer->context($user)),
             'topListUrl' => null === $topListReport
                 ? null
                 : $this->navigationUrlBuilder->build(
