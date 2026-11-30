@@ -19,7 +19,8 @@ final readonly class MonthlyReportView
      * @param array{
      *     chartType: string,
      *     labels: list<string>,
-     *     counts: list<int>,
+     *     counts: list<int|null>,
+     *     suppressedLabels?: list<string|null>,
      *     valueLabel?: string,
      *     xAxisLabel?: string,
      *     yAxisLabel?: string
@@ -58,6 +59,10 @@ final readonly class MonthlyReportView
         public bool $hasSourceData = false,
         public bool $canImport = false,
         public array $allocationTrend = [],
+        /** Texts shown instead of hidden figures (#1858). */
+        public ?string $allocationCountSuppressionLabel = null,
+        public ?string $withPhysicianSuppressionLabel = null,
+        public ?string $resusSuppressionLabel = null,
     ) {
     }
 }

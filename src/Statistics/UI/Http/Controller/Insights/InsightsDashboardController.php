@@ -134,7 +134,13 @@ final class InsightsDashboardController extends AbstractController
         if (InsightDimensionKey::IndicationGroups === $dimensionKey) {
             $indicationSubject = $this->subjectResolver->resolveGroup($id);
             if ($indicationSubject instanceof \App\Statistics\Application\IndicationDashboard\IndicationSubject) {
-                $memberRows = $this->memberCompareService->buildMemberRows($indicationSubject, $scope, $period, $drawerFilter);
+                $memberRows = $this->memberCompareService->buildMemberRows(
+                    $indicationSubject,
+                    $scope,
+                    $period,
+                    $drawerFilter,
+                    $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
+                );
                 $compareMemberRows = $this->memberCompareService->buildComparePickerRows($indicationSubject, $memberRows);
                 $memberRows = array_map(function (array $row) use ($request): array {
                     $row['insightUrl'] = $this->navigationUrlBuilder->build($request, 'app_stats_insights_show', [

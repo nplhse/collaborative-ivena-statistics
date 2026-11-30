@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\SummarizedReport\Monthly;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -15,6 +17,7 @@ final readonly class MonthlyReportType implements ReportTypeInterface
     public function __construct(
         private MonthlyReportBuilder $monthlyReportBuilder,
         private ComparisonPrivacyGate $comparisonPrivacyGate,
+        private CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -46,11 +49,19 @@ final readonly class MonthlyReportType implements ReportTypeInterface
     public function build(StatisticsContext $context, string $locale, array $options = []): ReportBuildResult
     {
         [$year, $month] = $this->yearAndMonth($options);
+        $withheld = $this->isComparisonWithheld($context, $options);
 
         return new ReportBuildResult(
             '@Statistics/reports/types/monthly.html.twig',
-            $this->monthlyReportBuilder->build($context, $locale, year: $year, month: $month),
-            $this->isComparisonWithheld($context, $options),
+            $this->monthlyReportBuilder->build(
+                $context,
+                $locale,
+                year: $year,
+                month: $month,
+                // #1858: small cells are hidden from restricted viewers.
+                cells: $withheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($context->user),
+            ),
+            $withheld,
         );
     }
 

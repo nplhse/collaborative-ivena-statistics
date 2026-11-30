@@ -12,6 +12,7 @@ use App\Statistics\Application\Mapping\DepartmentWasClosedSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentMetricsRow;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardSqlFilter;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -60,6 +61,59 @@ SQL;
             (int) ($row['total_department_count'] ?? 0),
             $this->toFloatOrNull($row['closed_mean_transport'] ?? null),
         );
+    }
+
+    /**
+     * The hospitals behind the counts of {@see self::fetch()} (#1858): "total", "closed", "regular" and
+     * "closed.<cell>" / "regular.<cell>" for "urgency.<code>", "gender.male|female|other", "with_physician", "resus",
+     * "cathlab", "cpr", "ventilated", "shock" and "pregnant".
+     *
+     * @return array<string, list<int>>
+     */
+    public function hospitalsByCell(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        ?StatisticsDrawerFilter $drawerFilter = null,
+    ): array {
+        if (\is_array($scope->hospitalIds) && [] === $scope->hospitalIds) {
+            return [];
+        }
+
+        [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
+        $cells = [
+            'urgency.'.AllocationStatsUrgencyProjectionCode::Emergency->value => 'urgency_code = '.AllocationStatsUrgencyProjectionCode::Emergency->value,
+            'urgency.'.AllocationStatsUrgencyProjectionCode::Inpatient->value => 'urgency_code = '.AllocationStatsUrgencyProjectionCode::Inpatient->value,
+            'urgency.'.AllocationStatsUrgencyProjectionCode::Outpatient->value => 'urgency_code = '.AllocationStatsUrgencyProjectionCode::Outpatient->value,
+            'gender.male' => 'gender_code = '.AllocationStatsGenderProjectionCode::Male->value,
+            'gender.female' => 'gender_code = '.AllocationStatsGenderProjectionCode::Female->value,
+            'gender.other' => 'gender_code = '.AllocationStatsGenderProjectionCode::Other->value,
+            'with_physician' => 'is_with_physician = true',
+            'resus' => 'requires_resus = true',
+            'cathlab' => 'requires_cathlab = true',
+            'cpr' => 'is_cpr = true',
+            'ventilated' => 'is_ventilated = true',
+            'shock' => 'is_shock = true',
+            'pregnant' => 'is_pregnant = true',
+        ];
+        $expressions = [
+            'total' => 'COUNT(*)',
+            'closed' => sprintf('COUNT(*) FILTER (WHERE %s)', DepartmentWasClosedSql::closed()),
+            'regular' => sprintf('COUNT(*) FILTER (WHERE %s)', DepartmentWasClosedSql::regular()),
+        ];
+        foreach (['closed' => DepartmentWasClosedSql::closed(), 'regular' => DepartmentWasClosedSql::regular()] as $side => $sideCondition) {
+            foreach ($cells as $key => $condition) {
+                $expressions[$side.'.'.$key] = sprintf('COUNT(*) FILTER (WHERE %s AND %s)', $sideCondition, $condition);
+            }
+        }
+
+        return HospitalBreakdown::hospitalIds(HospitalBreakdown::fetch(
+            $this->connection,
+            $expressions,
+            'FROM allocation_stats_projection WHERE '.$where,
+            $params,
+            $types,
+        ));
     }
 
     public function fetch(

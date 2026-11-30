@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\Controller;
 
+use App\Allocation\Domain\Entity\IndicationGroup;
+use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
@@ -11,12 +13,14 @@ use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationGroupFactory;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -150,6 +154,46 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         $this->assertResponseIsSuccessful();
         // Side A: the 4 CPR cases of one hospital; side B has no CPR case.
         self::assertStringContainsString('< 3 hospitals / 0,0%', $crawler->filter('[data-testid="stats-insights-compare-clinical"]')->text());
+    }
+
+    public function testMonthlyReportHidesSmallDepartmentsAndExplainsThem(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/reports/monthly?scope=public&year=2026&month=3');
+
+        $this->assertResponseIsSuccessful();
+        $tops = $crawler->filter('[data-testid="stats-monthly-report-tops"]')->text();
+        self::assertStringContainsString('CellAlone < 3 hospitals', (string) preg_replace('/\s+/', ' ', $tops));
+        self::assertStringContainsString('CellFew < 10', (string) preg_replace('/\s+/', ' ', $tops));
+        self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
+    }
+
+    public function testIndicationGroupMemberListHidesTheSmallMember(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $indicationId = $this->seed();
+        $group = IndicationGroupFactory::createOne(['name' => 'CellSuppressionGroup']);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $groupEntity = $entityManager->find(IndicationGroup::class, $group->getId());
+        self::assertNotNull($groupEntity);
+        foreach ([$indicationId, $this->fewIndicationId] as $memberId) {
+            $member = $entityManager->find(IndicationNormalized::class, $memberId);
+            self::assertNotNull($member);
+            $groupEntity->addIndication($member);
+        }
+        $entityManager->flush();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/statistics/insights/indication-groups/%d?scope=public&period=all', $group->getId()));
+
+        $this->assertResponseIsSuccessful();
+        // 19 + 3 = 22: the 3 is too small, so the 19 is hidden as well.
+        $members = (string) preg_replace('/\s+/', ' ', $crawler->filter('[data-testid="stats-indication-group-members"]')->text());
+        self::assertStringContainsString('< 10', $members);
+        self::assertStringContainsString('hidden', $members);
     }
 
     public function testAdministratorSeesTheCprCount(): void

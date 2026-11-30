@@ -93,7 +93,7 @@ final class IndicationGroupMemberCompareServiceTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{indicationId: int, label: string, total: int, withPhysicianShare: float, resusShare: float, urgencyEmergencyShare: float, shareWithinGroup: float}>
+     * @return list<array{indicationId: int, label: string, total: int, withPhysicianShare: float, resusShare: float, urgencyEmergencyShare: float, shareWithinGroup: float, suppressionLabel: ?string}>
      */
     private function buildMemberRows(IndicationSubject $subject): array
     {

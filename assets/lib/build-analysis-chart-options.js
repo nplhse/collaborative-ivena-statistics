@@ -231,11 +231,16 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     const isLine = chartType === 'line';
     const horizontal = data.horizontal === true;
 
+    // #1858: a payload with `suppressedLabels` keeps hidden points as null (no bar) and names them in the tooltip.
+    const suppressedLabels = Array.isArray(data.suppressedLabels) ? data.suppressedLabels : [];
     const coerceNumbers = (arr) => {
         if (!Array.isArray(arr)) {
             return [];
         }
-        return arr.map((v) => {
+        return arr.map((v, index) => {
+            if (v === null && suppressedLabels[index]) {
+                return null;
+            }
             const n = typeof v === 'number' ? v : Number(v);
             return Number.isFinite(n) ? n : 0;
         });
@@ -472,7 +477,14 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                           formatter: formatPercentValue,
                       },
                   }
-                : {}),
+                : suppressedLabels.length > 0
+                  ? {
+                        y: {
+                            formatter: (value, { dataPointIndex } = {}) =>
+                                suppressedLabels[dataPointIndex] ?? (value === null ? '' : value),
+                        },
+                    }
+                  : {}),
         },
         legend: {
             show: multi,

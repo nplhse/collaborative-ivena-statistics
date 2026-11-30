@@ -138,6 +138,42 @@ final class ProjectionTimeSeriesQuery
     }
 
     /**
+     * The hospitals behind each day ("Y-m-d") or month ("Y-m") of a period (#1858), for the small-cell rule. The
+     * rows are grouped by hospital, so the result stays small: days or months times hospitals.
+     *
+     * @param list<int>|null $hospitalIds
+     *
+     * @return array<string, list<int>>
+     */
+    public function hospitalsByDateInPeriod(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        bool $byDay,
+        ?int $dispatchAreaId = null,
+        ?StatisticsDrawerFilter $drawerFilter = null,
+    ): array {
+        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
+            ->select('p.createdYear AS year', 'p.createdMonth AS month', 'p.hospitalId AS hospitalId')
+            ->groupBy('year', 'month', 'hospitalId');
+        if ($byDay) {
+            $qb->addSelect('p.createdDay AS day')->addGroupBy('day');
+        }
+
+        /** @var list<array{year:numeric-string|int,month:numeric-string|int,day?:numeric-string|int,hospitalId:numeric-string|int}> $rows */
+        $rows = $qb->getQuery()->getArrayResult();
+        $out = [];
+        foreach ($rows as $row) {
+            $key = $byDay
+                ? sprintf('%04d-%02d-%02d', (int) $row['year'], (int) $row['month'], (int) ($row['day'] ?? 1))
+                : sprintf('%04d-%02d', (int) $row['year'], (int) $row['month']);
+            $out[$key][] = (int) $row['hospitalId'];
+        }
+
+        return $out;
+    }
+
+    /**
      * @param list<int>|null $hospitalIds
      *
      * @return list<array{year:int,count:int}>

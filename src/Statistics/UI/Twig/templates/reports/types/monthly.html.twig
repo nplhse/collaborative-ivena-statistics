@@ -13,12 +13,23 @@
         dashboardUrl: report.dashboardUrl,
     }) }}
 {% else %}
+    {# #1858: hidden figures show their text; component props take plain variables. #}
+    {% set allocationValue = report.allocationCountSuppressionLabel ?? report.allocationCount %}
+    {% set physicianHiddenLabel = report.withPhysicianSuppressionLabel ?? null %}
+    {% set physicianValue = physicianHiddenLabel ?? report.withPhysicianPercent %}
+    {% set physicianUnit = physicianHiddenLabel ? null : '%' %}
+    {% set resusHiddenLabel = report.resusSuppressionLabel ?? null %}
+    {% set resusValue = resusHiddenLabel ?? report.resusPercent %}
+    {% set resusUnit = resusHiddenLabel ? null : '%' %}
+    {% set closedHiddenLabel = report.closedDepartment.closedCountSuppressionLabel ?? null %}
+    {% set closedValue = closedHiddenLabel ?? report.closedDepartment.closedCount|format_number({fraction_digit: 0}) %}
+    {% set closedDepartmentValue = closedHiddenLabel ? null : report.closedDepartment.departmentCount %}
     <div class="row row-deck row-cards mb-3" data-testid="stats-monthly-report-summary">
         <div class="col-12 col-md-6 col-lg-4">
             <twig:KpiCard
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.allocations'|trans({}, 'statistics')"
-                :value="report.allocationCount"
+                :value="allocationValue"
                 :sparkline="report.allocationTrend"
                 data-testid="stats-monthly-report-kpis"
             />
@@ -112,8 +123,8 @@
             <twig:KpiCard
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.with_physician'|trans({}, 'statistics')"
-                :value="report.withPhysicianPercent"
-                unit="%"
+                :value="physicianValue"
+                :unit="physicianUnit"
                 :delta="report.withPhysicianMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
@@ -140,8 +151,8 @@
             <twig:KpiCard
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.resus'|trans({}, 'statistics')"
-                :value="report.resusPercent"
-                unit="%"
+                :value="resusValue"
+                :unit="resusUnit"
                 :delta="report.resusMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
@@ -166,7 +177,7 @@
                     <twig:KpiCard
                         :withheld="withheld"
                         :label="'stats.reports.monthly.closed_department.count'|trans({}, 'statistics')"
-                        :value="report.closedDepartment.closedCount|format_number({fraction_digit: 0})"
+                        :value="closedValue"
                         :description="report.closedDepartment.sharePercent is not null
                             ? report.closedDepartment.sharePercent|format_number({max_fraction_digit: 1}) ~ '% ' ~ 'stats.reports.monthly.closed_department.share_hint'|trans({}, 'statistics')
                             : null"
@@ -185,7 +196,7 @@
                     <twig:KpiCard
                         :withheld="withheld"
                         :label="'stats.reports.monthly.closed_department.departments'|trans({}, 'statistics')"
-                        :value="report.closedDepartment.departmentCount"
+                        :value="closedDepartmentValue"
                         :description="'stats.reports.monthly.closed_department.departments_hint'|trans({total: report.closedDepartment.totalDepartmentCount|format_number}, 'statistics')"
                         :colorizeTrend="true"
                         :invertTrend="true"
@@ -198,6 +209,9 @@
                         <div class="subheader">{{ 'stats.reports.monthly.closed_department.urgency'|trans({}, 'statistics') }}</div>
                         {% if withheld %}
                             <div class="mt-2">{{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}</div>
+                        {% elseif closedHiddenLabel %}
+                            {# #1858: the count is hidden, so its urgency split is too. #}
+                            <p class="text-secondary mb-0 mt-2">{{ closedHiddenLabel }}</p>
                         {% elseif report.closedDepartment.closedCount == 0 %}
                             <p class="text-secondary mb-0 mt-2" data-testid="stats-monthly-report-closed-department-empty">
                                 {{ 'stats.reports.monthly.closed_department.empty'|trans({}, 'statistics') }}
@@ -252,7 +266,7 @@
                                             <tr>
                                                 <td>{{ row.rank }}</td>
                                                 <td>{{ row.label }}</td>
-                                                <td class="text-end">{{ row.count|number_format(0, ',', '.') }}</td>
+                                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|number_format(0, ',', '.') }}</td>
                                                 <td class="text-end">{{ row.shareDisplay }}</td>
                                             </tr>
                                         {% endfor %}
@@ -265,4 +279,9 @@
             </div>
         {% endfor %}
     </div>
+{% endif %}
+
+{# #1858: explained once below the report. #}
+{% if stats_cells_suppressed() %}
+    {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-3'}) }}
 {% endif %}
