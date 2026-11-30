@@ -58,8 +58,8 @@ final readonly class GenericAllocationDistributionSqlBuilder
         $types = $this->scopeSqlFilter->parameterTypes($params);
         ReferenceGroupSqlParameters::apply($query, $primary, $series, $params, $types);
 
-        $conditions[] = 'arrival_at IS NOT NULL';
-        $conditions[] = 'created_at IS NOT NULL';
+        // #1787: only valid transport times; a negative duration is missing, not a value.
+        $conditions[] = StatisticsTransportTimeSql::validCondition();
 
         if (!$query->includeNullBuckets) {
             $this->appendExcludeNullConditions($conditions, $params, $types, $primary);

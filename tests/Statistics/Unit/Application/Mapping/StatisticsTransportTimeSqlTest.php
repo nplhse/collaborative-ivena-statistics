@@ -12,7 +12,7 @@ final class StatisticsTransportTimeSqlTest extends TestCase
     public function testPreciseMinutesExpressionWithoutAlias(): void
     {
         self::assertSame(
-            'EXTRACT(EPOCH FROM (arrival_at - created_at)) / 60.0',
+            'CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at)) / 60.0 END',
             StatisticsTransportTimeSql::preciseMinutesExpression(),
         );
     }
@@ -20,7 +20,7 @@ final class StatisticsTransportTimeSqlTest extends TestCase
     public function testPreciseMinutesExpressionWithAlias(): void
     {
         self::assertSame(
-            'EXTRACT(EPOCH FROM (asp.arrival_at - asp.created_at)) / 60.0',
+            'CASE WHEN asp.arrival_at >= asp.created_at THEN EXTRACT(EPOCH FROM (asp.arrival_at - asp.created_at)) / 60.0 END',
             StatisticsTransportTimeSql::preciseMinutesExpression('asp'),
         );
     }
@@ -36,12 +36,20 @@ final class StatisticsTransportTimeSqlTest extends TestCase
             StatisticsTransportTimeSql::medianPreciseMinutes('asp'),
         );
         self::assertStringContainsString(
-            'AVG(EXTRACT(EPOCH FROM (arrival_at - created_at))',
+            'AVG(CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))',
             StatisticsTransportTimeSql::meanPreciseMinutes(),
         );
         self::assertStringContainsString(
             'PERCENTILE_CONT(0.25)',
             StatisticsTransportTimeSql::percentilePreciseMinutes(0.25),
+        );
+    }
+
+    public function testValidCondition(): void
+    {
+        self::assertSame(
+            ['arrival_at >= created_at', 'asp.arrival_at >= asp.created_at'],
+            [StatisticsTransportTimeSql::validCondition(), StatisticsTransportTimeSql::validCondition('asp')],
         );
     }
 }

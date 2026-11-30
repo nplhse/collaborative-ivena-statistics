@@ -241,6 +241,20 @@ The insights card needs at least 100 allocations in the period **and** in the co
 benchmark minimum of 500 comparison cases does not apply here. The tiles keep their own minimum of 20 cases for
 ratios. A caption under the tiles names the comparison period.
 
+## Transport time (#1787)
+
+A transport time is the duration from `created_at` to `arrival_at`. It is **valid** when both timestamps exist and the
+arrival is not before the creation; 0 minutes is valid. A negative duration counts as missing everywhere:
+
+- Mean, median and percentiles (Overview, Benchmarking, Case Flow, Insights compare, indication dashboard, Closed
+  Departments, Analysis Explorer metrics) use `StatisticsTransportTimeSql`, which returns `NULL` for invalid
+  durations, so the aggregates leave them out.
+- The projection column `allocation_stats_projection.transport_time_minutes` (rounded minutes) is `NULL` for the same
+  rows, also when the negative duration would round to 0. Time buckets, isochrone bands and Case Flow geographic
+  segments count these rows as `unknown`.
+
+Case counts are not affected: an allocation without a valid transport time still counts as a case.
+
 ## Age group filter
 
 The filter drawer and the Analysis Explorer share one age-group filter: URL key `age_group`
