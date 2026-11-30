@@ -11,7 +11,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\UI\Http\Presenter\Coverage\ImportCoverageViewFactory;
 use App\Import\UI\Http\Presenter\ImportDetailViewFactory;
-use App\Tests\Import\Doubles\Service\StubImportTypeExtension;
+use App\Tests\Import\Doubles\StubImportTypeExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;

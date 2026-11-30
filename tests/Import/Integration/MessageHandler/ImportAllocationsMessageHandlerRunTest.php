@@ -24,8 +24,8 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use App\Tests\Import\Doubles\Service\Adapter\InMemoryRejectWriter;
-use App\Tests\Import\Doubles\Service\Adapter\InMemoryRowReader;
+use App\Tests\Import\Doubles\InMemoryRejectWriter;
+use App\Tests\Import\Doubles\InMemoryRowReader;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 

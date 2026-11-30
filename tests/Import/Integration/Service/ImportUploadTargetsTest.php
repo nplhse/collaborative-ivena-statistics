@@ -13,7 +13,7 @@ use App\Import\Application\Contracts\ImportTypeExtensionInterface;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Application\Service\ImportUploadTargets;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Import\Doubles\Service\StubImportTypeExtension;
+use App\Tests\Import\Doubles\StubImportTypeExtension;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

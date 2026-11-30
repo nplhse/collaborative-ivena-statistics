@@ -14,8 +14,8 @@ use App\Import\Application\Service\AllocationImporter;
 use App\Import\Application\Service\AllocationRowProcessorRegistry;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\AllocationRowType;
-use App\Tests\Import\Doubles\Service\Adapter\InMemoryRejectWriter;
-use App\Tests\Import\Doubles\Service\Adapter\InMemoryRowReader;
+use App\Tests\Import\Doubles\InMemoryRejectWriter;
+use App\Tests\Import\Doubles\InMemoryRowReader;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\ErrorHandler\BufferingLogger;
@@ -143,7 +143,7 @@ final class AllocationImporterTest extends TestCase
     {
         $reader = InMemoryRowReader::fromAssocRows([
             ['pzc' => 'A1'],
-            ['foo' => 'bar'],
+            ['pzc' => 'B2'],
         ]);
         $rejectWriter = new InMemoryRejectWriter();
 

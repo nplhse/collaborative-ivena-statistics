@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Doubles\Service;
+namespace App\Tests\Import\Doubles;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Import\Application\Contracts\ImportTypeExtensionInterface;

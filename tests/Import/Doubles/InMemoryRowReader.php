@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Doubles\Service\Adapter;
+namespace App\Tests\Import\Doubles;
 
 use App\Import\Application\Contracts\RowReaderInterface;
 
+/**
+ * Reads rows from memory the way SplCsvRowReader reads them from a file; RowReaderContract holds both to the same
+ * expectations. Unlike a file, it can be built without a header.
+ */
 final readonly class InMemoryRowReader implements RowReaderInterface
 {
     /** @var list<string>|null */
@@ -15,9 +19,9 @@ final readonly class InMemoryRowReader implements RowReaderInterface
      * @param list<string>|null  $rawHeaderRow
      * @param list<list<string>> $numericRows
      */
-    public function __construct(private ?array $rawHeaderRow = null, private array $numericRows = [])
+    public function __construct(?array $rawHeaderRow = null, private array $numericRows = [])
     {
-        $this->headerRow = null === $this->rawHeaderRow ? null : \array_map($this->normalizeHeader(...), $this->rawHeaderRow);
+        $this->headerRow = null === $rawHeaderRow ? null : $this->makeUniqueHeaders(\array_map($this->normalizeHeader(...), $rawHeaderRow));
     }
 
     /**
@@ -50,18 +54,17 @@ final readonly class InMemoryRowReader implements RowReaderInterface
         return $this->headerRow;
     }
 
-    /** @return list<string>|null */
-    public function rawHeader(): ?array
-    {
-        return $this->rawHeaderRow;
-    }
-
     #[\Override]
     /** @return iterable<list<string>> */
     public function rows(): iterable
     {
         foreach ($this->numericRows as $row) {
-            yield $row;
+            $trimmed = \array_map(\trim(...), $row);
+            if (array_all($trimmed, static fn (string $cell): bool => '' === $cell)) {
+                continue;
+            }
+
+            yield $trimmed;
         }
     }
 
@@ -74,20 +77,17 @@ final readonly class InMemoryRowReader implements RowReaderInterface
         }
 
         $count = \count($this->headerRow);
-        foreach ($this->numericRows as $row) {
-            $values = \array_slice($row, 0, $count);
-            if (\count($values) < $count) {
-                $values += \array_fill(\count($values), $count - \count($values), '');
-            }
+        foreach ($this->rows() as $row) {
+            $values = \array_pad(\array_slice($row, 0, $count), $count, '');
 
-            $assoc = \array_combine($this->headerRow, $values);
-            yield $assoc;
+            yield \array_combine($this->headerRow, $values);
         }
     }
 
     private function normalizeHeader(string $header): string
     {
-        $header = \trim($header);
+        $header = \Normalizer::normalize(\trim($header), \Normalizer::FORM_C);
+        $header = false === $header ? '' : $header;
         $map = ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'Ä' => 'ae', 'Ö' => 'oe', 'Ü' => 'ue', 'ß' => 'ss'];
         $header = \strtr($header, $map);
         $header = \preg_replace('/[^A-Za-z0-9]+/', ' ', $header) ?? '';
@@ -98,5 +98,23 @@ final readonly class InMemoryRowReader implements RowReaderInterface
         }
 
         return \implode('_', \explode(' ', \strtolower($header)));
+    }
+
+    /**
+     * @param list<string> $headers
+     *
+     * @return list<string>
+     */
+    private function makeUniqueHeaders(array $headers): array
+    {
+        $result = [];
+        $seen = [];
+        foreach ($headers as $index => $header) {
+            $name = '' !== $header ? $header : 'col_'.($index + 1);
+            $seen[$name] = ($seen[$name] ?? 0) + 1;
+            $result[] = 1 === $seen[$name] ? $name : $name.'_'.$seen[$name];
+        }
+
+        return $result;
     }
 }

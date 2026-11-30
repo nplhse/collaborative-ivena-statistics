@@ -165,7 +165,7 @@ ADR [009](../02-architecture/decisions/009-ports-repositories-query-objects-and-
 - **A fake pays off for simple access** (find, save, delete) used by application logic. It sits behind a narrow interface in the owning context's `Application/Contract/`, lives under `tests/<Context>/Doubles/`, and a **contract test** proves that the fake and the Doctrine implementation behave the same: one abstract test class with the expectations, one subclass for the fake (unit) and one for the real implementation (integration).
 - Complex queries are not faked; they would have to be implemented twice. The code that uses them gets the query result as data, or stays an integration test.
 
-Reference: the import ports in `src/Import/Application/Contracts/` (`RowReaderInterface`, `RejectWriterInterface`) with the fakes in `tests/Import/Doubles/` and `AllocationImporterTest`. These fakes predate the contract-test rule and do not have one yet.
+Reference: the import ports in `src/Import/Application/Contracts/` (`RowReaderInterface`, `RejectWriterInterface`) with the fakes in `tests/Import/Doubles/` and `AllocationImporterTest`. Their contract tests are `tests/Import/Contract/RowReaderContract.php` (fake and `SplCsvRowReader`) and `tests/Import/Contract/RejectWriterContract.php` (fake, `SplCsvRejectWriter` and `DoctrineRejectWriter`).
 
 PR checklist: see [CONTRIBUTING.md](../../CONTRIBUTING.md) — stub by default, spy for side effects.
 

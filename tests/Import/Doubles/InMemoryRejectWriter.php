@@ -2,14 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Import\Doubles\Service\Adapter;
+namespace App\Tests\Import\Doubles;
 
 use App\Import\Application\Contracts\RejectWriterInterface;
 use App\Import\Domain\Entity\Import;
 
+/**
+ * Keeps rejects in memory; RejectWriterContract holds it to the expectations of the CSV and database writers.
+ * Unlike those, it accepts write() without start(), so importer tests need no Import with an id.
+ */
 final class InMemoryRejectWriter implements RejectWriterInterface
 {
-    /** @var array<int,array{line:int|null,messages:array<int,string>,row:array<string,string>}> */
+    /** @var list<array{line:int|null,messages:list<string>,row:array<string,string|null>}> */
     private array $records = [];
 
     private int $count = 0;
@@ -23,20 +27,16 @@ final class InMemoryRejectWriter implements RejectWriterInterface
     #[\Override]
     public function start(Import $import): void
     {
+        $this->count = 0;
     }
 
     #[\Override]
     public function write(array $row, array $messages, ?int $line = null): void
     {
-        $assocRow = [];
-        foreach ($row as $k => $v) {
-            $assocRow[$k] = $v ?? '';
-        }
-
         $this->records[] = [
             'line' => $line,
             'messages' => $messages,
-            'row' => $assocRow,
+            'row' => $row,
         ];
         ++$this->count;
     }
@@ -56,28 +56,12 @@ final class InMemoryRejectWriter implements RejectWriterInterface
     #[\Override]
     public function getPath(): ?string
     {
-        // no real file – keep null or return a sentinel like 'memory://rejects'
         return null;
     }
 
-    /** @return array<int,array{line:int|null,messages:array<int,string>,row:array<string,string>}> */
+    /** @return list<array{line:int|null,messages:list<string>,row:array<string,string|null>}> */
     public function all(): array
     {
         return $this->records;
-    }
-
-    public function toCsv(string $delimiter = ';'): string
-    {
-        $lines = [];
-        $lines[] = implode($delimiter, ['line', 'error_messages', 'row_json']);
-
-        foreach ($this->records as $rec) {
-            $line = (string) ($rec['line'] ?? '');
-            $msgs = implode(' | ', $rec['messages']);
-            $json = \json_encode($rec['row'], \JSON_UNESCAPED_UNICODE);
-            $lines[] = implode($delimiter, [$line, $msgs, $json]);
-        }
-
-        return implode("\n", $lines)."\n";
     }
 }
