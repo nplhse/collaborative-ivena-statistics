@@ -134,11 +134,13 @@ final class AllocationQueryParametersDTOTest extends TestCase
             'sorting, paging and the page size are no filters' => ['query' => new AllocationQueryParametersDTO(page: 2, limit: 25, cursor: 'abc', orderBy: 'asc', sortBy: 'age'), 'expected' => 0],
             'empty values from the form are no filters' => ['query' => new AllocationQueryParametersDTO(tier: '', urgency: '', secondaryTransport: '', closureAtAssignment: '', hospitalScope: ''), 'expected' => 0],
             'one filter' => ['query' => new AllocationQueryParametersDTO(urgency: '1'), 'expected' => 1],
+            'the import alone' => ['query' => new AllocationQueryParametersDTO(importId: 12), 'expected' => 1],
             'a "no" counts like a "yes"' => ['query' => new AllocationQueryParametersDTO(requiresResus: 0, isInfectious: '0'), 'expected' => 2],
             'the created-at range counts once' => ['query' => new AllocationQueryParametersDTO(createdFrom: '2025-01-01', createdUntil: '2025-12-31'), 'expected' => 1],
             'the hospital filter' => ['query' => new AllocationQueryParametersDTO(hospitalFilter: 'my_hospitals'), 'expected' => 1],
             'the legacy hospital scope' => ['query' => new AllocationQueryParametersDTO(hospitalScope: 'my_hospitals', hospital: 7), 'expected' => 1],
             'every filter' => ['query' => new AllocationQueryParametersDTO(
+                importId: 12,
                 tier: 'Full',
                 location: 'Urban',
                 size: 'Large',
@@ -166,7 +168,7 @@ final class AllocationQueryParametersDTOTest extends TestCase
                 transportType: 'G',
                 hospitalFilter: '9',
                 createdFrom: '2025-01-01',
-            ), 'expected' => 27],
+            ), 'expected' => 28],
         ];
     }
 }

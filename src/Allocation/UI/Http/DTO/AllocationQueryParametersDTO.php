@@ -135,6 +135,8 @@ final readonly class AllocationQueryParametersDTO
     public function activeFilterCount(): int
     {
         $values = [
+            // A link from an import opens the list with only importId set (#1871).
+            $this->importId,
             $this->tier,
             $this->location,
             $this->size,
