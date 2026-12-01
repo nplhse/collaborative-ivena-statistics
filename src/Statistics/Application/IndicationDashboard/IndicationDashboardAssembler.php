@@ -233,17 +233,19 @@ final readonly class IndicationDashboardAssembler
      *
      * @return list<IndicationDistributionRow>
      */
-    public function buildAgeGroupDistribution(array $ageGroupCounts, int $total, ?CellSuppressionContext $cells = null): array
+    public function buildAgeGroupDistribution(array $ageGroupCounts, ?CellSuppressionContext $cells = null): array
     {
         $counts = [];
         foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $key) {
             $counts['age_group.'.$key] = $ageGroupCounts[$key] ?? 0;
         }
         $hidden = $this->hiddenCells($cells, $counts, true);
+        // #1795: shares of the cases with an age; cases without one are left out of numerator and denominator.
+        $withAge = array_sum($counts);
 
         $rows = [];
         foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $key) {
-            $rows[] = $this->distributionRow('stats.indication.age_group.'.$key, $counts['age_group.'.$key], $total, $hidden['age_group.'.$key] ?? null);
+            $rows[] = $this->distributionRow('stats.indication.age_group.'.$key, $counts['age_group.'.$key], $withAge, $hidden['age_group.'.$key] ?? null);
         }
 
         return $rows;

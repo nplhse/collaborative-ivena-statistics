@@ -172,12 +172,20 @@ final class IndicationDashboardAssemblerTest extends TestCase
             ['age' => 40, 'count' => 3],
             ['age' => 55, 'count' => 7],
         ]);
-        $groups = $this->assembler->buildAgeGroupDistribution(['50_59' => 4, '80_89' => 1], 5);
+        $groups = $this->assembler->buildAgeGroupDistribution(['50_59' => 4, '80_89' => 1]);
 
         self::assertSame(['40', '55'], $histogram->labels);
         self::assertSame(80.0, $groups[4]->percent);
         self::assertSame(20.0, $groups[7]->percent);
         self::assertSame(0.0, $groups[0]->percent);
+    }
+
+    public function testAgeGroupSharesLeaveOutCasesWithoutAge(): void
+    {
+        // #1795: 10 cases, 1 without age (not in the age buckets); 3 of the 9 with an age are 80–89 → 33.3 %.
+        $groups = $this->assembler->buildAgeGroupDistribution(['50_59' => 6, '80_89' => 3, 'unknown' => 1]);
+
+        self::assertSame([33.3, 66.7], [$groups[7]->percent, $groups[4]->percent]);
     }
 
     public function testBuildDistributionSections(): void
@@ -278,7 +286,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
             'age_group.40_49' => [1, 2, 3],
         ]);
 
-        $rows = $this->assembler->buildAgeGroupDistribution(['18_29' => 40, '30_39' => 30, '40_49' => 6], 76, $cells);
+        $rows = $this->assembler->buildAgeGroupDistribution(['18_29' => 40, '30_39' => 30, '40_49' => 6], $cells);
         $byLabel = [];
         foreach ($rows as $row) {
             $byLabel[$row->labelTranslationKey] = [$row->count, $row->suppressionLabel];
@@ -336,7 +344,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
 
     public function testWithoutAnActiveContextNothingIsHidden(): void
     {
-        $rows = $this->assembler->buildAgeGroupDistribution(['0_17' => 3], 3, CellSuppressionContext::none());
+        $rows = $this->assembler->buildAgeGroupDistribution(['0_17' => 3], CellSuppressionContext::none());
 
         self::assertSame([3, null], [$rows[0]->count, $rows[0]->suppressionLabel]);
     }

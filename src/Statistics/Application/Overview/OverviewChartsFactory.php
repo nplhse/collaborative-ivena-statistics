@@ -55,7 +55,7 @@ final readonly class OverviewChartsFactory
                 'heatmapDayTime' => $this->heatmapPayload($dayTimeHeatmap),
                 'heatmapShift' => $this->heatmapPayload($shiftHeatmap),
             ],
-            $this->indicationDashboardAssembler->buildAgeGroupDistribution($metrics->ageGroupCounts, $total, $cells),
+            $this->indicationDashboardAssembler->buildAgeGroupDistribution($metrics->ageGroupCounts, $cells),
             $this->buildTransportDistribution($slice, $total, $cells),
             $this->indicationDashboardAssembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells),
             $metrics->medianAge,

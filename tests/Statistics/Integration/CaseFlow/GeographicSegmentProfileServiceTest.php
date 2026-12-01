@@ -31,6 +31,7 @@ use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatal
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileService;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -192,6 +193,62 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
         self::assertSame('field.infection', $features->groups[0]->rows[6]->labelTranslationKey);
         self::assertSame(4, $features->groups[0]->rows[2]->count);
         self::assertSame('statistics.distribution.dim.is_ventilated', $features->groups[0]->rows[2]->labelTranslationKey);
+    }
+
+    /**
+     * #1795: 10 cases, 1 without age; 3 of the 9 with an age are 80–89 → 33.3 %, not 30 %.
+     */
+    public function testAgeSharesLeaveOutCasesWithoutAge(): void
+    {
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'geo-age-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'GeoAgeState']);
+        $home = DispatchAreaFactory::createOne(['name' => 'GeoAgeHome', 'state' => $state]);
+        $hospital = HospitalFactory::createOne(['name' => 'GeoAgeHospital', 'state' => $state, 'dispatchArea' => $home]);
+        SpecialityFactory::createOne(['name' => 'GeoAgeSpec']);
+        DepartmentFactory::createOne(['name' => 'GeoAgeDept']);
+        AssignmentFactory::createOne(['name' => 'GeoAgeAssign']);
+        IndicationRawFactory::createOne(['name' => 'GeoAgeRaw', 'code' => 912_712]);
+        $import = ImportFactory::createOne(['name' => 'GeoAgeImport', 'hospital' => $hospital, 'createdBy' => $user]);
+        $defaults = [
+            'import' => $import,
+            'hospital' => $hospital,
+            'state' => $state,
+            'dispatchArea' => $home,
+            'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:15:00'),
+        ];
+        AllocationFactory::createMany(6, ['age' => 55] + $defaults);
+        AllocationFactory::createMany(3, ['age' => 85] + $defaults);
+        $withoutAge = AllocationFactory::createOne(['age' => 30] + $defaults);
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+        // The import rejects rows without an age today; the projection column is nullable, so set it directly.
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE allocation_stats_projection SET age = NULL WHERE id = :id', ['id' => $withoutAge->getId()]);
+
+        $criteria = new CaseFlowCriteria(
+            new StatisticsFilter(StatisticsFilterScope::Hospital, $hospital->getId(), null, StatisticsFilterPeriod::Last12Months),
+            new StatisticsScopeCriteria([$hospital->getId()]),
+            new StatisticsPeriodBounds(null),
+            CaseFlowMode::HospitalOrigin,
+        );
+        $catalog = new GeographicSegmentCatalogFactory()->fromMapFeatures(
+            [new CaseFlowMapFeature($home->getId(), 'GeoAgeHome', 'geoagehome', 10, 100.0, false)],
+            null,
+            true,
+        );
+
+        $rows = self::getContainer()->get(GeographicSegmentProfileService::class)->build(
+            $criteria,
+            $catalog,
+            GeographicSegment::originArea($home->getId()),
+            GeographicSegmentProfileDimension::Age,
+        )->groups[0]->rows;
+
+        self::assertSame(
+            [['stats.benchmark.age_group.50_59', 6, 66.7], ['stats.benchmark.age_group.80_89', 3, 33.3]],
+            [[$rows[4]->labelTranslationKey, $rows[4]->count, $rows[4]->segmentPercent], [$rows[7]->labelTranslationKey, $rows[7]->count, $rows[7]->segmentPercent]],
+        );
     }
 
     public function testTravelBandUrgencyIsComparedAgainstHospitalPopulation(): void

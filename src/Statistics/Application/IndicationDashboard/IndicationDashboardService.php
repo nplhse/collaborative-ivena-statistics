@@ -130,7 +130,7 @@ final readonly class IndicationDashboardService
             $this->assembler->buildTransportDistribution($metrics, $cells),
             $this->assembler->buildTransportTimeDistribution($slice->transportTimeBucketCounts, $total, $cells),
             $this->assembler->buildClinicalFeatures($metrics, $cells),
-            $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $total, $cells),
+            $this->assembler->buildAgeGroupDistribution($slice->ageGroupCounts, $cells),
             $metrics->medianAgeIndication,
             $metrics,
         );

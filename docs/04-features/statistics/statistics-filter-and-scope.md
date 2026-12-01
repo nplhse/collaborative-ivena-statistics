@@ -296,6 +296,13 @@ under the age-group field. Today the import rejects rows without an age (`Alloca
 1–99), but `allocation_stats_projection.age` is nullable, so the rule is part of the filter
 definition and covered by tests.
 
+**Age distributions (#1795).** The same rule holds for every age-group distribution: the Overview
+(population profile and chart), the indication dashboard, Benchmarking and Insights compare (per
+side), Case Flow geographic segments (segment and reference) and the Analysis Explorer. Cases
+without an age are left out of numerator and denominator alike, so the shares are shares of the
+cases with an age and add up to 100 %. No distribution shows an "unknown" bucket. The median age
+ignores them as well.
+
 **Where it applies.** Every query on Top Lists (including CSV export; the comparison side gets the
 same filter), Case Flow (the public baseline used for insights stays unfiltered) and the Analysis
 Explorer (including export; dropped when `age_group` is a row or column axis) and the monthly report

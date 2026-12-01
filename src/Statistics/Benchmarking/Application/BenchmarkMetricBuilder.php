@@ -157,12 +157,24 @@ final readonly class BenchmarkMetricBuilder
             '90_99' => 'stats.benchmark.age_group.90_99',
         ];
 
+        // #1795: cases without an age are left out of numerator and denominator, as in the age filter and the Explorer.
+        $primaryWithAge = 0;
+        $comparisonWithAge = 0;
+        foreach ($this->rowsForDimension($result->distributionRows, 'age_group') as $row) {
+            if (\in_array($row->bucketKey, StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS, true)) {
+                $primaryWithAge += $row->primaryCount;
+                $comparisonWithAge += $row->comparisonCount;
+            }
+        }
+
         return $this->buildOrderedShareDistribution(
             BenchmarkMetricKey::AgeGroups,
             $result,
             'age_group',
             StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS,
             $labelKeys,
+            $primaryWithAge,
+            $comparisonWithAge,
         );
     }
 
@@ -347,7 +359,11 @@ final readonly class BenchmarkMetricBuilder
         string $rowDimension,
         array $orderedBucketKeys,
         array $labelKeys,
+        ?int $primaryTotal = null,
+        ?int $comparisonTotal = null,
     ): BenchmarkDistribution {
+        $primaryTotal ??= $result->primary->total;
+        $comparisonTotal ??= $result->comparison->total;
         $rowsByKey = [];
         foreach ($this->rowsForDimension($result->distributionRows, $rowDimension) as $row) {
             $rowsByKey[$row->bucketKey] = $row;
@@ -362,8 +378,8 @@ final readonly class BenchmarkMetricBuilder
             $row = $rowsByKey[$bucketKey] ?? null;
             $primaryCount = $row->primaryCount ?? 0;
             $comparisonCount = $row->comparisonCount ?? 0;
-            $primaryShare = $this->sideShare($primaryCount, $result->primary->total);
-            $comparisonShare = $this->sideShare($comparisonCount, $result->comparison->total);
+            $primaryShare = $this->sideShare($primaryCount, $primaryTotal);
+            $comparisonShare = $this->sideShare($comparisonCount, $comparisonTotal);
             $buckets[] = new BenchmarkDistributionBucket(
                 $bucketKey,
                 $labelKeys[$bucketKey],
