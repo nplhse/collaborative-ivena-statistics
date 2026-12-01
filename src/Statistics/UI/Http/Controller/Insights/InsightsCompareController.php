@@ -31,7 +31,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class InsightsCompareController extends AbstractController
@@ -68,25 +67,19 @@ final class InsightsCompareController extends AbstractController
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_insights_compare', $publicRedirect['query']);
         }
 
         $pair = $this->subjectRequestParser->parse($request);
         if (!$pair instanceof \App\Statistics\Application\InsightCompare\DTO\InsightCompareSubjectPair) {
-            $this->addFlash('error', $this->translator->trans('stats.insights.compare.error.missing_selection', [], 'statistics'));
-
+            // #1796: an invalid or unknown selection falls back to the Insights overview silently.
             return $this->redirectToRoute('app_stats_insights', $request->query->all());
         }
 
         $subjectA = $this->registry->get($pair->dimensionA)->resolve($pair->idA);
         $subjectB = $this->registry->get($pair->dimensionB)->resolve($pair->idB);
         if (!$subjectA instanceof InsightSubject || !$subjectB instanceof InsightSubject) {
-            $this->addFlash('error', $this->translator->trans('stats.insights.compare.error.missing_selection', [], 'statistics'));
-
+            // #1796: an invalid or unknown selection falls back to the Insights overview silently.
             return $this->redirectToRoute('app_stats_insights', $request->query->all());
         }
 

@@ -58,10 +58,6 @@ final class TopListsController extends AbstractController
 
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_top_lists', $publicRedirect['query']);
         }
 
@@ -111,10 +107,6 @@ final class TopListsController extends AbstractController
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_top_lists_show', ['report' => $report] + $publicRedirect['query']);
         }
 

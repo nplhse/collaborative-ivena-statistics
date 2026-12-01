@@ -100,7 +100,8 @@ final class IsochroneOriginHeatmapController extends AbstractController
         if (\is_string($dimension) && '' !== $dimension && null !== $id) {
             $dimensionKey = InsightDimensionKey::tryFrom($dimension);
             if (!$dimensionKey instanceof InsightDimensionKey) {
-                return InsightPopulationFilter::indications([]);
+                // #1796: an unknown dimension is dropped silently, as if none was given.
+                return null;
             }
 
             $subject = $this->insightDimensionRegistry->get($dimensionKey)->resolve($id);

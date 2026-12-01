@@ -6797,10 +6797,6 @@
         <source>stats.insights.compare.submit</source>
         <target>Compare</target>
       </trans-unit>
-      <trans-unit id="StatsInsCmp09" resname="stats.insights.compare.error.missing_selection">
-        <source>stats.insights.compare.error.missing_selection</source>
-        <target>Please select two Insight objects to compare.</target>
-      </trans-unit>
       <trans-unit id="StatsInsCmp10" resname="stats.insights.compare.error.same_subject">
         <source>stats.insights.compare.error.same_subject</source>
         <target>Please select two different objects or change scope or period for B.</target>

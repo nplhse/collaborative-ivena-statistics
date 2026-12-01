@@ -7,6 +7,7 @@ namespace App\Statistics\UI\Http\Controller\Insights;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightSearchService;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,9 +33,7 @@ final class InsightsSearchController extends AbstractController
         $query = trim($request->query->getString('q'));
         $dimensionSlug = $request->query->get('dimension');
         $onlyDimension = \is_string($dimensionSlug) ? InsightDimensionKey::tryFrom($dimensionSlug) : null;
-        $maxResults = $request->query->has('limit') && is_numeric($request->query->get('limit'))
-            ? $request->query->getInt('limit')
-            : null;
+        $maxResults = StatisticsQueryValue::int($request->query, 'limit');
 
         $hits = $this->searchService->search($query, $request, $onlyDimension, $maxResults);
         unset($filter);

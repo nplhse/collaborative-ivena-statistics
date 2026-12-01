@@ -7,6 +7,7 @@ namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
@@ -88,8 +89,9 @@ final class ClosedDepartmentAssignmentsRankingsController extends AbstractContro
         Request $request,
         ClosedDepartmentAssignmentsCriteria $criteria,
     ): int {
-        if ($request->query->has('closedCount')) {
-            return max(0, $request->query->getInt('closedCount'));
+        $closedCount = StatisticsQueryValue::int($request->query, 'closedCount');
+        if (null !== $closedCount) {
+            return max(0, $closedCount);
         }
 
         return $this->metricsQuery->fetchKpis(

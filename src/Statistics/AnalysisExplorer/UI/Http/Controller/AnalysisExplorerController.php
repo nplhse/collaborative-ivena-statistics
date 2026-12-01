@@ -19,6 +19,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerQueryKeys;
 use App\Statistics\AnalysisExplorer\UI\Http\ExplorerAssistantQueryFactory;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisViewVisibility;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
@@ -35,7 +36,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AnalysisExplorerController extends AbstractController
@@ -123,7 +123,7 @@ final class AnalysisExplorerController extends AbstractController
             $user,
             $requestedDataSource,
             $this->isGranted('ROLE_PARTICIPANT'),
-            $request->query->getBoolean(ExplorerQueryKeys::USE_PAGE_SCOPE),
+            StatisticsQueryValue::bool($request->query, ExplorerQueryKeys::USE_PAGE_SCOPE),
         );
         if ($loadResult->notFound) {
             throw new NotFoundHttpException(sprintf('Explorer view "%s" was not found.', $view));
@@ -201,10 +201,6 @@ final class AnalysisExplorerController extends AbstractController
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null === $publicRedirect) {
             return null;
-        }
-
-        if (null !== $publicRedirect['notice']) {
-            $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
         }
 
         return $this->redirectToRoute($routeName, array_merge($routeParams, $publicRedirect['query']));

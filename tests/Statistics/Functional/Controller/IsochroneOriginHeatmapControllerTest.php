@@ -99,6 +99,21 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
         }
     }
 
+    public function testWidgetIgnoresAnUnknownDimension(): void
+    {
+        // #1796: an unknown dimension is dropped silently; the widget answers like a request without it.
+        $client = self::createClient();
+        $fixture = $this->seedHospitalFixture($client, writeIsochrones: false);
+        $query = ['scope' => 'hospital', 'hospital' => (string) $fixture['hospitalId'], 'period' => 'last_12_months'];
+
+        $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', $query);
+        $withoutDimension = (string) $client->getResponse()->getContent();
+        $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', $query + ['dimension' => 'unknown', 'id' => '1']);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame($withoutDimension, (string) $client->getResponse()->getContent());
+    }
+
     public function testWidgetRendersMapWhenIsochronesExist(): void
     {
         $client = self::createClient();
