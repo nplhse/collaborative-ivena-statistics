@@ -28,17 +28,12 @@ final readonly class MediaFigureAttachmentUnwrapper
             LIBXML_NOERROR,
             'UTF-8',
         );
-        $body = $document->body;
-        if (!$body instanceof \Dom\HTMLElement) {
-            return $html;
-        }
-
-        $attachments = $body->querySelectorAll(\sprintf('figure[data-trix-content-type="%s"]', self::CONTENT_TYPE));
+        $attachments = $document->querySelectorAll(\sprintf('figure[data-trix-content-type="%s"]', self::CONTENT_TYPE));
         foreach ($attachments as $attachment) {
             $this->replaceWithSnippet($document, $attachment);
         }
 
-        return $body->innerHTML;
+        return $document->body->innerHTML ?? $html;
     }
 
     private function replaceWithSnippet(\Dom\HTMLDocument $document, \Dom\Element $attachment): void

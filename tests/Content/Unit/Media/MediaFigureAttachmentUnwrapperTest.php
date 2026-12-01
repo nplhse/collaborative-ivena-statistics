@@ -63,6 +63,14 @@ final class MediaFigureAttachmentUnwrapperTest extends TestCase
         self::assertSame($html, new MediaFigureAttachmentUnwrapper()->unwrap($html));
     }
 
+    public function testLeavesAnAttachmentWithBrokenJsonInPlace(): void
+    {
+        $html = '<figure data-trix-attachment="{&quot;content&quot;:" data-trix-content-type="'
+            .MediaFigureAttachmentUnwrapper::CONTENT_TYPE.'"><img src="/m/x.jpg"></figure>';
+
+        self::assertSame($html, new MediaFigureAttachmentUnwrapper()->unwrap($html));
+    }
+
     public function testLeavesOtherTrixAttachmentsAlone(): void
     {
         $html = '<figure data-trix-attachment="{&quot;content&quot;:&quot;&lt;b&gt;x&lt;/b&gt;&quot;}" '
