@@ -334,6 +334,57 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertSame($expected, [$profile->beforeTotal, $profile->duringTotal, $profile->afterTotal]);
     }
 
+    /**
+     * #1842: June is covered by an allocation import. Event 1 (10 June) has 2 / 4 / 2 allocations before, during and
+     * after; event 2 (20 June) has none, a real 0 / 0 / 0; event 3 (15 July, not covered) has one allocation and is
+     * missing data. Evaluable: 2 events, totals 2 / 4 / 2, means 1 / 2 / 1.
+     * Without a derived export period the old rule applies: events with at least one allocation (1 and 3).
+     *
+     * @return iterable<string, array{?string, int, array{int, int, int}, array{float, float, float}}>
+     */
+    public static function coveredPhaseEvents(): iterable
+    {
+        yield 'export period covers June' => ['derived', 2, [2, 4, 2], [1.0, 2.0, 1.0]];
+        yield 'no export period' => [null, 2, [2, 5, 2], [1.0, 2.5, 1.0]];
+    }
+
+    /**
+     * @param array{int, int, int}       $totals
+     * @param array{float, float, float} $means
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('coveredPhaseEvents')]
+    public function testPhaseBreakdownCountsCoveredEventsWithoutAllocations(?string $periodSource, int $evaluable, array $totals, array $means): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE import SET type = 'Allocation', status = 'Completed', export_starts_at = '2026-06-01 00:00:00', export_ends_at = '2026-07-01 00:00:00', export_period_source = :source WHERE id = :id",
+            ['source' => $periodSource, 'id' => $seed['importId']],
+        );
+        $events = [];
+        foreach (['2026-06-10', '2026-06-20', '2026-07-15'] as $day) {
+            $events[] = $eventId = $this->insertEvent($connection, $seed['hospitalId'], $day.' 10:00:00', $day.' 12:00:00');
+            $this->insertInterval($connection, $eventId, $seed, $seed['specialityA'], $seed['departmentA'], $day.' 10:00:00', $day.' 12:00:00', 'unit-covered');
+        }
+        foreach (['08:00', '09:30', '10:15', '10:30', '11:00', '11:30', '12:15', '13:00'] as $time) {
+            $this->insertAllocation($seed, '2026-06-10 '.$time.':00');
+        }
+        $this->insertAllocation($seed, '2026-07-15 11:00:00');
+
+        $this->rebuildProjection((int) $seed['importId']);
+        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
+        $key = (string) $profiles->linksForEvent($events[0], $seed['hospitalId'])->groupKey;
+        $criteria = $this->criteria($seed['hospitalId'], '2026-06-01', '2026-08-01')
+            ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
+        $all = $profiles->assignmentPhaseBreakdown($criteria)[0];
+
+        self::assertSame(
+            [$evaluable, $totals, $means],
+            [$all->evaluableEvents, [$all->beforeTotal, $all->duringTotal, $all->afterTotal], [$all->beforeMean, $all->duringMean, $all->afterMean]],
+        );
+    }
+
     public function testCombinedSeriesCountsAssignmentsOncePerEventSlice(): void
     {
         self::bootKernel();

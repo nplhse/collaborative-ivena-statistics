@@ -308,6 +308,15 @@ Allocation times and event bounds are both Berlin wall-clock values and are
 compared as they are (#1020). Summed totals may count an allocation more than
 once when event windows overlap; the UI states that explicitly.
 
+An event is **evaluable** for the phase breakdown when the allocation imports of
+its hospital cover the whole window from 6 hours before its start to 6 hours
+after its end (`ClosureCoverage`, the same export periods as for the volume
+reference, #1842). A covered event without allocations counts as 0 / 0 / 0 and
+lowers the mean per event; an event whose window is not covered is left out as
+missing data. While a hospital has no derived export period, a zero cannot be
+told from a missing import, so an event then needs at least one allocation in its
+window.
+
 “Ganze Schließung” shows two deviations: the mean rate per hour with every event
 weighted the same, and the deduplicated total volume, in which long closures
 weigh more. They can have opposite signs; the page says so when they do.
