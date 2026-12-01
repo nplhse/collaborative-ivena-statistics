@@ -4881,18 +4881,6 @@
         <source>stats.overview.executive.kpi.weekend_share</source>
         <target>Wochenendanteil</target>
       </trans-unit>
-      <trans-unit id="De12139fd4" resname="stats.overview.executive.population.age">
-        <source>stats.overview.executive.population.age</source>
-        <target>Altersverteilung</target>
-      </trans-unit>
-      <trans-unit id="De95614895" resname="stats.overview.executive.population.gender">
-        <source>stats.overview.executive.population.gender</source>
-        <target>Geschlechterverteilung</target>
-      </trans-unit>
-      <trans-unit id="De7f9956b7" resname="stats.overview.executive.population.urgency">
-        <source>stats.overview.executive.population.urgency</source>
-        <target>Dringlichkeitsverteilung</target>
-      </trans-unit>
       <trans-unit id="De16488bee" resname="stats.overview.executive.pretitle">
         <source>stats.overview.executive.pretitle</source>
         <target>Executive-Dashboard</target>

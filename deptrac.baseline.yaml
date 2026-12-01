@@ -448,8 +448,6 @@ deptrac:
       - App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder
     App\Statistics\Application\Overview\OverviewIndicationSectionFactory:
       - App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder
-    App\Statistics\Application\Overview\OverviewPopulationProfileFactory:
-      - App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult
     App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory:
       - App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder # #1102 builds statistics URLs (Application → UI, Statistics gap)
     App\Statistics\Application\Overview\OverviewTopReportsFactory:
