@@ -90,7 +90,7 @@ that tells a caller which values exist.
 - Text and enum values fall back to their defaults (`period`, `scope`, `cohort`, drawer filters, `comparison_*`, report
   type, Insights compare selection, isochrone `dimension`).
 - Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
-  `closedCount`, `assignmentLimit`, `use_page_scope`); an invalid number counts as missing, never as "400 Bad Request".
+  `closedCount`, `assignmentLimit`, `usePageScope`); an invalid number counts as missing, never as "400 Bad Request".
 - A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages
   `InvalidQueryValueRedirectSubscriber` sends the request again without its non-text values instead.
 - Analysis Explorer: a `guide` link with unknown or unusable values opens the standard analysis without a notice.

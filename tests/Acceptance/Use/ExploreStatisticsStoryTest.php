@@ -12,7 +12,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * As the owner of a hospital, I open the statistics, switch from all hospitals to my hospital and from all time to
- * one quarter, open an analysis in the explorer and download its table as CSV.
+ * one quarter, open analyses in the explorer from the overview cards and download a table as CSV.
  *
  * The upload of the allocation fixture brings 4 allocations from January to March 2025, aged 34, 64, 74 and 79. So
  * the first quarter of 2025 has 4 allocations, the second none, and the age groups are 30–39: 1, 60–69: 1, 70–79: 2.
@@ -45,6 +45,11 @@ final class ExploreStatisticsStoryTest extends AcceptanceTestCase
             ->assertSeeIn('[data-testid="stats-analysis-context-location"]', 'My hospitals')
             ->assertSeeIn('[data-testid="stats-analysis-context-period-summary"]', 'Q1 2025')
             ->assertSee('Total allocations 4')
+            // #1875: the card links into saved explorer views keep the hospital and the quarter, like the age groups.
+            ->click('[data-testid="stats-cross-nav-overview-gender"]')
+            ->assertSeeIn('[data-testid="stats-analysis-explorer-context-location"]', 'KH Test')
+            ->assertSeeIn('[data-testid="stats-analysis-explorer-context-period"]', 'Q1 2025')
+            ->visit($quarter(1))
             ->click('[data-testid="stats-cross-nav-overview-age-groups"]')
             ->assertSeeIn('[data-testid="stats-analysis-explorer-context-location"]', 'KH Test')
             ->assertSeeIn('[data-testid="stats-analysis-explorer-context-period"]', 'Q1 2025')

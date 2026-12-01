@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\SummarizedReport\TransportTimeProfile;
 
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisSummaryLabelResolverInterface;
+use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerQueryKeys;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -111,7 +112,8 @@ final readonly class TransportTimeProfileBuilder
         );
         $explorerUrl = $this->urlGenerator->generate(
             'app_stats_analysis_explorer_view',
-            ['view' => 'transport-time-bucket-distribution'] + $filterParams,
+            // #1875: the explorer keeps the report's scope and period.
+            ['view' => 'transport-time-bucket-distribution', ExplorerQueryKeys::USE_PAGE_SCOPE => '1'] + $filterParams,
         );
 
         $matrix = $hasData && $knownTotal > 0
