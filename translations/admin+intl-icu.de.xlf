@@ -477,37 +477,9 @@
         <source>admin.page_translation.current</source>
         <target>Aktuell</target>
       </trans-unit>
-      <trans-unit id="Dec3ad4a07" resname="admin_notification.email.import_failed.action.view">
-        <source>admin_notification.email.import_failed.action.view</source>
-        <target>Importdetails ansehen</target>
-      </trans-unit>
-      <trans-unit id="De7362f7cf" resname="admin_notification.email.import_failed.heading">
-        <source>admin_notification.email.import_failed.heading</source>
-        <target>Import fehlgeschlagen</target>
-      </trans-unit>
-      <trans-unit id="De8ac84dbb" resname="admin_notification.email.import_failed.intro">
-        <source>admin_notification.email.import_failed.intro</source>
-        <target>Ein Import ist fehlgeschlagen und sollte überprüft werden.</target>
-      </trans-unit>
-      <trans-unit id="Debbfbf0f0" resname="admin_notification.email.import_failed.title">
-        <source>admin_notification.email.import_failed.title</source>
-        <target>Import fehlgeschlagen</target>
-      </trans-unit>
-      <trans-unit id="Deb385f3f9" resname="admin_notification.email.label.hospital">
-        <source>admin_notification.email.label.hospital</source>
-        <target>Krankenhaus</target>
-      </trans-unit>
-      <trans-unit id="Decb2563e2" resname="admin_notification.email.label.import_name">
-        <source>admin_notification.email.label.import_name</source>
-        <target>Import</target>
-      </trans-unit>
       <trans-unit id="Dec3bdfcae" resname="admin_notification.email.label.registered_at">
         <source>admin_notification.email.label.registered_at</source>
         <target>Registriert am</target>
-      </trans-unit>
-      <trans-unit id="Ded884f2bd" resname="admin_notification.email.label.rows">
-        <source>admin_notification.email.label.rows</source>
-        <target>Verarbeitete Zeilen</target>
       </trans-unit>
       <trans-unit id="De09593dd5" resname="admin_notification.email.label.username">
         <source>admin_notification.email.label.username</source>
@@ -1224,10 +1196,6 @@
       <trans-unit id="admPageContentSummaryDe" resname="admin.page_translation.field.content_summary">
         <source>admin.page_translation.field.content_summary</source>
         <target>Inhaltsblöcke</target>
-      </trans-unit>
-      <trans-unit id="DelblReason" resname="admin_notification.email.label.reason">
-        <source>admin_notification.email.label.reason</source>
-        <target>Grund</target>
       </trans-unit>
       <trans-unit id="admJobRunMenuDe" resname="admin.job_run.menu">
         <source>admin.job_run.menu</source>

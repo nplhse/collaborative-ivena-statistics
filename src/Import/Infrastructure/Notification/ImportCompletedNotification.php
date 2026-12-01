@@ -26,4 +26,12 @@ use App\Notification\Domain\Enum\NotificationChannel;
 )]
 final class ImportCompletedNotification extends AppNotification
 {
+    /**
+     * Green when every row was imported, a warning when rows were rejected.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return (int) ($parameters['rowsRejected'] ?? 0) > 0 ? 'warning' : 'success';
+    }
 }

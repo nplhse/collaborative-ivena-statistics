@@ -89,6 +89,7 @@ final class NotificationEmailFactoryTest extends TestCase
             'hospital_assignment.decided.email.message' => 'An administrator approved your request:',
             'hospital_assignment.decided.email.highlight_label' => 'Hospital',
             'hospital_assignment.decided.email.highlight' => '{name}',
+            'hospital_assignment.decided.email.highlight_details' => 'since today',
             'hospital_assignment.decided.email.note' => 'My hospitals shows it.',
             'hospital_assignment.decided.email.action' => 'Open my hospitals',
         ], 'en', 'notification+intl-icu');
@@ -105,7 +106,7 @@ final class NotificationEmailFactoryTest extends TestCase
             'heading' => 'Approved',
             'note' => 'My hospitals shows it.',
             'actionLabel' => 'Open my hospitals',
-            'highlight' => ['label' => 'Hospital', 'value' => 'Klinikum'],
+            'highlight' => ['label' => 'Hospital', 'value' => 'Klinikum', 'details' => 'since today'],
         ], array_intersect_key($context, array_flip(['message', 'emailTone', 'heading', 'note', 'actionLabel', 'highlight'])));
     }
 

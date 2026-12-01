@@ -389,10 +389,6 @@
         <source>admin.import_failed.message</source>
         <target>{hospitalName}: {reason, select, missing_creator {The import has no creator.} missing_hospital {The import has no hospital.} missing_import_permission {The creator is no longer allowed to import for this hospital.} missing_closure_role {The creator is not allowed to import closures.} type_mismatch {The file type does not match the import type.} missing_file_path {The import file is missing.} invalid_file_path {The import file could not be read.} file_not_found {The import file could not be found.} format_unsupported {The file has a layout the importer does not understand.} invalid_file {The file failed validation.} no_rows {The file contains no rows.} rejection_ratio_exceeded {Too many rows were rejected.} processing_error {Processing failed.} retries_exhausted {Processing failed several times and was given up.} other {The import could not be processed.}}</target>
       </trans-unit>
-      <trans-unit id="Ntf1474BAF4" resname="admin.import_failed.reason">
-        <source>admin.import_failed.reason</source>
-        <target>{reason, select, missing_creator {The import has no creator.} missing_hospital {The import has no hospital.} missing_import_permission {The creator is no longer allowed to import for this hospital.} missing_closure_role {The creator is not allowed to import closures.} type_mismatch {The file type does not match the import type.} missing_file_path {The import file is missing.} invalid_file_path {The import file could not be read.} file_not_found {The import file could not be found.} format_unsupported {The file has a layout the importer does not understand.} invalid_file {The file failed validation.} no_rows {The file contains no rows.} rejection_ratio_exceeded {Too many rows were rejected.} processing_error {Processing failed.} retries_exhausted {Processing failed several times and was given up.} other {The import could not be processed.}}</target>
-      </trans-unit>
       <trans-unit id="Ntf3429DD8A" resname="admin.import_failed.label">
         <source>admin.import_failed.label</source>
         <target>Failed imports</target>
@@ -760,6 +756,202 @@
       <trans-unit id="Ntf33D61C79" resname="admin.login_failure_pattern.label">
         <source>admin.login_failure_pattern.label</source>
         <target>Suspicious failed sign-ins</target>
+      </trans-unit>
+      <trans-unit id="340f9a40e7" resname="import.completed.email.heading">
+        <source>import.completed.email.heading</source>
+        <target>Import finished</target>
+      </trans-unit>
+      <trans-unit id="25b2b737e9" resname="import.completed.email.message">
+        <source>import.completed.email.message</source>
+        <target>Your import was processed:</target>
+      </trans-unit>
+      <trans-unit id="8ae40e441f" resname="import.completed.email.highlight_label">
+        <source>import.completed.email.highlight_label</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="a9ba354a03" resname="import.completed.email.highlight">
+        <source>import.completed.email.highlight</source>
+        <target>{importName}</target>
+      </trans-unit>
+      <trans-unit id="e42c4b6616" resname="import.completed.email.highlight_details">
+        <source>import.completed.email.highlight_details</source>
+        <target>{hospitalName} · {rowsOk, number} of {rowsTotal, number} rows imported</target>
+      </trans-unit>
+      <trans-unit id="d4ec03d28c" resname="import.completed.email.note">
+        <source>import.completed.email.note</source>
+        <target>{rowsRejected, plural, =0 {The data is available in the statistics now.} one {# row was rejected. The import page shows which one and why.} other {# rows were rejected. The import page shows which ones and why.}}</target>
+      </trans-unit>
+      <trans-unit id="a98db5dce8" resname="import.completed.email.action">
+        <source>import.completed.email.action</source>
+        <target>View import</target>
+      </trans-unit>
+      <trans-unit id="7f406a35ce" resname="import.failed.email.heading">
+        <source>import.failed.email.heading</source>
+        <target>Import failed</target>
+      </trans-unit>
+      <trans-unit id="af4c5565d0" resname="import.failed.email.message">
+        <source>import.failed.email.message</source>
+        <target>Your import could not be processed:</target>
+      </trans-unit>
+      <trans-unit id="b4bfa02095" resname="import.failed.email.highlight_label">
+        <source>import.failed.email.highlight_label</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="84b9bfb6b3" resname="import.failed.email.highlight">
+        <source>import.failed.email.highlight</source>
+        <target>{importName}</target>
+      </trans-unit>
+      <trans-unit id="4ef2e19323" resname="import.failed.email.highlight_details">
+        <source>import.failed.email.highlight_details</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="3289755954" resname="import.failed.email.note">
+        <source>import.failed.email.note</source>
+        <target>{reason, select, missing_creator {The import has no creator.} missing_hospital {The import has no hospital.} missing_import_permission {The creator is no longer allowed to import for this hospital.} missing_closure_role {The creator is not allowed to import closures.} type_mismatch {The file type does not match the import type.} missing_file_path {The import file is missing.} invalid_file_path {The import file could not be read.} file_not_found {The import file could not be found.} format_unsupported {The file has a layout the importer does not understand.} invalid_file {The file failed validation.} no_rows {The file contains no rows.} rejection_ratio_exceeded {Too many rows were rejected.} processing_error {Processing failed.} retries_exhausted {Processing failed several times and was given up.} other {The import could not be processed.}} The import page shows the details.</target>
+      </trans-unit>
+      <trans-unit id="c2ed1b9616" resname="import.failed.email.action">
+        <source>import.failed.email.action</source>
+        <target>View import</target>
+      </trans-unit>
+      <trans-unit id="6941783ba5" resname="admin.import_failed.email.heading">
+        <source>admin.import_failed.email.heading</source>
+        <target>Import failed</target>
+      </trans-unit>
+      <trans-unit id="9a87e2bb5c" resname="admin.import_failed.email.message">
+        <source>admin.import_failed.email.message</source>
+        <target>An import failed:</target>
+      </trans-unit>
+      <trans-unit id="39bae07cd8" resname="admin.import_failed.email.highlight_label">
+        <source>admin.import_failed.email.highlight_label</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="04a8f1e641" resname="admin.import_failed.email.highlight">
+        <source>admin.import_failed.email.highlight</source>
+        <target>{importName}</target>
+      </trans-unit>
+      <trans-unit id="53119b9b6a" resname="admin.import_failed.email.highlight_details">
+        <source>admin.import_failed.email.highlight_details</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="a0abf95b58" resname="admin.import_failed.email.note">
+        <source>admin.import_failed.email.note</source>
+        <target>{reason, select, missing_creator {The import has no creator.} missing_hospital {The import has no hospital.} missing_import_permission {The creator is no longer allowed to import for this hospital.} missing_closure_role {The creator is not allowed to import closures.} type_mismatch {The file type does not match the import type.} missing_file_path {The import file is missing.} invalid_file_path {The import file could not be read.} file_not_found {The import file could not be found.} format_unsupported {The file has a layout the importer does not understand.} invalid_file {The file failed validation.} no_rows {The file contains no rows.} rejection_ratio_exceeded {Too many rows were rejected.} processing_error {Processing failed.} retries_exhausted {Processing failed several times and was given up.} other {The import could not be processed.}} The import page shows the details.</target>
+      </trans-unit>
+      <trans-unit id="c90484de11" resname="admin.import_failed.email.action">
+        <source>admin.import_failed.email.action</source>
+        <target>View import</target>
+      </trans-unit>
+      <trans-unit id="2668bbdfb4" resname="import.batch_finished.email.heading">
+        <source>import.batch_finished.email.heading</source>
+        <target>Imports processed</target>
+      </trans-unit>
+      <trans-unit id="666b62b97c" resname="import.batch_finished.email.message">
+        <source>import.batch_finished.email.message</source>
+        <target>Processing several imports again has finished:</target>
+      </trans-unit>
+      <trans-unit id="f0cd2422c0" resname="import.batch_finished.email.highlight_label">
+        <source>import.batch_finished.email.highlight_label</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="3a0c391201" resname="import.batch_finished.email.highlight">
+        <source>import.batch_finished.email.highlight</source>
+        <target>{total, plural, one {# import} other {# imports}}</target>
+      </trans-unit>
+      <trans-unit id="ad1b678465" resname="import.batch_finished.email.highlight_details">
+        <source>import.batch_finished.email.highlight_details</source>
+        <target>{completed, number} finished · {partial, number} with rejected rows · {failed, number} failed · {superseded, number} superseded</target>
+      </trans-unit>
+      <trans-unit id="8c1bffe90f" resname="import.batch_finished.email.note">
+        <source>import.batch_finished.email.note</source>
+        <target>The data is available in the statistics now.</target>
+      </trans-unit>
+      <trans-unit id="992a098510" resname="import.batch_finished.email.action">
+        <source>import.batch_finished.email.action</source>
+        <target>View imports</target>
+      </trans-unit>
+      <trans-unit id="5f5d8a3263" resname="import.batch_failed.email.heading">
+        <source>import.batch_failed.email.heading</source>
+        <target>Imports processed with errors</target>
+      </trans-unit>
+      <trans-unit id="f645d2a3fb" resname="import.batch_failed.email.message">
+        <source>import.batch_failed.email.message</source>
+        <target>Processing several imports again has finished, but not all of them succeeded:</target>
+      </trans-unit>
+      <trans-unit id="fac97ba624" resname="import.batch_failed.email.highlight_label">
+        <source>import.batch_failed.email.highlight_label</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="598e124d5b" resname="import.batch_failed.email.highlight">
+        <source>import.batch_failed.email.highlight</source>
+        <target>{total, plural, one {# import} other {# imports}}</target>
+      </trans-unit>
+      <trans-unit id="062bbd04f8" resname="import.batch_failed.email.highlight_details">
+        <source>import.batch_failed.email.highlight_details</source>
+        <target>{completed, number} finished · {partial, number} with rejected rows · {failed, number} failed · {superseded, number} superseded</target>
+      </trans-unit>
+      <trans-unit id="8b9d66ef1e" resname="import.batch_failed.email.note">
+        <source>import.batch_failed.email.note</source>
+        <target>{failed, plural, one {# import needs} other {# imports need}} your attention. The import list shows the imports of this run.</target>
+      </trans-unit>
+      <trans-unit id="1e8aa64226" resname="import.batch_failed.email.action">
+        <source>import.batch_failed.email.action</source>
+        <target>View imports</target>
+      </trans-unit>
+      <trans-unit id="34affe4ddc" resname="import.bulk_deleted.email.heading">
+        <source>import.bulk_deleted.email.heading</source>
+        <target>Imports deleted</target>
+      </trans-unit>
+      <trans-unit id="80db183682" resname="import.bulk_deleted.email.message">
+        <source>import.bulk_deleted.email.message</source>
+        <target>Deleting several imports has finished:</target>
+      </trans-unit>
+      <trans-unit id="5979927c9c" resname="import.bulk_deleted.email.highlight_label">
+        <source>import.bulk_deleted.email.highlight_label</source>
+        <target>Deleted</target>
+      </trans-unit>
+      <trans-unit id="ed6d629af7" resname="import.bulk_deleted.email.highlight">
+        <source>import.bulk_deleted.email.highlight</source>
+        <target>{deleted, plural, one {# import} other {# imports}}</target>
+      </trans-unit>
+      <trans-unit id="fd9dc6c335" resname="import.bulk_deleted.email.highlight_details">
+        <source>import.bulk_deleted.email.highlight_details</source>
+        <target>{skipped, plural, =0 {} other {# skipped}}</target>
+      </trans-unit>
+      <trans-unit id="d447f8e5d9" resname="import.bulk_deleted.email.note">
+        <source>import.bulk_deleted.email.note</source>
+        <target>{skipped, plural, =0 {The selected imports were removed with their data.} other {Imports that were being processed or could no longer be deleted are skipped.}}</target>
+      </trans-unit>
+      <trans-unit id="5bfb2c4a66" resname="import.bulk_deleted.email.action">
+        <source>import.bulk_deleted.email.action</source>
+        <target>Go to imports</target>
+      </trans-unit>
+      <trans-unit id="4495d645f4" resname="import.bulk_delete_failed.email.heading">
+        <source>import.bulk_delete_failed.email.heading</source>
+        <target>Not all imports deleted</target>
+      </trans-unit>
+      <trans-unit id="6c05218f92" resname="import.bulk_delete_failed.email.message">
+        <source>import.bulk_delete_failed.email.message</source>
+        <target>Deleting several imports ran into errors:</target>
+      </trans-unit>
+      <trans-unit id="2b82476a9d" resname="import.bulk_delete_failed.email.highlight_label">
+        <source>import.bulk_delete_failed.email.highlight_label</source>
+        <target>Deleted</target>
+      </trans-unit>
+      <trans-unit id="5c4271d643" resname="import.bulk_delete_failed.email.highlight">
+        <source>import.bulk_delete_failed.email.highlight</source>
+        <target>{deleted, number} of {total, plural, one {# import} other {# imports}}</target>
+      </trans-unit>
+      <trans-unit id="5acb83fc48" resname="import.bulk_delete_failed.email.highlight_details">
+        <source>import.bulk_delete_failed.email.highlight_details</source>
+        <target>{failed, plural, one {# could} other {# could}} not be deleted{skipped, plural, =0 {} other {, # skipped}}</target>
+      </trans-unit>
+      <trans-unit id="eaf74d3341" resname="import.bulk_delete_failed.email.note">
+        <source>import.bulk_delete_failed.email.note</source>
+        <target>The imports that were not deleted are still in the import list.</target>
+      </trans-unit>
+      <trans-unit id="a50a9d8f81" resname="import.bulk_delete_failed.email.action">
+        <source>import.bulk_delete_failed.email.action</source>
+        <target>Go to imports</target>
       </trans-unit>
     </body>
   </file>

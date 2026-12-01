@@ -22,4 +22,9 @@ use App\Notification\Domain\Enum\NotificationChannel;
 )]
 final class ImportBulkDeletedNotification extends AppNotification
 {
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'success';
+    }
 }
