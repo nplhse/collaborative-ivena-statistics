@@ -186,6 +186,8 @@ final class PageTranslationCrudController extends AbstractCrudController
     {
         return $assets
             ->addCssFile(Asset::fromEasyAdminAssetPackage('field-text-editor.css')->onlyOnForms())
+            ->addCssFile(Asset::new('styles/admin/trix-content.css')->onlyOnForms())
+            ->addJsFile(Asset::new('admin-trix-blocks.js')->onlyOnForms())
             ->addJsFile(Asset::fromEasyAdminAssetPackage('field-text-editor.js')->onlyOnForms())
             ->addAssetMapperEntry(Asset::new('admin-page-form')->onlyOnForms());
     }

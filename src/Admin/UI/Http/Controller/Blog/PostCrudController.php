@@ -75,7 +75,10 @@ final class PostCrudController extends AbstractCrudController
     #[\Override]
     public function configureAssets(Assets $assets): Assets
     {
-        return $assets->addAssetMapperEntry(Asset::new('admin-trix-media')->onlyOnForms());
+        return $assets
+            ->addCssFile(Asset::new('styles/admin/trix-content.css')->onlyOnForms())
+            ->addJsFile(Asset::new('admin-trix-blocks.js')->onlyOnForms())
+            ->addAssetMapperEntry(Asset::new('admin-trix-media')->onlyOnForms());
     }
 
     #[\Override]

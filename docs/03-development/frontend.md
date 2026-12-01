@@ -10,6 +10,19 @@ The frontend uses Symfony Asset Mapper, Stimulus, Turbo, and Live Components. Th
 
 Additional entrypoints: `admin-kpi`, `admin-page-form`, `admin-trix-media`, `error-page`.
 
+`assets/admin-trix-blocks.js` is not an entrypoint but a classic script that the page and blog post CRUD controllers add
+with `addJsFile()` (#1665). It makes the Trix editor store plain blocks as `<p>` and keep `<h2>`, `<h3>` and `<h4>`
+from pasted or existing HTML. Enter in a plain paragraph starts a new `<p>` (Trix would add a `<br>` inside the same
+paragraph); Shift+Enter keeps inserting a line break. The editor offers no heading button: headlines that structure a
+page belong in headline blocks, and `<h1>` stays out because the page title is the page's `<h1>`.
+`assets/styles/admin/trix-content.css`, added with `addCssFile()`, styles headings and paragraph spacing inside the
+editor, so a new paragraph and a line break look different.
+
+Trix configuration has to run from a classic script in `<head>`: the editors start while the page is parsed, before
+entrypoint modules run, so a `trix-before-initialize` listener in a module comes too late. The Enter handling wraps
+`editor.composition.insertLineBreak`, an internal of the Trix version EasyAdmin bundles (2.1); check it after
+EasyAdmin updates.
+
 ### ApexCharts
 
 Charts use **ApexCharts 7.6.1**. The import map entry `apexcharts` pulls in `apexcharts/core`; [`assets/lib/load-apexcharts.js`](../../assets/lib/load-apexcharts.js) imports the main module and uses its default export. That module registers chart types and the exports feature (`dataURI`) on load. Do not import `apexcharts/core` on its own — PNG export then throws because the exports feature is not registered.
