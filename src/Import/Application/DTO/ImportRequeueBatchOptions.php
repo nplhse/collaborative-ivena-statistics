@@ -18,6 +18,10 @@ final readonly class ImportRequeueBatchOptions
         public int $maxRetriesPerImport = 3,
         public ?int $initiatedByUserId = null,
     ) {
+        // The orchestrator relies on at least one attempt per import (#2036); the console input checks the same.
+        if ($maxRetriesPerImport < 1) {
+            throw new \InvalidArgumentException(sprintf('maxRetriesPerImport must be at least 1, %d given.', $maxRetriesPerImport));
+        }
     }
 
     /**
