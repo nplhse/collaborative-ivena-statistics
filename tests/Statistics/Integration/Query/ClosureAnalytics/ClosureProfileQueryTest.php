@@ -36,12 +36,14 @@ use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureProfileQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testConfigurationsDurationsSpecialitiesAndPeriodStayDistinct(): void
@@ -133,6 +135,32 @@ final class ClosureProfileQueryTest extends KernelTestCase
             array_search($once, $overview->groups, true),
             array_search($repeated, $overview->groups, true),
         );
+    }
+
+    /**
+     * #2080: "now" is 2026-06-01. One closure in 2026 and two with wrong dates in 2027, which the heatmap shows as
+     * future and empty. The 2027 counts must not set the scale, so 2026 is the peak (intensity 1.0, not 0.5).
+     */
+    public function testFutureYearsDoNotSetTheCoverageHeatmapScale(): void
+    {
+        self::mockTime('2026-06-01 12:00:00');
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach (['2026-05-01', '2027-02-01', '2027-03-01'] as $index => $day) {
+            $event = $this->insertEvent($connection, $seed['hospitalId'], $day.' 10:00:00', $day.' 11:00:00');
+            $this->insertInterval($connection, $event, $seed, $seed['specialityA'], $seed['departmentA'], $day.' 10:00:00', $day.' 11:00:00', 'unit-'.$index);
+        }
+        $this->rebuildProjection((int) $seed['importId']);
+        $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2028-01-01');
+
+        $view = self::getContainer()->get(ClosureProfileQuery::class)
+            ->view($criteria->withProfile(ClosureProfileRef::speciality($seed['hospitalId'], $seed['specialityA'])), ClosureVolumeStratum::All);
+
+        self::assertInstanceOf(ClosureProfileView::class, $view);
+        $cells = array_column(array_merge(...$view->coverage->yearHeatmap), null, 'year');
+        self::assertSame([1, 1.0], [$cells[2026]['count'], $cells[2026]['intensity']]);
+        self::assertSame([true, 0, 0.0], [$cells[2027]['future'], $cells[2027]['count'], $cells[2027]['intensity']]);
     }
 
     public function testBidirectionalUnitMatchHidesGroupFromOverviewAndEventLinksWithCriteria(): void
