@@ -9,7 +9,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
-use Twig\Error\RuntimeError;
 
 /**
  * Covered at unit level: whether there is a sparkline and its points (Unit\Twig\Components\KpiCardTest).
@@ -254,12 +253,12 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertCount(1, $crawler->filter('.avatar svg'));
     }
 
-    public function testMissingLabelFailsToRender(): void
+    public function testMissingLabelFailsWhenMountedAndNamesTheProp(): void
     {
-        $this->expectException(RuntimeError::class);
-        $this->expectExceptionMessage('Variable "label" does not exist');
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('has a required $label parameter');
 
-        $this->renderTwigComponent('KpiCard', ['value' => 1]);
+        $this->mountTwigComponent('KpiCard', ['value' => 1]);
     }
 
     public function testLinkedCardForwardsHrefClassAndAttributesThroughCard(): void
