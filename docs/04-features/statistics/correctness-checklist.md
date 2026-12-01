@@ -50,7 +50,6 @@ adds its own exception here.
 
 | Issue | Difference |
 |---|---|
-| #1789 | Overview top reports group by name, the other surfaces by ID |
 | #1790 | Closure Analytics counts allocations from `allocation`, not from the deduplicated projection |
 | #1795 | Allocations without an age: unknown bucket on the Overview, left out in the Explorer, part of the denominator on Benchmarking |
 
@@ -68,8 +67,10 @@ Remove a row when its issue is merged, and adjust the table above if the fix cha
    (no 0 %, no 100 %).
 6. **Missing values:** unknown or missing values are handled as in
    [statistics-filter-and-scope.md](statistics-filter-and-scope.md#age-group-filter).
-7. **Export:** the CSV uses the same query or loader as the table on screen.
-8. **Test:** add the surface to `ScopePeriodFilterConsistencyTest` with numbers you can follow by hand.
+7. **Grouping:** rows of a catalogue (speciality, department, indication, …) are grouped by entity ID, never by name;
+   equal names of indications show their code, as in Insights (#1789).
+8. **Export:** the CSV uses the same query or loader as the table on screen.
+9. **Test:** add the surface to `ScopePeriodFilterConsistencyTest` with numbers you can follow by hand.
 
 ## Tests
 
