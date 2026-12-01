@@ -296,7 +296,7 @@ delta and whether a change is good or bad.
 
 | Property | Default | Notes |
 |----------|---------|--------|
-| `label` | required | Already translated |
+| `label` | required | Already translated; mounting without it fails and names the prop (#1977) |
 | `value` | `null` | Numbers use `format_number` with `fractionDigits`, so separators follow the locale. Strings are printed as given (pre-formatted durations, dates). `null` shows `—` and a hidden "not available"; `0` shows `0`. |
 | `unit` | `null` | Suffix after the value, and after the delta unless `deltaUnit` is set |
 | `description` | `null` | Supporting line between the value and the trend line |

@@ -24,7 +24,7 @@ final class KpiCard
 
     private const float SPARKLINE_PAD = 2.0;
 
-    /** @psalm-suppress PropertyNotSetInConstructor Hydrated by Twig Component attributes. */
+    /** @psalm-suppress PropertyNotSetInConstructor Set in {@see self::mount()}. */
     public string $label;
 
     public int|float|string|null $value = null;
@@ -63,6 +63,15 @@ final class KpiCard
      * @var list<array{label: string, value: int|float}>
      */
     public array $sparkline = [];
+
+    /**
+     * Requires the label when the card is mounted, so a missing prop fails at the caller and names the prop instead of
+     * failing later inside the template (#1977).
+     */
+    public function mount(string $label): void
+    {
+        $this->label = $label;
+    }
 
     /** Numbers are formatted for the locale; strings are printed as the caller prepared them. */
     public function isNumericValue(): bool
