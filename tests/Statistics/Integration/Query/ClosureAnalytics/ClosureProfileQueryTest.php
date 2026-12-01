@@ -62,6 +62,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $both, $seed, $seed['specialityB'], $seed['departmentB'], '2026-05-04 08:00:00', '2026-05-04 09:00:00', 'unit-a');
         $this->insertInterval($connection, $outside, $seed, $seed['specialityA'], $seed['departmentA'], '2025-03-01 10:00:00', '2025-03-01 11:00:00', 'unit-a');
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $same = $profiles->linksForEvent($short, $seed['hospitalId']);
         $sameOtherUnit = $profiles->linksForEvent($long, $seed['hospitalId']);
@@ -148,6 +149,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $mixedUnit, $seed, $seed['specialityA'], $seed['departmentA'], '2026-07-03 10:00:00', '2026-07-03 11:00:00', 'unit-only');
         $this->insertInterval($connection, $mixedUnit, $seed, $seed['specialityB'], $seed['departmentB'], '2026-07-03 10:00:00', '2026-07-03 10:30:00', 'unit-other');
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
         $homogeneousKey = $profiles->linksForEvent($first, $seed['hospitalId'])->groupKey;
@@ -185,6 +187,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $hidden, $seed, $seed['specialityA'], $seed['departmentA'], '2026-08-03 10:00:00', '2026-08-03 11:00:00', 'unit-only');
         $this->insertInterval($connection, $hidden, $seed, $seed['specialityB'], $seed['departmentB'], '2026-08-03 10:00:00', '2026-08-03 10:30:00', 'unit-only');
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
         $rows = $profiles->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', ''));
@@ -236,6 +239,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertVolume($connection, $overlapA, $seed, $seed['specialityB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 2, 1, 'reliable', '2026-06-20 08:00:00', true);
         $this->insertVolume($connection, $overlapB, $seed, $seed['specialityB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 8, 1, 'reliable', '2026-06-20 09:00:00', true);
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
         $rateKey = (string) $profiles->linksForEvent($rates[0], $seed['hospitalId'])->groupKey;
@@ -307,6 +311,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
             $this->insertAllocation($seed, $day.' '.$time.':00');
         }
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $from = new \DateTimeImmutable($month.'-01');
@@ -340,6 +345,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertVolume($connection, $eventId, $seed, $seed['specialityA'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 2, 1, 'reliable', '2026-07-01 08:00:00', true);
         $this->insertVolume($connection, $eventId, $seed, $seed['specialityB'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 2, 1, 'reliable', '2026-07-01 08:00:00', true);
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $view = $profiles->view(
@@ -367,6 +373,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $eventId, $seed, $seed['specialityA'], $seed['departmentA'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 'unit-window');
         $this->insertVolume($connection, $eventId, $seed, $seed['specialityA'], '2026-07-01 10:00:00', '2026-07-01 11:00:00', 2, 1, 'reliable', '2026-07-01 08:00:00', true);
 
+        $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
         $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $view = $profiles->view(
@@ -601,5 +608,16 @@ SQL, [
             }
         }
         self::fail('Missing course offset '.$offset);
+    }
+
+    /**
+     * Closure Analytics counts only allocations in the projection (#1790).
+     */
+    private function rebuildProjection(int ...$importIds): void
+    {
+        $rebuilder = self::getContainer()->get(\App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface::class);
+        foreach ($importIds as $importId) {
+            $rebuilder->rebuildForImport($importId);
+        }
     }
 }

@@ -137,6 +137,7 @@ SQL,
             'createdAt' => new \DateTimeImmutable('2026-05-01 11:00:00', $berlin),
         ]);
 
+        $this->rebuildProjection((int) $import->getId(), (int) $otherImport->getId());
         $query = self::getContainer()->get(ClosureEventAllocationQuery::class);
         $start = new \DateTimeImmutable('2026-05-01 10:00:00', $berlin);
         $end = new \DateTimeImmutable('2026-05-01 12:00:00', $berlin);
@@ -251,6 +252,7 @@ SQL,
             ]);
         }
 
+        $this->rebuildProjection((int) $import->getId());
         $query = self::getContainer()->get(ClosureEventAllocationQuery::class);
         $berlin = new \DateTimeZone('Europe/Berlin');
         $rows = $query->assignments(
@@ -276,5 +278,93 @@ SQL,
 
         self::assertCount(ClosureEventAllocationQuery::PAGE_SIZE, $rows);
         self::assertCount(1, $next);
+    }
+
+    /**
+     * #1790: two emergencies during a closure, one of them not (yet) in the projection, as while the projection of a
+     * new import is being built: Closure Analytics counts 1, like every other surface, not 2.
+     */
+    public function testAllocationOutsideTheProjectionIsNotCounted(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'closure-event-dedup']);
+        $state = StateFactory::createOne();
+        $dispatch = DispatchAreaFactory::createOne(['state' => $state]);
+        $hospital = HospitalFactory::createOne(['name' => 'Event Dedup Hospital', 'state' => $state, 'dispatchArea' => $dispatch]);
+        $speciality = SpecialityFactory::createOne(['name' => 'Event Dedup Speciality']);
+        $department = DepartmentFactory::createOne(['name' => 'Event Dedup Department']);
+        AssignmentFactory::createOne(['name' => 'Event Dedup Assign']);
+        IndicationRawFactory::createOne(['name' => 'Event Dedup Raw', 'code' => 813]);
+        IndicationNormalizedFactory::createOne(['name' => 'Event Dedup Indication']);
+        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+        $connection = self::getContainer()->get(Connection::class);
+        $eventId = (int) $connection->fetchOne(
+            <<<'SQL'
+INSERT INTO closure_event (hospital_id, event_type, grouping_key, grouping_rule, starts_at, ends_at)
+VALUES (:hospital, 'single', :grouping_key, 'test', '2026-05-01 10:00:00', '2026-05-01 12:00:00')
+RETURNING id
+SQL,
+            ['hospital' => $hospital->getId(), 'grouping_key' => 'event-dedup-'.$hospital->getId()],
+        );
+        $connection->executeStatement(
+            <<<'SQL'
+INSERT INTO closure_analysis_interval (
+    event_id, hospital_id, speciality_id, department_id, starts_at, ends_at, reason, facility_kind, fingerprint
+) VALUES (
+    :event, :hospital, :speciality, :department, '2026-05-01 10:00:00', '2026-05-01 12:00:00', 'no_bed_capacity', 'clinic', :fingerprint
+)
+SQL,
+            [
+                'event' => $eventId,
+                'hospital' => $hospital->getId(),
+                'speciality' => $speciality->getId(),
+                'department' => $department->getId(),
+                'fingerprint' => 'event-dedup-'.$eventId,
+            ],
+        );
+        $ids = [];
+        for ($copy = 0; $copy < 2; ++$copy) {
+            $ids[] = AllocationFactory::createOne([
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatch,
+                'speciality' => $speciality,
+                'department' => $department,
+                'urgency' => AllocationUrgency::EMERGENCY,
+                'arrivalAt' => new \DateTimeImmutable('2026-05-01 11:30:00'),
+                'createdAt' => new \DateTimeImmutable('2026-05-01 10:30:00'),
+            ])->getId();
+        }
+
+        $this->rebuildProjection((int) $import->getId());
+        $connection->executeStatement('DELETE FROM allocation_stats_projection WHERE id = :id', ['id' => $ids[1]]);
+
+        $query = self::getContainer()->get(ClosureEventAllocationQuery::class);
+        $berlin = new \DateTimeZone('Europe/Berlin');
+        $phases = $query->phaseCounts(
+            $eventId,
+            (int) $hospital->getId(),
+            new \DateTimeImmutable('2026-05-01 10:00:00', $berlin),
+            new \DateTimeImmutable('2026-05-01 12:00:00', $berlin),
+            ClosureEventAssignmentPopulation::Closed,
+            ClosureVolumeStratum::All,
+        );
+
+        self::assertSame(
+            [1, ['before' => 0, 'during' => 1, 'after' => 0]],
+            [$query->emergencies($eventId, (int) $hospital->getId())['total'], $phases],
+        );
+    }
+
+    /**
+     * Closure Analytics counts only allocations in the projection (#1790).
+     */
+    private function rebuildProjection(int ...$importIds): void
+    {
+        $rebuilder = self::getContainer()->get(\App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface::class);
+        foreach ($importIds as $importId) {
+            $rebuilder->rebuildForImport($importId);
+        }
     }
 }

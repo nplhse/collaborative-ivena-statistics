@@ -307,6 +307,7 @@ candidates AS (
     WHERE a.hospital_id IN (SELECT DISTINCT hospital_id FROM profile_events)
       AND a.created_at >= wb.min_created
       AND a.created_at < wb.max_created
+      AND {$this->inProjectionSql()}
       {$candidatePopulationSql}
 ),
 per_event AS (
@@ -596,6 +597,7 @@ UNION ALL
 SELECT 1
 FROM allocation
 WHERE hospital_id = :hospital_id AND speciality_id = :speciality_id
+  AND EXISTS (SELECT 1 FROM allocation_stats_projection pop WHERE pop.id = allocation.id)
 LIMIT 1
 SQL, [
                     'hospital_id' => $profile->hospitalId,
@@ -612,6 +614,7 @@ UNION ALL
 SELECT 1
 FROM allocation
 WHERE speciality_id = :speciality_id AND hospital_id IN (:hospital_ids)
+  AND EXISTS (SELECT 1 FROM allocation_stats_projection pop WHERE pop.id = allocation.id)
 LIMIT 1
 SQL, ['speciality_id' => $profile->specialityId()] + $scopeParams, ['speciality_id' => Types::INTEGER] + $scopeTypes),
             ClosureProfileKind::Department => false !== $this->connection->fetchOne(<<<'SQL'
@@ -1010,6 +1013,7 @@ WHERE a.hospital_id = :profile_hospital_id
   AND a.speciality_id = :speciality_id
   AND a.department_id = :department_id
   AND {$period}
+  AND {$this->inProjectionSql()}
 LIMIT 1
 SQL, $assignmentParams, $assignmentTypes);
                 $rows[$key] = new ClosureProfileDepartment(
@@ -1035,6 +1039,7 @@ assignment_depts AS (
     WHERE a.hospital_id = :profile_hospital_id
       AND a.speciality_id = :profile_speciality_id
       AND {$period}
+      AND {$this->inProjectionSql()}
 )
 SELECT d.id, d.name, s.name AS speciality_name,
        d.id IN (SELECT department_id FROM closure_depts) AS from_closure,
@@ -1642,6 +1647,7 @@ INNER JOIN hospital h ON h.id = a.hospital_id
 INNER JOIN speciality s ON s.id = a.speciality_id
 WHERE a.hospital_id IN (:assignment_hospital_ids)
   AND {$period}
+  AND {$this->inProjectionSql()}
 GROUP BY a.hospital_id, h.name, a.speciality_id, s.name
 ORDER BY s.name ASC, h.name ASC
 LIMIT {$remaining}
@@ -1986,5 +1992,13 @@ SQL,
         }
 
         return (int) $value;
+    }
+
+    /**
+     * Same allocations as the other statistics surfaces (#1790).
+     */
+    private function inProjectionSql(): string
+    {
+        return ClosureAllocationPopulationSql::inProjection('a');
     }
 }

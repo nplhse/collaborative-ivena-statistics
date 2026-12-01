@@ -1250,6 +1250,7 @@ SQL,
         ]);
 
         $eventKey = rawurlencode((string) $this->closureEventId($hospitalId, 'functional-group'));
+        $this->rebuildProjection((int) $import->getId());
         $client->request(
             Request::METHOD_GET,
             '/statistics/closure-analytics/events/'.$eventKey.'?scope=public&period=all&tab=course&phase=during',
@@ -1311,6 +1312,7 @@ SQL,
         }
 
         $eventId = $this->closureEventId($hospitalId, 'functional-group');
+        $this->rebuildProjection((int) $import->getId());
         $client->request(
             Request::METHOD_GET,
             sprintf(
@@ -1579,5 +1581,13 @@ SQL,
         );
 
         return [$hospital->getId(), $intervalId, $departmentA->getId(), $specialityA->getId()];
+    }
+
+    /**
+     * Closure Analytics counts only allocations in the projection (#1790).
+     */
+    private function rebuildProjection(int $importId): void
+    {
+        self::getContainer()->get(\App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($importId);
     }
 }

@@ -50,7 +50,6 @@ adds its own exception here.
 
 | Issue | Difference |
 |---|---|
-| #1790 | Closure Analytics counts allocations from `allocation`, not from the deduplicated projection |
 | #1795 | Allocations without an age: unknown bucket on the Overview, left out in the Explorer, part of the denominator on Benchmarking |
 
 Remove a row when its issue is merged, and adjust the table above if the fix changes it.

@@ -39,7 +39,7 @@ final readonly class ClosureEventAllocationQuery
             'eventId' => ParameterType::INTEGER,
             'hospitalId' => ParameterType::INTEGER,
         ];
-        $where = 'a.hospital_id = :hospitalId AND '.$this->departmentClosureOverlapSql('a');
+        $where = 'a.hospital_id = :hospitalId AND '.ClosureAllocationPopulationSql::inProjection('a').' AND '.$this->departmentClosureOverlapSql('a');
 
         $total = (int) $this->connection->fetchOne(
             'SELECT COUNT(DISTINCT a.id) FROM allocation a WHERE '.$where,
@@ -111,6 +111,7 @@ SELECT
     COUNT(DISTINCT a.id) FILTER (WHERE {$this->boundSql('end', 'afterTo')}) AS after_count
 FROM allocation a
 WHERE a.hospital_id = :hospitalId
+  AND {$this->inProjectionSql()}
   AND {$this->boundSql('beforeFrom', 'afterTo')}
   {$populationSql}
   {$stratumSql}
@@ -190,6 +191,7 @@ SELECT
     {$this->sqlJoin($selectParts)}
 FROM allocation a
 WHERE a.hospital_id = :hospitalId
+  AND {$this->inProjectionSql()}
   AND {$this->boundSql('beforeFrom', 'afterTo')}
   {$populationSql}
 SQL, $params, $types);
@@ -235,7 +237,7 @@ SQL, $params, $types);
         $params['to'] = $to;
         $types['from'] = Types::DATETIMETZ_IMMUTABLE;
         $types['to'] = Types::DATETIMETZ_IMMUTABLE;
-        $where = 'a.hospital_id = :hospitalId AND '.$this->windowSql().' '.$populationSql.' '.$stratumSql;
+        $where = 'a.hospital_id = :hospitalId AND '.$this->inProjectionSql().' AND '.$this->windowSql().' '.$populationSql.' '.$stratumSql;
 
         return $this->fetchRows(
             $where,
@@ -376,6 +378,11 @@ EXISTS (
       AND {$closesUrgency}
 )
 SQL;
+    }
+
+    private function inProjectionSql(): string
+    {
+        return ClosureAllocationPopulationSql::inProjection('a');
     }
 
     private function windowSql(): string
