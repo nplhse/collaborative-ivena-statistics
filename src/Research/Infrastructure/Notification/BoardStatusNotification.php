@@ -20,4 +20,13 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class BoardStatusNotification extends AppNotification
 {
     public const string TYPE = 'research.board_status';
+
+    /**
+     * A veto is a warning, a withdrawal information.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'vetoed' === ($parameters['kind'] ?? null) ? 'warning' : 'info';
+    }
 }

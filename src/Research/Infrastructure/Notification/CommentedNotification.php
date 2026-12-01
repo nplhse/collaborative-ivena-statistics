@@ -25,4 +25,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class CommentedNotification extends AppNotification
 {
     public const string TYPE = 'research.commented';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }
