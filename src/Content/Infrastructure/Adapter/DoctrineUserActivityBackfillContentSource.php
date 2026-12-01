@@ -30,11 +30,11 @@ final readonly class DoctrineUserActivityBackfillContentSource implements UserAc
     public function publishedPosts(): array
     {
         /** @var list<array{
-         *     userId: int|string|null,
+         *     userId: int|string,
          *     postId: int|string,
          *     title: string,
          *     slug: string,
-         *     publishedAt: \DateTimeImmutable|string|null
+         *     publishedAt: \DateTimeImmutable
          * }> $rows
          */
         $rows = $this->entityManager->createQueryBuilder()
@@ -58,18 +58,18 @@ final readonly class DoctrineUserActivityBackfillContentSource implements UserAc
 
         $records = [];
         foreach ($rows as $row) {
-            $userId = null !== $row['userId'] ? (int) $row['userId'] : 0;
-            $publishedAt = $row['publishedAt'];
-            if (!$publishedAt instanceof \DateTimeImmutable || $userId < 1 || '' === $row['title'] || '' === $row['slug']) {
+            // The query already excludes posts without author or publication date (#1828); the database allows an
+            // empty title or slug, which only validation prevents.
+            if ('' === $row['title'] || '' === $row['slug']) {
                 continue;
             }
 
             $records[] = new UserActivityBackfillPostRecord(
-                userId: $userId,
+                userId: (int) $row['userId'],
                 postId: (int) $row['postId'],
                 title: $row['title'],
                 slug: $row['slug'],
-                publishedAt: $publishedAt,
+                publishedAt: $row['publishedAt'],
             );
         }
 
@@ -80,12 +80,12 @@ final readonly class DoctrineUserActivityBackfillContentSource implements UserAc
     public function commentsOnPublishedPosts(): array
     {
         /** @var list<array{
-         *     userId: int|string|null,
+         *     userId: int|string,
          *     commentId: int|string,
          *     postTitle: string,
          *     postSlug: string,
          *     content: string,
-         *     createdAt: \DateTimeImmutable|string
+         *     createdAt: \DateTimeImmutable
          * }> $rows
          */
         $rows = $this->entityManager->createQueryBuilder()
@@ -111,19 +111,13 @@ final readonly class DoctrineUserActivityBackfillContentSource implements UserAc
 
         $records = [];
         foreach ($rows as $row) {
-            $userId = null !== $row['userId'] ? (int) $row['userId'] : 0;
-            $createdAt = $row['createdAt'];
-            if (!$createdAt instanceof \DateTimeImmutable || $userId < 1) {
-                continue;
-            }
-
             $records[] = new UserActivityBackfillCommentRecord(
-                userId: $userId,
+                userId: (int) $row['userId'],
                 commentId: (int) $row['commentId'],
                 postTitle: $row['postTitle'],
                 postSlug: $row['postSlug'],
                 excerpt: CommentExcerpt::from($row['content']),
-                createdAt: $createdAt,
+                createdAt: $row['createdAt'],
             );
         }
 
