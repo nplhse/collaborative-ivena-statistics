@@ -353,13 +353,13 @@
         <source>email.verify.title</source>
         <target>Confirm your email address</target>
       </trans-unit>
-      <trans-unit id="em.verifyPreheader" resname="email.verify.preheader">
+      <trans-unit id="f5325ab685" resname="email.verify.preheader">
         <source>email.verify.preheader</source>
-        <target>Confirm your email to finish setting up your account.</target>
+        <target>Confirm that this email address belongs to your account.</target>
       </trans-unit>
       <trans-unit id="294f91e3de" resname="email.verify.intro">
         <source>email.verify.intro</source>
-        <target>Please confirm your email address for {app}. This completes the setup of your account.</target>
+        <target>Please confirm that this email address belongs to your account at {app}.</target>
       </trans-unit>
       <trans-unit id="em.verifyCta" resname="email.verify.cta">
         <source>email.verify.cta</source>
@@ -1043,7 +1043,7 @@
       </trans-unit>
       <trans-unit id="bd274d6dda" resname="email.verify.not_you">
         <source>email.verify.not_you</source>
-        <target>If you did not register at {app}, you can ignore this email.</target>
+        <target>If you did not ask for this, you can ignore this email.</target>
       </trans-unit>
       <trans-unit id="31f49d68a9" resname="email.reset_password.not_you">
         <source>email.reset_password.not_you</source>
@@ -1063,7 +1063,7 @@
       </trans-unit>
       <trans-unit id="d6f1a34a68" resname="email.footer.reason.verify">
         <source>email.footer.reason.verify</source>
-        <target>This is an automatic message from {app} because an account was registered with this email address.</target>
+        <target>This is an automatic message from {app} because this email address was given for an account.</target>
       </trans-unit>
       <trans-unit id="c94f34a07e" resname="email.footer.reason.reset_password">
         <source>email.footer.reason.reset_password</source>

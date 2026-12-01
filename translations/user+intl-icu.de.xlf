@@ -43,11 +43,11 @@
       </trans-unit>
       <trans-unit id="294f91e3de" resname="email.verify.intro">
         <source>email.verify.intro</source>
-        <target>bitte bestätigen Sie Ihre E-Mail-Adresse für {app}. Damit schließen Sie die Einrichtung Ihres Kontos ab.</target>
+        <target>bitte bestätigen Sie, dass diese E-Mail-Adresse zu Ihrem Konto bei {app} gehört.</target>
       </trans-unit>
-      <trans-unit id="EmlVfyPreDe" resname="email.verify.preheader">
+      <trans-unit id="f5325ab685" resname="email.verify.preheader">
         <source>email.verify.preheader</source>
-        <target>Bestätigen Sie Ihre E-Mail-Adresse, um die Einrichtung Ihres Kontos abzuschließen.</target>
+        <target>Bestätigen Sie, dass diese E-Mail-Adresse zu Ihrem Konto gehört.</target>
       </trans-unit>
       <trans-unit id="EmlVfyTitDe" resname="email.verify.title">
         <source>email.verify.title</source>
@@ -1043,7 +1043,7 @@
       </trans-unit>
       <trans-unit id="bd274d6dda" resname="email.verify.not_you">
         <source>email.verify.not_you</source>
-        <target>Wenn Sie sich nicht bei {app} registriert haben, können Sie diese E-Mail ignorieren.</target>
+        <target>Wenn Sie das nicht veranlasst haben, können Sie diese E-Mail ignorieren.</target>
       </trans-unit>
       <trans-unit id="31f49d68a9" resname="email.reset_password.not_you">
         <source>email.reset_password.not_you</source>
@@ -1063,7 +1063,7 @@
       </trans-unit>
       <trans-unit id="d6f1a34a68" resname="email.footer.reason.verify">
         <source>email.footer.reason.verify</source>
-        <target>Dies ist eine automatische Nachricht von {app}, weil mit dieser E-Mail-Adresse ein Konto registriert wurde.</target>
+        <target>Dies ist eine automatische Nachricht von {app}, weil diese E-Mail-Adresse für ein Konto angegeben wurde.</target>
       </trans-unit>
       <trans-unit id="c94f34a07e" resname="email.footer.reason.reset_password">
         <source>email.footer.reason.reset_password</source>

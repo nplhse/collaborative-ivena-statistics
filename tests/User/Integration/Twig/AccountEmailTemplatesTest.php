@@ -49,7 +49,7 @@ final class AccountEmailTemplatesTest extends KernelTestCase
             '@User/registration/confirmation_email.html.twig',
             ['signedUrl' => 'https://example.test/verify', 'expiresAtMessageKey' => '%count% hour|%count% hours', 'expiresAtMessageData' => ['%count%' => 1]],
             'https://example.test/verify',
-            'because an account was registered with this email address',
+            'because this email address was given for an account',
         ];
         yield 'registration attempt' => [
             '@User/registration/registration_attempt_email.html.twig',
