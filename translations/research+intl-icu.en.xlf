@@ -1449,7 +1449,7 @@ Only aggregated results are published, and every group they show is based on at 
       </trans-unit>
       <trans-unit id="Rsc3ECD7AE6" resname="research.board_vote.label">
         <source>research.board_vote.label</source>
-        <target>Votes: opened, new version after a revision, reminder before the end</target>
+        <target>Board vote</target>
       </trans-unit>
       <trans-unit id="Rsc7B595E11" resname="research.board_status.title">
         <source>research.board_status.title</source>
@@ -1461,7 +1461,7 @@ Only aggregated results are published, and every group they show is based on at 
       </trans-unit>
       <trans-unit id="RscF85FBE6A" resname="research.board_status.label">
         <source>research.board_status.label</source>
-        <target>Course of requests: veto, withdrawal</target>
+        <target>Course of requests</target>
       </trans-unit>
       <trans-unit id="Rsc0C842E71" resname="research.commented.title">
         <source>research.commented.title</source>
@@ -1473,7 +1473,7 @@ Only aggregated results are published, and every group they show is based on at 
       </trans-unit>
       <trans-unit id="Rsc1D895133" resname="research.commented.label">
         <source>research.commented.label</source>
-        <target>Comments on my requests and on requests I take part in</target>
+        <target>Comments on requests</target>
       </trans-unit>
       <trans-unit id="Rsc23CA96E9" resname="research.export.title">
         <source>research.export.title</source>
@@ -1485,7 +1485,7 @@ Only aggregated results are published, and every group they show is based on at 
       </trans-unit>
       <trans-unit id="RscC6E25115" resname="research.export.label">
         <source>research.export.label</source>
-        <target>Release and export: created, ready, reminders before the periods end</target>
+        <target>Release and export</target>
       </trans-unit>
       <trans-unit id="Rsc20C52CA5" resname="research.admin.title">
         <source>research.admin.title</source>
@@ -1497,7 +1497,175 @@ Only aggregated results are published, and every group they show is based on at 
       </trans-unit>
       <trans-unit id="Rsc481C67DA" resname="research.admin.label">
         <source>research.admin.label</source>
-        <target>Preparing data extracts: approved, veto, failed or blocked exports</target>
+        <target>Preparing data extracts</target>
+      </trans-unit>
+      <trans-unit id="fdc420c26c" resname="research.request_submitted.email.heading">
+        <source>research.request_submitted.email.heading</source>
+        <target>New request submitted</target>
+      </trans-unit>
+      <trans-unit id="dd696fb1a5" resname="research.request_submitted.email.message">
+        <source>research.request_submitted.email.message</source>
+        <target>A new data extract request is waiting for the formal check:</target>
+      </trans-unit>
+      <trans-unit id="44711d10ea" resname="research.request_submitted.email.note">
+        <source>research.request_submitted.email.note</source>
+        <target>After the formal check, the Board vote opens.</target>
+      </trans-unit>
+      <trans-unit id="5fb556f30d" resname="research.request_submitted.email.action">
+        <source>research.request_submitted.email.action</source>
+        <target>View request</target>
+      </trans-unit>
+      <trans-unit id="8877b63ef2" resname="research.request_submitted.email.highlight_label">
+        <source>research.request_submitted.email.highlight_label</source>
+        <target>Request no. {number}</target>
+      </trans-unit>
+      <trans-unit id="80141ab77e" resname="research.request_submitted.email.highlight">
+        <source>research.request_submitted.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="a03c54c0f8" resname="research.board_vote.email.heading">
+        <source>research.board_vote.email.heading</source>
+        <target>{kind, select, revision {New version to vote on} reminder {Vote ends soon} other {Vote opened}}</target>
+      </trans-unit>
+      <trans-unit id="198df3f8e2" resname="research.board_vote.email.message">
+        <source>research.board_vote.email.message</source>
+        <target>{kind, select, revision {This request has a revised version {version}:} reminder {Round {round} on this request ends within 48 hours, and you have not voted yet:} other {The vote on this request is open (round {round}, version {version}):}}</target>
+      </trans-unit>
+      <trans-unit id="f4c4dc6aad" resname="research.board_vote.email.note">
+        <source>research.board_vote.email.note</source>
+        <target>{kind, select, revision {Your approval was carried over. You can change your vote until the round ends.} reminder {Please vote before the round ends.} other {Please cast your vote before the round ends.}}</target>
+      </trans-unit>
+      <trans-unit id="fecb69f233" resname="research.board_vote.email.action">
+        <source>research.board_vote.email.action</source>
+        <target>{kind, select, revision {View new version} other {Vote now}}</target>
+      </trans-unit>
+      <trans-unit id="942b528176" resname="research.board_vote.email.highlight_label">
+        <source>research.board_vote.email.highlight_label</source>
+        <target>Request no. {number}</target>
+      </trans-unit>
+      <trans-unit id="aa3dc51794" resname="research.board_vote.email.highlight">
+        <source>research.board_vote.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="b257e642bd" resname="research.board_status.email.heading">
+        <source>research.board_status.email.heading</source>
+        <target>{kind, select, vetoed {Veto} other {Request withdrawn}}</target>
+      </trans-unit>
+      <trans-unit id="54a8d73012" resname="research.board_status.email.message">
+        <source>research.board_status.email.message</source>
+        <target>{kind, select, vetoed {A veto stopped this request:} other {The applicant withdrew this request:}}</target>
+      </trans-unit>
+      <trans-unit id="7b130a9290" resname="research.board_status.email.note">
+        <source>research.board_status.email.note</source>
+        <target>{kind, select, vetoed {An administrator decides how it goes on.} other {The vote on this request has ended.}}</target>
+      </trans-unit>
+      <trans-unit id="8d84bef3e2" resname="research.board_status.email.action">
+        <source>research.board_status.email.action</source>
+        <target>View request</target>
+      </trans-unit>
+      <trans-unit id="9ef37a4588" resname="research.board_status.email.highlight_label">
+        <source>research.board_status.email.highlight_label</source>
+        <target>Request no. {number}</target>
+      </trans-unit>
+      <trans-unit id="8683755625" resname="research.board_status.email.highlight">
+        <source>research.board_status.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="2a60d0988e" resname="research.commented.email.heading">
+        <source>research.commented.email.heading</source>
+        <target>New comment</target>
+      </trans-unit>
+      <trans-unit id="68822463c2" resname="research.commented.email.message">
+        <source>research.commented.email.message</source>
+        <target>{own, select, 1 {There is a new comment on your request:} other {There is a new comment on a request you took part in:}}</target>
+      </trans-unit>
+      <trans-unit id="31645b4759" resname="research.commented.email.note">
+        <source>research.commented.email.note</source>
+        <target>The request page shows the comment and the whole history.</target>
+      </trans-unit>
+      <trans-unit id="40a6360e00" resname="research.commented.email.action">
+        <source>research.commented.email.action</source>
+        <target>Read comment</target>
+      </trans-unit>
+      <trans-unit id="06c0325490" resname="research.commented.email.highlight_label">
+        <source>research.commented.email.highlight_label</source>
+        <target>Request no. {number}</target>
+      </trans-unit>
+      <trans-unit id="99775cff0a" resname="research.commented.email.highlight">
+        <source>research.commented.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="fdf3084a33" resname="research.decided.email.heading">
+        <source>research.decided.email.heading</source>
+        <target>{outcome, select, returned {Request returned} revision_requested {Revision requested} approved {Request approved} rejected {Request rejected} stalled {Request stopped} expired {Request expired} other {Request updated}}</target>
+      </trans-unit>
+      <trans-unit id="bfa54f85e8" resname="research.decided.email.message">
+        <source>research.decided.email.message</source>
+        <target>{outcome, select, returned {The formal check returned your request:} revision_requested {The Board asks for a revision of your request:} approved {The Board approved your request:} rejected {Your request was rejected:} stalled {A veto stopped your request:} expired {Your request expired because the revision was not submitted in time:} other {Your request changed:}}</target>
+      </trans-unit>
+      <trans-unit id="0fc81d7584" resname="research.decided.email.note">
+        <source>research.decided.email.note</source>
+        <target>{outcome, select, returned {Please read the note on the request page and submit the request again.} revision_requested {The request page shows the Board’s remarks. Submit the revised version in time, otherwise the request expires.} approved {An administrator now prepares the queries and the release. After that, you can create the export.} rejected {The request page shows the reason.} stalled {An administrator decides how it goes on. The request page always shows the current state.} expired {You can submit a new request at any time.} other {The request page shows the current state.}}</target>
+      </trans-unit>
+      <trans-unit id="477ae0cb59" resname="research.decided.email.action">
+        <source>research.decided.email.action</source>
+        <target>{outcome, select, returned {Revise request} revision_requested {Revise request} other {View request}}</target>
+      </trans-unit>
+      <trans-unit id="697e8e7138" resname="research.decided.email.highlight_label">
+        <source>research.decided.email.highlight_label</source>
+        <target>Request no. {number}</target>
+      </trans-unit>
+      <trans-unit id="7a82fc3a0c" resname="research.decided.email.highlight">
+        <source>research.decided.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="f9bce4387d" resname="research.export.email.heading">
+        <source>research.export.email.heading</source>
+        <target>{kind, select, released {Request released} release_expiring {Release ends soon} provided {Export ready} other {Download ends soon}}</target>
+      </trans-unit>
+      <trans-unit id="4d16e8efb1" resname="research.export.email.message">
+        <source>research.export.email.message</source>
+        <target>{kind, select, released {Your request is released (release {release}). You can create the export now:} release_expiring {Release {release} of your request ends within 14 days, and no export was created yet:} provided {The export of your request is ready:} other {The export of your request can be downloaded for less than 24 more hours:}}</target>
+      </trans-unit>
+      <trans-unit id="be6364d5e7" resname="research.export.email.note">
+        <source>research.export.email.note</source>
+        <target>{kind, select, released {The release is valid for three months.} release_expiring {Create the export before the release ends.} provided {You can download it for seven days.} other {Download the export soon.}}</target>
+      </trans-unit>
+      <trans-unit id="7949173f23" resname="research.export.email.action">
+        <source>research.export.email.action</source>
+        <target>{kind, select, released {Create export} release_expiring {Create export} other {Download export}}</target>
+      </trans-unit>
+      <trans-unit id="be4e5dfca1" resname="research.export.email.highlight_label">
+        <source>research.export.email.highlight_label</source>
+        <target>Request no. {number}</target>
+      </trans-unit>
+      <trans-unit id="743043e48e" resname="research.export.email.highlight">
+        <source>research.export.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="74831a44dc" resname="research.admin.email.heading">
+        <source>research.admin.email.heading</source>
+        <target>{kind, select, approved {Prepare the export} vetoed {Veto} blocked {Export blocked} other {Export failed}}</target>
+      </trans-unit>
+      <trans-unit id="93c0e6a3a7" resname="research.admin.email.message">
+        <source>research.admin.email.message</source>
+        <target>{kind, select, approved {The Board approved this request:} vetoed {A veto stopped this request:} blocked {The export of release {release} of this request was blocked:} other {The export of release {release} of this request failed:}}</target>
+      </trans-unit>
+      <trans-unit id="8a1de61b1a" resname="research.admin.email.note">
+        <source>research.admin.email.note</source>
+        <target>{kind, select, approved {Please prepare the queries and the release.} vetoed {Please decide how it goes on.} blocked {A group has too few hospitals. Change the query in a new version.} other {The request page shows the history of the export.}}</target>
+      </trans-unit>
+      <trans-unit id="a307729e2e" resname="research.admin.email.action">
+        <source>research.admin.email.action</source>
+        <target>View request</target>
+      </trans-unit>
+      <trans-unit id="626afd0f83" resname="research.admin.email.highlight_label">
+        <source>research.admin.email.highlight_label</source>
+        <target>Request no. {number}</target>
+      </trans-unit>
+      <trans-unit id="40148aa31c" resname="research.admin.email.highlight">
+        <source>research.admin.email.highlight</source>
+        <target>{title}</target>
       </trans-unit>
     </body>
   </file>

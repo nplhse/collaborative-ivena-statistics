@@ -1449,7 +1449,7 @@ Veröffentlicht werden nur zusammengefasste Ergebnisse, in denen jede ausgewiese
       </trans-unit>
       <trans-unit id="Rsc3ECD7AE6" resname="research.board_vote.label">
         <source>research.board_vote.label</source>
-        <target>Abstimmungen: geöffnet, neue Version nach Nachbesserung, Erinnerung vor dem Ende</target>
+        <target>Abstimmung im Board</target>
       </trans-unit>
       <trans-unit id="Rsc7B595E11" resname="research.board_status.title">
         <source>research.board_status.title</source>
@@ -1461,7 +1461,7 @@ Veröffentlicht werden nur zusammengefasste Ergebnisse, in denen jede ausgewiese
       </trans-unit>
       <trans-unit id="RscF85FBE6A" resname="research.board_status.label">
         <source>research.board_status.label</source>
-        <target>Verlauf der Anträge: Veto, Rücknahme</target>
+        <target>Verlauf der Anträge</target>
       </trans-unit>
       <trans-unit id="Rsc0C842E71" resname="research.commented.title">
         <source>research.commented.title</source>
@@ -1473,7 +1473,7 @@ Veröffentlicht werden nur zusammengefasste Ergebnisse, in denen jede ausgewiese
       </trans-unit>
       <trans-unit id="Rsc1D895133" resname="research.commented.label">
         <source>research.commented.label</source>
-        <target>Kommentare zu meinen Anträgen und zu Anträgen, an denen ich beteiligt bin</target>
+        <target>Kommentare zu Anträgen</target>
       </trans-unit>
       <trans-unit id="Rsc23CA96E9" resname="research.export.title">
         <source>research.export.title</source>
@@ -1485,7 +1485,7 @@ Veröffentlicht werden nur zusammengefasste Ergebnisse, in denen jede ausgewiese
       </trans-unit>
       <trans-unit id="RscC6E25115" resname="research.export.label">
         <source>research.export.label</source>
-        <target>Freischaltung und Auszug: erstellt, bereitgestellt, Erinnerungen vor Fristende</target>
+        <target>Freischaltung und Auszug</target>
       </trans-unit>
       <trans-unit id="Rsc20C52CA5" resname="research.admin.title">
         <source>research.admin.title</source>
@@ -1497,7 +1497,175 @@ Veröffentlicht werden nur zusammengefasste Ergebnisse, in denen jede ausgewiese
       </trans-unit>
       <trans-unit id="Rsc481C67DA" resname="research.admin.label">
         <source>research.admin.label</source>
-        <target>Datenauszüge vorbereiten: bewilligt, Veto, fehlgeschlagene oder blockierte Auszüge</target>
+        <target>Datenauszüge vorbereiten</target>
+      </trans-unit>
+      <trans-unit id="fdc420c26c" resname="research.request_submitted.email.heading">
+        <source>research.request_submitted.email.heading</source>
+        <target>Neuer Antrag eingereicht</target>
+      </trans-unit>
+      <trans-unit id="dd696fb1a5" resname="research.request_submitted.email.message">
+        <source>research.request_submitted.email.message</source>
+        <target>ein neuer Antrag auf einen Datenauszug wartet auf die formale Prüfung:</target>
+      </trans-unit>
+      <trans-unit id="44711d10ea" resname="research.request_submitted.email.note">
+        <source>research.request_submitted.email.note</source>
+        <target>Nach der formalen Prüfung öffnet sich die Abstimmung im Board.</target>
+      </trans-unit>
+      <trans-unit id="5fb556f30d" resname="research.request_submitted.email.action">
+        <source>research.request_submitted.email.action</source>
+        <target>Antrag ansehen</target>
+      </trans-unit>
+      <trans-unit id="8877b63ef2" resname="research.request_submitted.email.highlight_label">
+        <source>research.request_submitted.email.highlight_label</source>
+        <target>Antrag Nr. {number}</target>
+      </trans-unit>
+      <trans-unit id="80141ab77e" resname="research.request_submitted.email.highlight">
+        <source>research.request_submitted.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="a03c54c0f8" resname="research.board_vote.email.heading">
+        <source>research.board_vote.email.heading</source>
+        <target>{kind, select, revision {Neue Version zur Abstimmung} reminder {Abstimmung endet bald} other {Abstimmung geöffnet}}</target>
+      </trans-unit>
+      <trans-unit id="198df3f8e2" resname="research.board_vote.email.message">
+        <source>research.board_vote.email.message</source>
+        <target>{kind, select, revision {dieser Antrag liegt nach einer Nachbesserung in Version {version} vor:} reminder {Runde {round} über diesen Antrag endet in weniger als 48 Stunden, und Sie haben noch nicht abgestimmt:} other {die Abstimmung über diesen Antrag ist geöffnet (Runde {round}, Version {version}):}}</target>
+      </trans-unit>
+      <trans-unit id="f4c4dc6aad" resname="research.board_vote.email.note">
+        <source>research.board_vote.email.note</source>
+        <target>{kind, select, revision {Ihre Zustimmung wurde übernommen. Sie können Ihre Stimme bis zum Ende der Runde ändern.} reminder {Bitte stimmen Sie vor dem Ende der Runde ab.} other {Bitte geben Sie Ihre Stimme bis zum Ende der Runde ab.}}</target>
+      </trans-unit>
+      <trans-unit id="fecb69f233" resname="research.board_vote.email.action">
+        <source>research.board_vote.email.action</source>
+        <target>{kind, select, revision {Neue Version ansehen} other {Jetzt abstimmen}}</target>
+      </trans-unit>
+      <trans-unit id="942b528176" resname="research.board_vote.email.highlight_label">
+        <source>research.board_vote.email.highlight_label</source>
+        <target>Antrag Nr. {number}</target>
+      </trans-unit>
+      <trans-unit id="aa3dc51794" resname="research.board_vote.email.highlight">
+        <source>research.board_vote.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="b257e642bd" resname="research.board_status.email.heading">
+        <source>research.board_status.email.heading</source>
+        <target>{kind, select, vetoed {Veto eingelegt} other {Antrag zurückgezogen}}</target>
+      </trans-unit>
+      <trans-unit id="54a8d73012" resname="research.board_status.email.message">
+        <source>research.board_status.email.message</source>
+        <target>{kind, select, vetoed {ein Veto hat diesen Antrag angehalten:} other {die antragstellende Person hat diesen Antrag zurückgezogen:}}</target>
+      </trans-unit>
+      <trans-unit id="7b130a9290" resname="research.board_status.email.note">
+        <source>research.board_status.email.note</source>
+        <target>{kind, select, vetoed {Ein:e Administrator:in entscheidet, wie es weitergeht.} other {Die Abstimmung über diesen Antrag ist damit beendet.}}</target>
+      </trans-unit>
+      <trans-unit id="8d84bef3e2" resname="research.board_status.email.action">
+        <source>research.board_status.email.action</source>
+        <target>Antrag ansehen</target>
+      </trans-unit>
+      <trans-unit id="9ef37a4588" resname="research.board_status.email.highlight_label">
+        <source>research.board_status.email.highlight_label</source>
+        <target>Antrag Nr. {number}</target>
+      </trans-unit>
+      <trans-unit id="8683755625" resname="research.board_status.email.highlight">
+        <source>research.board_status.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="2a60d0988e" resname="research.commented.email.heading">
+        <source>research.commented.email.heading</source>
+        <target>Neuer Kommentar</target>
+      </trans-unit>
+      <trans-unit id="68822463c2" resname="research.commented.email.message">
+        <source>research.commented.email.message</source>
+        <target>{own, select, 1 {es gibt einen neuen Kommentar zu Ihrem Antrag:} other {es gibt einen neuen Kommentar zu einem Antrag, an dem Sie beteiligt sind:}}</target>
+      </trans-unit>
+      <trans-unit id="31645b4759" resname="research.commented.email.note">
+        <source>research.commented.email.note</source>
+        <target>Den Kommentar und den ganzen Verlauf sehen Sie auf der Seite des Antrags.</target>
+      </trans-unit>
+      <trans-unit id="40a6360e00" resname="research.commented.email.action">
+        <source>research.commented.email.action</source>
+        <target>Kommentar lesen</target>
+      </trans-unit>
+      <trans-unit id="06c0325490" resname="research.commented.email.highlight_label">
+        <source>research.commented.email.highlight_label</source>
+        <target>Antrag Nr. {number}</target>
+      </trans-unit>
+      <trans-unit id="99775cff0a" resname="research.commented.email.highlight">
+        <source>research.commented.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="fdf3084a33" resname="research.decided.email.heading">
+        <source>research.decided.email.heading</source>
+        <target>{outcome, select, returned {Antrag zurückgegeben} revision_requested {Nachbesserung verlangt} approved {Antrag bewilligt} rejected {Antrag abgelehnt} stalled {Antrag angehalten} expired {Antrag abgelaufen} other {Antrag aktualisiert}}</target>
+      </trans-unit>
+      <trans-unit id="bfa54f85e8" resname="research.decided.email.message">
+        <source>research.decided.email.message</source>
+        <target>{outcome, select, returned {die formale Prüfung hat Ihren Antrag zurückgegeben:} revision_requested {das Board verlangt eine Nachbesserung Ihres Antrags:} approved {das Board hat Ihren Antrag bewilligt:} rejected {Ihr Antrag wurde abgelehnt:} stalled {ein Veto hat Ihren Antrag angehalten:} expired {Ihr Antrag ist abgelaufen, weil die Nachbesserung nicht rechtzeitig eingereicht wurde:} other {Ihr Antrag hat sich geändert:}}</target>
+      </trans-unit>
+      <trans-unit id="0fc81d7584" resname="research.decided.email.note">
+        <source>research.decided.email.note</source>
+        <target>{outcome, select, returned {Bitte lesen Sie den Hinweis auf der Seite des Antrags und reichen Sie ihn erneut ein.} revision_requested {Die Anmerkungen des Boards finden Sie auf der Seite des Antrags. Reichen Sie die überarbeitete Version rechtzeitig ein, sonst läuft der Antrag ab.} approved {Ein:e Administrator:in bereitet nun die Abfragen und die Freischaltung vor. Danach können Sie den Auszug erstellen.} rejected {Die Begründung finden Sie auf der Seite des Antrags.} stalled {Ein:e Administrator:in entscheidet, wie es weitergeht. Den aktuellen Stand sehen Sie jederzeit auf der Seite des Antrags.} expired {Sie können jederzeit einen neuen Antrag stellen.} other {Den aktuellen Stand sehen Sie auf der Seite des Antrags.}}</target>
+      </trans-unit>
+      <trans-unit id="477ae0cb59" resname="research.decided.email.action">
+        <source>research.decided.email.action</source>
+        <target>{outcome, select, returned {Antrag überarbeiten} revision_requested {Antrag überarbeiten} other {Antrag ansehen}}</target>
+      </trans-unit>
+      <trans-unit id="697e8e7138" resname="research.decided.email.highlight_label">
+        <source>research.decided.email.highlight_label</source>
+        <target>Antrag Nr. {number}</target>
+      </trans-unit>
+      <trans-unit id="7a82fc3a0c" resname="research.decided.email.highlight">
+        <source>research.decided.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="f9bce4387d" resname="research.export.email.heading">
+        <source>research.export.email.heading</source>
+        <target>{kind, select, released {Antrag freigeschaltet} release_expiring {Freischaltung endet bald} provided {Auszug bereitgestellt} other {Abruffrist endet bald}}</target>
+      </trans-unit>
+      <trans-unit id="4d16e8efb1" resname="research.export.email.message">
+        <source>research.export.email.message</source>
+        <target>{kind, select, released {Ihr Antrag ist freigeschaltet (Freischaltung {release}). Sie können den Auszug jetzt erstellen:} release_expiring {die Freischaltung {release} Ihres Antrags endet in weniger als 14 Tagen, und es wurde noch kein Auszug erstellt:} provided {der Auszug zu Ihrem Antrag ist bereitgestellt:} other {der Auszug zu Ihrem Antrag kann nur noch weniger als 24 Stunden heruntergeladen werden:}}</target>
+      </trans-unit>
+      <trans-unit id="be6364d5e7" resname="research.export.email.note">
+        <source>research.export.email.note</source>
+        <target>{kind, select, released {Die Freischaltung gilt drei Monate.} release_expiring {Erstellen Sie den Auszug, bevor die Freischaltung endet.} provided {Sie können ihn sieben Tage lang herunterladen.} other {Laden Sie den Auszug bald herunter.}}</target>
+      </trans-unit>
+      <trans-unit id="7949173f23" resname="research.export.email.action">
+        <source>research.export.email.action</source>
+        <target>{kind, select, released {Auszug erstellen} release_expiring {Auszug erstellen} other {Auszug herunterladen}}</target>
+      </trans-unit>
+      <trans-unit id="be4e5dfca1" resname="research.export.email.highlight_label">
+        <source>research.export.email.highlight_label</source>
+        <target>Antrag Nr. {number}</target>
+      </trans-unit>
+      <trans-unit id="743043e48e" resname="research.export.email.highlight">
+        <source>research.export.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="74831a44dc" resname="research.admin.email.heading">
+        <source>research.admin.email.heading</source>
+        <target>{kind, select, approved {Auszug vorbereiten} vetoed {Veto eingelegt} blocked {Auszug blockiert} other {Auszug fehlgeschlagen}}</target>
+      </trans-unit>
+      <trans-unit id="93c0e6a3a7" resname="research.admin.email.message">
+        <source>research.admin.email.message</source>
+        <target>{kind, select, approved {das Board hat diesen Antrag bewilligt:} vetoed {ein Veto hat diesen Antrag angehalten:} blocked {der Auszug zu Freischaltung {release} dieses Antrags wurde blockiert:} other {der Auszug zu Freischaltung {release} dieses Antrags ist fehlgeschlagen:}}</target>
+      </trans-unit>
+      <trans-unit id="8a1de61b1a" resname="research.admin.email.note">
+        <source>research.admin.email.note</source>
+        <target>{kind, select, approved {Bitte bereiten Sie die Abfragen und die Freischaltung vor.} vetoed {Bitte entscheiden Sie, wie es weitergeht.} blocked {Eine Gruppe hat zu wenige Kliniken. Ändern Sie die Abfrage in einer neuen Version.} other {Den Verlauf des Auszugs sehen Sie auf der Seite des Antrags.}}</target>
+      </trans-unit>
+      <trans-unit id="a307729e2e" resname="research.admin.email.action">
+        <source>research.admin.email.action</source>
+        <target>Antrag ansehen</target>
+      </trans-unit>
+      <trans-unit id="626afd0f83" resname="research.admin.email.highlight_label">
+        <source>research.admin.email.highlight_label</source>
+        <target>Antrag Nr. {number}</target>
+      </trans-unit>
+      <trans-unit id="40148aa31c" resname="research.admin.email.highlight">
+        <source>research.admin.email.highlight</source>
+        <target>{title}</target>
       </trans-unit>
     </body>
   </file>

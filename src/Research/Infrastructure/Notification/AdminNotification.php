@@ -20,4 +20,17 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class AdminNotification extends AppNotification
 {
     public const string TYPE = 'research.admin';
+
+    /**
+     * An approved request to prepare is information, a veto or a blocked export a warning, a failed export a danger.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return match ($parameters['kind'] ?? null) {
+            'approved' => 'info',
+            'vetoed', 'blocked' => 'warning',
+            default => 'danger',
+        };
+    }
 }
