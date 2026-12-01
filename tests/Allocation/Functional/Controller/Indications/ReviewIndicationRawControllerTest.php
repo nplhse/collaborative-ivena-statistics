@@ -8,6 +8,7 @@ use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Repository\IndicationRawRepository;
+use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,6 +26,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReviewIndicationRawControllerTest extends WebTestCase
 {
+    use AssertsNoMissingTranslations;
     use Factories;
 
     public function testParticipantCanViewButCannotPropose(): void
@@ -428,6 +430,32 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(302);
         $client->followRedirect();
         self::assertSelectorTextContains('.alert-danger', 'Diese Indikation wartet nicht mehr auf Freigabe.');
+    }
+
+    /**
+     * The form renders buttons the viewer is not offered hidden; their labels are in the allocation domain, the field
+     * labels in messages (#2088). Nothing on the page may be missing in German.
+     */
+    public function testTheReviewPageHasNoMissingTranslationsInGerman(): void
+    {
+        $client = self::createClient();
+        $reviewerRoles = [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS];
+        $raw = IndicationRawFactory::createOne([
+            'code' => 566,
+            'name' => 'Translated Raw',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 566, 'name' => 'Translated Norm']),
+            'firstMatchedBy' => UserFactory::createOne(['roles' => $reviewerRoles]),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $client->loginUser(UserFactory::createOne(['roles' => $reviewerRoles]));
+        $client->enableProfiler();
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()), server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+
+        self::assertResponseIsSuccessful();
+        $this->assertNoMissingTranslations($client->getProfile());
+        self::assertSame('Match vorschlagen', trim($crawler->filter('.d-none button[name="indication_raw_review[propose]"]')->text()));
     }
 
     public function testProposeWithoutTargetShowsFlashAndStaysOnPage(): void
