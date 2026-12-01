@@ -1701,34 +1701,6 @@
         <source>stats.overview.executive.kpi.data_completeness</source>
         <target>Data completeness score</target>
       </trans-unit>
-      <trans-unit id="statsOvEx18" resname="stats.overview.executive.benchmark.status.above">
-        <source>stats.overview.executive.benchmark.status.above</source>
-        <target>Above baseline</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx19" resname="stats.overview.executive.benchmark.status.within">
-        <source>stats.overview.executive.benchmark.status.within</source>
-        <target>Within baseline</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx20" resname="stats.overview.executive.benchmark.status.below">
-        <source>stats.overview.executive.benchmark.status.below</source>
-        <target>Below baseline</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx21" resname="stats.overview.executive.benchmark.insufficient">
-        <source>stats.overview.executive.benchmark.insufficient</source>
-        <target>Not enough cases for a reliable baseline comparison.</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx22" resname="stats.overview.executive.benchmark.link">
-        <source>stats.overview.executive.benchmark.link</source>
-        <target>Details in Benchmarking</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx23" resname="stats.overview.executive.benchmark.positive">
-        <source>stats.overview.executive.benchmark.positive</source>
-        <target>Top positive deviations</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx24" resname="stats.overview.executive.benchmark.negative">
-        <source>stats.overview.executive.benchmark.negative</source>
-        <target>Top negative deviations</target>
-      </trans-unit>
       <trans-unit id="statsOvEx28" resname="stats.overview.executive.trends.case_volume">
         <source>stats.overview.executive.trends.case_volume</source>
         <target>Case volume over time</target>
