@@ -38,6 +38,8 @@
                                 {% set categoryLabel = ('notification.category.' ~ category.category.value)|trans({}, 'notification') %}
                                 {% set typesId = 'notification-preferences-types-' ~ category.category.value %}
                                 {% set hasTypeOverrides = category.types|filter(type => type.controls|filter(control => control.override is not null)|length > 0)|length > 0 %}
+                                {% set hasLinkedType = linkedType is not null and category.types|filter(type => type.definition.type == linkedType)|length > 0 %}
+                                {% set expanded = hasTypeOverrides or hasLinkedType %}
                                 <div class="table-responsive mb-4" data-testid="preference-category-{{ category.category.value }}" data-controller="notification-preferences">
                                     <table class="table table-vcenter table-sm mb-0 notification-preferences">
                                         <colgroup>
@@ -60,10 +62,10 @@
                                                     {{ 'notification.preferences.category_row'|trans({}, 'notification') }}
                                                     <button
                                                         type="button"
-                                                        class="btn btn-link btn-sm px-0 d-flex align-items-center gap-1{{ hasTypeOverrides ? '' : ' collapsed' }}"
+                                                        class="btn btn-link btn-sm px-0 d-flex align-items-center gap-1{{ expanded ? '' : ' collapsed' }}"
                                                         data-bs-toggle="collapse"
                                                         data-bs-target="#{{ typesId }}"
-                                                        aria-expanded="{{ hasTypeOverrides ? 'true' : 'false' }}"
+                                                        aria-expanded="{{ expanded ? 'true' : 'false' }}"
                                                         aria-controls="{{ typesId }}"
                                                     >
                                                         <twig:ux:icon name="tabler:chevron-down" class="icon" aria-hidden="true" />
@@ -75,10 +77,11 @@
                                                 {% endfor %}
                                             </tr>
                                         </tbody>
-                                        <tbody id="{{ typesId }}" class="collapse{{ hasTypeOverrides ? ' show' : '' }}">
+                                        <tbody id="{{ typesId }}" class="collapse{{ expanded ? ' show' : '' }}">
                                             {% for type in category.types %}
                                                 {% set typeLabel = type.definition.labelKey|trans({}, type.definition.translationDomain) %}
-                                                <tr data-testid="preference-type-{{ type.definition.type }}">
+                                                {% set linked = type.definition.type == linkedType %}
+                                                <tr id="notification-type-{{ type.definition.type }}" data-testid="preference-type-{{ type.definition.type }}"{% if linked %} class="table-primary" data-notification-preferences-target="linked"{% endif %}>
                                                     <th scope="row" class="fw-normal ps-4">{{ typeLabel }}</th>
                                                     {% for channel in matrix.channels %}
                                                         <td class="text-center">{{ include('@Notification/settings/_control.html.twig', {control: type.controls[channel.value], subject: typeLabel}) }}</td>
