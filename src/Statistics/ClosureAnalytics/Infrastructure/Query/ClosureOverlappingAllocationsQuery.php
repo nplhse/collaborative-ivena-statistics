@@ -56,6 +56,7 @@ final readonly class ClosureOverlappingAllocationsQuery
         $windowsSql = implode("\nUNION ALL\n", $selects);
         $closesUrgency = ClosureAtAssignmentRule::careLevelClosesUrgency('cl.care_level', 'a.urgency');
 
+        $inProjection = ClosureAllocationPopulationSql::inProjection('a');
         /** @var list<array<string, int|string|null>> $rows */
         $rows = $this->connection->fetchAllAssociative(<<<SQL
 WITH windows AS (
@@ -75,6 +76,7 @@ INNER JOIN closure_analysis_care_level cl ON cl.analysis_interval_id = w.interva
 JOIN department d ON d.id = a.department_id
 JOIN indication_raw iraw ON iraw.id = a.indication_raw_id
 LEFT JOIN indication_normalized inor ON inor.id = a.indication_normalized_id
+WHERE {$inProjection}
 ORDER BY a.created_at ASC, a.id ASC
 SQL, $params, $types);
 

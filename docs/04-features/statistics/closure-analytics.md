@@ -131,6 +131,15 @@ Stored timestamps are Europe/Berlin wall-clock values. Temporal analytics conver
 them to an absolute timeline before calculating elapsed durations, so daylight
 saving changes produce 23- or 25-hour days.
 
+Allocations are counted from the same population as on every other statistics
+surface: rows of `allocation_stats_projection` (#1790). The queries read
+`allocation` for its public ID and names, restricted to rows in the projection
+(`ClosureAllocationPopulationSql`). After deduplication both tables hold the same
+rows; the restriction matters while the projection of a new import is still
+being built. Closure bounds are absolute instants; they are converted to
+Europe/Berlin wall-clock time before they are compared with the allocation
+`created_at`, which is stored as wall-clock time.
+
 The overlap queries use the existing period and hospital-period indexes. A local
 `EXPLAIN (ANALYZE, BUFFERS)` run of the all-time event sweep over 10,218 raw rows
 completed in about 77 ms; no additional materialized view or index was justified.
