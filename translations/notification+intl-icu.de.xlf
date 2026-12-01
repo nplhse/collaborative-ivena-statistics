@@ -41,6 +41,18 @@
         <source>notification.email.inbox</source>
         <target>Alle Benachrichtigungen</target>
       </trans-unit>
+      <trans-unit id="2650b29a28" resname="notification.email.footer.reason">
+        <source>notification.email.footer.reason</source>
+        <target>Dies ist eine automatische Benachrichtigung von {app}, weil „{label}“ in Ihren Einstellungen eingeschaltet ist.</target>
+      </trans-unit>
+      <trans-unit id="bf468c622a" resname="notification.email.footer.account">
+        <source>notification.email.footer.account</source>
+        <target>Dies ist eine automatische Benachrichtigung von {app} zu Ihrem Konto.</target>
+      </trans-unit>
+      <trans-unit id="edb89b8f96" resname="notification.email.footer.generic">
+        <source>notification.email.footer.generic</source>
+        <target>Dies ist eine automatische Benachrichtigung von {app}.</target>
+      </trans-unit>
       <trans-unit id="Ntf72CD762A" resname="import.batch_finished.title">
         <source>import.batch_finished.title</source>
         <target>{total, plural, one {# Import} other {# Importe}} erfolgreich verarbeitet</target>
@@ -581,9 +593,81 @@
         <source>admin.media_integrity_problem.label</source>
         <target>Fehlende oder beschädigte Mediendateien</target>
       </trans-unit>
+      <trans-unit id="fc8aeb7026" resname="hospital_assignment.decided.email.heading">
+        <source>hospital_assignment.decided.email.heading</source>
+        <target>{decision, select, approved {Ihr Antrag wurde angenommen} other {Ihr Antrag wurde abgelehnt}}</target>
+      </trans-unit>
+      <trans-unit id="0b3c7cf36f" resname="hospital_assignment.decided.email.message">
+        <source>hospital_assignment.decided.email.message</source>
+        <target>{decision, select, approved {{outcome, select, ownership {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie sind ab sofort Eigentümer:in dieses Krankenhauses:} other {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie haben ab sofort Zugang zu diesem Krankenhaus:}}} other {ein:e Administrator:in hat Ihren Zuordnungsantrag für dieses Krankenhaus abgelehnt:}}</target>
+      </trans-unit>
+      <trans-unit id="a6083d2d4e" resname="hospital_assignment.decided.email.note">
+        <source>hospital_assignment.decided.email.note</source>
+        <target>{decision, select, approved {Unter „Meine Krankenhäuser“ sehen Sie Ihre Krankenhäuser und was Sie dort bearbeiten können.} other {Unter „Meine Zuordnungsanträge“ sehen Sie die Begründung, falls eine angegeben wurde, und können einen neuen Antrag stellen.}}</target>
+      </trans-unit>
+      <trans-unit id="299c8ea7b6" resname="hospital_assignment.decided.email.action">
+        <source>hospital_assignment.decided.email.action</source>
+        <target>{decision, select, approved {Meine Krankenhäuser öffnen} other {Meine Zuordnungsanträge ansehen}}</target>
+      </trans-unit>
+      <trans-unit id="9da9deba4e" resname="hospital_assignment.ownership_transferred.email.heading">
+        <source>hospital_assignment.ownership_transferred.email.heading</source>
+        <target>Die Eigentümerschaft wurde übertragen</target>
+      </trans-unit>
+      <trans-unit id="4038887c9c" resname="hospital_assignment.ownership_transferred.email.message">
+        <source>hospital_assignment.ownership_transferred.email.message</source>
+        <target>ein:e Administrator:in hat {newOwner} zur Eigentümer:in dieses Krankenhauses gemacht:</target>
+      </trans-unit>
+      <trans-unit id="2f0b0f6db0" resname="hospital_assignment.ownership_transferred.email.note">
+        <source>hospital_assignment.ownership_transferred.email.note</source>
+        <target>{access, select, keep_full_access {Sie behalten vollen Zugang. Das Krankenhaus finden Sie weiterhin unter „Meine Krankenhäuser“.} other {Sie haben keinen Zugang mehr zu diesem Krankenhaus. Wenn das nicht abgesprochen war, wenden Sie sich bitte an ein:e Administrator:in.}}</target>
+      </trans-unit>
+      <trans-unit id="61124eff01" resname="hospital_assignment.ownership_transferred.email.action">
+        <source>hospital_assignment.ownership_transferred.email.action</source>
+        <target>Meine Krankenhäuser öffnen</target>
+      </trans-unit>
+      <trans-unit id="61c342e839" resname="hospital_assignment.decided.email.highlight_label">
+        <source>hospital_assignment.decided.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="ae37ea2312" resname="hospital_assignment.decided.email.highlight">
+        <source>hospital_assignment.decided.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="31299d468d" resname="hospital_assignment.ownership_transferred.email.highlight_label">
+        <source>hospital_assignment.ownership_transferred.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="1be390804b" resname="hospital_assignment.ownership_transferred.email.highlight">
+        <source>hospital_assignment.ownership_transferred.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="f077fad62e" resname="admin.hospital_assignment_requested.email.heading">
+        <source>admin.hospital_assignment_requested.email.heading</source>
+        <target>Neuer Zuordnungsantrag</target>
+      </trans-unit>
+      <trans-unit id="18fae2de87" resname="admin.hospital_assignment_requested.email.message">
+        <source>admin.hospital_assignment_requested.email.message</source>
+        <target>{username} möchte diesem Krankenhaus zugeordnet werden:</target>
+      </trans-unit>
+      <trans-unit id="a0b5bac9b9" resname="admin.hospital_assignment_requested.email.highlight_label">
+        <source>admin.hospital_assignment_requested.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="d3ae5e120e" resname="admin.hospital_assignment_requested.email.highlight">
+        <source>admin.hospital_assignment_requested.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="70f70caeff" resname="admin.hospital_assignment_requested.email.note">
+        <source>admin.hospital_assignment_requested.email.note</source>
+        <target>Angegebener Grund: {reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Klinikleitung} data_submission {Datenlieferung} other {sonstiger Grund}}. Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
+      </trans-unit>
+      <trans-unit id="c8c5dab9f3" resname="admin.hospital_assignment_requested.email.action">
+        <source>admin.hospital_assignment_requested.email.action</source>
+        <target>Antrag prüfen</target>
+      </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedTitle" resname="admin.hospital_assignment_requested.title">
         <source>admin.hospital_assignment_requested.title</source>
-        <target>Klinikzuordnung beantragt: {hospitalName}</target>
+        <target>Neuer Zuordnungsantrag: {hospitalName}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedMessage" resname="admin.hospital_assignment_requested.message">
         <source>admin.hospital_assignment_requested.message</source>
@@ -591,7 +675,7 @@
       </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedLabel" resname="admin.hospital_assignment_requested.label">
         <source>admin.hospital_assignment_requested.label</source>
-        <target>Anträge auf Klinikzuordnung</target>
+        <target>Neue Zuordnungsanträge</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedTitle" resname="hospital_assignment.decided.title">
         <source>hospital_assignment.decided.title</source>
@@ -599,7 +683,7 @@
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedMessage" resname="hospital_assignment.decided.message">
         <source>hospital_assignment.decided.message</source>
-        <target>{decision, select, approved {{outcome, select, ownership {Sie sind jetzt Eigentümerin oder Eigentümer von {hospitalName}.} other {Sie haben jetzt Zugang zu {hospitalName}.}}} other {Ein:e Administrator:in hat Ihren Antrag für {hospitalName} abgelehnt. Ihre Anträge zeigen die Begründung, falls eine angegeben wurde.}}</target>
+        <target>{decision, select, approved {{outcome, select, ownership {Sie sind jetzt Eigentümer:in von {hospitalName}.} other {Sie haben jetzt Zugang zu {hospitalName}.}}} other {Ein:e Administrator:in hat Ihren Antrag für {hospitalName} abgelehnt. Ihre Anträge zeigen die Begründung, falls eine angegeben wurde.}}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedLabel" resname="hospital_assignment.decided.label">
         <source>hospital_assignment.decided.label</source>
@@ -611,11 +695,11 @@
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredMessage" resname="hospital_assignment.ownership_transferred.message">
         <source>hospital_assignment.ownership_transferred.message</source>
-        <target>Ein:e Administrator:in hat {newOwner} zur Eigentümerschaft von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zur Klinik.} other {Sie haben keinen Zugang mehr zur Klinik.}}</target>
+        <target>Ein:e Administrator:in hat {newOwner} zur Eigentümer:in von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zum Krankenhaus.} other {Sie haben keinen Zugang mehr zum Krankenhaus.}}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredLabel" resname="hospital_assignment.ownership_transferred.label">
         <source>hospital_assignment.ownership_transferred.label</source>
-        <target>Übertragungen meiner Kliniken</target>
+        <target>Übertragungen meiner Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="NtfReactLabelDe" resname="content.reaction_received.label">
         <source>content.reaction_received.label</source>

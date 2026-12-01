@@ -9,7 +9,7 @@ use App\Notification\Application\Delivery\NotificationEmailContent;
 use App\User\Domain\Entity\User;
 
 /**
- * Takes over the email of one type: prefixes the subject, switches the template and adds a header.
+ * Takes over the email of one type: prefixes the subject, switches the template, replaces the context and adds a header.
  */
 final readonly class SubjectPrefixingEmailCustomizer implements NotificationEmailCustomizerInterface
 {
@@ -28,6 +28,7 @@ final readonly class SubjectPrefixingEmailCustomizer implements NotificationEmai
     {
         $content->subject = 'Custom: '.$content->subject;
         $content->htmlTemplate = '@Test/custom.html.twig';
+        $content->context = ['custom' => true];
         $content->headers['X-Custom'] = 'yes';
     }
 }

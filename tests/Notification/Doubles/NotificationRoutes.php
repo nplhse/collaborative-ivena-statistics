@@ -21,6 +21,7 @@ final class NotificationRoutes
         $routes->add('app_notification_index', new Route('/notifications'));
         $routes->add('app_notification_open', new Route('/notifications/{id}/open', requirements: ['id' => '\d+']));
         $routes->add('app_import_index', new Route('/import'));
+        $routes->add('app_settings_notifications', new Route('/settings/notifications'));
 
         return new UrlGenerator($routes, new RequestContext());
     }

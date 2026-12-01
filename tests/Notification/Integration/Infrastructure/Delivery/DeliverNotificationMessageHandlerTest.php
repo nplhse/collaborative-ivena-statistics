@@ -46,7 +46,7 @@ final class DeliverNotificationMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame('Import "Januar" finished', $email->getSubject());
         self::assertSame((string) $deliveryId, $email->getHeaders()->get(NotificationEmailFactory::DELIVERY_ID_HEADER)?->getBodyAsString());
         $body = (string) $email->getHtmlBody();
-        self::assertStringContainsString('All notifications', $body, 'the generic notification email');
+        self::assertStringContainsString('This is an automatic notification from', $body, 'the generic notification email on the shared layout');
         self::assertMatchesRegularExpression('#href="https?://[^"]+/import"#', $body, 'absolute link to the entry');
         self::assertStringContainsString('Klinikum Test: 5 of 5 rows imported.', $body);
     }
