@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Integration\Application\Indication;
 
+use App\Allocation\Application\Indication\IndicationRawReviewRefused;
 use App\Allocation\Application\Indication\IndicationRawReviewService;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
@@ -98,7 +99,8 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
         try {
             $this->service->approveMatch($raw, $reviewer, null, $other);
             self::fail('Approving another target than the proposed one must fail.');
-        } catch (\InvalidArgumentException) {
+        } catch (IndicationRawReviewRefused $refused) {
+            self::assertSame(IndicationRawReviewRefused::TARGET_CHANGED, $refused->reason);
         }
 
         $reloaded = $this->repository->find($raw->getId());
@@ -122,8 +124,7 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
         $secondReviewer = $this->reviewer();
         $this->login($secondReviewer);
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->service->proposeMatch($raw, IndicationNormalizedFactory::createOne(['code' => 719, 'name' => 'Replacement']), $secondReviewer);
+        $this->assertRefused(IndicationRawReviewRefused::NOT_UNREVIEWED, fn () => $this->service->proposeMatch($raw, IndicationNormalizedFactory::createOne(['code' => 719, 'name' => 'Replacement']), $secondReviewer));
     }
 
     public function testAnAdminMatchesAndApprovesInOneStep(): void
@@ -152,8 +153,7 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
 
         $this->login($admin);
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->service->matchAndApprove($raw, $normalized, $admin);
+        $this->assertRefused(IndicationRawReviewRefused::CANNOT_MATCH_DIRECTLY, fn () => $this->service->matchAndApprove($raw, $normalized, $admin));
     }
 
     public function testProposeMatchDoesNotOverwriteExistingFirstMatcher(): void
@@ -260,8 +260,7 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
 
         $this->login($reviewer);
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->service->reopenForReview($raw, $reviewer);
+        $this->assertRefused(IndicationRawReviewRefused::CANNOT_REOPEN, fn () => $this->service->reopenForReview($raw, $reviewer));
     }
 
     public function testSaveCommentRequiresReviewPermission(): void
@@ -307,8 +306,7 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
 
         $this->login($reviewer);
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->service->approveMatch($raw, $reviewer);
+        $this->assertRefused(IndicationRawReviewRefused::NOT_AWAITING_REVIEW, fn () => $this->service->approveMatch($raw, $reviewer));
     }
 
     public function testApproveMatchRequiresProposedTarget(): void
@@ -322,8 +320,17 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
 
         $this->login($reviewer);
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->service->approveMatch($raw, $reviewer);
+        $this->assertRefused(IndicationRawReviewRefused::NO_PROPOSED_TARGET, fn () => $this->service->approveMatch($raw, $reviewer));
+    }
+
+    private function assertRefused(string $reason, callable $step): void
+    {
+        try {
+            $step();
+            self::fail('The review step must be refused.');
+        } catch (IndicationRawReviewRefused $refused) {
+            self::assertSame($reason, $refused->reason);
+        }
     }
 
     private function reviewer(): User

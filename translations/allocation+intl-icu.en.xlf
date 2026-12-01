@@ -325,6 +325,30 @@
         <source>flash.indication.review.target_required</source>
         <target>Please select a normalized indication.</target>
       </trans-unit>
+      <trans-unit id="FlsIndRfNu" resname="flash.indication.review.refused.not_unreviewed">
+        <source>flash.indication.review.refused.not_unreviewed</source>
+        <target>This indication already has a proposed match. To change it, reject the proposal first.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfMd" resname="flash.indication.review.refused.cannot_match_directly">
+        <source>flash.indication.review.refused.cannot_match_directly</source>
+        <target>This indication was already decided and cannot be matched directly any more.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfNa" resname="flash.indication.review.refused.not_awaiting_review">
+        <source>flash.indication.review.refused.not_awaiting_review</source>
+        <target>This indication is no longer awaiting approval. Someone may have decided it meanwhile.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfNt" resname="flash.indication.review.refused.no_proposed_target">
+        <source>flash.indication.review.refused.no_proposed_target</source>
+        <target>This indication has no proposed match to approve.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfTc" resname="flash.indication.review.refused.target_changed">
+        <source>flash.indication.review.refused.target_changed</source>
+        <target>The proposed match was changed meanwhile. Please check the new proposal before approving it.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfRo" resname="flash.indication.review.refused.cannot_reopen">
+        <source>flash.indication.review.refused.cannot_reopen</source>
+        <target>Only ignored or not matchable indications can be reopened.</target>
+      </trans-unit>
       <trans-unit id="HlpIndAwt" resname="help.indication.review.awaiting_other_reviewer">
         <source>help.indication.review.awaiting_other_reviewer</source>
         <target>Approval must be done by a different reviewer (four-eyes principle).</target>

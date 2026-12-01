@@ -7,6 +7,7 @@ namespace App\Allocation\UI\Http\Controller\Indications;
 use App\Allocation\Application\Indication\IndicationMatchSuggestionService;
 use App\Allocation\Application\Indication\IndicationRawReviewActivities;
 use App\Allocation\Application\Indication\IndicationRawReviewNavigator;
+use App\Allocation\Application\Indication\IndicationRawReviewRefused;
 use App\Allocation\Application\Indication\IndicationRawReviewService;
 use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Entity\IndicationNormalized;
@@ -29,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted(IndicationRawReviewVoter::VIEW)]
@@ -71,6 +73,13 @@ final class ReviewIndicationRawController extends AbstractController
 
             try {
                 $redirect = $this->handleSubmit($form, $raw, $user, $context);
+            } catch (IndicationRawReviewRefused $refused) {
+                $this->addFlash('danger', new TranslatableMessage($refused->reason, domain: 'allocation'));
+
+                return $this->redirectToRoute('app_tools_indication_review_item', [
+                    'publicId' => $raw->getPublicIdString(),
+                    ...$this->contextQueryParams($context),
+                ]);
             } catch (\InvalidArgumentException $exception) {
                 $this->addFlash('danger', $exception->getMessage());
 

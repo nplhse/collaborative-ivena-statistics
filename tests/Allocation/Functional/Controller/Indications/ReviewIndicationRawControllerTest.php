@@ -10,6 +10,7 @@ use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Repository\IndicationRawRepository;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -395,6 +396,38 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
             '/tools/indication-review?segment=open',
             (string) $client->getResponse()->headers->get('Location'),
         );
+    }
+
+    /**
+     * Two tabs: the item is decided in the first, then approved again in the second (#1983). The flash explains it in
+     * the reader's language instead of showing the internal English exception message.
+     */
+    public function testApprovingAnItemDecidedMeanwhileShowsATranslatedFlash(): void
+    {
+        $client = self::createClient();
+        $reviewerRoles = [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS];
+        $raw = IndicationRawFactory::createOne([
+            'code' => 565,
+            'name' => 'Decided Meanwhile Raw',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 565, 'name' => 'Decided Norm']),
+            'firstMatchedBy' => UserFactory::createOne(['roles' => $reviewerRoles]),
+            'firstMatchedAt' => new \DateTimeImmutable('2026-06-01 08:00:00'),
+            'reviewStatus' => IndicationRawReviewStatus::NeedsReview,
+        ]);
+        $client->loginUser(UserFactory::createOne(['roles' => $reviewerRoles]));
+        $client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'de');
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        $form = $crawler->selectButton('indication_raw_review_approve')->form();
+        $decided = self::getContainer()->get(IndicationRawRepository::class)->find($raw->getId());
+        self::assertNotNull($decided);
+        $decided->setReviewStatus(IndicationRawReviewStatus::Matched);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $client->submit($form);
+
+        self::assertResponseStatusCodeSame(302);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'Diese Indikation wartet nicht mehr auf Freigabe.');
     }
 
     public function testProposeWithoutTargetShowsFlashAndStaysOnPage(): void
