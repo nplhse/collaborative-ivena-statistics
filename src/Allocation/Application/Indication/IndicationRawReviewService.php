@@ -34,7 +34,7 @@ final readonly class IndicationRawReviewService
         // A new proposal on an item awaiting review would let a second person replace the target and then
         // approve it alone (#1868). Disagreeing reviewers reject first.
         if (IndicationRawReviewStatus::Unreviewed !== $raw->getReviewStatus()) {
-            throw new \InvalidArgumentException('Only unreviewed indications can get a proposed match.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NOT_UNREVIEWED, 'Only unreviewed indications can get a proposed match.');
         }
 
         if (!$raw->getFirstMatchedBy() instanceof User) {
@@ -56,7 +56,7 @@ final readonly class IndicationRawReviewService
         $this->denyUnlessGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         if (!\in_array($raw->getReviewStatus(), [IndicationRawReviewStatus::Unreviewed, IndicationRawReviewStatus::NeedsReview], true)) {
-            throw new \InvalidArgumentException('Indication raw cannot be directly matched from its current status.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::CANNOT_MATCH_DIRECTLY, 'Indication raw cannot be directly matched from its current status.');
         }
 
         $raw->setFirstMatchedBy($user);
@@ -83,15 +83,15 @@ final readonly class IndicationRawReviewService
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
         if (IndicationRawReviewStatus::NeedsReview !== $raw->getReviewStatus()) {
-            throw new \InvalidArgumentException('Indication raw is not awaiting review approval.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NOT_AWAITING_REVIEW, 'Indication raw is not awaiting review approval.');
         }
 
         if (!$raw->getTarget() instanceof IndicationNormalized) {
-            throw new \InvalidArgumentException('Indication raw has no proposed target.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NO_PROPOSED_TARGET, 'Indication raw has no proposed target.');
         }
 
         if ($confirmedTarget instanceof IndicationNormalized && $confirmedTarget !== $raw->getTarget()) {
-            throw new \InvalidArgumentException('The approved target differs from the proposed one.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::TARGET_CHANGED, 'The approved target differs from the proposed one.');
         }
 
         $raw->setReviewStatus(IndicationRawReviewStatus::Matched);
@@ -147,7 +147,7 @@ final readonly class IndicationRawReviewService
         $this->denyUnlessGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         if (!\in_array($raw->getReviewStatus(), [IndicationRawReviewStatus::Ignored, IndicationRawReviewStatus::NotMatchable], true)) {
-            throw new \InvalidArgumentException('Only ignored or not matchable indications can be reopened.');
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::CANNOT_REOPEN, 'Only ignored or not matchable indications can be reopened.');
         }
 
         $raw->clearMatchAssignment();

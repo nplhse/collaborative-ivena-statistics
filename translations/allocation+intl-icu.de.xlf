@@ -197,6 +197,30 @@
         <source>flash.indication.review.target_required</source>
         <target>Bitte wählen Sie eine normalisierte Indikation.</target>
       </trans-unit>
+      <trans-unit id="FlsIndRfNuDe" resname="flash.indication.review.refused.not_unreviewed">
+        <source>flash.indication.review.refused.not_unreviewed</source>
+        <target>Für diese Indikation gibt es bereits einen Match-Vorschlag. Um ihn zu ändern, lehnen Sie den Vorschlag zuerst ab.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfMdDe" resname="flash.indication.review.refused.cannot_match_directly">
+        <source>flash.indication.review.refused.cannot_match_directly</source>
+        <target>Diese Indikation wurde bereits entschieden und kann nicht mehr direkt zugeordnet werden.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfNaDe" resname="flash.indication.review.refused.not_awaiting_review">
+        <source>flash.indication.review.refused.not_awaiting_review</source>
+        <target>Diese Indikation wartet nicht mehr auf Freigabe. Möglicherweise hat sie inzwischen jemand entschieden.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfNtDe" resname="flash.indication.review.refused.no_proposed_target">
+        <source>flash.indication.review.refused.no_proposed_target</source>
+        <target>Für diese Indikation gibt es keinen Match-Vorschlag, der freigegeben werden könnte.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfTcDe" resname="flash.indication.review.refused.target_changed">
+        <source>flash.indication.review.refused.target_changed</source>
+        <target>Der Match-Vorschlag wurde inzwischen geändert. Bitte prüfen Sie den neuen Vorschlag, bevor Sie ihn freigeben.</target>
+      </trans-unit>
+      <trans-unit id="FlsIndRfRoDe" resname="flash.indication.review.refused.cannot_reopen">
+        <source>flash.indication.review.refused.cannot_reopen</source>
+        <target>Nur ignorierte oder nicht zuordenbare Indikationen können wieder geöffnet werden.</target>
+      </trans-unit>
       <trans-unit id="ExpHlpDe01" resname="help.export.allocations">
         <source>help.export.allocations</source>
         <target>Exportieren Sie Einsatzdaten Ihrer Krankenhäuser als CSV. Der Zeitraum wird als zusammenhängendes Intervall gefiltert.</target>
