@@ -92,6 +92,30 @@ final class IvenaQuotedCsvParserTest extends TestCase
         self::assertSame(['a', 'b', 'c'], $parsed);
     }
 
+    /**
+     * Without an expected column count (the header line) only a line that quotes every cell may use the quoted-field
+     * split (#2034).
+     *
+     * @param list<string> $expected
+     */
+    #[DataProvider('provideLinesWithoutExpectedColumnCount')]
+    public function testWithoutExpectedColumnCountOnlyFullyQuotedLinesUseTheQuotedSplit(string $line, array $expected): void
+    {
+        self::assertSame($expected, $this->parser->parseLine($line, ';', '"', ''));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideLinesWithoutExpectedColumnCount(): iterable
+    {
+        yield 'quoted then unquoted, trailing delimiter' => ['"A";"B";C;', ['A', 'B', 'C', '']];
+        yield 'one quoted cell, then unquoted' => ['"A";B;C', ['A', 'B', 'C']];
+        yield 'quoted at both ends, unquoted between' => ['"A";B;"C"', ['A', 'B', 'C']];
+        yield 'every cell quoted' => ['"A";"B";"C"', ['A', 'B', 'C']];
+        yield 'every cell quoted, unescaped inner quotes' => ['"a";"332 STEMI / "OMI"";"c";"d"', ['a', '332 STEMI / "OMI"', 'c', 'd']];
+    }
+
     public function testUnquotedEmptyFieldIsStringified(): void
     {
         self::assertSame(['a', '', 'c'], $this->parser->parseLine('a;;c', ';', '"', ''));
