@@ -33,13 +33,15 @@ final readonly class OverviewTopEntitiesBatchQuery
         }
 
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
-        $dimension = static fn (string $dimensionParam, string $column, string $table, string $join): string => <<<SQL
+        // #1789: one row per catalogue entry (grouped by ID, like Top Lists and Explorer), not per name; rows without
+        // an entry stay one "Unknown" row. Only indications have a code, used to tell equal names apart.
+        $dimension = static fn (string $dimensionParam, string $column, string $table, string $join, string $code = 'NULL::int'): string => <<<SQL
 (
-    SELECT :{$dimensionParam} AS dimension, COALESCE(e.name, 'Unknown') AS label, SUM(g.n)::int AS cnt, STRING_AGG(g.hospital_id::text, ',') AS hospitals
+    SELECT :{$dimensionParam} AS dimension, COALESCE(e.name, 'Unknown') AS label, {$code} AS code, SUM(g.n)::int AS cnt, STRING_AGG(g.hospital_id::text, ',') AS hospitals
     FROM (SELECT {$column} AS id, hospital_id, COUNT(*) AS n FROM base GROUP BY 1, 2) g
     {$join} JOIN {$table} e ON e.id = g.id
-    GROUP BY e.name
-    ORDER BY 3 DESC
+    GROUP BY g.id, e.name, 3
+    ORDER BY 4 DESC, g.id
     LIMIT {$limitPerDimension}
 )
 SQL;
@@ -64,9 +66,9 @@ SQL."\n".$dimension('dim_speciality', 'speciality_id', 'speciality', 'LEFT'),
             $dimension('dim_assignment', 'assignment_id', 'assignment', 'LEFT'),
             $dimension('dim_occasion', 'occasion_id', 'occasion', 'LEFT'),
             $dimension('dim_infection', 'infection_id', 'infection', 'INNER'),
-            '(SELECT :dim_infection, :presence_total, COUNT(*)::int, NULL FROM base WHERE infection_id IS NOT NULL)',
-            $dimension('dim_secondary', 'secondary_indication_normalized_id', 'indication_normalized', 'INNER'),
-            '(SELECT :dim_secondary, :presence_total, COUNT(*)::int, NULL FROM base WHERE secondary_indication_normalized_id IS NOT NULL)',
+            '(SELECT :dim_infection, :presence_total, NULL::int, COUNT(*)::int, NULL FROM base WHERE infection_id IS NOT NULL)',
+            $dimension('dim_secondary', 'secondary_indication_normalized_id', 'indication_normalized', 'INNER', 'e.code'),
+            '(SELECT :dim_secondary, :presence_total, NULL::int, COUNT(*)::int, NULL FROM base WHERE secondary_indication_normalized_id IS NOT NULL)',
         ]);
 
         $params['dim_speciality'] = self::DIMENSION_SPECIALITY;
@@ -77,14 +79,25 @@ SQL."\n".$dimension('dim_speciality', 'speciality_id', 'speciality', 'LEFT'),
         $params['dim_secondary'] = self::DIMENSION_SECONDARY_DIAGNOSIS;
         $params['presence_total'] = self::PRESENCE_TOTAL_LABEL;
 
-        /** @var list<array{dimension: string, label: string, cnt: int|string, hospitals: ?string}> $rows */
+        /** @var list<array{dimension: string, label: string, code: int|string|null, cnt: int|string, hospitals: ?string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params);
+
+        $labelCounts = [];
+        foreach ($rows as $row) {
+            $labelCounts[$row['dimension']][$row['label']] = ($labelCounts[$row['dimension']][$row['label']] ?? 0) + 1;
+        }
 
         $result = $this->emptyResult();
         foreach ($rows as $row) {
             $dimension = $row['dimension'];
+            $label = $row['label'];
+            // Equal names of different entries get their code, as in Insights ("Chest pain (901)").
+            if (null !== $row['code'] && ($labelCounts[$dimension][$label] ?? 0) > 1) {
+                $label .= ' ('.$row['code'].')';
+            }
+
             $result[$dimension][] = [
-                'label' => $row['label'],
+                'label' => $label,
                 'count' => (int) $row['cnt'],
                 'hospitalIds' => HospitalIdList::parse($row['hospitals'] ?? null),
             ];
