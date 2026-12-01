@@ -74,6 +74,25 @@ final class CatalogCoverageTest extends TestCase
         self::assertSame(0.675, $cells[2]['intensity']);
     }
 
+    /**
+     * #1873: only the shown years set the scale. 2019 lies before the grid and 2025 after the current year 2024;
+     * their counts of 100 and 80 must not make 2024 (10, the only shown count) look pale.
+     */
+    public function testYearsOutsideTheGridDoNotSetTheScale(): void
+    {
+        $coverage = new CatalogCoverage(190, 190, 3, 1, 1, null, null, [
+            ['year' => 2019, 'count' => 100],
+            ['year' => 2024, 'count' => 10],
+            ['year' => 2025, 'count' => 80],
+        ], false, currentYear: 2024);
+
+        $cells = array_column(array_merge(...$coverage->yearHeatmap(2020, 5)), null, 'year');
+
+        self::assertSame(1.0, $cells[2024]['intensity']);
+        self::assertSame([true, 0, 0.0], [$cells[2025]['future'], $cells[2025]['count'], $cells[2025]['intensity']]);
+        self::assertArrayNotHasKey(2019, $cells);
+    }
+
     public function testAYearHeatmapOfHiddenYearsOnly(): void
     {
         $coverage = new CatalogCoverage(9, 100, 3, 1, 1, null, null, [['year' => 2025, 'count' => 9, 'hidden' => true]], false, currentYear: 2025);
