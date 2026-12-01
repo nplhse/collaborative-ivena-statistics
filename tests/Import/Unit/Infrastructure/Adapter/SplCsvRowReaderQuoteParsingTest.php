@@ -42,6 +42,32 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
         yield 'typographic quotes' => ["\"332 STEMI / \u{201C}OMI\u{201D}\"", "332 STEMI / \u{201C}OMI\u{201D}"];
     }
 
+    /**
+     * A header written by a spreadsheet tool or fputcsv quotes only some cells (#2034). It is read before the column
+     * count is known and must keep every column.
+     *
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('provideMixedQuotedHeaders')]
+    public function testAMixedQuotedHeaderKeepsItsColumns(string $headerLine, string $rowLine, array $expected): void
+    {
+        $path = $this->writeRaw($headerLine."\n".$rowLine."\n");
+
+        $rows = iterator_to_array($this->createReader($path)->rowsAssoc(), false);
+
+        self::assertSame([$expected], $rows);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, array<string, string>}>
+     */
+    public static function provideMixedQuotedHeaders(): iterable
+    {
+        // The trailing delimiter gives an empty fourth column, as in an unquoted header.
+        yield 'quoted, then unquoted with trailing delimiter' => ['"Bemerkung";"Typ";Fachgebiet;', 'a;b;c;', ['bemerkung' => 'a', 'typ' => 'b', 'fachgebiet' => 'c', 'col_4' => '']];
+        yield 'one quoted cell, then unquoted' => ['"Bemerkung";Typ;Fachgebiet', 'a;b;c', ['bemerkung' => 'a', 'typ' => 'b', 'fachgebiet' => 'c']];
+    }
+
     public function testQuotedLineBreakStaysInsideTheField(): void
     {
         $path = $this->writeRaw("kurzname;bemerkung;typ\nSana Klinikum, Offenbach;\"Hinweis:\n<br />weiter\";Klinik\nAndere Zeile;kurz;Klinik\n");
