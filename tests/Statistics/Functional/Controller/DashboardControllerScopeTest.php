@@ -11,9 +11,11 @@ use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 
+#[Group('materialized-view')]
 final class DashboardControllerScopeTest extends DashboardControllerTestCase
 {
     public function testStatisticsOverviewAcceptsScopeAndPeriodQueryParameters(): void

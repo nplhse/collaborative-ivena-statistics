@@ -25,12 +25,14 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Benchmarking\UI\Http\Controller\BenchmarkComparisonPageViewModelFactory;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class BenchmarkComparisonPageViewModelFactoryAccessTest extends KernelTestCase
 {
     use Factories;

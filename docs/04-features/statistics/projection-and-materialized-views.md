@@ -181,6 +181,8 @@ final class MyStatisticsTest extends KernelTestCase
 
 The trait calls `MaterializedViewRefresher` with `concurrently: false` (plain `REFRESH MATERIALIZED VIEW`), which is appropriate for the isolated test database.
 
+Tag every test class that refreshes or installs the overview views (through the trait, `RefreshesStatisticsFunctionalDataTrait::refreshOverviewMaterializedViews()`, `MaterializedViewRefresher` or `OverviewMaterializedViewsInstaller`) with `#[Group('materialized-view')]`. `make test SUITE=materialized-view` runs only this group, so an untagged test is left out of it. The attribute goes on the concrete test class; PHPUnit does not read it from a trait.
+
 Alternatively:
 
 ```php

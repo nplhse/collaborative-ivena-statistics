@@ -18,6 +18,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -25,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
  * A cross-hospital result with a single contributing hospital fails the comparison rule (#1857): a participant sees
  * the placeholder state, an administrator the figures.
  */
+#[Group('materialized-view')]
 final class ComparisonRuleControllerTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;

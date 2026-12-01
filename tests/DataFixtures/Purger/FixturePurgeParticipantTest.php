@@ -11,6 +11,7 @@ use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstal
 use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -19,6 +20,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * afterwards. A participant keeps `analytics_aggregation_run`; `job_run` is purged as usual.
  */
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class FixturePurgeParticipantTest extends KernelTestCase
 {
     public function testThePurgeKeepsTheParticipantsTablesAndCallsItAfterwards(): void

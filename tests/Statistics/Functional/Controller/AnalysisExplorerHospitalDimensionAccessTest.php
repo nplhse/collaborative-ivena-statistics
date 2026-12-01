@@ -25,6 +25,7 @@ use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +36,7 @@ use Zenstruck\Foundry\Test\Factories;
  * A hospital breakdown names each hospital with its figures, so only admins get it.
  */
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
 {
     use Factories;

@@ -87,7 +87,7 @@ php bin/report-slowest-tests 10
 
 PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `fixtures`, `system`, `acceptance`.
 
-Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (statistics MV tests).
+Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (tests that refresh or install the overview materialized views; tag them with `#[Group('materialized-view')]`, see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#refresh-after-test-fixtures)).
 
 `BROWSER_ALWAYS_START_WEBSERVER=1` is set only when running browser tests (`make test SUITE=browser` or `GROUP=browser`), not globally.
 
