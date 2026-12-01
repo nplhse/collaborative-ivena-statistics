@@ -19,7 +19,6 @@ final readonly class OverviewExecutiveDashboardAssembler
     public function __construct(
         private StatisticsScopeResolver $scopeResolver,
         private OverviewIndicationSectionFactory $indicationSectionFactory,
-        private OverviewPopulationProfileFactory $populationProfileFactory,
         private OverviewChartsFactory $chartsFactory,
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
     ) {
@@ -44,7 +43,6 @@ final readonly class OverviewExecutiveDashboardAssembler
             false,
             false,
             $benchmarkingUrl,
-            $this->populationProfileFactory->build($metrics),
             $this->chartsFactory->build(
                 OverviewQueryCriteria::fromPeriodBounds(
                     $bounds,

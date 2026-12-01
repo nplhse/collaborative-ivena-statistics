@@ -1729,18 +1729,6 @@
         <source>stats.overview.executive.benchmark.negative</source>
         <target>Top negative deviations</target>
       </trans-unit>
-      <trans-unit id="statsOvEx25" resname="stats.overview.executive.population.gender">
-        <source>stats.overview.executive.population.gender</source>
-        <target>Sex distribution</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx26" resname="stats.overview.executive.population.urgency">
-        <source>stats.overview.executive.population.urgency</source>
-        <target>Urgency distribution</target>
-      </trans-unit>
-      <trans-unit id="statsOvEx27" resname="stats.overview.executive.population.age">
-        <source>stats.overview.executive.population.age</source>
-        <target>Age distribution</target>
-      </trans-unit>
       <trans-unit id="statsOvEx28" resname="stats.overview.executive.trends.case_volume">
         <source>stats.overview.executive.trends.case_volume</source>
         <target>Case volume over time</target>

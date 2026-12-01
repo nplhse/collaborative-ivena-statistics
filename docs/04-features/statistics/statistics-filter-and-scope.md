@@ -297,7 +297,7 @@ under the age-group field. Today the import rejects rows without an age (`Alloca
 definition and covered by tests.
 
 **Age distributions (#1795).** The same rule holds for every age-group distribution: the Overview
-(population profile and chart), the indication dashboard, Benchmarking and Insights compare (per
+(age chart), the indication dashboard, Benchmarking and Insights compare (per
 side), Case Flow geographic segments (segment and reference) and the Analysis Explorer. Cases
 without an age are left out of numerator and denominator alike, so the shares are shares of the
 cases with an age and add up to 100 %. No distribution shows an "unknown" bucket. The median age
