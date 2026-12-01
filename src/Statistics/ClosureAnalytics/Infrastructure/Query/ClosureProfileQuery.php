@@ -1155,7 +1155,12 @@ SQL, $params, $types);
             $maxYear += $columns - $remainder;
         }
 
-        $peak = max(1, ...array_values($countsByYear));
+        // Only the years shown with a count set the scale (#2080): future years are drawn empty.
+        $peak = max([1, ...array_values(array_filter(
+            $countsByYear,
+            static fn (int $year): bool => $year <= $currentYear,
+            \ARRAY_FILTER_USE_KEY,
+        ))]);
         $cells = [];
         for ($year = $startYear; $year <= $maxYear; ++$year) {
             $future = $year > $currentYear;
