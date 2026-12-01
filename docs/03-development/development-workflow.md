@@ -125,7 +125,7 @@ The checks in the order of `make check`:
 | 4 | Analysis | `phpstan`, `psalm` |
 | 5 | Architecture | `deptrac-strict`: fails on violations outside the baseline, part of `make check` and CI since #1102 ([ADR 010](../02-architecture/decisions/010-architecture-guardrails-and-beta-scope.md), [deptrac.md](../02-architecture/deptrac.md)); `deptrac` prints the same report without failing |
 
-Every target also runs on its own, for example `make phpstan` or `make lint-templates`. Fix a failing check at its cause; do not regenerate `deptrac.baseline.yaml` or `phpstan-baseline.neon` to make it pass.
+Every target also runs on its own, for example `make phpstan` or `make lint-templates`. The Swiss Knife targets run without Xdebug and with a memory limit of 2 GB, because Swiss Knife parses all of `src`, `tests` and `plugins` at once (#2001); raise the limit in the `Makefile` if it runs out of memory again. Fix a failing check at its cause; do not regenerate `deptrac.baseline.yaml` or `phpstan-baseline.neon` to make it pass.
 
 The Linting workflow (`.github/workflows/lint.yml`) calls these targets one step at a time, in this order, and runs every check even if an earlier one failed, so one run lists all problems. Add a new check as a make target first, then to its group in the `Makefile` and to the workflow at the same position. A green local run does not replace the results of the GitHub workflows.
 
