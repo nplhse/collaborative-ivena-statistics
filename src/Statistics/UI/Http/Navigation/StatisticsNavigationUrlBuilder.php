@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Http\Navigation;
 
+use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerQueryKeys;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -15,6 +16,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class StatisticsNavigationUrlBuilder
 {
+    private const string EXPLORER_VIEW_ROUTE = 'app_stats_analysis_explorer_view';
+
     public function __construct(
         private UrlGeneratorInterface $router,
     ) {
@@ -52,7 +55,13 @@ final readonly class StatisticsNavigationUrlBuilder
             return $this->generate($target->route, $target->params);
         }
 
-        return $this->build($request, $target->route, $target->params, $target->removeKeys);
+        $params = $target->params;
+        // #1875: a saved explorer view opened from a page keeps the page's scope and period.
+        if (self::EXPLORER_VIEW_ROUTE === $target->route) {
+            $params[ExplorerQueryKeys::USE_PAGE_SCOPE] = '1';
+        }
+
+        return $this->build($request, $target->route, $params, $target->removeKeys);
     }
 
     /**

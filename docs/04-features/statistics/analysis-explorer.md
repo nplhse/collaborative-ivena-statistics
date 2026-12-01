@@ -69,6 +69,12 @@ AnalysisExplorerController (saved view route)
 
 Invalid saved config falls back to the default analysis and shows `stats.analysis_explorer.saved_view.invalid_config`.
 
+Links from statistics pages into a saved view keep the page's scope and period (#1875): every
+`StatisticWidgetNavigationTarget` to `app_stats_analysis_explorer_view` gets `usePageScope=1` in
+`StatisticsNavigationUrlBuilder::buildFromTarget()` (overview cards, clinical features, portal tiles, ranking tables),
+as do the embedded age-group chart and the transport time report. The sidebar and the library open a saved view with
+its stored filter.
+
 ## Guided assistant
 
 The library shows an entry card above the tabs. It links to `/statistics/analysis/assistant` and keeps the current scope so a new visit can seed the form. Without a period in the address, the assistant starts at the full history. A user who can use their own hospitals, and who is not a hospital-scope admin, gets that scope when the address has no scope, the same way as the other statistics pages. The label is “Meine Krankenhäuser”. The assistant is a Symfony FormFlow. The steps are question, data, scope, structure, filters, and summary. Scope and period come after the data step and only for allocations. Hospital analyses skip that step. They also skip filters; that step stays in the list and is disabled. The session stores the draft. The data step chooses allocations or hospitals. The card header shows the current step as a title and states what that step sets. Tabler's steps component sits below the form. A completed step opens again when its point is clicked. The first step cancels the draft and returns to the library. Later steps move back and forward. The page header does not open the analysis-context dialog.

@@ -73,6 +73,31 @@ final class StatisticsNavigationUrlBuilderTest extends TestCase
         $builder->buildFromTarget($request, $target);
     }
 
+    /**
+     * #1875: a saved explorer view opened from a page keeps the page's scope and period; other targets do not get the flag.
+     *
+     * @return iterable<string, array{string, array<string, string>, array<string, string>}>
+     */
+    public static function targetParams(): iterable
+    {
+        yield 'explorer view' => ['app_stats_analysis_explorer_view', ['view' => 'gender-distribution'], ['view' => 'gender-distribution', 'usePageScope' => '1', 'scope' => 'hospital:3', 'period' => 'quarter', 'year' => '2025', 'quarter' => '1']];
+        yield 'other page' => ['app_stats_top_lists_show', ['report' => 'top_departments'], ['report' => 'top_departments', 'scope' => 'hospital:3', 'period' => 'quarter', 'year' => '2025', 'quarter' => '1']];
+    }
+
+    /**
+     * @param array<string, string> $targetParams
+     * @param array<string, string> $expected
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('targetParams')]
+    public function testBuildFromTargetKeepsThePageScopeForExplorerViews(string $route, array $targetParams, array $expected): void
+    {
+        $router = $this->createMock(UrlGeneratorInterface::class);
+        $router->expects(self::once())->method('generate')->with($route, $expected)->willReturn('/url');
+
+        $request = Request::create('/statistics/?scope=hospital:3&period=quarter&year=2025&quarter=1');
+        new StatisticsNavigationUrlBuilder($router)->buildFromTarget($request, new StatisticWidgetNavigationTarget('stats.nav.example', $route, $targetParams));
+    }
+
     public function testBuildFromTargetSkipsRequestQueryWhenMergeDisabled(): void
     {
         $router = $this->createMock(UrlGeneratorInterface::class);
