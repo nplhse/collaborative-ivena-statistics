@@ -40,6 +40,46 @@ final class NotificationSettingsControllerTest extends DatabaseWebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testTheLinkedTypeSurvivesTheLogin(): void
+    {
+        $client = self::createClient();
+        $client->request(Request::METHOD_GET, '/settings/notifications?type=import.completed');
+
+        self::assertResponseRedirects('/login');
+        self::assertStringEndsWith(
+            '/settings/notifications?type=import.completed',
+            (string) $client->getRequest()->getSession()->get('_security.main.target_path'),
+        );
+    }
+
+    public function testTheLinkedTypeIsOpenedAndHighlighted(): void
+    {
+        $client = self::createClient();
+        $this->loginAsRoleUser($client);
+
+        $client->request(Request::METHOD_GET, '/settings/notifications?type=import.completed');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#notification-preferences-types-imports.collapse.show');
+        self::assertSelectorExists('tr#notification-type-import\\.completed.table-primary[data-notification-preferences-target="linked"]');
+        self::assertSelectorCount(1, '[data-notification-preferences-target="linked"]');
+    }
+
+    public function testAnUnknownLinkedTypeIsIgnored(): void
+    {
+        $client = self::createClient();
+        $this->loginAsRoleUser($client);
+
+        $client->request(Request::METHOD_GET, '/settings/notifications?type[]=import.completed');
+        self::assertResponseIsSuccessful();
+
+        $client->request(Request::METHOD_GET, '/settings/notifications?type=admin.import_failed');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#notification-preferences-types-imports.collapse:not(.show)');
+        self::assertSelectorNotExists('[data-notification-preferences-target="linked"]', 'role-scoped types are not shown without the role');
+    }
+
     public function testShowsCategoriesTypesAndDefaults(): void
     {
         $client = self::createClient();

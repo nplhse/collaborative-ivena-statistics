@@ -10,18 +10,23 @@ import { Controller } from '@hotwired/stimulus';
  *   the same row, unticking web also unticks toast.
  * The server stores what is submitted: types that end up equal to their category lose their own
  * setting, so they follow the category afterwards.
+ * A type linked from an email ("?type=…", #1991) is highlighted by the server and scrolled into view
+ * here, because the "#…" anchor of the link is lost when the user signs in first.
  */
 const WEB = 'in_app';
 const TOAST = 'toast';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
-    static targets = ['category', 'type'];
+    static targets = ['category', 'type', 'linked'];
 
     connect() {
         this.categoryTargets.forEach((checkbox) => {
             checkbox.indeterminate = 'true' === checkbox.dataset.mixed;
         });
+        if (this.hasLinkedTarget) {
+            this.linkedTarget.scrollIntoView({ block: 'center' });
+        }
     }
 
     categoryChanged(event) {
