@@ -61,6 +61,7 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -90,6 +91,7 @@ use Symfony\Component\HttpFoundation\Request;
  * - H1 with SK1: 3 (April 3, one of them closed). H1 adults (18 and over): 8 (April 2, one of them closed).
  * - Closed departments: rows 1 and 4 of H1, both origin D1.
  */
+#[Group('materialized-view')]
 final class ScopePeriodFilterConsistencyTest extends DatabaseKernelTestCase
 {
     use RefreshesStatisticsMaterializedViewsTrait;

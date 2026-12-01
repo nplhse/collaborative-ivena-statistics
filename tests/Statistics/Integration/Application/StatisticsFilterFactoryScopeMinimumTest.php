@@ -29,6 +29,7 @@ use App\Statistics\Application\StatisticsFilterFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * State, dispatch area and cohort scopes need at least three hospitals (#934).
@@ -37,6 +38,7 @@ use App\User\Domain\Factory\UserFactory;
  * - State "Three" with dispatch area "Three": 3 urban full-care hospitals → scopes are used.
  * - State "Two" with dispatch area "Two": 2 rural basic-care hospitals → scopes fall back to public.
  */
+#[Group('materialized-view')]
 final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCase
 {
     use RefreshesStatisticsMaterializedViewsTrait;

@@ -20,9 +20,11 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
+#[Group('materialized-view')]
 final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;

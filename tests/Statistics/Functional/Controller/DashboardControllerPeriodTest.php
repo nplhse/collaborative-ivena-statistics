@@ -19,10 +19,12 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 
+#[Group('materialized-view')]
 final class DashboardControllerPeriodTest extends DashboardControllerTestCase
 {
     public function testStatisticsOverviewAcceptsMonthPeriodWithYearAndMonth(): void

@@ -20,6 +20,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -27,6 +28,7 @@ use Symfony\Component\HttpFoundation\Request;
  * The overview resolves its period and clips its time series with the same
  * clock, so a mocked month or year change yields the expected chart months.
  */
+#[Group('materialized-view')]
 final class DashboardControllerClockTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;

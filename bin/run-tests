@@ -26,10 +26,10 @@ else
             PHPUNIT_ARGS+=(--testsuite functional --exclude-group browser)
             ;;
         browser)
-            PHPUNIT_ARGS+=(--group browser)
+            PHPUNIT_ARGS+=(--testsuite all --group browser)
             ;;
         materialized-view)
-            PHPUNIT_ARGS+=(--group materialized-view)
+            PHPUNIT_ARGS+=(--testsuite all --group materialized-view)
             ;;
         *)
             echo "Unknown SUITE: ${SUITE}" >&2

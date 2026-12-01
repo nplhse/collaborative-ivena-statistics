@@ -21,6 +21,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -34,6 +35,7 @@ use Symfony\Component\HttpFoundation\Request;
  * own indication (3 cases, 3 hospitals); the other 19 cases share one. CellBig and CellAlone (19 cases, A 9, B 5,
  * C 5) are assignments to a closed department.
  */
+#[Group('materialized-view')]
 final class CellSuppressionControllerTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;

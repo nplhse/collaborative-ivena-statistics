@@ -33,9 +33,11 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 
+#[Group('materialized-view')]
 final class ImportDeletionServiceTest extends DatabaseKernelTestCase
 {
     private EntityManagerInterface $em;

@@ -30,6 +30,7 @@ use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstal
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
@@ -39,6 +40,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
+#[Group('materialized-view')]
 final class RebuildAllocationStatsProjectionHandlerIntegrationTest extends KernelTestCase
 {
     use Factories;
