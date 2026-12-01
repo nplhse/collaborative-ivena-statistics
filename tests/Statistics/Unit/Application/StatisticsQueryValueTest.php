@@ -20,6 +20,11 @@ final class StatisticsQueryValueTest extends TestCase
         );
     }
 
+    public function testIntKeepsAnIntegerValue(): void
+    {
+        self::assertSame(5, StatisticsQueryValue::int(new InputBag(['page' => 5]), 'page'));
+    }
+
     public function testIntDropsArrayValues(): void
     {
         self::assertNull(StatisticsQueryValue::int(new InputBag(['page' => ['1']]), 'page'));
