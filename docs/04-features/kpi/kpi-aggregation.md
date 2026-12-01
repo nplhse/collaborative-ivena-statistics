@@ -36,7 +36,7 @@ php bin/console app:kpi:aggregate --days=30
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--date` | — | Single date (`YYYY-MM-DD`) |
-| `--days` | 30 | Range ending yesterday (1–366) |
+| `--days` | 30 | Range ending yesterday (1–366); use 365 to backfill every admin dashboard period (30, 90, 365 days) |
 
 ## Message handler
 
