@@ -189,8 +189,6 @@ final readonly class GeographicSegmentProfileService
                             $drawerFilter,
                             $dispatchAreaMatch,
                         ),
-                        $segmentCases,
-                        $populationCases,
                         $compareToReference,
                     ),
                 ),
@@ -297,10 +295,16 @@ final readonly class GeographicSegmentProfileService
      */
     private function ageRows(
         array $counts,
-        int $segmentTotal,
-        int $referenceTotal,
         bool $compareToReference,
     ): array {
+        // #1795: shares of the cases with an age; cases without one are left out of numerator and denominator.
+        $segmentTotal = 0;
+        $referenceTotal = 0;
+        foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $key) {
+            $segmentTotal += ($counts[$key] ?? GeographicSegmentCategoryCount::empty())->segmentCount;
+            $referenceTotal += ($counts[$key] ?? GeographicSegmentCategoryCount::empty())->referenceCount;
+        }
+
         $rows = [];
         foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $key) {
             $rows[] = GeographicSegmentDistributionRow::fromCategory(

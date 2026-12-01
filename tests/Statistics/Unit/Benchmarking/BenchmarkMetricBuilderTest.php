@@ -254,9 +254,29 @@ final class BenchmarkMetricBuilderTest extends TestCase
             ['0_17', '18_29', '30_39', '40_49', '50_59', '60_69', '70_79', '80_89', '90_99'],
             array_map(static fn (\App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket $bucket): string => $bucket->key, $distribution->buckets),
         );
-        self::assertSame(5.0, $distribution->buckets[0]->primaryShare);
-        self::assertSame(10.0, $distribution->buckets[5]->primaryShare);
+        // 15 cases with an age (#1795): 5 / 15 and 10 / 15; the other 85 cases have no age and are left out.
+        self::assertSame(round(500 / 15, 4), round($distribution->buckets[0]->primaryShare ?? 0.0, 4));
+        self::assertSame(round(1000 / 15, 4), round($distribution->buckets[5]->primaryShare ?? 0.0, 4));
         self::assertSame(0.0, $distribution->buckets[1]->primaryShare);
+    }
+
+    public function testAgeGroupSharesLeaveOutCasesWithoutAge(): void
+    {
+        // #1795: 10 cases, 1 without age; 3 of the 9 with an age are 80–89 → 33.3 %, not 30 %; shares add up to 100 %.
+        $result = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, null),
+            new BenchmarkSideCounts(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, null),
+            [
+                new BenchmarkDistributionRow('age_group', '80_89', null, 3, 3),
+                new BenchmarkDistributionRow('age_group', '50_59', null, 6, 7),
+                new BenchmarkDistributionRow('age_group', 'unknown', null, 1, 0),
+            ],
+        );
+
+        $buckets = $this->builder->buildAgeGroupDistribution($result)->buckets;
+        $shares = array_map(static fn (\App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket $bucket): float => $bucket->primaryShare ?? 0.0, $buckets);
+
+        self::assertSame([33.3, 30.0, 100.0], [round($buckets[7]->primaryShare ?? 0.0, 1), round($buckets[7]->comparisonShare ?? 0.0, 1), round(array_sum($shares), 1)]);
     }
 
     public function testBuildsTransportTimeDistributionInAscendingBucketOrder(): void

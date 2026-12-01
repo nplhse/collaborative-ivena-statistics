@@ -54,7 +54,7 @@ final readonly class OverviewPopulationProfileFactory
                 'titleTranslationKey' => 'stats.overview.executive.population.urgency',
                 'segments' => $this->urgencySegments($metrics, $total),
             ],
-            'age' => $this->ageRows($metrics, $total),
+            'age' => $this->ageRows($metrics),
         ];
     }
 
@@ -99,8 +99,14 @@ final readonly class OverviewPopulationProfileFactory
     /**
      * @return list<OverviewDistributionRow>
      */
-    private function ageRows(OverviewDashboardMetricsResult $metrics, int $total): array
+    private function ageRows(OverviewDashboardMetricsResult $metrics): array
     {
+        // #1795: shares of the cases with an age; cases without one are left out of numerator and denominator.
+        $total = 0;
+        foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $bucketKey) {
+            $total += $metrics->ageGroupCounts[$bucketKey] ?? 0;
+        }
+
         $rows = [];
         foreach (StatisticsAgeGroupBucketSql::DISPLAY_BUCKET_KEYS as $bucketKey) {
             $count = $metrics->ageGroupCounts[$bucketKey] ?? 0;
