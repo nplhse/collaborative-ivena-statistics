@@ -24,4 +24,9 @@ use App\Notification\Domain\Enum\NotificationChannel;
 )]
 final class AccountLockedNotification extends AppNotification
 {
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'warning';
+    }
 }

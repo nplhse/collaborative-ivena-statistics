@@ -45,8 +45,7 @@ final readonly class AdminUserRegisteredEmailCustomizer implements NotificationE
 
         $content->htmlTemplate = '@User/email/admin_user_registered.html.twig';
         $content->context = [
-            'title' => $content->context['title'] ?? $content->subject,
-            'inboxUrl' => $content->context['inboxUrl'] ?? null,
+            ...$content->context,
             'username' => $user->getUserIdentifier(),
             'registeredAt' => $user->getCreatedAt(),
             'userManagementUrl' => $this->adminUserUrlGenerator->detailUrl($id),

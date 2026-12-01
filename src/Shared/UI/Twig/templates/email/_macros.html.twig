@@ -34,3 +34,37 @@
         </tr>
     </table>
 {%- endmacro %}
+
+{#- A second, quieter link under the main button, e.g. "Zur Anmeldung". -#}
+{% macro secondary_link(url, label) -%}
+    <p style="margin:12px 0 0;text-align:center;font-size:14px;line-height:1.5;" data-testid="email-secondary-link">
+        <a href="{{ url }}" style="color:#206bc4;text-decoration:none;">{{ label }}</a>
+    </p>
+{%- endmacro %}
+
+{#- Numbered steps with a title, a description and an optional link each: what the recipient can do next.
+    steps: list of {title, description, url?} -#}
+{% macro steps(heading, steps) -%}
+    <p style="margin:24px 0 12px;font-weight:600;color:#232b42;">{{ heading }}</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;" data-testid="email-steps">
+        {%- for step in steps %}
+            <tr>
+                <td width="40" valign="top" style="width:40px;padding:0 12px {{ loop.last ? 0 : 16 }}px 0;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                        <tr>
+                            <td width="28" height="28" align="center" valign="middle" bgcolor="#206bc4" style="width:28px;height:28px;border-radius:14px;background-color:#206bc4;color:#ffffff;font-family:Arial,sans-serif;font-size:14px;font-weight:700;line-height:28px;mso-line-height-rule:exactly;">{{ loop.index }}</td>
+                        </tr>
+                    </table>
+                </td>
+                <td valign="top" style="padding:3px 0 {{ loop.last ? 0 : 16 }}px;">
+                    {%- if step.url|default(null) %}
+                        <a href="{{ step.url }}" style="font-weight:600;color:#206bc4;text-decoration:none;">{{ step.title }}</a>
+                    {%- else %}
+                        <span style="font-weight:600;color:#232b42;">{{ step.title }}</span>
+                    {%- endif %}
+                    <br/><span style="font-size:14px;color:#667382;">{{ step.description }}</span>
+                </td>
+            </tr>
+        {%- endfor %}
+    </table>
+{%- endmacro %}

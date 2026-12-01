@@ -56,7 +56,7 @@ php bin/console debug:config framework router --env=prod | grep default_uri
 
 1. Request a password reset for a verified user.
 2. Confirm the reset link starts with `https://your-username.uberspace.de/reset-password/...`.
-3. Confirm header images load from `https://your-username.uberspace.de/email/tabler/...`.
+3. Confirm the "Zur Seite" link in the header points to `https://your-username.uberspace.de/` (emails load no images since #1991).
 
 ## Optional environment variables
 

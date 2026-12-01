@@ -473,19 +473,15 @@
         <source>admin.page_translation.current</source>
         <target>Current</target>
       </trans-unit>
-      <trans-unit id="an.urTitle" resname="admin_notification.email.user_registered.title">
-        <source>admin_notification.email.user_registered.title</source>
-        <target>New user registration</target>
-      </trans-unit>
-      <trans-unit id="an.urHeading" resname="admin_notification.email.user_registered.heading">
+      <trans-unit id="cb97b8e45c" resname="admin_notification.email.user_registered.heading">
         <source>admin_notification.email.user_registered.heading</source>
-        <target>New user registered</target>
+        <target>New registration</target>
       </trans-unit>
-      <trans-unit id="an.urIntro" resname="admin_notification.email.user_registered.intro">
+      <trans-unit id="7b69b5bbbd" resname="admin_notification.email.user_registered.intro">
         <source>admin_notification.email.user_registered.intro</source>
-        <target>A new user has registered and may need participant permissions before they can fully use the platform.</target>
+        <target>A new person registered at {app}:</target>
       </trans-unit>
-      <trans-unit id="an.urManage" resname="admin_notification.email.user_registered.action.manage">
+      <trans-unit id="e589c8f7e1" resname="admin_notification.email.user_registered.action.manage">
         <source>admin_notification.email.user_registered.action.manage</source>
         <target>Manage user</target>
       </trans-unit>
@@ -496,10 +492,6 @@
       <trans-unit id="an.lblUsername" resname="admin_notification.email.label.username">
         <source>admin_notification.email.label.username</source>
         <target>Username</target>
-      </trans-unit>
-      <trans-unit id="an.lblRegisteredAt" resname="admin_notification.email.label.registered_at">
-        <source>admin_notification.email.label.registered_at</source>
-        <target>Registered at</target>
       </trans-unit>
       <trans-unit id="flash.grantParticipantOk" resname="flash.admin.user.grant_participant.success">
         <source>flash.admin.user.grant_participant.success</source>
@@ -3648,6 +3640,14 @@
       <trans-unit id="sis52FEF4DF" resname="sign_in_security.flash.unlocked">
         <source>sign_in_security.flash.unlocked</source>
         <target>The lock of {username} was lifted.</target>
+      </trans-unit>
+      <trans-unit id="c05d1452dd" resname="admin_notification.email.user_registered.registered_on">
+        <source>admin_notification.email.user_registered.registered_on</source>
+        <target>Registered on {date}</target>
+      </trans-unit>
+      <trans-unit id="be444a9c7e" resname="admin_notification.email.user_registered.note">
+        <source>admin_notification.email.user_registered.note</source>
+        <target>To import data and use all statistics, the person needs the participant role.</target>
       </trans-unit>
     </body>
   </file>

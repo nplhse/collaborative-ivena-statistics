@@ -337,29 +337,17 @@
         <source>email.reset_password.preheader</source>
         <target>Use the link we sent to choose a new password.</target>
       </trans-unit>
-      <trans-unit id="em.resetHeading" resname="email.reset_password.heading">
-        <source>email.reset_password.heading</source>
-        <target>Reset your password</target>
-      </trans-unit>
-      <trans-unit id="em.resetIntro" resname="email.reset_password.intro">
+      <trans-unit id="05eb093d7f" resname="email.reset_password.intro">
         <source>email.reset_password.intro</source>
-        <target>We received a request to reset the password for your account at {app}. Use the button below to set a new password.</target>
+        <target>We received a request to reset the password of your account at {app}. Use the button to set a new password.</target>
       </trans-unit>
       <trans-unit id="em.resetExpiry" resname="email.reset_password.expiry">
         <source>email.reset_password.expiry</source>
         <target>This link expires {expires}.</target>
       </trans-unit>
-      <trans-unit id="em.resetCta" resname="email.reset_password.cta">
+      <trans-unit id="71ca8ec69a" resname="email.reset_password.cta">
         <source>email.reset_password.cta</source>
-        <target>Reset password</target>
-      </trans-unit>
-      <trans-unit id="em.resetFbBefore" resname="email.reset_password.fallback_before_link">
-        <source>email.reset_password.fallback_before_link</source>
-        <target>Having trouble with the button? Copy this URL and paste it into your browser: </target>
-      </trans-unit>
-      <trans-unit id="em.resetFbAfter" resname="email.reset_password.fallback_after_link">
-        <source>email.reset_password.fallback_after_link</source>
-        <target> If you did not request a password reset, you can ignore this email.</target>
+        <target>Set a new password</target>
       </trans-unit>
       <trans-unit id="em.verifyTitle" resname="email.verify.title">
         <source>email.verify.title</source>
@@ -369,13 +357,9 @@
         <source>email.verify.preheader</source>
         <target>Confirm your email to finish setting up your account.</target>
       </trans-unit>
-      <trans-unit id="em.verifyHeading" resname="email.verify.heading">
-        <source>email.verify.heading</source>
-        <target>Confirm your email for {app}</target>
-      </trans-unit>
-      <trans-unit id="em.verifyIntro" resname="email.verify.intro">
+      <trans-unit id="294f91e3de" resname="email.verify.intro">
         <source>email.verify.intro</source>
-        <target>Please confirm your email address for {app} using the button below.</target>
+        <target>Please confirm your email address for {app}. This completes the setup of your account.</target>
       </trans-unit>
       <trans-unit id="em.verifyCta" resname="email.verify.cta">
         <source>email.verify.cta</source>
@@ -385,37 +369,13 @@
         <source>email.verify.expiry</source>
         <target>This confirmation link expires {expires}.</target>
       </trans-unit>
-      <trans-unit id="em.verifyFbBefore" resname="email.verify.fallback_before_link">
-        <source>email.verify.fallback_before_link</source>
-        <target>If the button does not work, open this link in your browser: </target>
-      </trans-unit>
-      <trans-unit id="em.verifyFbAfter" resname="email.verify.fallback_after_link">
-        <source>email.verify.fallback_after_link</source>
-        <target> If you did not request this email, you can ignore it.</target>
-      </trans-unit>
-      <trans-unit id="em.welcomeCta" resname="email.welcome.cta">
+      <trans-unit id="00f58e4c1d" resname="email.welcome.cta">
         <source>email.welcome.cta</source>
-        <target>Get started</target>
+        <target>Go to the start page</target>
       </trans-unit>
-      <trans-unit id="em.welcomeFbAfter" resname="email.welcome.fallback_after_link">
-        <source>email.welcome.fallback_after_link</source>
-        <target> </target>
-      </trans-unit>
-      <trans-unit id="em.welcomeFbBefore" resname="email.welcome.fallback_before_link">
-        <source>email.welcome.fallback_before_link</source>
-        <target>If the button does not work, open this link in your browser: </target>
-      </trans-unit>
-      <trans-unit id="em.welcomeGreeting" resname="email.welcome.greeting">
-        <source>email.welcome.greeting</source>
-        <target>Hello {name},</target>
-      </trans-unit>
-      <trans-unit id="em.welcomeHeading" resname="email.welcome.heading">
-        <source>email.welcome.heading</source>
-        <target>Welcome to {app}</target>
-      </trans-unit>
-      <trans-unit id="em.welcomeIntro" resname="email.welcome.intro">
+      <trans-unit id="7ce3a91bb9" resname="email.welcome.intro">
         <source>email.welcome.intro</source>
-        <target>Your participation in the project has been activated. You can now start using the participant-specific features of {app}.</target>
+        <target>Your participation in the project is active. You can now use all participant features of {app}.</target>
       </trans-unit>
       <trans-unit id="em.welcomeAnaDesc" resname="email.welcome.next_steps.analysis.description">
         <source>email.welcome.next_steps.analysis.description</source>
@@ -457,9 +417,9 @@
         <source>email.welcome.next_steps.import.title</source>
         <target>Import your first dataset</target>
       </trans-unit>
-      <trans-unit id="em.welcomeSteps" resname="email.welcome.next_steps_heading">
+      <trans-unit id="2dc07e447f" resname="email.welcome.next_steps_heading">
         <source>email.welcome.next_steps_heading</source>
-        <target>Useful next steps</target>
+        <target>How to start</target>
       </trans-unit>
       <trans-unit id="em.welcomePreheader" resname="email.welcome.preheader">
         <source>email.welcome.preheader</source>
@@ -841,7 +801,7 @@
         <source>label.login_link.not_you</source>
         <target>Not you? Back to login</target>
       </trans-unit>
-      <trans-unit id="LL20" resname="email.login_link.title">
+      <trans-unit id="d58ce8a0ee" resname="email.login_link.title">
         <source>email.login_link.title</source>
         <target>Your sign-in link</target>
       </trans-unit>
@@ -849,29 +809,17 @@
         <source>email.login_link.preheader</source>
         <target>Use the link to sign in once.</target>
       </trans-unit>
-      <trans-unit id="LL22" resname="email.login_link.heading">
-        <source>email.login_link.heading</source>
-        <target>Your sign-in link</target>
-      </trans-unit>
-      <trans-unit id="LL23" resname="email.login_link.intro">
+      <trans-unit id="1053c54d47" resname="email.login_link.intro">
         <source>email.login_link.intro</source>
-        <target>You asked for a link to sign in to {app}. Use the button below to sign in.</target>
+        <target>You asked for a link to sign in to {app} without a password.</target>
       </trans-unit>
-      <trans-unit id="LL24" resname="email.login_link.expiry">
+      <trans-unit id="cd59a33ac4" resname="email.login_link.expiry">
         <source>email.login_link.expiry</source>
-        <target>The link is valid for {minutes} minutes and works once.</target>
+        <target>The link is valid for {minutes} minutes and works only once.</target>
       </trans-unit>
-      <trans-unit id="LL25" resname="email.login_link.cta">
+      <trans-unit id="95248138b3" resname="email.login_link.cta">
         <source>email.login_link.cta</source>
-        <target>Sign in</target>
-      </trans-unit>
-      <trans-unit id="LL26" resname="email.login_link.fallback_before_link">
-        <source>email.login_link.fallback_before_link</source>
-        <target>Trouble with the button? Copy this URL into your browser: </target>
-      </trans-unit>
-      <trans-unit id="LL27" resname="email.login_link.fallback_after_link">
-        <source>email.login_link.fallback_after_link</source>
-        <target> If you did not ask for this link, you can ignore this email.</target>
+        <target>Sign in now</target>
       </trans-unit>
       <trans-unit id="LL28" resname="text.login_link.confirm_question">
         <source>text.login_link.confirm_question</source>
@@ -1077,25 +1025,57 @@
         <source>email.registration_attempt.heading</source>
         <target>You already have an account</target>
       </trans-unit>
-      <trans-unit id="RA04" resname="email.registration_attempt.intro">
+      <trans-unit id="15d3c93398" resname="email.registration_attempt.intro">
         <source>email.registration_attempt.intro</source>
-        <target>Someone tried to register on {app} with this email address.</target>
+        <target>Someone tried to register at {app} with this email address. There already is an account with this address:</target>
       </trans-unit>
-      <trans-unit id="RA05" resname="email.registration_attempt.existing_account">
+      <trans-unit id="1f25db10d0" resname="email.registration_attempt.existing_account">
         <source>email.registration_attempt.existing_account</source>
-        <target>If that was you: you already have an account with the username {username}. If you no longer know your password, you can reset it.</target>
+        <target>If this was you, just sign in with this account. If you forgot your password, reset it.</target>
       </trans-unit>
-      <trans-unit id="RA06" resname="email.registration_attempt.not_you">
+      <trans-unit id="1f11601195" resname="email.registration_attempt.not_you">
         <source>email.registration_attempt.not_you</source>
-        <target>If it was not you, you can ignore this email. Your account was not changed and no new account was created.</target>
+        <target>If this was not you, you can ignore this email. Your account was not changed, and no new account was created.</target>
       </trans-unit>
       <trans-unit id="RA07" resname="email.registration_attempt.cta">
         <source>email.registration_attempt.cta</source>
         <target>Reset password</target>
       </trans-unit>
-      <trans-unit id="RA08" resname="email.registration_attempt.login_before_link">
-        <source>email.registration_attempt.login_before_link</source>
-        <target>To sign in with your password, go to</target>
+      <trans-unit id="bd274d6dda" resname="email.verify.not_you">
+        <source>email.verify.not_you</source>
+        <target>If you did not register at {app}, you can ignore this email.</target>
+      </trans-unit>
+      <trans-unit id="31f49d68a9" resname="email.reset_password.not_you">
+        <source>email.reset_password.not_you</source>
+        <target>If you did not ask for this, you can ignore this email. Your password stays the same.</target>
+      </trans-unit>
+      <trans-unit id="d37ec4d778" resname="email.login_link.not_you">
+        <source>email.login_link.not_you</source>
+        <target>If you did not ask for this link, you can ignore this email.</target>
+      </trans-unit>
+      <trans-unit id="8605a5efc7" resname="email.registration_attempt.username_label">
+        <source>email.registration_attempt.username_label</source>
+        <target>Your username</target>
+      </trans-unit>
+      <trans-unit id="d36ddcd917" resname="email.registration_attempt.login">
+        <source>email.registration_attempt.login</source>
+        <target>Go to sign-in</target>
+      </trans-unit>
+      <trans-unit id="d6f1a34a68" resname="email.footer.reason.verify">
+        <source>email.footer.reason.verify</source>
+        <target>This is an automatic message from {app} because an account was registered with this email address.</target>
+      </trans-unit>
+      <trans-unit id="c94f34a07e" resname="email.footer.reason.reset_password">
+        <source>email.footer.reason.reset_password</source>
+        <target>This is an automatic message from {app} because a new password was requested for your account.</target>
+      </trans-unit>
+      <trans-unit id="72a4b81d4f" resname="email.footer.reason.login_link">
+        <source>email.footer.reason.login_link</source>
+        <target>This is an automatic message from {app} because a sign-in link was requested for your account.</target>
+      </trans-unit>
+      <trans-unit id="14294ab93a" resname="email.footer.reason.registration_attempt">
+        <source>email.footer.reason.registration_attempt</source>
+        <target>This is an automatic message from {app} because someone tried to create an account with this email address.</target>
       </trans-unit>
     </body>
   </file>
