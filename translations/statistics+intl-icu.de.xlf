@@ -1907,11 +1907,11 @@
       </trans-unit>
       <trans-unit id="statsAex46" resname="stats.analysis_explorer.validation.unsupported_chart">
         <source>stats.analysis_explorer.validation.unsupported_chart</source>
-        <target>Nicht unterstützter Diagrammtyp „{chart}".</target>
+        <target>Dieser Diagrammtyp ist für diese Analyse nicht verfügbar.</target>
       </trans-unit>
       <trans-unit id="statsAex44" resname="stats.analysis_explorer.validation.unsupported_dimension">
         <source>stats.analysis_explorer.validation.unsupported_dimension</source>
-        <target>Nicht unterstützte Dimension „{dimension}".</target>
+        <target>Diese Aufschlüsselung ist für diese Analyse nicht verfügbar.</target>
       </trans-unit>
       <trans-unit id="statsAex47" resname="stats.analysis_explorer.validation.unsupported_grain">
         <source>stats.analysis_explorer.validation.unsupported_grain</source>
@@ -1919,7 +1919,7 @@
       </trans-unit>
       <trans-unit id="statsAex45" resname="stats.analysis_explorer.validation.unsupported_metric">
         <source>stats.analysis_explorer.validation.unsupported_metric</source>
-        <target>Nicht unterstützte Kennzahl „{metric}".</target>
+        <target>Diese Kennzahl ist für diese Analyse nicht verfügbar.</target>
       </trans-unit>
       <trans-unit id="statsAex166" resname="stats.analysis_explorer.view_metadata.saved">
         <source>stats.analysis_explorer.view_metadata.saved</source>
@@ -7028,10 +7028,6 @@
       <trans-unit id="statsAexAs22" resname="stats.analysis_explorer.assistant.invalid">
         <source>stats.analysis_explorer.assistant.invalid</source>
         <target>Diese Kombination ist nicht verfügbar.</target>
-      </trans-unit>
-      <trans-unit id="statsAexAs23" resname="stats.analysis_explorer.assistant.invalid_config">
-        <source>stats.analysis_explorer.assistant.invalid_config</source>
-        <target>Diese Kombination kann nicht geöffnet werden. Der Explorer zeigt die Standardanalyse.</target>
       </trans-unit>
       <trans-unit id="statsAexAs24" resname="stats.analysis_explorer.assistant.goal.time_series.title">
         <source>stats.analysis_explorer.assistant.goal.time_series.title</source>

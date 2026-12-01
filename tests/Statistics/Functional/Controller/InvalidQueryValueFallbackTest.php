@@ -39,6 +39,28 @@ final class InvalidQueryValueFallbackTest extends DashboardControllerTestCase
         $this->assertSelectorNotExists('.messages .alert-danger');
     }
 
+    public function testExplorerGuideThatCannotBeOpenedShowsTheStandardAnalysisSilently(): void
+    {
+        $client = $this->createClientAsRoleUser();
+
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&guide=evil&row=evil&metric=evil');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-config-warning"]');
+        self::assertStringNotContainsString('evil', $client->getCrawler()->filter('main')->text(''));
+    }
+
+    public function testExplorerValidationTextsDoNotRepeatTheValue(): void
+    {
+        $translator = self::getContainer()->get(\Symfony\Contracts\Translation\TranslatorInterface::class);
+        $texts = [];
+        foreach (['unsupported_dimension', 'unsupported_metric', 'unsupported_chart'] as $key) {
+            $texts[] = $translator->trans('stats.analysis_explorer.validation.'.$key, ['dimension' => 'evil', 'rows' => 'evil', 'metric' => 'evil', 'chart' => 'evil'], 'statistics', 'en');
+        }
+
+        self::assertSame([], array_values(array_filter($texts, static fn (string $text): bool => str_contains($text, 'evil') || str_contains($text, '{'))));
+    }
+
     public function testArrayValueIsDroppedByARedirect(): void
     {
         $client = $this->createClientAsRoleUser();

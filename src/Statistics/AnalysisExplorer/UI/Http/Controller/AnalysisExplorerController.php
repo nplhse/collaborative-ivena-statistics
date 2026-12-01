@@ -74,20 +74,14 @@ final class AnalysisExplorerController extends AbstractController
         $dataSource = $this->resolveDataSource($request);
         $defaultConfig = $this->defaultAnalysisViewFactory->createDefault($dataSource, $pageContext->filter);
         $appliedState = $this->explorerConfigMapper->toStateArray($defaultConfig);
-        $initialConfigWarning = null;
         if ($request->query->has(ExplorerQueryKeys::GUIDE)) {
             $guided = $this->assistantConfigResolver->resolve(
                 $this->assistantQueryFactory->fromRequest($request),
                 $pageContext->filter,
             );
+            // #1796: a guide link that cannot be opened shows the standard analysis silently.
             if ($guided instanceof AnalysisViewConfig) {
                 $appliedState = $this->explorerConfigMapper->toStateArray($guided);
-            } else {
-                $initialConfigWarning = $this->translator->trans(
-                    'stats.analysis_explorer.assistant.invalid_config',
-                    [],
-                    'statistics',
-                );
             }
         }
         $appliedState = $this->mergeChartTopQueryOverride($request, $appliedState);
@@ -96,7 +90,7 @@ final class AnalysisExplorerController extends AbstractController
             $this->buildViewPresentation(null, $user),
             [
                 'explorerAppliedConfigState' => $appliedState,
-                'initialConfigWarning' => $initialConfigWarning,
+                'initialConfigWarning' => null,
                 'libraryUrl' => $this->libraryUrl($request),
                 'exportCsvUrl' => $this->exportCsvUrl(),
             ],

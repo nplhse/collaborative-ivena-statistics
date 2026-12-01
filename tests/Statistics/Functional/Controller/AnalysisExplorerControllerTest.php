@@ -487,10 +487,8 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         );
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains(
-            '[data-testid="stats-analysis-explorer-config-warning"]',
-            'standard analysis',
-        );
+        // #1796: the fallback is silent, without a notice.
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-config-warning"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-type-bar"].active');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-explorer-summary"]', 'monthly');
     }
