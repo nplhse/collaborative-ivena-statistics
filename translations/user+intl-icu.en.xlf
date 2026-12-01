@@ -341,9 +341,9 @@
         <source>email.reset_password.intro</source>
         <target>We received a request to reset the password of your account at {app}. Use the button to set a new password.</target>
       </trans-unit>
-      <trans-unit id="em.resetExpiry" resname="email.reset_password.expiry">
+      <trans-unit id="d4b88dace2" resname="email.reset_password.expiry">
         <source>email.reset_password.expiry</source>
-        <target>This link expires {expires}.</target>
+        <target>The link is valid for {expires}.</target>
       </trans-unit>
       <trans-unit id="71ca8ec69a" resname="email.reset_password.cta">
         <source>email.reset_password.cta</source>
@@ -365,9 +365,9 @@
         <source>email.verify.cta</source>
         <target>Confirm email address</target>
       </trans-unit>
-      <trans-unit id="em.verifyExpiry" resname="email.verify.expiry">
+      <trans-unit id="052b9fb3b2" resname="email.verify.expiry">
         <source>email.verify.expiry</source>
-        <target>This confirmation link expires {expires}.</target>
+        <target>The link is valid for {expires}.</target>
       </trans-unit>
       <trans-unit id="00f58e4c1d" resname="email.welcome.cta">
         <source>email.welcome.cta</source>

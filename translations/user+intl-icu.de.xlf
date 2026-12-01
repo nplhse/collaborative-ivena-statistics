@@ -17,9 +17,9 @@
         <source>email.reset_password.cta</source>
         <target>Neues Passwort festlegen</target>
       </trans-unit>
-      <trans-unit id="EmlPwdExpDe" resname="email.reset_password.expiry">
+      <trans-unit id="d4b88dace2" resname="email.reset_password.expiry">
         <source>email.reset_password.expiry</source>
-        <target>Dieser Link läuft ab {expires}.</target>
+        <target>Der Link ist {expires} lang gültig.</target>
       </trans-unit>
       <trans-unit id="05eb093d7f" resname="email.reset_password.intro">
         <source>email.reset_password.intro</source>
@@ -37,9 +37,9 @@
         <source>email.verify.cta</source>
         <target>E-Mail-Adresse bestätigen</target>
       </trans-unit>
-      <trans-unit id="EmlVfyExpDe" resname="email.verify.expiry">
+      <trans-unit id="052b9fb3b2" resname="email.verify.expiry">
         <source>email.verify.expiry</source>
-        <target>Dieser Bestätigungslink läuft ab {expires}.</target>
+        <target>Der Link ist {expires} lang gültig.</target>
       </trans-unit>
       <trans-unit id="294f91e3de" resname="email.verify.intro">
         <source>email.verify.intro</source>
