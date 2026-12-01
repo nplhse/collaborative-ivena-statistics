@@ -24,6 +24,7 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileSpeciality
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileView;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileRow;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileTableQuery;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureCoverage;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use Doctrine\DBAL\ArrayParameterType;
@@ -47,6 +48,7 @@ final readonly class ClosureProfileQuery
         private ClosureProfileGroupUnitRedundancy $groupUnitRedundancy,
         private ClosureProfilePackedMembersParser $packedMembersParser,
         private ClockInterface $clock,
+        private ClosureCoverageQuery $coverage,
     ) {
     }
 
@@ -267,18 +269,8 @@ SQL, $params, $types);
             );
         }
 
-        $aggregateSelects = [];
-        foreach (ClosureVolumeStratum::choices() as $stratum) {
-            $prefix = $stratum->value;
-            foreach (['before', 'during', 'after'] as $phase) {
-                $aggregateSelects[] = sprintf('SUM(%s_%s)::int AS %s_%s_total', $prefix, $phase, $prefix, $phase);
-                $aggregateSelects[] = sprintf('AVG(%s_%s)::float AS %s_%s_mean', $prefix, $phase, $prefix, $phase);
-            }
-        }
-        $aggregateSelects[] = 'COUNT(*)::int AS evaluable_events';
-
-        /** @var array<string, int|string|float|null>|false $row */
-        $row = $this->connection->fetchAssociative(<<<SQL
+        /** @var list<array<string, int|string|float|null>> $rows */
+        $rows = $this->connection->fetchAllAssociative(<<<SQL
 WITH {$base},
 profile_events AS (
     SELECT DISTINCT CAST(v.event_key AS bigint) AS event_id,
@@ -309,43 +301,69 @@ candidates AS (
       AND a.created_at < wb.max_created
       AND {$this->inProjectionSql()}
       {$candidatePopulationSql}
-),
-per_event AS (
-    SELECT pe.event_id,
-           {$this->sqlJoin($perEventSelects)}
-    FROM profile_events pe
-    INNER JOIN candidates a ON a.hospital_id = pe.hospital_id
-       AND a.created_at >= pe.starts_at - ({$hours} * INTERVAL '1 hour')
-       AND a.created_at < pe.ends_at + ({$hours} * INTERVAL '1 hour')
-       {$populationSql}
-    GROUP BY pe.event_id
 )
-SELECT
-    {$this->sqlJoin($aggregateSelects)}
-FROM per_event
+SELECT pe.event_id,
+       pe.hospital_id,
+       pe.starts_at,
+       pe.ends_at,
+       COUNT(a.id)::int AS allocation_count,
+       {$this->sqlJoin($perEventSelects)}
+FROM profile_events pe
+LEFT JOIN candidates a ON a.hospital_id = pe.hospital_id
+   AND a.created_at >= pe.starts_at - ({$hours} * INTERVAL '1 hour')
+   AND a.created_at < pe.ends_at + ({$hours} * INTERVAL '1 hour')
+   {$populationSql}
+GROUP BY pe.event_id, pe.hospital_id, pe.starts_at, pe.ends_at
 SQL, $params, $types);
 
-        if (false === $row) {
-            return [];
+        // #1842: an event is evaluable when allocation imports cover its whole window; a covered event without
+        // allocations is a real 0/0/0. Without derived export periods a zero cannot be told from a missing import,
+        // so the event then needs at least one allocation in its window, as before.
+        $coverageByHospital = [];
+        $evaluableRows = [];
+        foreach ($rows as $row) {
+            $hospitalId = (int) $row['hospital_id'];
+            if (!\array_key_exists($hospitalId, $coverageByHospital)) {
+                $coverageByHospital[$hospitalId] = $this->coverage->allocations($hospitalId);
+            }
+            $coverage = $coverageByHospital[$hospitalId];
+            $evaluable = $coverage instanceof ClosureCoverage
+                ? $coverage->covers(
+                    $this->wallTime((string) $row['starts_at'])->modify(sprintf('-%d hours', $hours)),
+                    $this->wallTime((string) $row['ends_at'])->modify(sprintf('+%d hours', $hours)),
+                )
+                : (int) $row['allocation_count'] > 0;
+            if ($evaluable) {
+                $evaluableRows[] = $row;
+            }
         }
 
-        $evaluable = (int) ($row['evaluable_events'] ?? 0);
+        $evaluable = \count($evaluableRows);
         $breakdown = [];
         foreach (ClosureVolumeStratum::choices() as $stratum) {
             $prefix = $stratum->value;
+            $totals = [];
+            foreach (['before', 'during', 'after'] as $phase) {
+                $totals[$phase] = array_sum(array_map(static fn (array $row): int => (int) $row[$prefix.'_'.$phase], $evaluableRows));
+            }
             $breakdown[] = new ClosureProfilePhaseStratumBreakdown(
                 $stratum,
-                $this->nullableInt($row[$prefix.'_before_total'] ?? null),
-                $this->nullableFloat($row[$prefix.'_before_mean'] ?? null),
-                $this->nullableInt($row[$prefix.'_during_total'] ?? null),
-                $this->nullableFloat($row[$prefix.'_during_mean'] ?? null),
-                $this->nullableInt($row[$prefix.'_after_total'] ?? null),
-                $this->nullableFloat($row[$prefix.'_after_mean'] ?? null),
+                0 === $evaluable ? null : $totals['before'],
+                0 === $evaluable ? null : $totals['before'] / $evaluable,
+                0 === $evaluable ? null : $totals['during'],
+                0 === $evaluable ? null : $totals['during'] / $evaluable,
+                0 === $evaluable ? null : $totals['after'],
+                0 === $evaluable ? null : $totals['after'] / $evaluable,
                 $evaluable,
             );
         }
 
         return $breakdown;
+    }
+
+    private function wallTime(string $value): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($value, new \DateTimeZone('Europe/Berlin'));
     }
 
     /**
@@ -1983,15 +2001,6 @@ SQL,
     private function sqlJoin(array $parts): string
     {
         return implode(",\n           ", $parts);
-    }
-
-    private function nullableInt(mixed $value): ?int
-    {
-        if (null === $value || '' === $value) {
-            return null;
-        }
-
-        return (int) $value;
     }
 
     /**
