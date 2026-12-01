@@ -477,10 +477,6 @@
         <source>admin.page_translation.current</source>
         <target>Aktuell</target>
       </trans-unit>
-      <trans-unit id="Dec3bdfcae" resname="admin_notification.email.label.registered_at">
-        <source>admin_notification.email.label.registered_at</source>
-        <target>Registriert am</target>
-      </trans-unit>
       <trans-unit id="De09593dd5" resname="admin_notification.email.label.username">
         <source>admin_notification.email.label.username</source>
         <target>Benutzername</target>
@@ -489,21 +485,17 @@
         <source>admin_notification.email.user_registered.action.grant_participant</source>
         <target>Teilnehmerrolle vergeben</target>
       </trans-unit>
-      <trans-unit id="De982b8189" resname="admin_notification.email.user_registered.action.manage">
+      <trans-unit id="e589c8f7e1" resname="admin_notification.email.user_registered.action.manage">
         <source>admin_notification.email.user_registered.action.manage</source>
-        <target>Benutzer verwalten</target>
+        <target>Benutzer:in verwalten</target>
       </trans-unit>
-      <trans-unit id="De63683a87" resname="admin_notification.email.user_registered.heading">
+      <trans-unit id="cb97b8e45c" resname="admin_notification.email.user_registered.heading">
         <source>admin_notification.email.user_registered.heading</source>
-        <target>Neuer Benutzer registriert</target>
+        <target>Neue Registrierung</target>
       </trans-unit>
-      <trans-unit id="De5dcc205e" resname="admin_notification.email.user_registered.intro">
+      <trans-unit id="7b69b5bbbd" resname="admin_notification.email.user_registered.intro">
         <source>admin_notification.email.user_registered.intro</source>
-        <target>Ein neuer Benutzer hat sich registriert und benötigt möglicherweise Teilnehmerberechtigungen, bevor er die Plattform vollständig nutzen kann.</target>
-      </trans-unit>
-      <trans-unit id="De6cff9d15" resname="admin_notification.email.user_registered.title">
-        <source>admin_notification.email.user_registered.title</source>
-        <target>Neue Benutzerregistrierung</target>
+        <target>eine neue Person hat sich bei {app} registriert:</target>
       </trans-unit>
       <trans-unit id="FlsAdmPtAlDe" resname="flash.admin.user.grant_participant.already">
         <source>flash.admin.user.grant_participant.already</source>
@@ -3648,6 +3640,14 @@
       <trans-unit id="sis52FEF4DF" resname="sign_in_security.flash.unlocked">
         <source>sign_in_security.flash.unlocked</source>
         <target>Die Sperre von {username} wurde aufgehoben.</target>
+      </trans-unit>
+      <trans-unit id="c05d1452dd" resname="admin_notification.email.user_registered.registered_on">
+        <source>admin_notification.email.user_registered.registered_on</source>
+        <target>Registriert am {date}</target>
+      </trans-unit>
+      <trans-unit id="be444a9c7e" resname="admin_notification.email.user_registered.note">
+        <source>admin_notification.email.user_registered.note</source>
+        <target>Damit die Person Daten importieren und alle Auswertungen nutzen kann, braucht sie die Teilnehmerrolle.</target>
       </trans-unit>
     </body>
   </file>

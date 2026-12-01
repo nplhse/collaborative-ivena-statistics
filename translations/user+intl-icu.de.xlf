@@ -13,29 +13,17 @@
         <source>email.footer.transactional</source>
         <target>Dies ist eine automatische Nachricht von {app}.</target>
       </trans-unit>
-      <trans-unit id="EmlPwdCtaDe" resname="email.reset_password.cta">
+      <trans-unit id="71ca8ec69a" resname="email.reset_password.cta">
         <source>email.reset_password.cta</source>
-        <target>Passwort zurücksetzen</target>
+        <target>Neues Passwort festlegen</target>
       </trans-unit>
-      <trans-unit id="EmlPwdExpDe" resname="email.reset_password.expiry">
+      <trans-unit id="d4b88dace2" resname="email.reset_password.expiry">
         <source>email.reset_password.expiry</source>
-        <target>Dieser Link läuft ab {expires}.</target>
+        <target>Der Link ist {expires} lang gültig.</target>
       </trans-unit>
-      <trans-unit id="EmlPwdFbAfDe" resname="email.reset_password.fallback_after_link">
-        <source>email.reset_password.fallback_after_link</source>
-        <target> Wenn Sie keine Passwort-Zurücksetzung angefordert haben, können Sie diese E-Mail ignorieren.</target>
-      </trans-unit>
-      <trans-unit id="EmlPwdFbBeDe" resname="email.reset_password.fallback_before_link">
-        <source>email.reset_password.fallback_before_link</source>
-        <target>Probleme mit dem Button? Kopieren Sie diese URL und fügen Sie sie in Ihren Browser ein: </target>
-      </trans-unit>
-      <trans-unit id="EmlPwdHdgDe" resname="email.reset_password.heading">
-        <source>email.reset_password.heading</source>
-        <target>Passwort zurücksetzen</target>
-      </trans-unit>
-      <trans-unit id="EmlPwdIntroDe" resname="email.reset_password.intro">
+      <trans-unit id="05eb093d7f" resname="email.reset_password.intro">
         <source>email.reset_password.intro</source>
-        <target>Wir haben eine Anfrage erhalten, das Passwort für Ihr Konto bei {app} zurückzusetzen. Verwenden Sie den Button unten, um ein neues Passwort festzulegen.</target>
+        <target>wir haben eine Anfrage erhalten, das Passwort für Ihr Konto bei {app} zurückzusetzen. Über den Button legen Sie ein neues Passwort fest.</target>
       </trans-unit>
       <trans-unit id="EmlPwdPreDe" resname="email.reset_password.preheader">
         <source>email.reset_password.preheader</source>
@@ -49,57 +37,29 @@
         <source>email.verify.cta</source>
         <target>E-Mail-Adresse bestätigen</target>
       </trans-unit>
-      <trans-unit id="EmlVfyExpDe" resname="email.verify.expiry">
+      <trans-unit id="052b9fb3b2" resname="email.verify.expiry">
         <source>email.verify.expiry</source>
-        <target>Dieser Bestätigungslink läuft ab {expires}.</target>
+        <target>Der Link ist {expires} lang gültig.</target>
       </trans-unit>
-      <trans-unit id="EmlVfyFbAfDe" resname="email.verify.fallback_after_link">
-        <source>email.verify.fallback_after_link</source>
-        <target>Wenn Sie diese E-Mail nicht angefordert haben, können Sie sie ignorieren.</target>
-      </trans-unit>
-      <trans-unit id="EmlVfyFbBeDe" resname="email.verify.fallback_before_link">
-        <source>email.verify.fallback_before_link</source>
-        <target>Wenn der Button nicht funktioniert, öffnen Sie diesen Link in Ihrem Browser: </target>
-      </trans-unit>
-      <trans-unit id="EmlVfyHdgDe" resname="email.verify.heading">
-        <source>email.verify.heading</source>
-        <target>E-Mail-Adresse für {app} bestätigen</target>
-      </trans-unit>
-      <trans-unit id="EmlVfyIntroDe" resname="email.verify.intro">
+      <trans-unit id="294f91e3de" resname="email.verify.intro">
         <source>email.verify.intro</source>
-        <target>Bitte bestätigen Sie Ihre E-Mail-Adresse für {app} über den Button unten.</target>
+        <target>bitte bestätigen Sie, dass diese E-Mail-Adresse zu Ihrem Konto bei {app} gehört.</target>
       </trans-unit>
-      <trans-unit id="EmlVfyPreDe" resname="email.verify.preheader">
+      <trans-unit id="f5325ab685" resname="email.verify.preheader">
         <source>email.verify.preheader</source>
-        <target>Bestätigen Sie Ihre E-Mail-Adresse, um die Einrichtung Ihres Kontos abzuschließen.</target>
+        <target>Bestätigen Sie, dass diese E-Mail-Adresse zu Ihrem Konto gehört.</target>
       </trans-unit>
       <trans-unit id="EmlVfyTitDe" resname="email.verify.title">
         <source>email.verify.title</source>
         <target>E-Mail-Adresse bestätigen</target>
       </trans-unit>
-      <trans-unit id="EmlWlcCtaDe" resname="email.welcome.cta">
+      <trans-unit id="00f58e4c1d" resname="email.welcome.cta">
         <source>email.welcome.cta</source>
-        <target>Loslegen</target>
+        <target>Zur Startseite</target>
       </trans-unit>
-      <trans-unit id="EmlWlcFbAfDe" resname="email.welcome.fallback_after_link">
-        <source>email.welcome.fallback_after_link</source>
-        <target> </target>
-      </trans-unit>
-      <trans-unit id="EmlWlcFbBeDe" resname="email.welcome.fallback_before_link">
-        <source>email.welcome.fallback_before_link</source>
-        <target>Wenn der Button nicht funktioniert, öffnen Sie diesen Link in Ihrem Browser: </target>
-      </trans-unit>
-      <trans-unit id="EmlWlcGreetDe" resname="email.welcome.greeting">
-        <source>email.welcome.greeting</source>
-        <target>Hallo {name},</target>
-      </trans-unit>
-      <trans-unit id="EmlWlcHdgDe" resname="email.welcome.heading">
-        <source>email.welcome.heading</source>
-        <target>Willkommen bei {app}</target>
-      </trans-unit>
-      <trans-unit id="EmlWlcIntroDe" resname="email.welcome.intro">
+      <trans-unit id="7ce3a91bb9" resname="email.welcome.intro">
         <source>email.welcome.intro</source>
-        <target>Ihre Teilnahme am Projekt wurde aktiviert. Sie können jetzt die teilnehmerspezifischen Funktionen von {app} nutzen.</target>
+        <target>Ihre Teilnahme am Projekt ist aktiviert. Sie können jetzt alle Funktionen für Teilnehmende von {app} nutzen.</target>
       </trans-unit>
       <trans-unit id="EmlWlcAnaDDe" resname="email.welcome.next_steps.analysis.description">
         <source>email.welcome.next_steps.analysis.description</source>
@@ -141,9 +101,9 @@
         <source>email.welcome.next_steps.import.title</source>
         <target>Ersten Datensatz importieren</target>
       </trans-unit>
-      <trans-unit id="EmlWlcStepsDe" resname="email.welcome.next_steps_heading">
+      <trans-unit id="2dc07e447f" resname="email.welcome.next_steps_heading">
         <source>email.welcome.next_steps_heading</source>
-        <target>Nützliche nächste Schritte</target>
+        <target>So starten Sie</target>
       </trans-unit>
       <trans-unit id="EmlWlcPreDe" resname="email.welcome.preheader">
         <source>email.welcome.preheader</source>
@@ -841,37 +801,25 @@
         <source>label.login_link.not_you</source>
         <target>Nicht Sie? Zurück zur Anmeldung</target>
       </trans-unit>
-      <trans-unit id="DeLL20" resname="email.login_link.title">
+      <trans-unit id="d58ce8a0ee" resname="email.login_link.title">
         <source>email.login_link.title</source>
-        <target>Ihr Anmelde-Link</target>
+        <target>Ihr Anmeldelink</target>
       </trans-unit>
       <trans-unit id="DeLL21" resname="email.login_link.preheader">
         <source>email.login_link.preheader</source>
         <target>Mit diesem Link melden Sie sich einmal an.</target>
       </trans-unit>
-      <trans-unit id="DeLL22" resname="email.login_link.heading">
-        <source>email.login_link.heading</source>
-        <target>Ihr Anmelde-Link</target>
-      </trans-unit>
-      <trans-unit id="DeLL23" resname="email.login_link.intro">
+      <trans-unit id="1053c54d47" resname="email.login_link.intro">
         <source>email.login_link.intro</source>
-        <target>Sie haben einen Link zur Anmeldung bei {app} angefordert. Melden Sie sich über den Button unten an.</target>
+        <target>Sie haben einen Link angefordert, mit dem Sie sich ohne Passwort bei {app} anmelden können.</target>
       </trans-unit>
-      <trans-unit id="DeLL24" resname="email.login_link.expiry">
+      <trans-unit id="cd59a33ac4" resname="email.login_link.expiry">
         <source>email.login_link.expiry</source>
-        <target>Der Link ist {minutes} Minuten gültig und funktioniert einmal.</target>
+        <target>Der Link ist {minutes} Minuten gültig und funktioniert nur einmal.</target>
       </trans-unit>
-      <trans-unit id="DeLL25" resname="email.login_link.cta">
+      <trans-unit id="95248138b3" resname="email.login_link.cta">
         <source>email.login_link.cta</source>
-        <target>Anmelden</target>
-      </trans-unit>
-      <trans-unit id="DeLL26" resname="email.login_link.fallback_before_link">
-        <source>email.login_link.fallback_before_link</source>
-        <target>Probleme mit dem Button? Kopieren Sie diese URL in Ihren Browser: </target>
-      </trans-unit>
-      <trans-unit id="DeLL27" resname="email.login_link.fallback_after_link">
-        <source>email.login_link.fallback_after_link</source>
-        <target> Wenn Sie diesen Link nicht angefordert haben, können Sie diese E-Mail ignorieren.</target>
+        <target>Jetzt anmelden</target>
       </trans-unit>
       <trans-unit id="DeLL28" resname="text.login_link.confirm_question">
         <source>text.login_link.confirm_question</source>
@@ -1077,25 +1025,57 @@
         <source>email.registration_attempt.heading</source>
         <target>Sie haben bereits ein Konto</target>
       </trans-unit>
-      <trans-unit id="DeRA04" resname="email.registration_attempt.intro">
+      <trans-unit id="15d3c93398" resname="email.registration_attempt.intro">
         <source>email.registration_attempt.intro</source>
-        <target>Jemand hat versucht, sich mit dieser E-Mail-Adresse bei {app} zu registrieren.</target>
+        <target>jemand hat versucht, sich mit dieser E-Mail-Adresse bei {app} zu registrieren. Mit dieser Adresse gibt es bereits ein Konto:</target>
       </trans-unit>
-      <trans-unit id="DeRA05" resname="email.registration_attempt.existing_account">
+      <trans-unit id="1f25db10d0" resname="email.registration_attempt.existing_account">
         <source>email.registration_attempt.existing_account</source>
-        <target>Falls Sie das waren: Sie haben bereits ein Konto mit dem Benutzernamen {username}. Wenn Sie Ihr Passwort nicht mehr kennen, können Sie es zurücksetzen.</target>
+        <target>Falls Sie das waren, melden Sie sich einfach mit diesem Konto an. Wenn Sie Ihr Passwort nicht mehr kennen, setzen Sie es zurück.</target>
       </trans-unit>
-      <trans-unit id="DeRA06" resname="email.registration_attempt.not_you">
+      <trans-unit id="1f11601195" resname="email.registration_attempt.not_you">
         <source>email.registration_attempt.not_you</source>
-        <target>Falls Sie es nicht waren, können Sie diese E-Mail ignorieren. Ihr Konto wurde nicht geändert und es wurde kein neues Konto angelegt.</target>
+        <target>Falls Sie es nicht waren, können Sie diese E-Mail ignorieren. Ihr Konto wurde nicht geändert, und es wurde kein neues Konto angelegt.</target>
       </trans-unit>
       <trans-unit id="DeRA07" resname="email.registration_attempt.cta">
         <source>email.registration_attempt.cta</source>
         <target>Passwort zurücksetzen</target>
       </trans-unit>
-      <trans-unit id="DeRA08" resname="email.registration_attempt.login_before_link">
-        <source>email.registration_attempt.login_before_link</source>
-        <target>Zur Anmeldung mit Ihrem Passwort:</target>
+      <trans-unit id="bd274d6dda" resname="email.verify.not_you">
+        <source>email.verify.not_you</source>
+        <target>Wenn Sie das nicht veranlasst haben, können Sie diese E-Mail ignorieren.</target>
+      </trans-unit>
+      <trans-unit id="31f49d68a9" resname="email.reset_password.not_you">
+        <source>email.reset_password.not_you</source>
+        <target>Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren. Ihr Passwort bleibt unverändert.</target>
+      </trans-unit>
+      <trans-unit id="d37ec4d778" resname="email.login_link.not_you">
+        <source>email.login_link.not_you</source>
+        <target>Wenn Sie den Link nicht angefordert haben, können Sie diese E-Mail ignorieren.</target>
+      </trans-unit>
+      <trans-unit id="8605a5efc7" resname="email.registration_attempt.username_label">
+        <source>email.registration_attempt.username_label</source>
+        <target>Ihr Benutzername</target>
+      </trans-unit>
+      <trans-unit id="d36ddcd917" resname="email.registration_attempt.login">
+        <source>email.registration_attempt.login</source>
+        <target>Zur Anmeldung</target>
+      </trans-unit>
+      <trans-unit id="d6f1a34a68" resname="email.footer.reason.verify">
+        <source>email.footer.reason.verify</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil diese E-Mail-Adresse für ein Konto angegeben wurde.</target>
+      </trans-unit>
+      <trans-unit id="c94f34a07e" resname="email.footer.reason.reset_password">
+        <source>email.footer.reason.reset_password</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil für Ihr Konto ein neues Passwort angefordert wurde.</target>
+      </trans-unit>
+      <trans-unit id="72a4b81d4f" resname="email.footer.reason.login_link">
+        <source>email.footer.reason.login_link</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil für Ihr Konto ein Anmeldelink angefordert wurde.</target>
+      </trans-unit>
+      <trans-unit id="14294ab93a" resname="email.footer.reason.registration_attempt">
+        <source>email.footer.reason.registration_attempt</source>
+        <target>Dies ist eine automatische Nachricht von {app}, weil versucht wurde, mit dieser E-Mail-Adresse ein Konto anzulegen.</target>
       </trans-unit>
     </body>
   </file>

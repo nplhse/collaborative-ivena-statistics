@@ -737,9 +737,9 @@
         <source>security.account_locked.title</source>
         <target>Die Anmeldung an Ihrem Konto wurde gesperrt</target>
       </trans-unit>
-      <trans-unit id="NtfAccountLockedMessage" resname="security.account_locked.message">
+      <trans-unit id="fed2a3b19f" resname="security.account_locked.message">
         <source>security.account_locked.message</source>
-        <target>Für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Die Anmeldung mit Passwort oder Login-Link ist für {hours} Stunden gesperrt. Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück; das hebt die Sperre auch auf.</target>
+        <target>Für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Die Anmeldung mit Passwort oder Login-Link ist für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt. Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück; das hebt die Sperre auch auf.</target>
       </trans-unit>
       <trans-unit id="NtfAccountLockedLabel" resname="security.account_locked.label">
         <source>security.account_locked.label</source>
@@ -952,6 +952,66 @@
       <trans-unit id="a50a9d8f81" resname="import.bulk_delete_failed.email.action">
         <source>import.bulk_delete_failed.email.action</source>
         <target>Zur Importliste</target>
+      </trans-unit>
+      <trans-unit id="c08147288d" resname="security.account_locked.email.heading">
+        <source>security.account_locked.email.heading</source>
+        <target>Konto vorübergehend gesperrt</target>
+      </trans-unit>
+      <trans-unit id="84573a0ba5" resname="security.account_locked.email.message">
+        <source>security.account_locked.email.message</source>
+        <target>für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Zum Schutz ist die Anmeldung mit Passwort oder Anmeldelink jetzt für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt.</target>
+      </trans-unit>
+      <trans-unit id="ff99f4f2b5" resname="security.account_locked.email.note">
+        <source>security.account_locked.email.note</source>
+        <target>Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück. Das hebt die Sperre sofort auf.</target>
+      </trans-unit>
+      <trans-unit id="7221fb7c0d" resname="security.account_locked.email.action">
+        <source>security.account_locked.email.action</source>
+        <target>Passwort zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="bd3a64e369" resname="security.two_factor_reset.email.heading">
+        <source>security.two_factor_reset.email.heading</source>
+        <target>Zwei-Faktor-Authentifizierung zurückgesetzt</target>
+      </trans-unit>
+      <trans-unit id="29c1693cea" resname="security.two_factor_reset.email.message">
+        <source>security.two_factor_reset.email.message</source>
+        <target>die Zwei-Faktor-Authentifizierung Ihres Kontos wurde zurückgesetzt. Bei der Anmeldung wird kein Code aus einer Authenticator-App mehr abgefragt.</target>
+      </trans-unit>
+      <trans-unit id="e25ee1d06d" resname="security.two_factor_reset.email.note">
+        <source>security.two_factor_reset.email.note</source>
+        <target>Wenn Sie das nicht veranlasst haben, ändern Sie Ihr Passwort und wenden Sie sich an ein:e Administrator:in. In Ihren Einstellungen können Sie die Zwei-Faktor-Authentifizierung wieder einrichten.</target>
+      </trans-unit>
+      <trans-unit id="d03d817038" resname="security.two_factor_reset.email.action">
+        <source>security.two_factor_reset.email.action</source>
+        <target>Zwei-Faktor-Authentifizierung einrichten</target>
+      </trans-unit>
+      <trans-unit id="0b917c7d8b" resname="admin.login_failure_pattern.email.heading">
+        <source>admin.login_failure_pattern.email.heading</source>
+        <target>Auffällige Anmeldeversuche</target>
+      </trans-unit>
+      <trans-unit id="da70c0ea22" resname="admin.login_failure_pattern.email.message">
+        <source>admin.login_failure_pattern.email.message</source>
+        <target>die tägliche Auswertung hat einen Tag mit auffällig vielen fehlgeschlagenen Anmeldungen gefunden:</target>
+      </trans-unit>
+      <trans-unit id="e876aae2d5" resname="admin.login_failure_pattern.email.highlight_label">
+        <source>admin.login_failure_pattern.email.highlight_label</source>
+        <target>{date, date, ::yMMMd}</target>
+      </trans-unit>
+      <trans-unit id="99a437fbb2" resname="admin.login_failure_pattern.email.highlight">
+        <source>admin.login_failure_pattern.email.highlight</source>
+        <target>{failures, plural, one {# fehlgeschlagene Anmeldung} other {# fehlgeschlagene Anmeldungen}}</target>
+      </trans-unit>
+      <trans-unit id="6f87843afb" resname="admin.login_failure_pattern.email.highlight_details">
+        <source>admin.login_failure_pattern.email.highlight_details</source>
+        <target>Bis zu {maxIps} IPs je Benutzername · bis zu {maxIdentifiers} Benutzernamen je IP</target>
+      </trans-unit>
+      <trans-unit id="659ca906f4" resname="admin.login_failure_pattern.email.note">
+        <source>admin.login_failure_pattern.email.note</source>
+        <target>Unter „Anmeldesicherheit“ in der Administration sehen Sie die Einzelheiten.</target>
+      </trans-unit>
+      <trans-unit id="0764614c3d" resname="admin.login_failure_pattern.email.action">
+        <source>admin.login_failure_pattern.email.action</source>
+        <target>Anmeldesicherheit ansehen</target>
       </trans-unit>
     </body>
   </file>

@@ -29,4 +29,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class LoginFailurePatternNotification extends AppNotification
 {
     public const string TYPE = 'admin.login_failure_pattern';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'warning';
+    }
 }

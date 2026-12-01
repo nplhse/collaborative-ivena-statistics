@@ -737,9 +737,9 @@
         <source>security.account_locked.title</source>
         <target>Sign-in to your account was locked</target>
       </trans-unit>
-      <trans-unit id="NtfAccountLockedMessage" resname="security.account_locked.message">
+      <trans-unit id="fed2a3b19f" resname="security.account_locked.message">
         <source>security.account_locked.message</source>
-        <target>There were many failed sign-ins to your account. Sign-in with password or login link is locked for {hours} hours. If that was not you, reset your password: this also lifts the lock.</target>
+        <target>There were many failed sign-ins to your account. Sign-in with password or login link is locked for {hours, plural, one {one hour} other {# hours}}. If that was not you, reset your password: this also lifts the lock.</target>
       </trans-unit>
       <trans-unit id="NtfAccountLockedLabel" resname="security.account_locked.label">
         <source>security.account_locked.label</source>
@@ -952,6 +952,66 @@
       <trans-unit id="a50a9d8f81" resname="import.bulk_delete_failed.email.action">
         <source>import.bulk_delete_failed.email.action</source>
         <target>Go to imports</target>
+      </trans-unit>
+      <trans-unit id="c08147288d" resname="security.account_locked.email.heading">
+        <source>security.account_locked.email.heading</source>
+        <target>Account temporarily locked</target>
+      </trans-unit>
+      <trans-unit id="84573a0ba5" resname="security.account_locked.email.message">
+        <source>security.account_locked.email.message</source>
+        <target>There were many failed sign-ins to your account. To protect it, signing in with a password or a sign-in link is now locked for {hours, plural, one {one hour} other {# hours}}.</target>
+      </trans-unit>
+      <trans-unit id="ff99f4f2b5" resname="security.account_locked.email.note">
+        <source>security.account_locked.email.note</source>
+        <target>If this was not you, reset your password. This lifts the lock at once.</target>
+      </trans-unit>
+      <trans-unit id="7221fb7c0d" resname="security.account_locked.email.action">
+        <source>security.account_locked.email.action</source>
+        <target>Reset password</target>
+      </trans-unit>
+      <trans-unit id="bd3a64e369" resname="security.two_factor_reset.email.heading">
+        <source>security.two_factor_reset.email.heading</source>
+        <target>Two-factor authentication reset</target>
+      </trans-unit>
+      <trans-unit id="29c1693cea" resname="security.two_factor_reset.email.message">
+        <source>security.two_factor_reset.email.message</source>
+        <target>The two-factor authentication of your account was reset. Signing in no longer asks for a code from an authenticator app.</target>
+      </trans-unit>
+      <trans-unit id="e25ee1d06d" resname="security.two_factor_reset.email.note">
+        <source>security.two_factor_reset.email.note</source>
+        <target>If you did not ask for this, change your password and contact an administrator. You can set up two-factor authentication again in your settings.</target>
+      </trans-unit>
+      <trans-unit id="d03d817038" resname="security.two_factor_reset.email.action">
+        <source>security.two_factor_reset.email.action</source>
+        <target>Set up two-factor authentication</target>
+      </trans-unit>
+      <trans-unit id="0b917c7d8b" resname="admin.login_failure_pattern.email.heading">
+        <source>admin.login_failure_pattern.email.heading</source>
+        <target>Unusual sign-in attempts</target>
+      </trans-unit>
+      <trans-unit id="da70c0ea22" resname="admin.login_failure_pattern.email.message">
+        <source>admin.login_failure_pattern.email.message</source>
+        <target>The daily check found a day with unusually many failed sign-ins:</target>
+      </trans-unit>
+      <trans-unit id="e876aae2d5" resname="admin.login_failure_pattern.email.highlight_label">
+        <source>admin.login_failure_pattern.email.highlight_label</source>
+        <target>{date, date, ::yMMMd}</target>
+      </trans-unit>
+      <trans-unit id="99a437fbb2" resname="admin.login_failure_pattern.email.highlight">
+        <source>admin.login_failure_pattern.email.highlight</source>
+        <target>{failures, plural, one {# failed sign-in} other {# failed sign-ins}}</target>
+      </trans-unit>
+      <trans-unit id="6f87843afb" resname="admin.login_failure_pattern.email.highlight_details">
+        <source>admin.login_failure_pattern.email.highlight_details</source>
+        <target>Up to {maxIps} IPs per username · up to {maxIdentifiers} usernames per IP</target>
+      </trans-unit>
+      <trans-unit id="659ca906f4" resname="admin.login_failure_pattern.email.note">
+        <source>admin.login_failure_pattern.email.note</source>
+        <target>Sign-in security in the administration shows the details.</target>
+      </trans-unit>
+      <trans-unit id="0764614c3d" resname="admin.login_failure_pattern.email.action">
+        <source>admin.login_failure_pattern.email.action</source>
+        <target>View sign-in security</target>
       </trans-unit>
     </body>
   </file>
