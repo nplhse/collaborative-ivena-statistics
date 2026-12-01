@@ -21,7 +21,6 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -33,7 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 {
     use Factories;
-    use InteractsWithAuthenticatedUser;
 
     public function testPageShowsKpisAndLazyFramesWithoutDetailCards(): void
     {
