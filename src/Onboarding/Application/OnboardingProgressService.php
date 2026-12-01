@@ -74,10 +74,6 @@ final readonly class OnboardingProgressService
             throw new AccessDeniedHttpException('Onboarding step is not available for this user.');
         }
 
-        if ($this->stepCatalog->isAutoCompletedForUser($user, $stepKey)) {
-            return;
-        }
-
         if ($this->stepRepository->findForUserAndStep($user, $stepKey) instanceof UserOnboardingStep) {
             return;
         }
