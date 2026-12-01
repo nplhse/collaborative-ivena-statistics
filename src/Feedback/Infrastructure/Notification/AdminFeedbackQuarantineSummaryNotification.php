@@ -27,4 +27,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class AdminFeedbackQuarantineSummaryNotification extends AppNotification
 {
     public const string TYPE = 'admin.feedback_quarantine_summary';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }

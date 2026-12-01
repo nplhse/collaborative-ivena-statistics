@@ -29,4 +29,26 @@ use App\Notification\Domain\Enum\NotificationPriority;
 final class StorageCapacityAlertNotification extends AppNotification
 {
     public const string TYPE = 'storage.capacity_alert';
+
+    /**
+     * Red when the storage is critically full or exceeded, a warning when it is almost full, green when it is back to
+     * normal, otherwise information.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        if ('resolved' === ($parameters['direction'] ?? null)) {
+            return 'success';
+        }
+
+        if ('escalated' !== ($parameters['direction'] ?? null)) {
+            return 'info';
+        }
+
+        return match ($parameters['to'] ?? null) {
+            'critical', 'exceeded' => 'danger',
+            'warning' => 'warning',
+            default => 'info',
+        };
+    }
 }

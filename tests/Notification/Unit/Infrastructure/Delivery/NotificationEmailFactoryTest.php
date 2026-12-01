@@ -44,7 +44,6 @@ final class NotificationEmailFactoryTest extends TestCase
             'title' => 'notification:test.example.title {"name":"Klinikum"}',
             'message' => 'notification:test.example.message {"name":"Klinikum"}',
             'actionUrl' => 'http://localhost/import',
-            'inboxUrl' => 'http://localhost/notifications',
         ], $context);
     }
 

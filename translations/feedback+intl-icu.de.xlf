@@ -21,9 +21,9 @@
         <source>feedback.category.question</source>
         <target>Anfrage</target>
       </trans-unit>
-      <trans-unit id="FbkEmlActDe" resname="feedback.email.actor.user">
+      <trans-unit id="66df5c4571" resname="feedback.email.actor.user">
         <source>feedback.email.actor.user</source>
-        <target>Benutzer {username}</target>
+        <target>{username}</target>
       </trans-unit>
       <trans-unit id="FbkEmlHdgDe" resname="feedback.email.heading">
         <source>feedback.email.heading</source>
@@ -37,41 +37,25 @@
         <source>feedback.email.label.category</source>
         <target>Kategorie</target>
       </trans-unit>
-      <trans-unit id="FbkEmlFrmDe" resname="feedback.email.label.from">
-        <source>feedback.email.label.from</source>
-        <target>Von</target>
-      </trans-unit>
       <trans-unit id="FbkEmlMsgDe" resname="feedback.email.label.message">
         <source>feedback.email.label.message</source>
         <target>Nachricht</target>
       </trans-unit>
-      <trans-unit id="FbkEmlFullDe" resname="feedback.email.full_message_in_admin">
+      <trans-unit id="d038a779b4" resname="feedback.email.full_message_in_admin">
         <source>feedback.email.full_message_in_admin</source>
-        <target>Die vollständige Nachricht finden Sie im Admin-Bereich.</target>
+        <target>Die vollständige Nachricht und alle Angaben finden Sie im Admin-Bereich.</target>
       </trans-unit>
-      <trans-unit id="FbkEmlOpenDe" resname="feedback.email.open_in_admin">
+      <trans-unit id="caafa3dcc7" resname="feedback.email.open_in_admin">
         <source>feedback.email.open_in_admin</source>
-        <target>Feedback im Admin öffnen</target>
-      </trans-unit>
-      <trans-unit id="FbkEmlPgDe" resname="feedback.email.label.page">
-        <source>feedback.email.label.page</source>
-        <target>Seite</target>
+        <target>Feedback öffnen</target>
       </trans-unit>
       <trans-unit id="FbkEmlRteDe" resname="feedback.email.label.route">
         <source>feedback.email.label.route</source>
         <target>Route</target>
       </trans-unit>
-      <trans-unit id="FbkEmlTimDe" resname="feedback.email.label.time">
-        <source>feedback.email.label.time</source>
-        <target>Eingereicht am</target>
-      </trans-unit>
       <trans-unit id="FbkEmlUrlDe" resname="feedback.email.label.url">
         <source>feedback.email.label.url</source>
         <target>Seiten-URL</target>
-      </trans-unit>
-      <trans-unit id="FbkEmlTitDe" resname="feedback.email.title">
-        <source>feedback.email.title</source>
-        <target>Feedback</target>
       </trans-unit>
       <trans-unit id="FbkFlsRlDe" resname="feedback.flash.rate_limited">
         <source>feedback.flash.rate_limited</source>
@@ -117,9 +101,9 @@
         <source>feedback.widget.title</source>
         <target>Feedback</target>
       </trans-unit>
-      <trans-unit id="FbkEmlGstDe" resname="feedback.email.actor.guest">
+      <trans-unit id="5ce51a2ec7" resname="feedback.email.actor.guest">
         <source>feedback.email.actor.guest</source>
-        <target>Gast</target>
+        <target>Ein Gast</target>
       </trans-unit>
       <trans-unit id="c1304f03e449c" resname="feedback.status.new">
         <source>feedback.status.new</source>
@@ -128,6 +112,14 @@
       <trans-unit id="c1304fc96ee2a" resname="feedback.status.done">
         <source>feedback.status.done</source>
         <target>Erledigt</target>
+      </trans-unit>
+      <trans-unit id="3f530850f3" resname="feedback.email.intro">
+        <source>feedback.email.intro</source>
+        <target>{sender} hat Feedback gesendet:</target>
+      </trans-unit>
+      <trans-unit id="d8d9d597e9" resname="feedback.email.details">
+        <source>feedback.email.details</source>
+        <target>Seite {page} · {date}</target>
       </trans-unit>
     </body>
   </file>

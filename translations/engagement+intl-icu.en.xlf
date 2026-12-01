@@ -293,9 +293,9 @@
         <source>monthly_reminder.error.opted_out</source>
         <target>The user switched the monthly reminder off in their notification settings (neither web nor email).</target>
       </trans-unit>
-      <trans-unit id="mr062" resname="monthly_reminder.email.manage_notifications">
-        <source>monthly_reminder.email.manage_notifications</source>
-        <target>Manage notification preferences</target>
+      <trans-unit id="b2e9902e27" resname="monthly_reminder.email.intro">
+        <source>monthly_reminder.email.intro</source>
+        <target>It is time for your data submission: please upload the allocations for {month}. Here is your review of the previous month:</target>
       </trans-unit>
     </body>
   </file>

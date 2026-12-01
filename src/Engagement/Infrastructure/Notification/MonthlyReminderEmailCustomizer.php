@@ -9,7 +9,6 @@ use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Engagement\Application\MonthlyReminderContentBuilder;
 use App\Notification\Application\Contract\NotificationEmailCustomizerInterface;
 use App\Notification\Application\Delivery\NotificationEmailContent;
-use App\Shared\Infrastructure\Mail\MailConfig;
 use App\User\Domain\Entity\User;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -27,7 +26,6 @@ final readonly class MonthlyReminderEmailCustomizer implements NotificationEmail
         private HospitalRepository $hospitalRepository,
         private MonthlyReminderContentBuilder $contentBuilder,
         private TranslatorInterface $translator,
-        private MailConfig $mailConfig,
     ) {
     }
 
@@ -55,6 +53,6 @@ final readonly class MonthlyReminderEmailCustomizer implements NotificationEmail
             'period' => $reminder->reportingPeriodLabel,
         ], 'engagement', $content->locale);
         $content->htmlTemplate = '@Engagement/email/monthly_submission_reminder.html.twig';
-        $content->context = ['content' => $reminder, 'app_title' => $this->mailConfig->appName];
+        $content->context = [...$content->context, 'content' => $reminder];
     }
 }

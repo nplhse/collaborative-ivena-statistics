@@ -76,7 +76,6 @@ final readonly class NotificationEmailFactory
                 'message' => $this->optionalText($type.'.email.message', $entry, $locale)
                     ?? $this->translator->trans($entry->messageKey, $entry->parameters, $entry->translationDomain, $locale),
                 'actionUrl' => $this->actionUrl($entry),
-                'inboxUrl' => $this->urlGenerator->generate('app_notification_index', [], UrlGeneratorInterface::ABSOLUTE_URL),
                 ...$this->emailBlocks($type, $entry, $locale),
             ],
         );
