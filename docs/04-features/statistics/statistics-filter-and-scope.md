@@ -93,8 +93,13 @@ that tells a caller which values exist.
   `closedCount`, `assignmentLimit`, `use_page_scope`); an invalid number counts as missing, never as "400 Bad Request".
 - A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages
   `InvalidQueryValueRedirectSubscriber` sends the request again without its non-text values instead.
+- Analysis Explorer: a `guide` link with unknown or unusable values opens the standard analysis without a notice.
+  Validation notices of the edit form name no submitted value ("This breakdown is not available for this analysis.").
 - Not filter values, and therefore not covered: an unknown or inaccessible entity (event, profile, saved view, Insights
   subject) or an unknown path segment answers 404 or 403 as before.
+- Named exceptions: the CSV export of the Analysis Explorer answers a tampered `appliedConfigState` with 422 and a
+  generic text, because a download cannot show a default; saved views whose stored configuration is broken or belongs
+  to another data source keep their notice, because it concerns the viewer's stored data, not a request value.
 
 ### Comparison rule after all filters (#1857)
 

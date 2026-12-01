@@ -128,6 +128,28 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(400);
     }
 
+    /**
+     * #1796: a tampered state with an unknown metric or data source answers 422 without naming the value, not 500.
+     */
+    public function testExportRejectsATamperedStateWithoutNamingTheValue(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $this->seedProjectionWithAllocation();
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
+
+        foreach ([['query' => ['visualMetric' => 'evil_metric']], ['dataSource' => 'evil_source']] as $tamper) {
+            $state = array_replace_recursive($this->analysisState(), $tamper);
+            $client->request(
+                Request::METHOD_POST,
+                '/statistics/analysis/explorer/export/table.csv?scope=public&period=last_12_months',
+                ['_token' => $this->csrfToken($client, 'explorer_export_csv'), 'appliedConfigState' => json_encode($state, \JSON_THROW_ON_ERROR)],
+            );
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringNotContainsString('evil', (string) $client->getResponse()->getContent());
+        }
+    }
+
     public function testExportIsRateLimited(): void
     {
         $client = self::createClient();

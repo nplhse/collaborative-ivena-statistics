@@ -13,6 +13,7 @@ use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComp
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerResultsTableExportBuilder;
+use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\Statistics\AnalysisExplorer\Domain\Exception\UnsupportedAnalysisException;
 use App\Statistics\GenericAnalysis\Application\Contract\AnalysisExportServiceInterface;
 use App\User\Domain\Entity\User;
@@ -82,7 +83,12 @@ final class AnalysisExplorerExportController extends AbstractController
             throw new BadRequestHttpException('Invalid applied configuration state.');
         }
 
-        $config = $this->configMapper->viewConfigFromState($state, $user);
+        try {
+            $config = $this->configMapper->viewConfigFromState($state, $user);
+        } catch (InvalidExplorerConfigException|\ValueError) {
+            // #1796: a tampered state answers like an unsupported analysis, without naming the value.
+            return new Response('Unsupported analysis configuration.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
         // The posted state comes from the client: the comparison is checked again for this viewer (#1346).
         $normalizedConfig = $this->referenceComparisonPolicy->effective($this->configNormalizer->normalize($config), $user)->config;
 
