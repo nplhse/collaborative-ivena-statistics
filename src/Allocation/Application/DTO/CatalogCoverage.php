@@ -76,8 +76,14 @@ final readonly class CatalogCoverage
             $maxYear += $columns - $remainder;
         }
 
-        // Hidden years do not set the scale, so the other cells do not give their size away.
-        $peak = max([1, ...array_values(array_diff_key($byYear, $hiddenYears))]);
+        // Only the years shown with a count set the scale (#1873): hidden years would give the size of the others
+        // away, and years before the grid or after the current year are not shown with their count.
+        $scaleCounts = array_filter(
+            array_diff_key($byYear, $hiddenYears),
+            static fn (int $year): bool => $year >= $startYear && (null === $currentYear || $year <= $currentYear),
+            \ARRAY_FILTER_USE_KEY,
+        );
+        $peak = max([1, ...array_values($scaleCounts)]);
         $cells = [];
         for ($year = $startYear; $year <= $maxYear; ++$year) {
             $future = null !== $currentYear && $year > $currentYear;
