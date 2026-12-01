@@ -53,7 +53,7 @@ final class SettingsController extends AbstractController
         $user = $this->requireUser();
 
         return $this->render('@User/settings/index.html.twig', [
-            // Hospital owners and import grantees (#1357): the two-factor tile says it is recommended.
+            // Administrators only (#1508): the two-factor tile says it is recommended.
             'twoFactorRecommended' => $this->twoFactorAvailability->isAvailable()
                 && !$user->isTotpAuthenticationEnabled()
                 && $this->twoFactorRecommendation->isRecommendedFor($user),
