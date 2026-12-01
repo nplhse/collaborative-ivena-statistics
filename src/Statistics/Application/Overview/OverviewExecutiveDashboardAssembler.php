@@ -38,10 +38,6 @@ final readonly class OverviewExecutiveDashboardAssembler
             [],
             [],
             $this->indicationSectionFactory->build($request, $context, $metrics->scopedTotal, $cells),
-            [],
-            ['positive' => [], 'negative' => []],
-            false,
-            false,
             $benchmarkingUrl,
             $this->chartsFactory->build(
                 OverviewQueryCriteria::fromPeriodBounds(

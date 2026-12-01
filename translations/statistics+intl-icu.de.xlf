@@ -4761,34 +4761,6 @@
         <source>stats.nav.report_to_analysis_allocations_by_month</source>
         <target>In Analyse öffnen</target>
       </trans-unit>
-      <trans-unit id="De92f63d3a" resname="stats.overview.executive.benchmark.insufficient">
-        <source>stats.overview.executive.benchmark.insufficient</source>
-        <target>Nicht genügend Fälle für einen verlässlichen Baseline-Vergleich.</target>
-      </trans-unit>
-      <trans-unit id="De78b1d853" resname="stats.overview.executive.benchmark.link">
-        <source>stats.overview.executive.benchmark.link</source>
-        <target>Details im Benchmarking</target>
-      </trans-unit>
-      <trans-unit id="Ded7bad58c" resname="stats.overview.executive.benchmark.negative">
-        <source>stats.overview.executive.benchmark.negative</source>
-        <target>Größte negative Abweichungen</target>
-      </trans-unit>
-      <trans-unit id="Deb2cca297" resname="stats.overview.executive.benchmark.positive">
-        <source>stats.overview.executive.benchmark.positive</source>
-        <target>Größte positive Abweichungen</target>
-      </trans-unit>
-      <trans-unit id="De91d2b717" resname="stats.overview.executive.benchmark.status.above">
-        <source>stats.overview.executive.benchmark.status.above</source>
-        <target>Über Baseline</target>
-      </trans-unit>
-      <trans-unit id="De215a9377" resname="stats.overview.executive.benchmark.status.below">
-        <source>stats.overview.executive.benchmark.status.below</source>
-        <target>Unter Baseline</target>
-      </trans-unit>
-      <trans-unit id="De640035dd" resname="stats.overview.executive.benchmark.status.within">
-        <source>stats.overview.executive.benchmark.status.within</source>
-        <target>Innerhalb Baseline</target>
-      </trans-unit>
       <trans-unit id="De406ea900" resname="stats.overview.executive.finding.empty">
         <source>stats.overview.executive.finding.empty</source>
         <target>Keine auffälligen Befunde für die aktuelle Auswahl.</target>
