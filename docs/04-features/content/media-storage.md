@@ -37,6 +37,10 @@ from a URL found in content; the snippets of the media library and the page imag
 (`app:content:analyze-page-images`) use it. The old URLs `/uploads/media/<filename>` of releases before v0.3 answer
 `404` since v0.4-beta (#1450); the page image analysis treats them like any other URL that is not a media URL.
 
+An image snippet pasted into a rich-text field (page rich text, highlight, cards, accordion, blog post) is stored as it
+is: the admin editor carries it as a block it does not edit, and saving puts the original snippet back (#2078, details
+in [frontend.md](../../03-development/frontend.md)).
+
 Stateless also applies when the browser sends a session cookie, as it does for every signed-in user. `/media/` has
 its own firewall `media` (`stateless: true`, `security: false`) before `main`, so no authenticator reads the token;
 the remember-me authenticator would otherwise read it from the session whenever its cookie is sent (#1595). A request

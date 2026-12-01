@@ -72,7 +72,7 @@ const runScript = () => {
 
 const configuredBlocks = () => {
     const { listeners, blocks } = runScript();
-    listeners['trix-before-initialize']();
+    listeners['trix-before-initialize']({ target: {} });
 
     return blocks;
 };
@@ -91,6 +91,49 @@ const initializedComposition = (blockAttributes) => {
     listeners['trix-initialize']({ target: { toolbarElement: null, editor: { composition } } });
 
     return composition;
+};
+
+const SNIPPET =
+    '<figure class="card page-content-image page-content-image--size-md"><a href="/media/x.jpg" data-fslightbox="content-gallery">' +
+    '<img src="/media/x.jpg" alt="Tom &amp; Jerry" loading="lazy"></a></figure>';
+
+// The attachment the script makes of SNIPPET: the snippet as JSON in an attribute, escaped for HTML.
+const SNIPPET_ATTACHMENT =
+    '<figure data-trix-attachment="' +
+    JSON.stringify({ content: SNIPPET, contentType: 'application/vnd.cois.media-figure' })
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;') +
+    '" data-trix-content-type="application/vnd.cois.media-figure"></figure>';
+
+const loadedInputValue = (value) => {
+    const { listeners } = runScript();
+    const input = { value };
+    listeners['trix-before-initialize']({ target: { inputElement: input } });
+
+    return input.value;
+};
+
+// Fires the paste listener on an editor and returns what it inserted, or null if it left the paste to Trix.
+const paste = (clipboard) => {
+    const { listeners } = runScript();
+    const calls = [];
+    const editorElement = {
+        editor: {
+            recordUndoEntry: (name) => calls.push(`undo:${name}`),
+            insertHTML: (html) => calls.push(html),
+        },
+    };
+    const event = {
+        target: { closest: (selector) => (selector === 'trix-editor' ? editorElement : null) },
+        clipboardData: { getData: (type) => clipboard[type] ?? '' },
+        preventDefault: () => calls.push('preventDefault'),
+        stopPropagation: () => calls.push('stopPropagation'),
+    };
+    listeners.paste(event);
+
+    return calls;
 };
 
 describe('admin-trix-blocks.js', () => {
@@ -157,5 +200,45 @@ describe('admin-trix-blocks.js', () => {
         assert.doesNotThrow(() =>
             listeners['trix-initialize']({ target: { toolbarElement: null } }),
         );
+    });
+
+    it('wraps stored media snippets before the editor loads them', () => {
+        assert.equal(
+            loadedInputValue(`<p>Before</p>${SNIPPET}<p>After</p>`),
+            `<p>Before</p>${SNIPPET_ATTACHMENT}<p>After</p>`,
+        );
+    });
+
+    it('leaves stored HTML without media snippets and figures of other classes alone', () => {
+        const html = '<p>Text</p><figure class="other"><img src="/x.png"></figure>';
+
+        assert.equal(loadedInputValue(html), html);
+    });
+
+    it('does not wrap an attachment again, as a draft may store it', () => {
+        assert.equal(
+            loadedInputValue(`<p>${SNIPPET_ATTACHMENT}</p>`),
+            `<p>${SNIPPET_ATTACHMENT}</p>`,
+        );
+    });
+
+    it('inserts a media snippet copied as plain text as an attachment', () => {
+        assert.deepEqual(paste({ 'text/plain': SNIPPET }), [
+            'preventDefault',
+            'stopPropagation',
+            'undo:Paste',
+            SNIPPET_ATTACHMENT,
+        ]);
+    });
+
+    it('prefers the HTML of the clipboard when it holds a media snippet', () => {
+        assert.deepEqual(
+            paste({ 'text/html': `<p>Intro</p>${SNIPPET}`, 'text/plain': 'Intro' }).at(-1),
+            `<p>Intro</p>${SNIPPET_ATTACHMENT}`,
+        );
+    });
+
+    it('leaves other pastes to Trix', () => {
+        assert.deepEqual(paste({ 'text/html': '<p>Text</p>', 'text/plain': 'Text' }), []);
     });
 });

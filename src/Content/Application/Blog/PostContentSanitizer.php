@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Content\Application\Blog;
 
+use App\Content\Application\Media\MediaFigureAttachmentUnwrapper;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
@@ -15,6 +16,7 @@ final readonly class PostContentSanitizer
     public function __construct(
         #[Autowire(service: 'html_sanitizer.sanitizer.page_richtext')]
         private HtmlSanitizerInterface $pageRichtextSanitizer,
+        private MediaFigureAttachmentUnwrapper $mediaFigureAttachmentUnwrapper,
     ) {
     }
 
@@ -24,7 +26,9 @@ final readonly class PostContentSanitizer
             return '';
         }
 
-        $decoded = html_entity_decode($content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Unwrap first: decoding would break the JSON in the attachments' attributes.
+        $unwrapped = $this->mediaFigureAttachmentUnwrapper->unwrap($content);
+        $decoded = html_entity_decode($unwrapped, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return $this->pageRichtextSanitizer->sanitize($decoded);
     }
