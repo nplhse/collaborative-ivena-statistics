@@ -75,16 +75,35 @@ final class EdVisitTest extends TestCase
      */
     public static function invalidAges(): iterable
     {
-        yield 'zero' => [0];
-        yield 'hundred' => [100];
+        yield 'negative' => [-1];
+        yield 'above 130' => [131];
     }
 
     #[DataProvider('invalidAges')]
-    public function testAgeOutsideIvenaRangeIsRejected(int $age): void
+    public function testAgeOutsideZeroTo130IsRejected(int $age): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Age must be 0–130');
 
         $this->encounter(age: $age);
+    }
+
+    /**
+     * The age as the source documents it (#1981): infants with 0, people older than 99 with their age.
+     *
+     * @return iterable<string, array{int}>
+     */
+    public static function edgeAges(): iterable
+    {
+        yield 'infant' => [0];
+        yield 'older than IVENA records' => [104];
+        yield 'upper bound' => [130];
+    }
+
+    #[DataProvider('edgeAges')]
+    public function testAgesFromZeroTo130AreKept(int $age): void
+    {
+        self::assertSame($age, $this->encounter(age: $age)->getEncounter()->getAge());
     }
 
     public function testFingerprintMustBeLowercaseHexHmac(): void

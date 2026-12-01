@@ -177,7 +177,7 @@ final readonly class MatchPlanner
             }
 
             $minutes = FeatureScorer::timeDifferenceMinutes($allocation->arrivalAt, $encounter->anchorAt);
-            if (!$window->contains($minutes, $allocation->age - $encounter->age)) {
+            if (!$window->contains($minutes, $allocation->age - $encounter->ivenaComparableAge())) {
                 continue;
             }
 

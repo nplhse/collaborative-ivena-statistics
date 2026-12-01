@@ -487,7 +487,7 @@
       </trans-unit>
       <trans-unit id="EncA4C99111" resname="encounter.data_prep.js.report_age_clamped">
         <source>encounter.data_prep.js.report_age_clamped</source>
-        <target>Age limited to 1–99</target>
+        <target>Age limited to 0–130</target>
       </trans-unit>
       <trans-unit id="EncC5359242" resname="encounter.data_prep.js.report_care_level_unknown">
         <source>encounter.data_prep.js.report_care_level_unknown</source>
@@ -3440,6 +3440,10 @@
       <trans-unit id="Enc521607A3" resname="tools.encounter_plausibility.description">
         <source>tools.encounter_plausibility.description</source>
         <target>Define which combinations of indication (PZC) and MTS chart count as plausible in the matching, and activate snapshots.</target>
+      </trans-unit>
+      <trans-unit id="EncDp150AgeAsDocumented" resname="encounter.data_prep.changelog.1_5_0.age_as_documented">
+        <source>encounter.data_prep.changelog.1_5_0.age_as_documented</source>
+        <target>The age is kept as the source documents it: 0 for infants and ages above 99, up to 130.</target>
       </trans-unit>
       <trans-unit id="EncDp140DeptSelect" resname="encounter.data_prep.changelog.1_4_0.department_select">
         <source>encounter.data_prep.changelog.1_4_0.department_select</source>

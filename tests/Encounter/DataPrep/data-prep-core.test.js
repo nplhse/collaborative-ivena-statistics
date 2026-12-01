@@ -225,12 +225,12 @@ describe('transformation of the synthetic sample', () => {
         });
     });
 
-    it('uses the admission as fallback anchor, clamps age and empties implausible vitals', async () => {
+    it('uses the admission as fallback anchor, keeps an age above 99 and empties implausible vitals', async () => {
         const row = byField(await run(), 1);
         assert.equal(row.visit_fingerprint, vectors.vectors[2].visitFingerprint);
         assert.equal(row.first_assessment_contact_at, '');
         assert.equal(row.ed_admission_at, '2026-10-06T23:59', 'seconds are cut, not rounded');
-        assert.equal(row.age, '99');
+        assert.equal(row.age, '104', 'kept as the source documents it (#1981)');
         assert.equal(row.arrival_mode, 'self');
         assert.equal(row.disposition, 'home');
         assert.equal(row.care_level, '', 'care level only for admissions and transfers');
@@ -265,7 +265,7 @@ describe('transformation of the synthetic sample', () => {
     it('maps external transfers, code sets, flags and prefixes', async () => {
         const result = await run();
         const transfer = byField(result, 3);
-        assert.equal(transfer.age, '1');
+        assert.equal(transfer.age, '0', 'an infant keeps age 0 (#1981)');
         assert.equal(transfer.arrival_mode, 'patient_transport');
         assert.equal(transfer.disposition, 'transferred_external');
         assert.equal(
@@ -314,7 +314,7 @@ describe('transformation of the synthetic sample', () => {
         });
         assert.deepEqual(report.anchorSources, { assessment: 5, admission: 1 });
         assert.equal(report.ageFromBirthDate, 1);
-        assert.equal(report.ageClamped, 2);
+        assert.equal(report.ageClamped, 0);
         assert.deepEqual(report.vitalsEmptied, {
             heart_rate: { outOfRange: 1 },
             temperature: { outOfRange: 1 },
@@ -947,6 +947,14 @@ describe('versions', () => {
             ),
             /^[a-z0-9_]{1,64}$/,
         );
+    });
+
+    it('keeps ages from 0 to 130 and limits others to that range (#1981)', () => {
+        assert.equal(prep.helpers.clampAge(0), 0);
+        assert.equal(prep.helpers.clampAge(104), 104);
+        assert.equal(prep.helpers.clampAge(130), 130);
+        assert.equal(prep.helpers.clampAge(412), 130);
+        assert.equal(prep.helpers.clampAge(-1), 0);
     });
 
     it('rounds half up without floating point errors', () => {

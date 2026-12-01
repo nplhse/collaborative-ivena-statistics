@@ -88,7 +88,7 @@ Implemented in #1047:
   visit_fingerprint)`. The row also stores the fingerprint anchor (`anchor_at`, `anchor_source`:
   first assessment contact, else ED admission, minute precision as exchanged); the matching anchor of
   ADR 030 (ED admission first) is derived from the timestamps and stored with the link (#1053).
-- **Invariants** checked by the entity and, where cheap, by check constraints: age 1–99, key
+- **Invariants** checked by the entity and, where cheap, by check constraints: age 0–130 (#1981), key
   generation ≥ 1, a time anchor exists, care level only with `admitted` or `transferred_external`,
   vitals need a reference when any value is set, `vitals_measured_at` only with
   `admission_measurement`. Plausibility ranges of the file are checked by the import ([Import](#import)).

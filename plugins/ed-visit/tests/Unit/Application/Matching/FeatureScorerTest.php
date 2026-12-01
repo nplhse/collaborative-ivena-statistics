@@ -99,6 +99,24 @@ final class FeatureScorerTest extends TestCase
     }
 
     /**
+     * IVENA records at most 99, the ED visit keeps older ages (#1981): they compare as 99.
+     *
+     * @return iterable<string, array{int, int, int}>
+     */
+    public static function agesAbove99(): iterable
+    {
+        yield '103 against IVENA 99' => [99, 103, 2];
+        yield '130 against IVENA 99' => [99, 130, 2];
+        yield '100 against IVENA 98' => [98, 100, 1];
+    }
+
+    #[DataProvider('agesAbove99')]
+    public function testAgesAbove99CompareAs99(int $allocationAge, int $visitAge, int $expected): void
+    {
+        self::assertSame($expected, new FeatureScorer()->score(self::allocation(1, age: $allocationAge), self::visit(1, age: $visitAge), 0)['age']);
+    }
+
+    /**
      * @return iterable<string, array{?ArrivalMode, bool, int, int}>
      */
     public static function arrivals(): iterable
