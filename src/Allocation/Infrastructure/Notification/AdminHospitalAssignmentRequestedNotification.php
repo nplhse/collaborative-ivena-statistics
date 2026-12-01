@@ -28,4 +28,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class AdminHospitalAssignmentRequestedNotification extends AppNotification
 {
     public const string TYPE = 'admin.hospital_assignment_requested';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }

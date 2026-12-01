@@ -23,4 +23,13 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class HospitalAssignmentDecidedNotification extends AppNotification
 {
     public const string TYPE = 'hospital_assignment.decided';
+
+    /**
+     * Approved in green, rejected in red.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'approved' === ($parameters['decision'] ?? null) ? 'success' : 'danger';
+    }
 }

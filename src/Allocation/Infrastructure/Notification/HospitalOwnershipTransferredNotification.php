@@ -24,4 +24,13 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class HospitalOwnershipTransferredNotification extends AppNotification
 {
     public const string TYPE = 'hospital_assignment.ownership_transferred';
+
+    /**
+     * Informational while the previous owner keeps full access, a warning when the access is gone.
+     */
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'keep_full_access' === ($parameters['access'] ?? null) ? 'info' : 'warning';
+    }
 }

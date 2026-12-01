@@ -41,6 +41,18 @@
         <source>notification.email.inbox</source>
         <target>All notifications</target>
       </trans-unit>
+      <trans-unit id="2650b29a28" resname="notification.email.footer.reason">
+        <source>notification.email.footer.reason</source>
+        <target>This is an automatic notification from {app} because "{label}" is switched on in your settings.</target>
+      </trans-unit>
+      <trans-unit id="bf468c622a" resname="notification.email.footer.account">
+        <source>notification.email.footer.account</source>
+        <target>This is an automatic notification from {app} about your account.</target>
+      </trans-unit>
+      <trans-unit id="edb89b8f96" resname="notification.email.footer.generic">
+        <source>notification.email.footer.generic</source>
+        <target>This is an automatic notification from {app}.</target>
+      </trans-unit>
       <trans-unit id="Ntf72CD762A" resname="import.batch_finished.title">
         <source>import.batch_finished.title</source>
         <target>{total, plural, one {# import} other {# imports}} processed successfully</target>
@@ -581,9 +593,81 @@
         <source>admin.media_integrity_problem.label</source>
         <target>Missing or damaged media files</target>
       </trans-unit>
+      <trans-unit id="fc8aeb7026" resname="hospital_assignment.decided.email.heading">
+        <source>hospital_assignment.decided.email.heading</source>
+        <target>{decision, select, approved {Your request was approved} other {Your request was rejected}}</target>
+      </trans-unit>
+      <trans-unit id="0b3c7cf36f" resname="hospital_assignment.decided.email.message">
+        <source>hospital_assignment.decided.email.message</source>
+        <target>{decision, select, approved {{outcome, select, ownership {An administrator approved your assignment request. You are now the owner of this hospital:} other {An administrator approved your assignment request. You now have access to this hospital:}}} other {An administrator rejected your assignment request for this hospital:}}</target>
+      </trans-unit>
+      <trans-unit id="a6083d2d4e" resname="hospital_assignment.decided.email.note">
+        <source>hospital_assignment.decided.email.note</source>
+        <target>{decision, select, approved {My hospitals shows your hospitals and what you can do there.} other {My assignment requests shows the reason, if one was given, and lets you send a new request.}}</target>
+      </trans-unit>
+      <trans-unit id="299c8ea7b6" resname="hospital_assignment.decided.email.action">
+        <source>hospital_assignment.decided.email.action</source>
+        <target>{decision, select, approved {Open my hospitals} other {View my assignment requests}}</target>
+      </trans-unit>
+      <trans-unit id="9da9deba4e" resname="hospital_assignment.ownership_transferred.email.heading">
+        <source>hospital_assignment.ownership_transferred.email.heading</source>
+        <target>Ownership was transferred</target>
+      </trans-unit>
+      <trans-unit id="4038887c9c" resname="hospital_assignment.ownership_transferred.email.message">
+        <source>hospital_assignment.ownership_transferred.email.message</source>
+        <target>An administrator made {newOwner} the owner of this hospital:</target>
+      </trans-unit>
+      <trans-unit id="2f0b0f6db0" resname="hospital_assignment.ownership_transferred.email.note">
+        <source>hospital_assignment.ownership_transferred.email.note</source>
+        <target>{access, select, keep_full_access {You keep full access. You still find the hospital under My hospitals.} other {You no longer have access to this hospital. If this was not agreed with you, please contact an administrator.}}</target>
+      </trans-unit>
+      <trans-unit id="61124eff01" resname="hospital_assignment.ownership_transferred.email.action">
+        <source>hospital_assignment.ownership_transferred.email.action</source>
+        <target>Open my hospitals</target>
+      </trans-unit>
+      <trans-unit id="61c342e839" resname="hospital_assignment.decided.email.highlight_label">
+        <source>hospital_assignment.decided.email.highlight_label</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="ae37ea2312" resname="hospital_assignment.decided.email.highlight">
+        <source>hospital_assignment.decided.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="31299d468d" resname="hospital_assignment.ownership_transferred.email.highlight_label">
+        <source>hospital_assignment.ownership_transferred.email.highlight_label</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="1be390804b" resname="hospital_assignment.ownership_transferred.email.highlight">
+        <source>hospital_assignment.ownership_transferred.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="f077fad62e" resname="admin.hospital_assignment_requested.email.heading">
+        <source>admin.hospital_assignment_requested.email.heading</source>
+        <target>New assignment request</target>
+      </trans-unit>
+      <trans-unit id="18fae2de87" resname="admin.hospital_assignment_requested.email.message">
+        <source>admin.hospital_assignment_requested.email.message</source>
+        <target>{username} asks to be assigned to this hospital:</target>
+      </trans-unit>
+      <trans-unit id="a0b5bac9b9" resname="admin.hospital_assignment_requested.email.highlight_label">
+        <source>admin.hospital_assignment_requested.email.highlight_label</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="d3ae5e120e" resname="admin.hospital_assignment_requested.email.highlight">
+        <source>admin.hospital_assignment_requested.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="70f70caeff" resname="admin.hospital_assignment_requested.email.note">
+        <source>admin.hospital_assignment_requested.email.note</source>
+        <target>Reason given: {reason, select, ed_leadership {emergency department leadership} hospital_management {hospital management} data_submission {data submission} other {other reason}}. Review the request to approve or reject it.</target>
+      </trans-unit>
+      <trans-unit id="c8c5dab9f3" resname="admin.hospital_assignment_requested.email.action">
+        <source>admin.hospital_assignment_requested.email.action</source>
+        <target>Review request</target>
+      </trans-unit>
       <trans-unit id="NtfHarAdminHospitalAssignmentRequestedTitle" resname="admin.hospital_assignment_requested.title">
         <source>admin.hospital_assignment_requested.title</source>
-        <target>Hospital assignment requested: {hospitalName}</target>
+        <target>New assignment request: {hospitalName}</target>
       </trans-unit>
       <trans-unit id="NtfHarAdminHospitalAssignmentRequestedMessage" resname="admin.hospital_assignment_requested.message">
         <source>admin.hospital_assignment_requested.message</source>
@@ -591,7 +675,7 @@
       </trans-unit>
       <trans-unit id="NtfHarAdminHospitalAssignmentRequestedLabel" resname="admin.hospital_assignment_requested.label">
         <source>admin.hospital_assignment_requested.label</source>
-        <target>Hospital assignment requests</target>
+        <target>New assignment requests</target>
       </trans-unit>
       <trans-unit id="NtfHarHospitalAssignmentDecidedTitle" resname="hospital_assignment.decided.title">
         <source>hospital_assignment.decided.title</source>

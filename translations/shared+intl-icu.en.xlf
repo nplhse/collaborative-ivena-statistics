@@ -729,6 +729,26 @@
         <source>label.data_table.withheld</source>
         <target>Rows are not shown.</target>
       </trans-unit>
+      <trans-unit id="c71679a75c" resname="email.header.home">
+        <source>email.header.home</source>
+        <target>Go to platform</target>
+      </trans-unit>
+      <trans-unit id="c87f63a6bf" resname="email.greeting.named">
+        <source>email.greeting.named</source>
+        <target>Hello {name},</target>
+      </trans-unit>
+      <trans-unit id="c6976bdb4d" resname="email.greeting.anonymous">
+        <source>email.greeting.anonymous</source>
+        <target>Hello,</target>
+      </trans-unit>
+      <trans-unit id="ff3a3e3a98" resname="email.footer.manage_notification">
+        <source>email.footer.manage_notification</source>
+        <target>Manage this notification</target>
+      </trans-unit>
+      <trans-unit id="e6ba5a1b5d" resname="email.fallback_link">
+        <source>email.fallback_link</source>
+        <target>If the button does not work, open this link:</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

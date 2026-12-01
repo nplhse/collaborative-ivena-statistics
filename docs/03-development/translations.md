@@ -17,7 +17,7 @@ Symfony native translation with XLIFF files under `translations/`. No custom wra
 | `engagement` | Monthly submission reminders | `engagement+intl-icu.{en,de}.xlf` |
 | `research` | Data extract requests (ADR 045) | `research+intl-icu.{en,de}.xlf` |
 | `admin` | Custom admin dashboard (not EasyAdmin bundle defaults) | `admin+intl-icu.{en,de}.xlf` |
-| `shared` | Cookies, locale switcher, global navigation links | `shared+intl-icu.{en,de}.xlf` |
+| `shared` | Cookies, locale switcher, global navigation links, shared email layout (`email.*`) | `shared+intl-icu.{en,de}.xlf` |
 | `validators` | Validation messages | `validators.{en,de}.xlf` |
 | `errors` | Error pages | `errors+intl-icu.{en,de}.xlf` |
 | `security` | Login/security errors | `security.{en,de}.xlf` |
@@ -122,7 +122,7 @@ Use this table when adding a new key. When in doubt, prefer the **feature domain
 | Feedback widget | `feedback` | `feedback.*` |
 | Monthly submission reminders | `engagement` | `monthly_reminder.*`, `engagement.*` |
 | Custom admin dashboard (non–EasyAdmin) | `admin` | `kpi.*`, `admin.*` |
-| Cookies, locale switcher, global nav links | `shared` | `cookie.*`, `locale.*`, `link.*`, `menu.*` |
+| Cookies, locale switcher, global nav links, shared email layout | `shared` | `cookie.*`, `locale.*`, `link.*`, `menu.*`, `email.*` |
 | Validation messages (Symfony Validator) | `validators` | constraint messages |
 | HTTP error pages | `errors` | `error.*` |
 | Authentication / security errors | `security` | Symfony Security catalogue |

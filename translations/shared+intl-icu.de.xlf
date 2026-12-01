@@ -729,6 +729,26 @@
         <source>label.data_table.withheld</source>
         <target>Zeilen werden nicht angezeigt.</target>
       </trans-unit>
+      <trans-unit id="c71679a75c" resname="email.header.home">
+        <source>email.header.home</source>
+        <target>Zur Seite</target>
+      </trans-unit>
+      <trans-unit id="c87f63a6bf" resname="email.greeting.named">
+        <source>email.greeting.named</source>
+        <target>Guten Tag {name},</target>
+      </trans-unit>
+      <trans-unit id="c6976bdb4d" resname="email.greeting.anonymous">
+        <source>email.greeting.anonymous</source>
+        <target>Guten Tag,</target>
+      </trans-unit>
+      <trans-unit id="ff3a3e3a98" resname="email.footer.manage_notification">
+        <source>email.footer.manage_notification</source>
+        <target>Benachrichtigung verwalten</target>
+      </trans-unit>
+      <trans-unit id="e6ba5a1b5d" resname="email.fallback_link">
+        <source>email.fallback_link</source>
+        <target>Falls der Button nicht funktioniert, öffnen Sie diesen Link:</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
