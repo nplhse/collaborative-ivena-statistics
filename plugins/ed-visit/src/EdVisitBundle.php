@@ -38,6 +38,9 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
             'prefix' => __NAMESPACE__.'\Domain\Entity',
         ]]]]);
         $container->prependExtensionConfig('doctrine_migrations', ['migrations_paths' => [
+            // Core path first: without --namespace, doctrine:migrations:diff writes into the first path, and prepended
+            // bundle paths would otherwise come before the application's own (#1725).
+            'DoctrineMigrations' => '%kernel.project_dir%/migrations',
             __NAMESPACE__.'\Migrations' => $this->getPath().'/migrations',
         ]]);
         $container->prependExtensionConfig('framework', ['asset_mapper' => ['paths' => [
