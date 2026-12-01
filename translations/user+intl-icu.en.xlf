@@ -321,14 +321,6 @@
         <source>email.view_online</source>
         <target>View online</target>
       </trans-unit>
-      <trans-unit id="em.footerTransactional" resname="email.footer.transactional">
-        <source>email.footer.transactional</source>
-        <target>This is an automated message from {app}.</target>
-      </trans-unit>
-      <trans-unit id="em.footerContactPrefix" resname="email.footer.contact_prefix">
-        <source>email.footer.contact_prefix</source>
-        <target>If you have questions, reply to this email or write to </target>
-      </trans-unit>
       <trans-unit id="em.resetTitle" resname="email.reset_password.title">
         <source>email.reset_password.title</source>
         <target>Reset your password</target>

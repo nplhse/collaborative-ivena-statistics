@@ -49,10 +49,6 @@
         <source>monthly_reminder.link.monthly_report</source>
         <target>Monatsbericht öffnen</target>
       </trans-unit>
-      <trans-unit id="Def4661db9" resname="monthly_reminder.email.manage_notifications">
-        <source>monthly_reminder.email.manage_notifications</source>
-        <target>Benachrichtigungseinstellungen verwalten</target>
-      </trans-unit>
       <trans-unit id="Dea64e6ae6" resname="monthly_reminder.error.already_sent_recently">
         <source>monthly_reminder.error.already_sent_recently</source>
         <target>Kürzlich wurde bereits eine Erinnerung gesendet. Bitte warten Sie einige Minuten, bevor Sie erneut senden.</target>
@@ -296,6 +292,10 @@
       <trans-unit id="Dedc397657" resname="monthly_reminder.urgency.benchmark">
         <source>monthly_reminder.urgency.benchmark</source>
         <target>Anteil {urgency}: {percent}% ({delta} vs. {baseline})</target>
+      </trans-unit>
+      <trans-unit id="b2e9902e27" resname="monthly_reminder.email.intro">
+        <source>monthly_reminder.email.intro</source>
+        <target>es ist Zeit für Ihre Datenlieferung: Bitte laden Sie die Zuweisungen für {month} hoch. Hier ist Ihr Rückblick auf den Vormonat:</target>
       </trans-unit>
     </body>
   </file>

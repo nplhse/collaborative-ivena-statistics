@@ -44,7 +44,6 @@ final readonly class MonthlyReminderContent
         public string $importCreateUrl,
         public string $statisticsDashboardUrl,
         public string $benchmarkingUrl,
-        public string $notificationsSettingsUrl,
         public string $monthlyReportUrl,
         public int $closedDepartmentCount = 0,
         public ?float $closedDepartmentSharePercent = null,

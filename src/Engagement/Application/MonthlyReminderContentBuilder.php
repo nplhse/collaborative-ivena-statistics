@@ -178,11 +178,6 @@ final readonly class MonthlyReminderContentBuilder
             'scope' => StatisticsFilterScope::Hospital->value,
             'hospital' => $hospitalId,
         ], UrlGeneratorInterface::ABSOLUTE_URL);
-        $notificationsSettingsUrl = $this->urlGenerator->generate(
-            'app_settings_notifications',
-            [],
-            UrlGeneratorInterface::ABSOLUTE_URL,
-        );
 
         $baselinePeriodLabel = $this->trans('monthly_reminder.baseline.period_label', [], $locale);
         $reportingPeriodLabel = $this->formatMonthYear($period['reportingYear'], $period['reportingMonth'], $locale);
@@ -258,7 +253,6 @@ final readonly class MonthlyReminderContentBuilder
             importCreateUrl: $importCreateUrl,
             statisticsDashboardUrl: $statisticsUrl,
             benchmarkingUrl: $benchmarkingUrl,
-            notificationsSettingsUrl: $notificationsSettingsUrl,
             monthlyReportUrl: $monthlyReportUrl,
             closedDepartmentCount: $closedDepartmentMetrics->closedCount,
             closedDepartmentSharePercent: ClosedDepartmentShareMath::percent(

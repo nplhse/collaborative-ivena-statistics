@@ -37,10 +37,6 @@
         <source>notification.email.action</source>
         <target>Open</target>
       </trans-unit>
-      <trans-unit id="NtfD84C7C14" resname="notification.email.inbox">
-        <source>notification.email.inbox</source>
-        <target>All notifications</target>
-      </trans-unit>
       <trans-unit id="2650b29a28" resname="notification.email.footer.reason">
         <source>notification.email.footer.reason</source>
         <target>This is an automatic notification from {app} because "{label}" is switched on in your settings.</target>
@@ -1012,6 +1008,126 @@
       <trans-unit id="0764614c3d" resname="admin.login_failure_pattern.email.action">
         <source>admin.login_failure_pattern.email.action</source>
         <target>View sign-in security</target>
+      </trans-unit>
+      <trans-unit id="3b4c96fbf3" resname="storage.capacity_alert.email.message">
+        <source>storage.capacity_alert.email.message</source>
+        <target>{direction, select, escalated {The storage level went up. The current values:} resolved {Storage use is back to normal. The current values:} other {The storage level went down. The current values:}}</target>
+      </trans-unit>
+      <trans-unit id="28dae9a2b8" resname="storage.capacity_alert.email.note">
+        <source>storage.capacity_alert.email.note</source>
+        <target>{direction, select, escalated {{to, select, critical {Please check the storage use and free some space soon.} exceeded {Please check the storage use and free some space now.} other {Disk usage shows what takes up the space.}}} other {Disk usage shows what takes up the space.}}</target>
+      </trans-unit>
+      <trans-unit id="73efeaf111" resname="storage.daily_report.email.heading">
+        <source>storage.daily_report.email.heading</source>
+        <target>Daily storage report</target>
+      </trans-unit>
+      <trans-unit id="dc6da0cb51" resname="storage.daily_report.email.message">
+        <source>storage.daily_report.email.message</source>
+        <target>Here is today’s state of the storage:</target>
+      </trans-unit>
+      <trans-unit id="bb8c4a00d1" resname="storage.daily_report.email.note">
+        <source>storage.daily_report.email.note</source>
+        <target>Disk usage shows the history and the single categories.</target>
+      </trans-unit>
+      <trans-unit id="22667aa40d" resname="announcement.post.email.heading">
+        <source>announcement.post.email.heading</source>
+        <target>New announcement</target>
+      </trans-unit>
+      <trans-unit id="c1b022c6d0" resname="announcement.post.email.message">
+        <source>announcement.post.email.message</source>
+        <target>There is a new announcement in the blog:</target>
+      </trans-unit>
+      <trans-unit id="4b6ccf86b6" resname="announcement.post.email.highlight_label">
+        <source>announcement.post.email.highlight_label</source>
+        <target>Announcement</target>
+      </trans-unit>
+      <trans-unit id="f548144209" resname="announcement.post.email.highlight">
+        <source>announcement.post.email.highlight</source>
+        <target>{title}</target>
+      </trans-unit>
+      <trans-unit id="2c86203c3c" resname="announcement.post.email.action">
+        <source>announcement.post.email.action</source>
+        <target>Read announcement</target>
+      </trans-unit>
+      <trans-unit id="6af9504dbd" resname="admin.media_integrity_problem.email.heading">
+        <source>admin.media_integrity_problem.email.heading</source>
+        <target>Problems with media files</target>
+      </trans-unit>
+      <trans-unit id="9377bb1c55" resname="admin.media_integrity_problem.email.message">
+        <source>admin.media_integrity_problem.email.message</source>
+        <target>The daily check of the media files found problems:</target>
+      </trans-unit>
+      <trans-unit id="ac7424529a" resname="admin.media_integrity_problem.email.highlight_label">
+        <source>admin.media_integrity_problem.email.highlight_label</source>
+        <target>Result of the check</target>
+      </trans-unit>
+      <trans-unit id="9e362163f8" resname="admin.media_integrity_problem.email.highlight">
+        <source>admin.media_integrity_problem.email.highlight</source>
+        <target>{missing, plural, one {# missing file} other {# missing files}} · {damaged, plural, one {# damaged file} other {# damaged files}}</target>
+      </trans-unit>
+      <trans-unit id="d6259e9ee7" resname="admin.media_integrity_problem.email.note">
+        <source>admin.media_integrity_problem.email.note</source>
+        <target>Pages and posts that use these files show broken images or links. Run app:media:check on the server to see the files and restore them from a backup.</target>
+      </trans-unit>
+      <trans-unit id="02ee8f7cb9" resname="admin.media_integrity_problem.email.action">
+        <source>admin.media_integrity_problem.email.action</source>
+        <target>Open media library</target>
+      </trans-unit>
+      <trans-unit id="16e90604ff" resname="admin.encounter_key_changed.email.heading">
+        <source>admin.encounter_key_changed.email.heading</source>
+        <target>Pseudonym key changed</target>
+      </trans-unit>
+      <trans-unit id="7005a6cfc9" resname="admin.encounter_key_changed.email.message">
+        <source>admin.encounter_key_changed.email.message</source>
+        <target>{username} changed the pseudonym key of the encounter data of this hospital:</target>
+      </trans-unit>
+      <trans-unit id="377ef024b4" resname="admin.encounter_key_changed.email.highlight_label">
+        <source>admin.encounter_key_changed.email.highlight_label</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="dae71e7b4b" resname="admin.encounter_key_changed.email.highlight">
+        <source>admin.encounter_key_changed.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="da88f734c3" resname="admin.encounter_key_changed.email.highlight_details">
+        <source>admin.encounter_key_changed.email.highlight_details</source>
+        <target>Key generation {generation}</target>
+      </trans-unit>
+      <trans-unit id="5682997028" resname="admin.encounter_key_changed.email.note">
+        <source>admin.encounter_key_changed.email.note</source>
+        <target>{option, select, delete {The existing encounter data is deleted.} other {The existing encounter data was kept.}}</target>
+      </trans-unit>
+      <trans-unit id="2afedf3f3f" resname="admin.encounter_key_changed.email.action">
+        <source>admin.encounter_key_changed.email.action</source>
+        <target>View key change</target>
+      </trans-unit>
+      <trans-unit id="3448807d0f" resname="admin.feedback_quarantine_summary.email.heading">
+        <source>admin.feedback_quarantine_summary.email.heading</source>
+        <target>Feedback in quarantine</target>
+      </trans-unit>
+      <trans-unit id="095032c41e" resname="admin.feedback_quarantine_summary.email.message">
+        <source>admin.feedback_quarantine_summary.email.message</source>
+        <target>Since the last summary, feedback suspected as spam was moved to the quarantine:</target>
+      </trans-unit>
+      <trans-unit id="b0e679403d" resname="admin.feedback_quarantine_summary.email.highlight_label">
+        <source>admin.feedback_quarantine_summary.email.highlight_label</source>
+        <target>New in quarantine</target>
+      </trans-unit>
+      <trans-unit id="1659b64e8b" resname="admin.feedback_quarantine_summary.email.highlight">
+        <source>admin.feedback_quarantine_summary.email.highlight</source>
+        <target>{count, plural, one {# feedback} other {# feedbacks}}</target>
+      </trans-unit>
+      <trans-unit id="ee85275c2d" resname="admin.feedback_quarantine_summary.email.highlight_details">
+        <source>admin.feedback_quarantine_summary.email.highlight_details</source>
+        <target>{total, plural, one {# entry} other {# entries}} in the quarantine</target>
+      </trans-unit>
+      <trans-unit id="3a1265bca0" resname="admin.feedback_quarantine_summary.email.note">
+        <source>admin.feedback_quarantine_summary.email.note</source>
+        <target>You can check the entries in the quarantine.</target>
+      </trans-unit>
+      <trans-unit id="5c62a90db7" resname="admin.feedback_quarantine_summary.email.action">
+        <source>admin.feedback_quarantine_summary.email.action</source>
+        <target>Open quarantine</target>
       </trans-unit>
     </body>
   </file>

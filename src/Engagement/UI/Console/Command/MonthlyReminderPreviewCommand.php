@@ -80,6 +80,8 @@ final readonly class MonthlyReminderPreviewCommand
             ->context([
                 'content' => $content,
                 'app_title' => 'Preview',
+                'greetingName' => $owner?->getUserIdentifier(),
+                'emailTone' => 'info',
             ]);
         $this->bodyRenderer->render($previewEmail);
         $html = (string) $previewEmail->getHtmlBody();

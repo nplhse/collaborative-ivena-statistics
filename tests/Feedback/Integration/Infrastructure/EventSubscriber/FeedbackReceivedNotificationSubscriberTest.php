@@ -72,7 +72,7 @@ final class FeedbackReceivedNotificationSubscriberTest extends DatabaseKernelTes
         self::assertSame(['guest', ''], [$parameters['sender'], $parameters['username']]);
 
         $html = (string) $this->emailTo('admin-guest@example.test')->getHtmlBody();
-        self::assertStringContainsString('Guest', $html);
+        self::assertStringContainsString('A guest sent feedback', $html);
         self::assertStringNotContainsString('guest@example.test', $html);
     }
 

@@ -43,8 +43,7 @@ final readonly class AdminFeedbackEmailCustomizer implements NotificationEmailCu
 
         $content->htmlTemplate = '@Feedback/email/admin_feedback_notification.html.twig';
         $content->context = [
-            'title' => $content->context['title'] ?? $content->subject,
-            'inboxUrl' => $content->context['inboxUrl'] ?? null,
+            ...$content->context,
             'adminUrl' => $content->context['actionUrl'] ?? null,
             'category' => $feedback->getCategory()->value ?? 'other',
             'username' => $feedback->getSubmittedBy()?->getUserIdentifier(),

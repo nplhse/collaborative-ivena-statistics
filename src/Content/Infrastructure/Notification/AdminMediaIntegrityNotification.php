@@ -29,4 +29,10 @@ use App\Notification\Domain\Enum\NotificationPriority;
 final class AdminMediaIntegrityNotification extends AppNotification
 {
     public const string TYPE = 'admin.media_integrity_problem';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'danger';
+    }
 }

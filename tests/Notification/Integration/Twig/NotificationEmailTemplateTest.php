@@ -87,7 +87,6 @@ final class NotificationEmailTemplateTest extends KernelTestCase
         $html = self::getContainer()->get(Environment::class)->render(NotificationEmailFactory::DEFAULT_TEMPLATE, [
             'title' => 'Import failed',
             'message' => 'The import could not be read.',
-            'inboxUrl' => 'https://example.test/notifications',
             ...$context,
         ]);
 

@@ -27,4 +27,10 @@ use App\Notification\Domain\Enum\NotificationChannel;
 final class StorageDailyReportNotification extends AppNotification
 {
     public const string TYPE = 'storage.daily_report';
+
+    #[\Override]
+    public static function emailTone(array $parameters): string
+    {
+        return 'info';
+    }
 }
