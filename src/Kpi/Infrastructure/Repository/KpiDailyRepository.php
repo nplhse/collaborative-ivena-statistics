@@ -132,10 +132,13 @@ final class KpiDailyRepository extends ServiceEntityRepository
         ], $rows);
     }
 
-    public static function calculateRejectionRate(int $rejected, int $total): float
+    /**
+     * Share of rejected records in percent; null without records, so a period without data shows no rate (#1962).
+     */
+    public static function calculateRejectionRate(int $rejected, int $total): ?float
     {
         if ($total <= 0) {
-            return 0.0;
+            return null;
         }
 
         return round(((float) $rejected / (float) $total) * 100.0, 2);
@@ -162,12 +165,7 @@ final class KpiDailyRepository extends ServiceEntityRepository
             return null;
         }
 
-        $total = (int) ($row['recordsTotal'] ?? 0);
-        if ($total <= 0) {
-            return null;
-        }
-
-        return self::calculateRejectionRate((int) ($row['recordsRejected'] ?? 0), $total);
+        return self::calculateRejectionRate((int) ($row['recordsRejected'] ?? 0), (int) ($row['recordsTotal'] ?? 0));
     }
 
     private function dateDaysAgo(int $days): \DateTimeImmutable

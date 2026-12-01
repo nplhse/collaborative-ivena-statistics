@@ -111,10 +111,6 @@ final readonly class KpiDashboardService
      */
     private function rejectionRate(array $totals): ?float
     {
-        if ($totals['recordsTotal'] <= 0) {
-            return null;
-        }
-
         return KpiDailyRepository::calculateRejectionRate($totals['recordsRejected'], $totals['recordsTotal']);
     }
 
