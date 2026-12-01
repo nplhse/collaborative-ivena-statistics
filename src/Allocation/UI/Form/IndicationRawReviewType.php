@@ -14,6 +14,7 @@ use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * @extends AbstractType<array<string, mixed>>
@@ -65,33 +66,49 @@ final class IndicationRawReviewType extends AbstractType
             ])
             ->add('propose', SubmitType::class, [
                 'label' => 'btn.indication.propose_match',
+                // Button keys live in the allocation domain, the field labels in messages (#2088).
+                'translation_domain' => 'allocation',
             ])
             ->add('matchAndApprove', SubmitType::class, [
                 'label' => 'btn.indication.match_and_approve',
+                'translation_domain' => 'allocation',
             ])
             ->add('approve', SubmitType::class, [
                 'label' => 'btn.indication.approve_match',
+                'translation_domain' => 'allocation',
             ])
             ->add('reject', SubmitType::class, [
                 'label' => 'btn.indication.reject_match',
+                'translation_domain' => 'allocation',
             ])
             ->add('notMatchable', SubmitType::class, [
                 'label' => 'btn.indication.not_matchable',
+                'translation_domain' => 'allocation',
             ])
             ->add('ignore', SubmitType::class, [
                 'label' => 'btn.indication.ignore',
+                'translation_domain' => 'allocation',
             ])
             ->add('saveComment', SubmitType::class, [
                 'label' => 'btn.save.comment',
+                'translation_domain' => 'allocation',
             ])
             ->add('reopen', SubmitType::class, [
                 'label' => 'btn.indication.reopen',
+                'translation_domain' => 'allocation',
             ])
         ;
 
         $builder->get('target')->addModelTransformer(
             new IndicationToIdTransformer($this->indicationNormalizedRepository)
         );
+    }
+
+    #[\Override]
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        // The field labels are shared entity labels (label.indication.*) in messages.
+        $resolver->setDefaults(['translation_domain' => 'messages']);
     }
 
     #[\Override]
