@@ -26,7 +26,6 @@ return [
     'app' => ['path' => './assets/app.js', 'entrypoint' => true],
     'admin-kpi' => ['path' => './assets/admin-kpi.js', 'entrypoint' => true],
     'admin-page-form' => ['path' => './assets/admin-page-form.js', 'entrypoint' => true],
-    'admin-trix-media' => ['path' => './assets/admin-trix-media.js', 'entrypoint' => true],
     'error_page' => ['path' => './assets/error-page.js', 'entrypoint' => true],
     // Shared chart loader for Stimulus controllers of plugins (plugins/*/assets), which cannot import it by a relative path.
     'app/lib/load-apexcharts' => ['path' => './assets/lib/load-apexcharts.js'],

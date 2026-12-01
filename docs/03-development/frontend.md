@@ -8,7 +8,7 @@ The frontend uses Symfony Asset Mapper, Stimulus, Turbo, and Live Components. Th
 - Config: `config/packages/asset_mapper.yaml` — path `assets/`, `missing_import_mode: strict` (prod: `warn`)
 - Import map: `importmap.php` — registers Stimulus, Turbo, Live Component, ApexCharts, Leaflet, Turf, `es-module-shims` (self-hosted import-map polyfill), and other dependencies
 
-Additional entrypoints: `admin-kpi`, `admin-page-form`, `admin-trix-media`, `error-page`.
+Additional entrypoints: `admin-kpi`, `admin-page-form`, `error-page`.
 
 `assets/admin-trix-blocks.js` is not an entrypoint but a classic script that the page and blog post CRUD controllers add
 with `addJsFile()` (#1665). It makes the Trix editor store plain blocks as `<p>` and keep `<h2>`, `<h3>` and `<h4>`
@@ -17,6 +17,14 @@ paragraph); Shift+Enter keeps inserting a line break. The editor offers no headi
 page belong in headline blocks, and `<h1>` stays out because the page title is the page's `<h1>`.
 `assets/styles/admin/trix-content.css`, added with `addCssFile()`, styles headings and paragraph spacing inside the
 editor, so a new paragraph and a line break look different.
+
+Image snippets of the media library (`MediaImageFigureHtmlBuilder`, `figure.page-content-image`) would lose their
+figure, link, lightbox, alt text and size, because Trix rebuilds an `<img>` as its own attachment. The script turns
+them into Trix content attachments that carry the original snippet (content type `application/vnd.cois.media-figure`):
+stored snippets before the editor loads them, and pasted ones in a capture-phase `paste` listener, since the media
+library copies the snippet as plain text (#2078). Trix shows such an attachment as a block it does not edit. On save,
+`MediaFigureAttachmentUnwrapper` (Content) puts the snippet back before `PageContentSanitizer` and
+`PostContentSanitizer` sanitize, as a top-level `<figure>` without the empty paragraphs the HTML parser leaves.
 
 Trix configuration has to run from a classic script in `<head>`: the editors start while the page is parsed, before
 entrypoint modules run, so a `trix-before-initialize` listener in a module comes too late. The Enter handling wraps

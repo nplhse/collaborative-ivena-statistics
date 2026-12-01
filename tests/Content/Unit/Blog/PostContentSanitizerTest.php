@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Unit\Blog;
 
 use App\Content\Application\Blog\PostContentSanitizer;
+use App\Content\Application\Media\MediaFigureAttachmentUnwrapper;
 use App\Content\Application\Media\MediaImageFigureHtmlBuilder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
@@ -25,12 +26,24 @@ final class PostContentSanitizerTest extends TestCase
         self::assertSame('<p>Intro</p><img src="/uploads/media/sample.png" alt="Sample">', $html);
     }
 
+    public function testPutsMediaSnippetsFromTheEditorBackBeforeDecodingEntities(): void
+    {
+        $snippet = '<figure class="card page-content-image"><img src="/uploads/media/sample.png" alt="Sample"></figure>';
+        $json = json_encode(['content' => $snippet, 'contentType' => MediaFigureAttachmentUnwrapper::CONTENT_TYPE], JSON_THROW_ON_ERROR);
+        $attachment = '<figure data-trix-attachment="'.htmlspecialchars($json, ENT_QUOTES | ENT_HTML5).'" data-trix-content-type="'
+            .MediaFigureAttachmentUnwrapper::CONTENT_TYPE.'"><img src="/uploads/media/sample.png"></figure>';
+
+        $html = $this->sanitizer()->sanitize('<p>Intro</p><p>'.$attachment.'</p>');
+
+        self::assertSame('<p>Intro</p>'.$snippet, $html);
+    }
+
     public function testEmptyContentIsNotSanitized(): void
     {
         $html = $this->createMock(HtmlSanitizerInterface::class);
         $html->expects(self::never())->method('sanitize');
 
-        $result = new PostContentSanitizer($html)->sanitize('');
+        $result = new PostContentSanitizer($html, new MediaFigureAttachmentUnwrapper())->sanitize('');
 
         self::assertSame('', $result);
     }
@@ -136,6 +149,6 @@ final class PostContentSanitizerTest extends TestCase
         $html = $this->createStub(HtmlSanitizerInterface::class);
         $html->method('sanitize')->willReturnCallback($sanitize ?? static fn (string $input): string => $input);
 
-        return new PostContentSanitizer($html);
+        return new PostContentSanitizer($html, new MediaFigureAttachmentUnwrapper());
     }
 }

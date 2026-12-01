@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Unit\Page;
 
+use App\Content\Application\Media\MediaFigureAttachmentUnwrapper;
 use App\Content\Application\Page\PageContentSanitizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -88,6 +89,6 @@ final class PageContentSanitizerTest extends TestCase
         $html = $this->createStub(HtmlSanitizerInterface::class);
         $html->method('sanitize')->willReturnCallback(static fn (string $input): string => 'clean:'.$input);
 
-        return new PageContentSanitizer($html);
+        return new PageContentSanitizer($html, new MediaFigureAttachmentUnwrapper());
     }
 }

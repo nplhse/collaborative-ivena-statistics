@@ -77,8 +77,7 @@ final class PostCrudController extends AbstractCrudController
     {
         return $assets
             ->addCssFile(Asset::new('styles/admin/trix-content.css')->onlyOnForms())
-            ->addJsFile(Asset::new('admin-trix-blocks.js')->onlyOnForms())
-            ->addAssetMapperEntry(Asset::new('admin-trix-media')->onlyOnForms());
+            ->addJsFile(Asset::new('admin-trix-blocks.js')->onlyOnForms());
     }
 
     #[\Override]
@@ -172,12 +171,6 @@ final class PostCrudController extends AbstractCrudController
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.content', domain: 'admin'));
         yield TextEditorField::new('content', 'label.content')
             ->setNumOfRows(20)
-            ->setTrixEditorConfig([
-                'dompurify' => [
-                    'ADD_TAGS' => ['img', 'figure', 'figcaption'],
-                    'ADD_ATTR' => ['src', 'alt', 'loading', 'class', 'data-fslightbox', 'href', 'target', 'rel'],
-                ],
-            ])
             ->setHelp($this->buildContentHelp())
             ->setFormTypeOption('help_html', true)
             ->hideOnIndex();
