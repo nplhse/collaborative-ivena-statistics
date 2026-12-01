@@ -19,7 +19,6 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -32,7 +31,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class CaseFlowSegmentProfileControllerTest extends WebTestCase
 {
     use Factories;
-    use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testHospitalTravelBandUrgencyFrameStaysInsideHospitalScope(): void

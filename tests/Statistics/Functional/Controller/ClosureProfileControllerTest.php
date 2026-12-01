@@ -16,7 +16,6 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
@@ -31,7 +30,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ClosureProfileControllerTest extends WebTestCase
 {
     use Factories;
-    use InteractsWithAuthenticatedUser;
     use RebuildsClosureAnalysis;
 
     public function testProfilePagesListsAndDrilldownUseTheSameDefinition(): void

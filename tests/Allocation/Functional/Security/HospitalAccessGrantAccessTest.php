@@ -12,7 +12,6 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
-use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,7 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class HospitalAccessGrantAccessTest extends WebTestCase
 {
     use Factories;
-    use InteractsWithAuthenticatedUser;
 
     public function testOwnerSeesTheAccessGrantMatrixWithTheGrantees(): void
     {
