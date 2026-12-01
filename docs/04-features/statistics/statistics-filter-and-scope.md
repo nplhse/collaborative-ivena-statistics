@@ -71,12 +71,30 @@ Overview (`GET /statistics/`) is the exception: `OverviewDefaultPeriodResolver` 
 - Anonymous users → `public`
 - Missing hospital ID → `my_hospitals`
 - No hospital access → `my_hospitals` or `public`
-- Cohort with fewer than 3 hospitals → `public` with notice `cohort_too_small`
-- State/dispatch area with fewer than 3 hospitals → `public` with `state_invalid` / `dispatch_area_invalid`
+- Cohort with fewer than 3 hospitals → `public`
+- Unknown state/dispatch area, or one with fewer than 3 hospitals → `public`
+
+These fallbacks redirect silently (#1796): no notice tells the viewer that a state, dispatch area or cohort exists but
+is too small. `StatisticsFilter::$notice` still records the reason for tests and code, it is not shown.
 
 The minimum of 3 hospitals is `ScopePrivacyPolicy::MIN_HOSPITALS`. With two hospitals, a participant who knows the figures of their own hospital could subtract them from the scope total and get those of the other one (#934). The scope choices in the filter only offer states, dispatch areas and cohorts that reach the minimum, and Case Flow uses the same minimum for destination pools.
 
 Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`.
+
+### Invalid filter values (#1796)
+
+An invalid or unknown filter value in a statistics request is treated as an accident: it is dropped silently and the
+page shows its default for that filter. There is no error message, no "unsupported" state and nothing in the response
+that tells a caller which values exist.
+
+- Text and enum values fall back to their defaults (`period`, `scope`, `cohort`, drawer filters, `comparison_*`, report
+  type, Insights compare selection, isochrone `dimension`).
+- Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
+  `closedCount`, `assignmentLimit`, `use_page_scope`); an invalid number counts as missing, never as "400 Bad Request".
+- A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages
+  `InvalidQueryValueRedirectSubscriber` sends the request again without its non-text values instead.
+- Not filter values, and therefore not covered: an unknown or inaccessible entity (event, profile, saved view, Insights
+  subject) or an unknown path segment answers 404 or 403 as before.
 
 ### Comparison rule after all filters (#1857)
 
@@ -121,7 +139,7 @@ blocked, in the choice lists and from the URL, when its cases of the last 12 mon
 not blocked, its older periods are checked per result (`ScopeChoiceEligibility`, input from `ScopeCasesPerHospitalQuery`: one grouped
 query per level, run only for the level a request needs and kept for the request). The all-time minimum of three
 hospitals above still applies on top. A scope from the URL that is not offered falls back to all hospitals with the
-existing notice (`StateInvalid`, `DispatchAreaInvalid`, `CohortTooSmall`). The choice lists of all forms (page menus,
+same silent fallback as above. The choice lists of all forms (page menus,
 comparison dialogs, benchmarking, Analysis Explorer) come from `StatisticsFilterFormChoiceProvider` and follow
 automatically. Scopes dominated by one hospital drop out on purpose: their results would mostly reflect that hospital
 and allow conclusions about its figures.

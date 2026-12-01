@@ -11,6 +11,7 @@ use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\Insights\InsightValueDirectoryService;
 use App\Statistics\Application\StatisticsContextFactory;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
 use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
@@ -22,7 +23,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Translation\TranslatableMessage;
 
 final class InsightsDimensionController extends AbstractController
 {
@@ -57,10 +57,6 @@ final class InsightsDimensionController extends AbstractController
 
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_insights_dimension', array_merge(
                 $publicRedirect['query'],
                 ['dimension' => $dimensionKey->value],
@@ -89,8 +85,8 @@ final class InsightsDimensionController extends AbstractController
         $comparisonWithheld = $this->directoryService->isWithheld($provider, $context);
         $search = trim($request->query->getString('q'));
         $sort = $request->query->getString('sort', 'frequency');
-        $page = $request->query->getInt('page', 1);
-        $limit = $request->query->getInt('limit', 25);
+        $page = StatisticsQueryValue::int($request->query, 'page') ?? 1;
+        $limit = StatisticsQueryValue::int($request->query, 'limit') ?? 25;
 
         $directory = $this->directoryService->list(
             $provider,

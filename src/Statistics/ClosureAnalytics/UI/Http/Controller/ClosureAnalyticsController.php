@@ -9,6 +9,7 @@ use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAllocationExploreUrlFactory;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsHospitalScope;
@@ -544,7 +545,7 @@ final class ClosureAnalyticsController extends AbstractController
             $listFilter,
         );
         [$phaseFrom, $phaseTo] = $phase->bounds($event->startsAt, $event->endsAt);
-        $requestedPageSize = $request->query->getInt('assignmentLimit');
+        $requestedPageSize = StatisticsQueryValue::int($request->query, 'assignmentLimit');
         $pageSize = \in_array($requestedPageSize, [25, 50, 100], true)
             ? $requestedPageSize
             : ClosureEventAllocationQuery::PAGE_SIZE;

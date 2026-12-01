@@ -51,19 +51,18 @@ final class ReportsController extends AbstractController
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         if ($request->query->has('type')) {
-            $type = (string) $request->query->get('type');
+            $type = $request->query->get('type');
             $query = $request->query->all();
             unset($query['type']);
 
-            return $this->redirectToRoute('app_stats_reports_show', ['type' => $type] + $query);
+            // #1796: an unknown report type is dropped silently; the report list is shown.
+            return \is_string($type) && $this->reportTypeRegistry->get($type) instanceof ReportTypeInterface
+                ? $this->redirectToRoute('app_stats_reports_show', ['type' => $type] + $query)
+                : $this->redirectToRoute('app_stats_reports', $query);
         }
 
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_reports', $publicRedirect['query']);
         }
 
@@ -114,10 +113,6 @@ final class ReportsController extends AbstractController
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
-            if (null !== $publicRedirect['notice']) {
-                $this->addFlash('error', new TranslatableMessage($publicRedirect['notice']->value, domain: 'statistics'));
-            }
-
             return $this->redirectToRoute('app_stats_reports_show', ['type' => $type] + $publicRedirect['query']);
         }
 
