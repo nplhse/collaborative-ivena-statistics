@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\User\Integration\AdministrativeUser;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Content\Infrastructure\Factory\PostCommentFactory;
+use App\Content\Infrastructure\Factory\PostFactory;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\User\Support\AlwaysAvailableRegistrationIdentityChecker;
@@ -225,6 +227,27 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         }
 
         self::assertSame(1, self::getContainer()->get(UserRepository::class)->count(['username' => 'alice']));
+    }
+
+    /**
+     * #1676: the comments of a deleted user stay; their author and blame columns become NULL.
+     */
+    public function testDeleteKeepsTheBlogCommentsOfTheUser(): void
+    {
+        $alice = UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test']);
+        // Written by someone else: a post's own author still blocks the deletion.
+        $post = PostFactory::createOne(['title' => 'Commented post', 'slug' => 'commented-post', 'createdBy' => UserFactory::createOne(['username' => 'editor'])]);
+        $comment = PostCommentFactory::createOne(['post' => $post, 'author' => $alice, 'createdBy' => $alice, 'updatedBy' => $alice, 'content' => 'Still here']);
+        $commentId = $comment->getId();
+
+        $this->service()->delete($alice);
+
+        self::assertSame(0, self::getContainer()->get(UserRepository::class)->count(['username' => 'alice']));
+        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
+            'SELECT content, author_id, created_by_id, updated_by_id FROM post_comment WHERE id = :id',
+            ['id' => $commentId],
+        );
+        self::assertSame(['content' => 'Still here', 'author_id' => null, 'created_by_id' => null, 'updated_by_id' => null], $row);
     }
 
     private function promotionAuditEntries(): int

@@ -1,5 +1,4 @@
 <div class="border rounded p-3" style="margin-left: {{ level * 1.5 }}rem;">
-    {% import '@Shared/_macros/users.html.twig' as users %}
     <div class="d-flex justify-content-between align-items-center mb-2">
         <div class="d-flex align-items-center gap-2 min-w-0">
             <twig:UserAvatar :user="comment.author" size="sm" />
@@ -16,7 +15,8 @@
                     <span class="badge bg-purple-lt flex-shrink-0" data-testid="comment-author-board-member">{{ 'label.user.badge.board_member'|trans({}, 'user') }}</span>
                 {% endif %}
             {% else %}
-                <strong>{{ users.link(null, {requireParticipant: true}) }}</strong>
+                {# The author's account was deleted; the comment stays (#1676). #}
+                <strong class="text-secondary" data-testid="comment-author-deleted">{{ 'blog.comments.deleted_author'|trans({}, 'content') }}</strong>
             {% endif %}
         </div>
         <span class="text-secondary">{{ comment.createdAt|date('d.m.Y H:i') }}</span>
