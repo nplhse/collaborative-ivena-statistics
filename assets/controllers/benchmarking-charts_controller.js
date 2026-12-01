@@ -116,9 +116,10 @@ export default class extends Controller {
         const deltaClass =
             delta > 0 ? 'text-danger' : delta < 0 ? 'text-success' : 'text-secondary';
         // #1858: a hidden side shows its text, and the difference is left out.
-        const primaryText = escapeHtml(primarySuppressed) || `${formatPercent(primaryShare)}%`;
-        const comparisonText =
-            escapeHtml(comparisonSuppressed) || `${formatPercent(comparisonShare)}%`;
+        // #1788: a side without cases has no share (null) and shows a dash.
+        const shareText = (value) => (value === null ? '—' : `${formatPercent(value)}%`);
+        const primaryText = escapeHtml(primarySuppressed) || shareText(primaryShare);
+        const comparisonText = escapeHtml(comparisonSuppressed) || shareText(comparisonShare);
         const deltaLine =
             primarySuppressed || comparisonSuppressed || delta === null
                 ? `<div class="fw-bold mt-1 text-secondary">Δ —</div>`
@@ -325,8 +326,8 @@ export default class extends Controller {
                             bucket: columnLabels[colIndex] ?? '',
                             primaryLabel,
                             comparisonLabel,
-                            primaryShare: primaryShares[rowIndex]?.[colIndex] ?? 0,
-                            comparisonShare: comparisonShares[rowIndex]?.[colIndex] ?? 0,
+                            primaryShare: primaryShares[rowIndex]?.[colIndex] ?? null,
+                            comparisonShare: comparisonShares[rowIndex]?.[colIndex] ?? null,
                             delta: matrix[rowIndex]?.[colIndex] ?? null,
                             primarySuppressed:
                                 primarySuppressedLabels[rowIndex]?.[colIndex] ?? null,

@@ -83,14 +83,15 @@ final readonly class BenchmarkHeatmapBuilder
                 $cell = $cells[$weekday][$bucketCode] ?? null;
                 $primaryCount = $cell->primaryCount ?? 0;
                 $comparisonCount = $cell->comparisonCount ?? 0;
-                $primaryShare = $this->share($primaryCount, $result->primary->total);
-                $comparisonShare = $this->share($comparisonCount, $result->comparison->total);
-                $delta = round($primaryShare - $comparisonShare, 1);
+                // #1788: a side without cases has no share; its cells and the difference stay empty.
+                $primaryShare = $result->primary->total > 0 ? $this->share($primaryCount, $result->primary->total) : null;
+                $comparisonShare = $result->comparison->total > 0 ? $this->share($comparisonCount, $result->comparison->total) : null;
+                $delta = null !== $primaryShare && null !== $comparisonShare ? round($primaryShare - $comparisonShare, 1) : null;
 
                 $deltaRow[] = $delta;
                 $primaryRow[] = $primaryShare;
                 $comparisonRow[] = $comparisonShare;
-                $maxAbsDelta = max($maxAbsDelta, abs($delta));
+                $maxAbsDelta = max($maxAbsDelta, abs($delta ?? 0.0));
             }
 
             $deltaMatrix[] = $deltaRow;

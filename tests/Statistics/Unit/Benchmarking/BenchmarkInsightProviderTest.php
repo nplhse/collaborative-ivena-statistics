@@ -175,6 +175,28 @@ final class BenchmarkInsightProviderTest extends TestCase
         self::assertContains('transport_time_short', $ids);
     }
 
+    public function testSkipsTransportInsightWithoutAValidTransportTime(): void
+    {
+        // #1788: the own side has cases but no valid transport time (mean null); no transport insight is built.
+        $aggregation = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(
+                500, 210, 20, 10, 5, 4, 3, 0, 0, 2, 100, 80, 80,
+                50, 45, 40, 250, 200, 0, 58.0, null, null,
+            ),
+            new BenchmarkSideCounts(
+                5000, 2100, 200, 100, 80, 60, 40, 0, 0, 20, 1000, 2000, 2000,
+                500, 450, 400, 2500, 2000, 0, 58.0, 40.0, 40.0,
+            ),
+            [],
+        );
+
+        $insights = $this->provider->build($aggregation, $this->metricBuilder->buildKpiMetrics($aggregation));
+        $ids = array_map(static fn (\App\Statistics\Benchmarking\Application\DTO\BenchmarkInsight $insight): string => $insight->id, $insights);
+
+        self::assertNotContains('transport_time_long', $ids);
+        self::assertNotContains('transport_time_short', $ids);
+    }
+
     public function testExcludesGenderBalanceNeutralInsight(): void
     {
         $aggregation = new BenchmarkAggregationResult(

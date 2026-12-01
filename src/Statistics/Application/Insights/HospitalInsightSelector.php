@@ -160,6 +160,10 @@ final readonly class HospitalInsightSelector
         $top = null;
         $maxDeviation = 0.0;
         foreach ($mix->buckets as $bucket) {
+            if (null === $bucket->primaryShare || null === $bucket->comparisonShare) {
+                continue;
+            }
+
             $deviation = abs($bucket->primaryShare - $bucket->comparisonShare);
             if ($deviation > $maxDeviation) {
                 $maxDeviation = $deviation;
@@ -171,17 +175,20 @@ final readonly class HospitalInsightSelector
             return null;
         }
 
+        $primaryShare = $top->primaryShare ?? 0.0;
+        $comparisonShare = $top->comparisonShare ?? 0.0;
+
         return new HospitalInsight(
             $this->trans('monthly_reminder.insight.indication.title', [], $locale),
             $this->trans('monthly_reminder.insight.indication.body', [
                 'period' => $reportingPeriodLabel,
                 'indication' => $top->label,
-                'primary_percent' => LocaleNumberFormat::decimal($top->primaryShare, 1, $this->locale($locale)),
-                'baseline_percent' => LocaleNumberFormat::decimal($top->comparisonShare, 1, $this->locale($locale)),
-                'delta_pp' => $this->formatSignedPercentagePoints($top->primaryShare - $top->comparisonShare, $locale),
+                'primary_percent' => LocaleNumberFormat::decimal($primaryShare, 1, $this->locale($locale)),
+                'baseline_percent' => LocaleNumberFormat::decimal($comparisonShare, 1, $this->locale($locale)),
+                'delta_pp' => $this->formatSignedPercentagePoints($primaryShare - $comparisonShare, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale),
-            $top->primaryShare >= $top->comparisonShare
+            $primaryShare >= $comparisonShare
                 ? HospitalInsightTrend::Up
                 : HospitalInsightTrend::Down,
             $benchmarkingUrl,
