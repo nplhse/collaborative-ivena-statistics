@@ -75,12 +75,15 @@ final readonly class RecordFeedbackHandler
         }
     }
 
+    /**
+     * Cuts to at most $max characters (like the varchar columns), never inside a multibyte character (#1909).
+     */
     private function truncate(string $value, int $max): string
     {
-        if (strlen($value) <= $max) {
+        if (mb_strlen($value) <= $max) {
             return $value;
         }
 
-        return substr($value, 0, $max - 1).'…';
+        return mb_substr($value, 0, $max - 1).'…';
     }
 }
