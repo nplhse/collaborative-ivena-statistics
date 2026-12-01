@@ -33,7 +33,10 @@ final class EdVisitBundleTest extends TestCase
             'dir' => $root.'/src/Domain/Entity',
             'prefix' => 'Cois\Plugin\EdVisit\Domain\Entity',
         ]]]]], $container->getExtensionConfig('doctrine'));
-        self::assertSame([['migrations_paths' => ['Cois\Plugin\EdVisit\Migrations' => $root.'/migrations']]], $container->getExtensionConfig('doctrine_migrations'));
+        self::assertSame([['migrations_paths' => [
+            'DoctrineMigrations' => '%kernel.project_dir%/migrations',
+            'Cois\Plugin\EdVisit\Migrations' => $root.'/migrations',
+        ]]], $container->getExtensionConfig('doctrine_migrations'), 'The core path comes first (#1725).');
         self::assertSame([
             ['messenger' => ['routing' => [\Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage::class => 'sync']]],
             ['asset_mapper' => ['paths' => [$root.'/assets']]],

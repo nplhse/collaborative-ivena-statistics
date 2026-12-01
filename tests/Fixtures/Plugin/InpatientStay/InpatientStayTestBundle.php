@@ -33,6 +33,9 @@ final class InpatientStayTestBundle extends AbstractBundle implements EncounterP
             'prefix' => __NAMESPACE__.'\Entity',
         ]]]]);
         $builder->prependExtensionConfig('doctrine_migrations', ['migrations_paths' => [
+            // Core path first: without --namespace, doctrine:migrations:diff writes into the first path, and prepended
+            // bundle paths would otherwise come before the application's own (#1725).
+            'DoctrineMigrations' => '%kernel.project_dir%/migrations',
             __NAMESPACE__.'\Migrations' => $this->getPath().'/Migrations',
         ]]);
     }
