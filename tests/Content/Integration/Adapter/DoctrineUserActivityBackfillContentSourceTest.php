@@ -61,6 +61,17 @@ final class DoctrineUserActivityBackfillContentSourceTest extends DatabaseKernel
         ], $records);
     }
 
+    public function testAPublishedPostWithoutTitleIsLeftOut(): void
+    {
+        // The database allows an empty title; only validation prevents it.
+        $this->post($this->anna, '', 'untitled', PostStatus::PUBLISHED, new \DateTimeImmutable('2026-05-12 09:00:00'));
+        $source = $this->source();
+
+        $records = $source->publishedPosts();
+
+        self::assertSame(['Spring update', 'Release notes'], array_map(static fn (UserActivityBackfillPostRecord $record): string => $record->title, $records));
+    }
+
     public function testCommentsAreTheCommentsOnVisiblePostsInTheOrderTheyWereWritten(): void
     {
         $source = $this->source();
