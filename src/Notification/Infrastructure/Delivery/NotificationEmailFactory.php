@@ -29,7 +29,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The generic email takes its texts from optional translation keys of the type, next to "{type}.title" and
  * "{type}.message" in the domain of the definition: "{type}.email.heading" (shorter heading than the title, which
  * stays the subject), ".email.message" (the text of the email instead of the inbox message), ".email.highlight_label"
- * and ".email.highlight" (the one fact the email is about, in a box), ".email.note" (where to go next) and
+ * and ".email.highlight" (the one fact the email is about, in a box) with an optional line ".email.highlight_details",
+ * ".email.note" (where to go next) and
  * ".email.action" (the button, named after the page it opens). The tone comes from {@see AppNotification::emailTone()}.
  *
  * Every template extends the shared email layout (#1991). After the customizers the factory adds what the
@@ -129,6 +130,7 @@ final readonly class NotificationEmailFactory
             $blocks['highlight'] = [
                 'label' => $this->optionalText($type.'.email.highlight_label', $entry, $locale) ?? '',
                 'value' => $highlight,
+                'details' => $this->optionalText($type.'.email.highlight_details', $entry, $locale),
             ];
         }
 

@@ -493,22 +493,6 @@
         <source>admin_notification.email.user_registered.action.grant_participant</source>
         <target>Grant participant role</target>
       </trans-unit>
-      <trans-unit id="an.ifTitle" resname="admin_notification.email.import_failed.title">
-        <source>admin_notification.email.import_failed.title</source>
-        <target>Import failed</target>
-      </trans-unit>
-      <trans-unit id="an.ifHeading" resname="admin_notification.email.import_failed.heading">
-        <source>admin_notification.email.import_failed.heading</source>
-        <target>Import failed</target>
-      </trans-unit>
-      <trans-unit id="an.ifIntro" resname="admin_notification.email.import_failed.intro">
-        <source>admin_notification.email.import_failed.intro</source>
-        <target>An import has failed and may require investigation.</target>
-      </trans-unit>
-      <trans-unit id="an.ifView" resname="admin_notification.email.import_failed.action.view">
-        <source>admin_notification.email.import_failed.action.view</source>
-        <target>View import details</target>
-      </trans-unit>
       <trans-unit id="an.lblUsername" resname="admin_notification.email.label.username">
         <source>admin_notification.email.label.username</source>
         <target>Username</target>
@@ -516,18 +500,6 @@
       <trans-unit id="an.lblRegisteredAt" resname="admin_notification.email.label.registered_at">
         <source>admin_notification.email.label.registered_at</source>
         <target>Registered at</target>
-      </trans-unit>
-      <trans-unit id="an.lblImportName" resname="admin_notification.email.label.import_name">
-        <source>admin_notification.email.label.import_name</source>
-        <target>Import</target>
-      </trans-unit>
-      <trans-unit id="an.lblHospital" resname="admin_notification.email.label.hospital">
-        <source>admin_notification.email.label.hospital</source>
-        <target>Hospital</target>
-      </trans-unit>
-      <trans-unit id="an.lblRows" resname="admin_notification.email.label.rows">
-        <source>admin_notification.email.label.rows</source>
-        <target>Rows processed</target>
       </trans-unit>
       <trans-unit id="flash.grantParticipantOk" resname="flash.admin.user.grant_participant.success">
         <source>flash.admin.user.grant_participant.success</source>
@@ -1224,10 +1196,6 @@
       <trans-unit id="admPageContentSummary" resname="admin.page_translation.field.content_summary">
         <source>admin.page_translation.field.content_summary</source>
         <target>Content blocks</target>
-      </trans-unit>
-      <trans-unit id="an.lblReason" resname="admin_notification.email.label.reason">
-        <source>admin_notification.email.label.reason</source>
-        <target>Reason</target>
       </trans-unit>
       <trans-unit id="admJobRunMenu" resname="admin.job_run.menu">
         <source>admin.job_run.menu</source>
