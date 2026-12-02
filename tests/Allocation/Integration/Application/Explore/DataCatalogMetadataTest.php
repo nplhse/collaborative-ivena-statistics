@@ -143,22 +143,24 @@ final class DataCatalogMetadataTest extends KernelTestCase
     }
 
     #[DataProvider('ageProvider')]
-    public function testAgeVariablesAreIntegersFrom1To99(string $path, bool $nullable): void
+    public function testAgeVariablesAreIntegersWithTheirRange(string $path, bool $nullable, int $min, int $max): void
     {
         $age = $this->variableAt($path);
 
-        self::assertSame([DataCatalogType::INTEGER, $nullable, 1, 99], [$age->type, $age->nullable, $age->range?->min, $age->range?->max]);
+        self::assertSame([DataCatalogType::INTEGER, $nullable, $min, $max], [$age->type, $age->nullable, $age->range?->min, $age->range?->max]);
     }
 
     /**
-     * @return array<string, array{path: string, nullable: bool}>
+     * Allocations and MCI cases follow IVENA's 1–99; encounters keep the age as the source documents it (#1981).
+     *
+     * @return array<string, array{path: string, nullable: bool, min: int, max: int}>
      */
     public static function ageProvider(): array
     {
         return [
-            'allocation' => ['path' => 'allocation.age', 'nullable' => false],
-            'mci case' => ['path' => 'mci_case.age', 'nullable' => true],
-            'encounter' => ['path' => 'encounter.age', 'nullable' => false],
+            'allocation' => ['path' => 'allocation.age', 'nullable' => false, 'min' => 1, 'max' => 99],
+            'mci case' => ['path' => 'mci_case.age', 'nullable' => true, 'min' => 1, 'max' => 99],
+            'encounter' => ['path' => 'encounter.age', 'nullable' => false, 'min' => 0, 'max' => 130],
         ];
     }
 
