@@ -17,7 +17,7 @@ Existing installations: one migration in the maintenance mode, see the [upgrade 
 
 ### Bug fixes
 
-- **statistics:** Store closure volume hours once per population-hour (#2110) ([#PR](https://github.com/nplhse/collaborative-ivena-statistics/pull/PR))
+- **statistics:** Store closure volume hours once per population-hour (#2110) ([#2114](https://github.com/nplhse/collaborative-ivena-statistics/pull/2114))
 - Correct the German overlay-character validation message (#1763) ([#1768](https://github.com/nplhse/collaborative-ivena-statistics/pull/1768))
 
 ### Refactoring
