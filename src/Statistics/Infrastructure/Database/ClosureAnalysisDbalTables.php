@@ -25,6 +25,7 @@ final readonly class ClosureAnalysisDbalTables implements DbalManagedTablesInter
             'closure_rebuild_request',
             'closure_relation_candidate',
             'closure_volume_hour',
+            'closure_volume_population_hour',
         ];
     }
 }

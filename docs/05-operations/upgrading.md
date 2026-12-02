@@ -12,6 +12,60 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.3.2-beta → v0.3.3-beta
+
+Storage hotfix (#2110): `closure_volume_hour` had become the largest table (3.5 GB of 7.4 GB on the production
+instance). Its rows move into `closure_volume_population_hour`, one row per population-hour with the five metrics as
+columns, and `closure_volume_hour` becomes a view with the former columns. The projection needs about 40 % of the space
+before; the shown closure analytics stay the same. One migration, no configuration changes and no one-time commands.
+
+### Before the deploy
+
+1. **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+2. **Free space:** while the migration runs, the old table and the new one (about 40 % of the old size) exist side by
+   side. Check that at least that much is free; on the production instance about 1.5 GB.
+
+### Deploy
+
+```bash
+vendor/bin/dep deploy -o keep_maintenance=true
+```
+
+The migration copies the projection into the new table and drops the old one; it locks the closure tables for about
+a minute (34–45 s on a copy of the production data with 7.4 million rows). Then switch the maintenance mode off:
+
+```bash
+vendor/bin/dep maintenance:off      # or on the server: php bin/console app:maintenance off
+```
+
+Going back: `php bin/console doctrine:migrations:migrate prev` restores the former table with the same rows (needs
+the space of the old table again).
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.3.3-beta`.
+- `php bin/console dbal:run-sql "SELECT pg_size_pretty(pg_total_relation_size('closure_volume_population_hour'))"`
+  shows the new size, and *Closure analytics* shows the same events and figures as before.
+
+### Optional: give back space of other tables
+
+Rows that imports, rebuilds and clean-ups replaced leave free space inside the table files ("bloat"). PostgreSQL reuses
+it, but does not give it back to the file system. `VACUUM FULL` rewrites a table compactly. It locks the table while it
+runs and temporarily needs free space of the table's new size, so run it in the maintenance mode, one table at a time,
+largest last:
+
+```bash
+php bin/console app:maintenance on
+php bin/console dbal:run-sql "VACUUM (FULL, ANALYZE) import_reject"
+php bin/console dbal:run-sql "VACUUM (FULL, ANALYZE) audit_log"
+php bin/console dbal:run-sql "VACUUM (FULL, ANALYZE) allocation_stats_projection"
+php bin/console dbal:run-sql "VACUUM (FULL, ANALYZE) allocation"
+php bin/console app:maintenance off
+```
+
+On the production data of 2026-12-02 this gives back about 1 GB (the tables measured 2.0 GB less in a fresh restore of
+the same backup). The storage page in the admin area shows the table sizes before and after.
+
 ## v0.3.1-beta → v0.3.2-beta
 
 Security hotfix: the board members block shows visitors without the participant role display names only, never usernames (#1711). No configuration changes, no migrations and no one-time commands.

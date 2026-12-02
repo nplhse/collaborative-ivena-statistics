@@ -46,7 +46,7 @@ Under-estimated coverage only keeps events provisional longer. Over-estimated co
 - Allocation counts are aggregated from `allocation_stats_projection` per rebuild partition, as before. A materialised hourly reference table was planned here and dropped after measuring (see Alternatives).
 - Rebuild time is spent in PHP planning, writing and reference rates; these are optimised instead: closures that can influence a context hour are looked up per population and time instead of scanned, and the build table is written with `COPY`.
 - Every run records seconds and SQL statements per step; `closure_rebuild_run.query_count` keeps the statement count (since ADR 018 `job_run.metrics.queries`).
-- `closure_volume_hour` becomes a narrow result table keyed by `event_id, scope, speciality_id, department_id, bucket_start, metric_kind`. It keeps population and hospital observed/expected values.
+- `closure_volume_hour` becomes a narrow result table keyed by `event_id, scope, speciality_id, department_id, bucket_start, metric_kind`. It keeps population and hospital observed/expected values. *Amended by #2110 (v0.3.3-beta):* the rows are stored once per population-hour with the metrics as columns (`closure_volume_population_hour`); `closure_volume_hour` is a view with the same grain and columns, so the read model is unchanged and the projection needs about a third of the space.
 - An SQL-based planner selects events whose observation or reference window intersects changed data. Results are replaced atomically per event batch.
 - Closure processing runs only for hospitals with `closure_event` rows. A full rebuild remains available for recovery and migrations.
 
