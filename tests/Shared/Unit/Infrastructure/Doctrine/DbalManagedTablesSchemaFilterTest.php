@@ -56,7 +56,7 @@ final class DbalManagedTablesSchemaFilterTest extends TestCase
 
     public function testWithoutProvidersNothingIsHidden(): void
     {
-        self::assertTrue((new DbalManagedTablesSchemaFilter())('closure_event'));
+        self::assertTrue(new DbalManagedTablesSchemaFilter()('closure_event'));
     }
 
     /**

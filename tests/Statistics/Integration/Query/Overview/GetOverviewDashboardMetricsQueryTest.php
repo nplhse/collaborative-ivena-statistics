@@ -109,10 +109,10 @@ final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
             $container->get(ProjectionFeatureQuery::class),
         );
 
-        $bundle = (new GetOverviewDashboardMetricsQuery(
+        $bundle = new GetOverviewDashboardMetricsQuery(
             $container->get(Connection::class),
             $container->get(ProjectionFeatureQuery::class),
-        ))($scopedCriteria);
+        )($scopedCriteria);
 
         $summary = $legacy->summary()($scopedCriteria);
         $totals = $legacy->scopedTotals()($periodCriteria, $hospitalIds);
