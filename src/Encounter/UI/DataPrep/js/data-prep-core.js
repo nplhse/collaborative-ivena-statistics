@@ -239,8 +239,9 @@
         return age;
     }
 
+    /** Age in years as the source documents it (#1981): 0 for infants, kept above 99, at most 130 against typos. */
     function clampAge(age) {
-        return Math.min(99, Math.max(1, age));
+        return Math.min(130, Math.max(0, age));
     }
 
     // ------------------------------------------------------------------ numbers

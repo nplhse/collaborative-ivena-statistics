@@ -17,6 +17,13 @@ final class DataPrepChangelog
      */
     private const array ENTRIES = [
         [
+            'version' => '1.5.0',
+            'released_at' => '2026-12-01',
+            'notes' => [
+                'encounter.data_prep.changelog.1_5_0.age_as_documented',
+            ],
+        ],
+        [
             'version' => '1.4.0',
             'released_at' => '2026-11-25',
             'notes' => [

@@ -115,7 +115,7 @@ final class EdVisitDimensionTest extends TestCase
      */
     public static function ranges(): iterable
     {
-        yield 'age' => ['age', [1, 99]];
+        yield 'age' => ['age', [0, 130]];
         yield 'temperature' => ['temperature', [25.0, 45.0]];
     }
 

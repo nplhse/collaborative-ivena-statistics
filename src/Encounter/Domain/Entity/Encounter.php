@@ -89,8 +89,9 @@ class Encounter
             throw new \InvalidArgumentException('The case key must be a lowercase hex HMAC-SHA256 value.');
         }
 
-        if ($age < 1 || $age > 99) {
-            throw new \InvalidArgumentException(sprintf('Age must be 1–99 as in IVENA, got %d.', $age));
+        // As the source documents it, not IVENA's 1–99 (#1981): 0 for infants, older than 99 kept, 130 against typos.
+        if ($age < 0 || $age > 130) {
+            throw new \InvalidArgumentException(sprintf('Age must be 0–130, got %d.', $age));
         }
 
         $this->hospital = $hospital;

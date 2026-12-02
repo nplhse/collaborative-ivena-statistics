@@ -42,7 +42,7 @@ final class EncounterDataCatalogContributorTest extends KernelTestCase
     {
         $age = $this->variable($this->object(), 'encounter.age');
 
-        self::assertSame([1, 99, 'data_catalog.unit.years'], [$age->range?->min, $age->range?->max, $age->range?->unitKey]);
+        self::assertSame([0, 130, 'data_catalog.unit.years'], [$age->range?->min, $age->range?->max, $age->range?->unitKey]);
     }
 
     public function testTheAllocationIsAReferenceToTheAllocationTable(): void
