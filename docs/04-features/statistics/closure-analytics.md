@@ -519,6 +519,16 @@ only allocations schedules volume. A retry cleanup does not schedule a second
 rebuild. The worker memory limit stays 256 MB. The build walks one hospital in
 weekly partitions and logs runtime and memory per partition.
 
+**Storage (#2110, v0.3.3-beta).** The rows are stored once per population-hour in
+`closure_volume_population_hour`, with the values of the five metrics as columns
+(`<metric>_<column>`); `closure_volume_hour` is a view that returns one row per
+metric with the former columns, so every reader is unchanged. This needs about a
+third of the space of one row per metric (on the production data of December 2026:
+2.5 GB → about 0.8 GB). All values are stored per metric, only the key is shared,
+so the layout loses nothing. Writes go to the table, never to the view
+(`ClosureVolumeHourStorage`); a full rebuild fills a new table and swaps it
+together with the view.
+
 ### Volume read performance
 
 Department scope can return more `closure_volume_hour` rows per event than

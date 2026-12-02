@@ -15,6 +15,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
+use App\Tests\Statistics\Support\ClosureVolumeHourRows;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
@@ -407,7 +408,7 @@ SQL, [
         string $cutoff,
         bool $inClosure,
     ): void {
-        $connection->insert('closure_volume_hour', [
+        ClosureVolumeHourRows::insert($connection, [
             'event_id' => $eventId,
             'scope' => 'speciality',
             'hospital_id' => $seed['hospitalId'],
