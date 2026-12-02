@@ -33,6 +33,7 @@ use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventAllocationQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
+use App\Tests\Statistics\Support\ClosureVolumeHourRows;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -610,7 +611,7 @@ SQL, [
         bool $inClosure,
         int $urgency = 1,
     ): void {
-        $connection->insert('closure_volume_hour', [
+        ClosureVolumeHourRows::insert($connection, [
             'event_id' => $eventId,
             'scope' => 'speciality',
             'hospital_id' => $seed['hospitalId'],

@@ -78,7 +78,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNotNull($first->observedArea);
 
         // Without a rebuild the stored result is served even though the projection changed underneath.
-        $connection->executeStatement('DELETE FROM closure_volume_hour WHERE hospital_id = :hospital', ['hospital' => $seed['hospitalId']]);
+        $connection->executeStatement('DELETE FROM closure_volume_population_hour WHERE hospital_id = :hospital', ['hospital' => $seed['hospitalId']]);
         self::assertEquals($first, $cache->burden($criteria, ClosureVolumeStratum::Sk1));
         self::assertFalse(self::getContainer()->get(ClosureVolumeReadModel::class)->burden($criteria, ClosureVolumeStratum::Sk1)->built);
 
@@ -489,12 +489,9 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNotSame([], $expected);
         self::assertSame($expected, $rows());
         self::assertEqualsCanonicalizing(
-            ['uniq_closure_volume_hour_grain', 'idx_closure_volume_hour_population', 'idx_closure_volume_hour_event'],
-            $connection->fetchFirstColumn("SELECT indexname FROM pg_indexes WHERE tablename = 'closure_volume_hour' AND indexname NOT LIKE '%_pkey%'"),
+            ['uniq_closure_volume_population_hour_grain', 'idx_closure_volume_population_hour_population'],
+            $connection->fetchFirstColumn("SELECT indexname FROM pg_indexes WHERE tablename = 'closure_volume_population_hour'"),
         );
-        self::assertSame(1, (int) $connection->fetchOne(
-            "SELECT COUNT(*) FROM pg_constraint WHERE conrelid = 'closure_volume_hour'::regclass AND contype = 'p'",
-        ));
     }
 
     public function testOngoingClosureHasNoFollowUpAndDoesNotTreatTheFutureAsZero(): void

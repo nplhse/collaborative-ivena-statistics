@@ -53,9 +53,13 @@ final readonly class ClosureVolumeProjectionQuery
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
         $params['volume_metrics'] = $stratum->metricValues();
         $params['volume_scope'] = ClosureVolumeSeriesScope::Department->sqlValue();
+        $params['volume_hospital_ids'] = $criteria->scope->hospitalIds;
         $types['volume_metrics'] = ArrayParameterType::STRING;
         $types['volume_scope'] = ParameterType::STRING;
+        $types['volume_hospital_ids'] = ArrayParameterType::INTEGER;
 
+        // The matched events belong to these hospitals anyway; naming them lets the planner read only their rows
+        // through the population index instead of the whole table (#2110).
         /** @var iterable<array<string, int|string|null>> $rows */
         $rows = $this->connection->iterateAssociative(<<<SQL
 WITH {$base}
@@ -67,7 +71,8 @@ JOIN (
     SELECT DISTINCT CAST(v.event_key AS integer) AS event_id
     FROM valid_closures v
 ) matched ON matched.event_id = h.event_id
-WHERE h.scope = :volume_scope
+WHERE h.hospital_id IN (:volume_hospital_ids)
+  AND h.scope = :volume_scope
   AND h.in_closure = TRUE
   AND h.metric_kind IN (:volume_metrics)
   AND h.closure_relevance <> 'none'
