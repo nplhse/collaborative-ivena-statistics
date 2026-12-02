@@ -594,7 +594,8 @@ export function buildAssignmentMixedChartOptions({
             colors,
             stroke: {
                 width: series.map((_entry, index) => assignmentStrokeWidth(lineCount, index)),
-                curve: 'smooth',
+                // #1022: hourly counts are drawn point to point; a spline invents peaks between hours.
+                curve: 'straight',
                 dashArray: series.map((_entry, index) => assignmentStrokeDash(lineCount, index)),
             },
             markers: lineMarkers(seriesPointCount(series), { hover: { size: 4 } }),
@@ -712,7 +713,8 @@ export function buildVolumeRatioChartOptions(volume, otherClosures, chartRoot, t
             markers: lineMarkers(seriesPointCount(volumeRatioSeries(volume))),
             stroke: {
                 width: volumeRatioStrokeWidths(volume),
-                curve: 'smooth',
+                // #1022: hourly counts are drawn point to point; a spline invents peaks between hours.
+                curve: 'straight',
                 dashArray: volumeRatioStrokeDash(volume),
             },
             grid: { padding: { top: 12, right: 8, left: 4, bottom: 0 } },
@@ -734,8 +736,9 @@ export function buildVolumeRatioChartOptions(volume, otherClosures, chartRoot, t
                             ? {
                                   label: {
                                       text: volume.expectationLineLabel,
-                                      position: 'left',
-                                      textAnchor: 'start',
+                                      // #1022: inside the plot on the right, off the y-axis labels.
+                                      position: 'right',
+                                      textAnchor: 'end',
                                       borderColor: '#868e96',
                                       style: {
                                           color: '#fff',

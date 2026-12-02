@@ -1,0 +1,11 @@
+{# #1022: colours match HEATMAP_SINGLE_HUE_COLORS in assets/lib/build-analysis-heatmap-options.js. #}
+<div class="d-flex flex-wrap align-items-center gap-2 small text-secondary mt-2" data-testid="closure-heatmap-legend">
+    <span>{{ 'stats.closure.heatmap.legend.less'|trans({}, 'statistics') }}</span>
+    <span class="d-inline-flex" aria-hidden="true">
+        {%- for color in ['#d2e1f3', '#a6c4e7', '#6f9fd8', '#3d7cc9', '#1a569d'] -%}
+            <span class="d-inline-block" style="width: 1.5rem; height: .75rem; background: {{ color }};"></span>
+        {%- endfor -%}
+    </span>
+    <span>{{ 'stats.closure.heatmap.legend.more'|trans({}, 'statistics') }}</span>
+</div>
+<p class="small text-secondary mb-0 mt-1">{{ 'stats.closure.heatmap.help'|trans({}, 'statistics') }}</p>

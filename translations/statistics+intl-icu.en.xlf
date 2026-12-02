@@ -7196,7 +7196,9 @@
       <trans-unit id="statsClosure42" resname="stats.closure.coverage.estimated"><source>stats.closure.coverage.estimated</source><target>Observation time is estimated.</target></trans-unit>
       <trans-unit id="statsClosure43" resname="stats.closure.coverage.description"><source>stats.closure.coverage.description</source><target>{observed} observed; {unobserved} not observed in the selected calendar window. Based on the earliest start and latest end of each import.</target></trans-unit>
       <trans-unit id="statsClosure44" resname="stats.closure.heatmap.title"><source>stats.closure.heatmap.title</source><target>Closure duration by weekday and time of day</target></trans-unit>
-      <trans-unit id="statsClosure45" resname="stats.closure.heatmap.help"><source>stats.closure.heatmap.help</source><target>Colour: actual closure duration in the respective cell.</target></trans-unit>
+      <trans-unit id="statsClosure45" resname="stats.closure.heatmap.help"><source>stats.closure.heatmap.help</source><target>Colour: closure duration of the cell compared with the other cells (quintiles). Lighter means less, darker more.</target></trans-unit>
+      <trans-unit id="statsClosure45l" resname="stats.closure.heatmap.legend.less"><source>stats.closure.heatmap.legend.less</source><target>less</target></trans-unit>
+      <trans-unit id="statsClosure45m" resname="stats.closure.heatmap.legend.more"><source>stats.closure.heatmap.legend.more</source><target>more</target></trans-unit>
       <trans-unit id="statsClosure46" resname="stats.closure.heatmap.weekday.1"><source>stats.closure.heatmap.weekday.1</source><target>Mon</target></trans-unit>
       <trans-unit id="statsClosure47" resname="stats.closure.heatmap.weekday.2"><source>stats.closure.heatmap.weekday.2</source><target>Tue</target></trans-unit>
       <trans-unit id="statsClosure48" resname="stats.closure.heatmap.weekday.3"><source>stats.closure.heatmap.weekday.3</source><target>Wed</target></trans-unit>
@@ -7377,7 +7379,7 @@
       <trans-unit id="statsClosureDuration42" resname="stats.closure.duration_load.column_mean"><source>stats.closure.duration_load.column_mean</source><target>Average</target></trans-unit>
       <trans-unit id="statsClosureDuration43" resname="stats.closure.duration_load.column_maximum"><source>stats.closure.duration_load.column_maximum</source><target>Maximum</target></trans-unit>
       <trans-unit id="statsClosureDuration45" resname="stats.closure.duration_load.group_label"><source>stats.closure.duration_load.group_label</source><target>{name} ({count})</target></trans-unit>
-      <trans-unit id="statsClosureDuration46" resname="stats.closure.duration_load.axis_minutes"><source>stats.closure.duration_load.axis_minutes</source><target>Minutes</target></trans-unit>
+      <trans-unit id="statsClosureDuration46" resname="stats.closure.duration_load.axis_duration"><source>stats.closure.duration_load.axis_duration</source><target>Duration</target></trans-unit>
       <trans-unit id="statsClosureDuration47" resname="stats.closure.duration_load.tooltip_q1"><source>stats.closure.duration_load.tooltip_q1</source><target>First quartile</target></trans-unit>
       <trans-unit id="statsClosureDuration48" resname="stats.closure.duration_load.tooltip_q3"><source>stats.closure.duration_load.tooltip_q3</source><target>Third quartile</target></trans-unit>
       <trans-unit id="statsClosureDuration49" resname="stats.closure.duration_load.tooltip_min"><source>stats.closure.duration_load.tooltip_min</source><target>Minimum</target></trans-unit>
