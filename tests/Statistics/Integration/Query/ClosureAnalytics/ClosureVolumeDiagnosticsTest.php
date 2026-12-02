@@ -47,7 +47,8 @@ final class ClosureVolumeDiagnosticsTest extends KernelTestCase
         self::assertSame(0, $identical['changed_rows'] + $identical['only_in_snapshot'] + $identical['only_in_current']);
 
         $connection->executeStatement(
-            "UPDATE closure_volume_hour SET expected_area = coalesce(expected_area, 0) + 1 WHERE id = (SELECT MIN(id) FROM closure_volume_hour WHERE metric_kind = 'emergency')",
+            // One value of one metric-hour; the view reads it from the table that stores the projection.
+            'UPDATE closure_volume_population_hour SET emergency_expected_area = coalesce(emergency_expected_area, 0) + 1 WHERE ctid = (SELECT ctid FROM closure_volume_population_hour WHERE emergency_bucket_end IS NOT NULL ORDER BY event_id, scope, speciality_id, department_id, bucket_start LIMIT 1)',
         );
         $changed = $snapshots->compare('baseline');
         self::assertSame(1, $changed['changed_rows']);

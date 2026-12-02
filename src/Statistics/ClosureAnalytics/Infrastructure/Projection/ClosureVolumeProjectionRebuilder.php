@@ -35,7 +35,7 @@ use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Rebuilds closure_volume_hour from persisted events.
+ * Rebuilds closure_volume_hour (stored in closure_volume_population_hour, see ClosureVolumeHourStorage) from persisted events.
  * One hospital is split into weekly partitions so PHP does not hold the whole hospital.
  * The published table is replaced only after the build table is complete.
  */
@@ -51,6 +51,9 @@ final class ClosureVolumeProjectionRebuilder
         .'observed_hospital, expected_hospital, evaluable_seconds, bucket_seconds, '
         .'reference_slot_count, blocked_slot_count, reference_assignment_count, reference_mode, influenced, quality, '
         .'closure_relevance, closed_department_count, provisional, provisional_reason, reference_cutoff';
+
+    /** Table a full rebuild fills before it replaces ClosureVolumeHourStorage::TABLE. */
+    private const string PUBLISH_TABLE = 'closure_volume_population_hour_build';
 
     public int $maxPartitionBytes = 0;
 
@@ -125,6 +128,7 @@ final class ClosureVolumeProjectionRebuilder
 
         try {
             $this->connection->executeStatement('DROP TABLE IF EXISTS closure_volume_hour_build');
+            $this->connection->executeStatement('DROP TABLE IF EXISTS '.self::PUBLISH_TABLE);
             $this->createBuildTable();
             $ids = $hospitalIds ?? $this->hospitalIds();
             $pending = [];
@@ -175,7 +179,7 @@ final class ClosureVolumeProjectionRebuilder
                 }
                 if ([] !== $refresh) {
                     // The delete finds the hospital's rows through the population index, so the table is indexed first.
-                    $this->profile->time('index', fn () => $this->indexBuildTable(), 4);
+                    $this->profile->time('index', fn () => $this->indexBuildTable(), 2);
                     /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
                     $this->connection->executeStatement(
                         'DELETE FROM closure_volume_hour_build WHERE hospital_id IN (:ids)',
@@ -201,7 +205,7 @@ final class ClosureVolumeProjectionRebuilder
                 unset($pending, $refresh, $missing, $late, $decision);
             }
             if (!$this->buildTableIndexed) {
-                $this->profile->time('index', fn () => $this->indexBuildTable(), 4);
+                $this->profile->time('index', fn () => $this->indexBuildTable(), 2);
             }
             if ($this->beforePublishHook instanceof \Closure) {
                 ($this->beforePublishHook)();
@@ -211,7 +215,7 @@ final class ClosureVolumeProjectionRebuilder
             }
             $publishStartedAt = microtime(true);
             $this->telemetry->startSpan('closure.rebuild.publish', ['full' => $full, 'hospital_ids' => $ids]);
-            $this->profile->time('publish', fn () => $this->publish($full, $ids), $full ? 5 : 3);
+            $this->profile->time('publish', fn () => $this->publish($full, $ids), $full ? 11 : 3);
             $this->telemetry->finishSpan();
             $this->telemetry->published($full, $ids, microtime(true) - $publishStartedAt);
             $this->telemetry->countQueries($this->profile->queries());
@@ -245,7 +249,7 @@ final class ClosureVolumeProjectionRebuilder
             if ([] !== $whole) {
                 /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
                 $this->connection->executeStatement(
-                    'DELETE FROM closure_volume_hour WHERE hospital_id IN (:ids)',
+                    'DELETE FROM '.ClosureVolumeHourStorage::TABLE.' WHERE hospital_id IN (:ids)',
                     ['ids' => $whole],
                     ['ids' => ArrayParameterType::INTEGER],
                 );
@@ -258,7 +262,7 @@ final class ClosureVolumeProjectionRebuilder
                 /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
                 $this->connection->executeStatement(
                     <<<'SQL'
-DELETE FROM closure_volume_hour h
+DELETE FROM closure_volume_population_hour h
 WHERE h.hospital_id = :hospital
   AND (h.event_id IN (:events) OR NOT EXISTS (SELECT 1 FROM closure_event e WHERE e.id = h.event_id))
 SQL,
@@ -267,21 +271,7 @@ SQL,
                 );
             }
             $this->connection->executeStatement(
-                <<<'SQL'
-INSERT INTO closure_volume_hour (
-    event_id, scope, hospital_id, speciality_id, department_id, metric_kind,
-    bucket_start, bucket_end, in_closure, observed_area, expected_area, observed_hospital,
-    expected_hospital, evaluable_seconds, bucket_seconds, reference_slot_count, blocked_slot_count,
-    reference_assignment_count, reference_mode, influenced, quality, closure_relevance,
-    closed_department_count, provisional, provisional_reason, reference_cutoff
-)
-SELECT event_id, scope, hospital_id, speciality_id, department_id, metric_kind,
-    bucket_start, bucket_end, in_closure, observed_area, expected_area, observed_hospital,
-    expected_hospital, evaluable_seconds, bucket_seconds, reference_slot_count, blocked_slot_count,
-    reference_assignment_count, reference_mode, influenced, quality, closure_relevance,
-    closed_department_count, provisional, provisional_reason, reference_cutoff
-FROM closure_volume_hour_build
-SQL,
+                ClosureVolumeHourStorage::insertFromRowsSql(ClosureVolumeHourStorage::TABLE, 'closure_volume_hour_build'),
             );
             $this->connection->executeStatement('DROP TABLE closure_volume_hour_build');
         });
@@ -1096,6 +1086,7 @@ SQL,
     {
         try {
             $this->connection->executeStatement('DROP TABLE IF EXISTS closure_volume_hour_build');
+            $this->connection->executeStatement('DROP TABLE IF EXISTS '.self::PUBLISH_TABLE);
         } catch (\Throwable $cleanup) {
             $this->logger->warning('closure_volume.build_table_cleanup_failed', [
                 'cause' => $cause->getMessage(),
@@ -1109,7 +1100,6 @@ SQL,
         $this->buildTableIndexed = false;
         $this->connection->executeStatement(<<<'SQL'
 CREATE TABLE closure_volume_hour_build (
-    id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
     event_id BIGINT NOT NULL,
     scope VARCHAR(16) NOT NULL,
     hospital_id INT NOT NULL,
@@ -1141,26 +1131,38 @@ SQL);
     }
 
     /**
-     * Keys and indexes are built once after the last row: maintaining them during COPY costs more than building
-     * them in one pass. The unique grain index still rejects a duplicate row before anything is published.
+     * Indexes are built once after the last row: maintaining them during COPY costs more than building them in one
+     * pass. The unique grain index still rejects a duplicate row before anything is published; the population index
+     * serves the delete of hospitals that are rebuilt again.
      */
     private function indexBuildTable(): void
     {
         $this->buildTableIndexed = true;
-        $this->connection->executeStatement('ALTER TABLE closure_volume_hour_build ADD PRIMARY KEY (id)');
         $this->connection->executeStatement('CREATE UNIQUE INDEX uniq_closure_volume_hour_build_grain ON closure_volume_hour_build (event_id, scope, speciality_id, department_id, metric_kind, bucket_start)');
         $this->connection->executeStatement('CREATE INDEX idx_closure_volume_hour_build_population ON closure_volume_hour_build (hospital_id, scope, speciality_id, department_id, metric_kind, bucket_start)');
-        $this->connection->executeStatement('CREATE INDEX idx_closure_volume_hour_build_event ON closure_volume_hour_build (event_id, scope, metric_kind, in_closure, bucket_start)');
     }
 
+    /**
+     * Full rebuild: the build rows go into a new table in the stored layout (ClosureVolumeHourStorage), which then
+     * replaces the published one together with the view. The swap itself only renames, so readers wait briefly.
+     */
     private function swap(): void
     {
-        $this->connection->transactional(function (): void {
-            $this->connection->executeStatement('DROP TABLE IF EXISTS closure_volume_hour');
-            $this->connection->executeStatement('ALTER TABLE closure_volume_hour_build RENAME TO closure_volume_hour');
-            $this->connection->executeStatement('ALTER INDEX uniq_closure_volume_hour_build_grain RENAME TO uniq_closure_volume_hour_grain');
-            $this->connection->executeStatement('ALTER INDEX idx_closure_volume_hour_build_population RENAME TO idx_closure_volume_hour_population');
-            $this->connection->executeStatement('ALTER INDEX idx_closure_volume_hour_build_event RENAME TO idx_closure_volume_hour_event');
+        $this->connection->executeStatement(ClosureVolumeHourStorage::createTableSql(self::PUBLISH_TABLE));
+        $this->connection->executeStatement(ClosureVolumeHourStorage::insertFromRowsSql(self::PUBLISH_TABLE, 'closure_volume_hour_build'));
+        foreach (ClosureVolumeHourStorage::createIndexSql(self::PUBLISH_TABLE) as $statement) {
+            $this->connection->executeStatement($statement);
+        }
+        $this->connection->executeStatement('DROP TABLE closure_volume_hour_build');
+        $table = ClosureVolumeHourStorage::TABLE;
+        $publish = self::PUBLISH_TABLE;
+        $this->connection->transactional(function () use ($table, $publish): void {
+            $this->connection->executeStatement('DROP VIEW IF EXISTS '.ClosureVolumeHourStorage::VIEW);
+            $this->connection->executeStatement('DROP TABLE IF EXISTS '.$table);
+            $this->connection->executeStatement("ALTER TABLE {$publish} RENAME TO {$table}");
+            $this->connection->executeStatement("ALTER INDEX uniq_{$publish}_grain RENAME TO uniq_{$table}_grain");
+            $this->connection->executeStatement("ALTER INDEX idx_{$publish}_population RENAME TO idx_{$table}_population");
+            $this->connection->executeStatement(ClosureVolumeHourStorage::createViewSql());
         });
     }
 

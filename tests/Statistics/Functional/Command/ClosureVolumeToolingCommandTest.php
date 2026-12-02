@@ -119,7 +119,10 @@ final class ClosureVolumeToolingCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->execute(['action' => 'compare', 'name' => 'tooling']));
         self::assertStringContainsString('Identical within tolerance.', $tester->getDisplay());
 
-        $this->connection()->executeStatement('UPDATE closure_volume_hour SET expected_area = COALESCE(expected_area, 0) + 2 WHERE id = (SELECT MIN(id) FROM closure_volume_hour)');
+        // One value of one metric-hour; the view reads it from the table that stores the projection.
+        $this->connection()->executeStatement(
+            'UPDATE closure_volume_population_hour SET emergency_expected_area = COALESCE(emergency_expected_area, 0) + 2 WHERE ctid = (SELECT ctid FROM closure_volume_population_hour WHERE emergency_bucket_end IS NOT NULL ORDER BY event_id, scope, speciality_id, department_id, bucket_start LIMIT 1)',
+        );
         self::assertSame(Command::FAILURE, $tester->execute(['action' => 'compare', 'name' => 'tooling', '--tolerance' => '0.5']));
         self::assertStringContainsString('Differences found.', $tester->getDisplay());
         self::assertStringContainsString('expected_area', $tester->getDisplay());
