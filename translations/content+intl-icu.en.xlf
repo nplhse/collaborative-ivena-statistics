@@ -389,6 +389,10 @@
         <source>blog.comments.title</source>
         <target>Comments</target>
       </trans-unit>
+      <trans-unit id="blogDelAut" resname="blog.comments.deleted_author">
+        <source>blog.comments.deleted_author</source>
+        <target>Deleted user</target>
+      </trans-unit>
       <trans-unit id="blog0007" resname="blog.comments.placeholder">
         <source>blog.comments.placeholder</source>
         <target>Write a comment...</target>

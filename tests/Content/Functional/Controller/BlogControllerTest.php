@@ -19,6 +19,7 @@ use App\Content\Infrastructure\Factory\PostTagFactory;
 use App\Tests\Support\Content\RecordedQueries;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -465,6 +466,24 @@ final class BlogControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Michael Müller');
         self::assertSelectorTextSame('.avatar[data-avatar="initials"]', 'MM');
+    }
+
+    /**
+     * #1676: a comment whose author was deleted stays and names no one.
+     */
+    public function testACommentOfADeletedUserIsShownWithoutAuthor(): void
+    {
+        $client = self::createClient();
+        $comment = PostCommentFactory::createOne(['post' => $this->createPost('Orphaned comments'), 'content' => 'Written before the account was deleted']);
+        // What the foreign keys do when the account is deleted.
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE post_comment SET author_id = NULL, created_by_id = NULL WHERE id = :id', ['id' => $comment->getId()]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $client->request(Request::METHOD_GET, '/blog/orphaned-comments');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Written before the account was deleted');
+        self::assertSelectorTextSame('[data-testid="comment-author-deleted"]', 'Deleted user');
     }
 
     public function testCommentsOfBoardMembersAreMarked(): void

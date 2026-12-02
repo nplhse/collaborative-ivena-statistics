@@ -41,8 +41,9 @@ class PostComment
     #[ORM\OrderBy(['createdAt' => \SortDirection::Ascending])]
     private Collection $children;
 
+    /** Null once the author's account is deleted; the comment stays and shows "deleted user" (#1676). */
     #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $author = null;
 
     #[ORM\Column]
@@ -53,11 +54,11 @@ class PostComment
 
     /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     protected ?User $createdBy = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: true)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     protected ?User $updatedBy = null;
 
     public function __construct()

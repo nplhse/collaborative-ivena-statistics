@@ -49,6 +49,10 @@
         <source>blog.comments.title</source>
         <target>Kommentare</target>
       </trans-unit>
+      <trans-unit id="blogDelAutDe" resname="blog.comments.deleted_author">
+        <source>blog.comments.deleted_author</source>
+        <target>Gelöschter Benutzer</target>
+      </trans-unit>
       <trans-unit id="Deda52b5d5" resname="blog.empty.posts">
         <source>blog.empty.posts</source>
         <target>Noch keine veröffentlichten Beiträge vorhanden.</target>
