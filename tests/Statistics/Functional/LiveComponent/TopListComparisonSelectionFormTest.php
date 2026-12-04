@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Statistics\Integration\TopList;
+namespace App\Tests\Statistics\Functional\LiveComponent;
 
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Benchmarking\UI\Form\Data\BenchmarkSelectionSideFormData;

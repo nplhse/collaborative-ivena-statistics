@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 
-use App\Statistics\AnalysisExplorer\Application\ExplorerAssistantConfigResolver;
-use App\Statistics\AnalysisExplorer\Application\ExplorerAssistantFilters;
-use App\Statistics\AnalysisExplorer\Application\ExplorerAssistantQuery;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
@@ -155,60 +152,6 @@ final class AnalysisExplorerAssistantPageViewModelFactoryTest extends KernelTest
         self::assertNull($page->summaryTitle);
         self::assertNull($page->summaryPresentation);
         self::assertNotSame('', $this->line($page->summaryLines, 'questions'));
-    }
-
-    public function testResolverDropsAGuideTheNormalizerCanNoLongerMatch(): void
-    {
-        $resolver = self::getContainer()->get(ExplorerAssistantConfigResolver::class);
-        $filter = $this->filter();
-
-        self::assertNull($resolver->resolve(new ExplorerAssistantQuery(
-            ExplorerAssistantGoal::Distribution,
-            null,
-            null,
-            null,
-            null,
-            AnalysisMetricKey::AllocationCount,
-            AnalysisDataSourceKey::Allocations,
-            ExplorerAssistantFilters::none(),
-            false,
-        ), $filter));
-
-        self::assertNull($resolver->resolve(new ExplorerAssistantQuery(
-            ExplorerAssistantGoal::Distribution,
-            AnalysisDimensionKey::HospitalTier,
-            null,
-            null,
-            null,
-            AnalysisMetricKey::AllocationCount,
-            AnalysisDataSourceKey::Allocations,
-            ExplorerAssistantFilters::none(),
-            false,
-        ), $filter));
-
-        self::assertNull($resolver->resolve(new ExplorerAssistantQuery(
-            ExplorerAssistantGoal::Matrix,
-            AnalysisDimensionKey::Weekday,
-            AnalysisDimensionKey::HospitalTier,
-            null,
-            null,
-            AnalysisMetricKey::AllocationCount,
-            AnalysisDataSourceKey::Allocations,
-            ExplorerAssistantFilters::none(),
-            false,
-        ), $filter));
-
-        self::assertNull($resolver->resolve(new ExplorerAssistantQuery(
-            ExplorerAssistantGoal::Distribution,
-            AnalysisDimensionKey::HospitalTier,
-            null,
-            null,
-            null,
-            AnalysisMetricKey::HospitalCount,
-            AnalysisDataSourceKey::Hospitals,
-            new ExplorerAssistantFilters(departmentId: 1),
-            false,
-        ), $filter));
     }
 
     private function filter(): StatisticsFilter

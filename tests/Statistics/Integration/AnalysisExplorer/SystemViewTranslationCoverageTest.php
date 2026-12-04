@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Statistics\Unit\AnalysisExplorer;
+namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 
 use App\Statistics\AnalysisExplorer\Application\ExplorerSystemViewSeeder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
