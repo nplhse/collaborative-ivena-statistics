@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Statistics\Integration\Benchmarking;
+namespace App\Tests\Statistics\Functional\LiveComponent;
 
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Benchmarking\UI\Form\Data\BenchmarkSelectionFormData;
