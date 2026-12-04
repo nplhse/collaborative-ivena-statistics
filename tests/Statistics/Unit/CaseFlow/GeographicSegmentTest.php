@@ -7,6 +7,7 @@ namespace App\Tests\Statistics\Unit\CaseFlow;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentType;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class GeographicSegmentTest extends TestCase
@@ -51,29 +52,46 @@ final class GeographicSegmentTest extends TestCase
         self::assertNull(GeographicSegment::originArea(0)->originDispatchAreaId());
     }
 
-    public function testTravelSqlPredicatesCoverEachBandAndEmptyAlias(): void
+    /**
+     * @return iterable<string, array{string, int, int}>
+     */
+    public static function travelBands(): iterable
     {
-        [$underSql, $underParams] = GeographicSegment::travelTimeBand('under_10')->sqlPredicate('');
-        self::assertSame('transport_time_minutes >= :geo_segment_travel_min AND transport_time_minutes < :geo_segment_travel_max', $underSql);
-        self::assertSame(0, $underParams['geo_segment_travel_min']);
-        self::assertSame(10, $underParams['geo_segment_travel_max']);
+        yield 'under 10' => ['under_10', 0, 10];
+        yield '20 to 30' => ['20_30', 20, 30];
+        yield '30 to 40' => ['30_40', 30, 40];
+        yield '40 to 50' => ['40_50', 40, 50];
+    }
 
-        [$sql20, $params20] = GeographicSegment::travelTimeBand('20_30')->sqlPredicate('asp');
-        self::assertSame(20, $params20['geo_segment_travel_min']);
-        self::assertSame(30, $params20['geo_segment_travel_max']);
-        self::assertStringContainsString('asp.transport_time_minutes', $sql20);
+    #[DataProvider('travelBands')]
+    public function testTravelSqlPredicateBindsTheBandLimits(string $band, int $expectedMin, int $expectedMax): void
+    {
+        [, $params] = GeographicSegment::travelTimeBand($band)->sqlPredicate();
 
-        [$sql30, $params30] = GeographicSegment::travelTimeBand('30_40')->sqlPredicate();
-        self::assertSame(30, $params30['geo_segment_travel_min']);
-        self::assertSame(40, $params30['geo_segment_travel_max']);
+        self::assertSame($expectedMin, $params['geo_segment_travel_min']);
+        self::assertSame($expectedMax, $params['geo_segment_travel_max']);
+    }
 
-        [$sql40, $params40] = GeographicSegment::travelTimeBand('40_50')->sqlPredicate();
-        self::assertSame(40, $params40['geo_segment_travel_min']);
-        self::assertSame(50, $params40['geo_segment_travel_max']);
+    public function testTravelSqlPredicateWithoutAliasUsesTheBareColumn(): void
+    {
+        [$sql] = GeographicSegment::travelTimeBand('under_10')->sqlPredicate('');
 
-        [$impossibleSql, $impossibleParams] = new GeographicSegment(GeographicSegmentType::TravelTimeBand, 'not_a_band')->sqlPredicate();
-        self::assertSame('1 = 0', $impossibleSql);
-        self::assertSame([], $impossibleParams);
+        self::assertSame('transport_time_minutes >= :geo_segment_travel_min AND transport_time_minutes < :geo_segment_travel_max', $sql);
+    }
+
+    public function testTravelSqlPredicatePrefixesTheColumnWithTheAlias(): void
+    {
+        [$sql] = GeographicSegment::travelTimeBand('20_30')->sqlPredicate('asp');
+
+        self::assertStringContainsString('asp.transport_time_minutes', $sql);
+    }
+
+    public function testAnUnknownTravelBandMatchesNothing(): void
+    {
+        [$sql, $params] = new GeographicSegment(GeographicSegmentType::TravelTimeBand, 'not_a_band')->sqlPredicate();
+
+        self::assertSame('1 = 0', $sql);
+        self::assertSame([], $params);
     }
 
     public function testTravelLabelKeys(): void

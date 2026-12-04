@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Unit\CaseFlow;
 
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentShareMath;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class GeographicSegmentShareMathTest extends TestCase
@@ -17,11 +18,25 @@ final class GeographicSegmentShareMathTest extends TestCase
         self::assertEqualsWithDelta(21.46, GeographicSegmentShareMath::percent(2146, 10_000), 0.0000001);
     }
 
+    /**
+     * @return iterable<string, array{?float, ?float}>
+     */
+    public static function missingShares(): iterable
+    {
+        yield 'no segment share' => [null, 16.82];
+        yield 'no reference share' => [21.46, null];
+    }
+
+    #[DataProvider('missingShares')]
+    public function testDeltaPpIsNullWhenAShareIsMissing(?float $segment, ?float $reference): void
+    {
+        $delta = GeographicSegmentShareMath::deltaPp($segment, $reference);
+
+        self::assertNull($delta);
+    }
+
     public function testDeltaPpUsesUnroundedShares(): void
     {
-        self::assertNull(GeographicSegmentShareMath::deltaPp(null, 16.82));
-        self::assertNull(GeographicSegmentShareMath::deltaPp(21.46, null));
-
         $segment = GeographicSegmentShareMath::percent(2146, 10_000);
         $reference = GeographicSegmentShareMath::percent(1682, 10_000);
         $delta = GeographicSegmentShareMath::deltaPp($segment, $reference);
