@@ -19,7 +19,7 @@ use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentN
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentMetricsRow;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentSliceData;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\IdentityTranslator;
 
@@ -367,7 +367,7 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         return new ClosedDepartmentAssignmentsAssembler(
             new IdentityTranslator(),
             new ClosedDepartmentExploreUrlFactory($router),
-            new NativeClock(),
+            new MockClock('2026-05-15 10:00:00'),
             new CellSuppressionLabel(new IdentityTranslator()),
         );
     }

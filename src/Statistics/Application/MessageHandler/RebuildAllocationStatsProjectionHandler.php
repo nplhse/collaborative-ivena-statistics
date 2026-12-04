@@ -7,11 +7,11 @@ namespace App\Statistics\Application\MessageHandler;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
+use App\Statistics\Application\Contract\ImportAllocationRangeReaderInterface;
 use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterface;
+use App\Statistics\Application\DTO\ImportAllocationRange;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\ParameterType;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -23,7 +23,7 @@ final readonly class RebuildAllocationStatsProjectionHandler
         private ProjectionOverviewChangeDetectorInterface $changeDetector,
         private OverviewMaterializedViewsInterface $overviewViews,
         private ClosureRebuildRequestInterface $closureRebuildScheduler,
-        private Connection $connection,
+        private ImportAllocationRangeReaderInterface $importAllocationRange,
         private LoggerInterface $logger,
         private AllocationProjectionRunTelemetryInterface $telemetry,
     ) {
@@ -78,27 +78,9 @@ final readonly class RebuildAllocationStatsProjectionHandler
      */
     private function requestClosureVolume(int $importId): void
     {
-        $import = $this->connection->fetchAssociative(
-            <<<'SQL'
-SELECT i.hospital_id,
-       COALESCE(i.export_starts_at, rows.first_at) AS range_from,
-       COALESCE(i.export_ends_at, rows.last_at + INTERVAL '1 second') AS range_to
-FROM import i
-LEFT JOIN LATERAL (
-    SELECT MIN(created_at) AS first_at, MAX(created_at) AS last_at
-    FROM allocation_stats_projection WHERE import_id = i.id
-) rows ON i.export_starts_at IS NULL OR i.export_ends_at IS NULL
-WHERE i.id = :id
-SQL,
-            ['id' => $importId],
-            ['id' => ParameterType::INTEGER],
-        );
-        if (\is_array($import) && is_numeric($import['hospital_id'])) {
-            $this->closureRebuildScheduler->requestVolume(
-                (int) $import['hospital_id'],
-                \is_string($import['range_from']) ? new \DateTimeImmutable($import['range_from']) : null,
-                \is_string($import['range_to']) ? new \DateTimeImmutable($import['range_to']) : null,
-            );
+        $range = $this->importAllocationRange->forImport($importId);
+        if ($range instanceof ImportAllocationRange) {
+            $this->closureRebuildScheduler->requestVolume($range->hospitalId, $range->from, $range->toExclusive);
         }
     }
 }

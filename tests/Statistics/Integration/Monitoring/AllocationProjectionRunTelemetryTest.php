@@ -9,6 +9,7 @@ use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
 use App\Statistics\Infrastructure\Monitoring\AllocationProjectionRunTelemetry;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Sentry\State\HubInterface;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\Transaction;
@@ -64,9 +65,9 @@ final class AllocationProjectionRunTelemetryTest extends KernelTestCase
 
     public function testAFailedHospitalLookupStillRecordsTheRun(): void
     {
-        $connection = $this->createStub(Connection::class);
-        $connection->method('fetchOne')->willThrowException(new \RuntimeException('connection lost'));
-        [$telemetry] = $this->telemetry([], $connection);
+        // A real connection to a closed port: the lookup fails like a lost database connection.
+        $unreachable = DriverManager::getConnection(['driver' => 'pdo_pgsql', 'host' => '127.0.0.1', 'port' => 1, 'dbname' => 'unreachable', 'user' => 'unreachable']);
+        [$telemetry] = $this->telemetry([], $unreachable);
 
         $telemetry->begin(4712, 'messenger');
         $telemetry->end();

@@ -21,7 +21,7 @@ final class DefaultAnalysisViewFactoryTest extends TestCase
     public function testCreateDefaultReturnsAllocationsOverTimeConfig(): void
     {
         $translator = $this->createStub(TranslatorInterface::class);
-        $translator->method('trans')->with('stats.analysis_explorer.allocations_over_time')->willReturn('Allocations over time');
+        $translator->method('trans')->willReturnMap([['stats.analysis_explorer.allocations_over_time', [], 'statistics', null, 'Allocations over time']]);
 
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,

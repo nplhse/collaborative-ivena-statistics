@@ -28,8 +28,8 @@ final class AllocationsAnalysisRunnerTest extends TestCase
 
     public function testRunAggregatesMonthlyAllocationCounts(): void
     {
-        $connection = $this->createMock(Connection::class);
-        $result = $this->createMock(\Doctrine\DBAL\Result::class);
+        $connection = $this->createStub(Connection::class);
+        $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('fetchAllAssociative')->willReturn([
             ['bucket' => '2024-06', 'count' => 12],
             ['bucket' => '2024-07', 'count' => 8],
@@ -53,7 +53,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
     public function testYearGrainUsesCreatedYearColumn(): void
     {
         $connection = $this->createMock(Connection::class);
-        $result = $this->createMock(\Doctrine\DBAL\Result::class);
+        $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('fetchAllAssociative')->willReturn([
             ['bucket' => '2024', 'count' => 5],
         ]);
@@ -75,7 +75,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
     public function testGenderTotalUsesGenderCodeColumn(): void
     {
         $connection = $this->createMock(Connection::class);
-        $result = $this->createMock(\Doctrine\DBAL\Result::class);
+        $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('fetchAllAssociative')->willReturn([
             ['bucket' => 1, 'count' => 3],
         ]);
@@ -84,7 +84,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
             ->with(self::callback(static fn (string $sql): bool => str_contains($sql, 'gender_code AS bucket')))
             ->willReturn($result);
 
-        $translator = $this->createMock(TranslatorInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturn('Male');
 
         $runner = $this->createAllocationsAnalysisRunner($connection, $translator);
@@ -100,7 +100,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
     public function testTimeRowsWithGenderColumnsUseBothAxes(): void
     {
         $connection = $this->createMock(Connection::class);
-        $result = $this->createMock(\Doctrine\DBAL\Result::class);
+        $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('fetchAllAssociative')->willReturn([
             ['bucket' => '2024-06', 'series' => 1, 'count' => 3],
         ]);
@@ -111,7 +111,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
                 && str_contains($sql, 'GROUP BY bucket, series')))
             ->willReturn($result);
 
-        $translator = $this->createMock(TranslatorInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturn('Male');
 
         $runner = $this->createAllocationsAnalysisRunner($connection, $translator);
@@ -212,7 +212,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
     public function testUrgencyYearUsesCreatedYearAndSeriesGrouping(): void
     {
         $connection = $this->createMock(Connection::class);
-        $result = $this->createMock(\Doctrine\DBAL\Result::class);
+        $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('fetchAllAssociative')->willReturn([
             ['bucket' => '2024', 'series' => 2, 'count' => 7],
         ]);
@@ -222,7 +222,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
                 && str_contains($sql, 'urgency_code AS series')))
             ->willReturn($result);
 
-        $translator = $this->createMock(TranslatorInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturn('Inpatient');
 
         $runner = $this->createAllocationsAnalysisRunner($connection, $translator);
@@ -263,6 +263,6 @@ final class AllocationsAnalysisRunnerTest extends TestCase
 
     private function createTranslator(): TranslatorInterface
     {
-        return $this->createMock(TranslatorInterface::class);
+        return $this->createStub(TranslatorInterface::class);
     }
 }

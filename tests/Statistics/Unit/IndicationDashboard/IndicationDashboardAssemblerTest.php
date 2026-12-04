@@ -11,7 +11,6 @@ use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCod
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
-use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Translation\IdentityTranslator;
 
 final class IndicationDashboardAssemblerTest extends TestCase
@@ -20,7 +19,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->assembler = new IndicationDashboardAssembler(new IdentityTranslator(), new NativeClock(), new CellSuppressionLabel(new IdentityTranslator()));
+        $this->assembler = new IndicationDashboardAssembler(new IdentityTranslator(), new MockClock('2026-05-15 10:00:00'), new CellSuppressionLabel(new IdentityTranslator()));
     }
 
     public function testBuildGenderSegments(): void

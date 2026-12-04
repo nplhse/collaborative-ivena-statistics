@@ -26,7 +26,7 @@ final class DataQualityPopulationResolverTest extends TestCase
         $resolver = new DataQualityPopulationResolver(
             $query,
             new HospitalCohortResolver(),
-            $this->createMock(HospitalAccessInterface::class),
+            $this->createStub(HospitalAccessInterface::class),
         );
 
         $filter = new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Last12Months);
@@ -43,7 +43,7 @@ final class DataQualityPopulationResolverTest extends TestCase
         $resolver = new DataQualityPopulationResolver(
             $query,
             new HospitalCohortResolver(),
-            $this->createMock(HospitalAccessInterface::class),
+            $this->createStub(HospitalAccessInterface::class),
         );
 
         $filter = new StatisticsFilter(
@@ -63,13 +63,13 @@ final class DataQualityPopulationResolverTest extends TestCase
         $query = $this->createMock(DataQualityHospitalPopulationReaderInterface::class);
         $query->expects(self::once())->method('fetchByIds')->with([5])->willReturn([$snapshot]);
 
-        $access = $this->createMock(HospitalAccessInterface::class);
+        $access = $this->createStub(HospitalAccessInterface::class);
         $access->method('accessibleHospitalIds')->willReturn([5]);
 
         $resolver = new DataQualityPopulationResolver($query, new HospitalCohortResolver(), $access);
 
         $filter = new StatisticsFilter(StatisticsFilterScope::MyHospitals, null, null, StatisticsFilterPeriod::Last12Months);
-        $user = $this->createMock(\App\User\Domain\Entity\User::class);
+        $user = $this->createStub(\App\User\Domain\Entity\User::class);
 
         self::assertSame([$snapshot], $resolver->resolve($filter, $user));
     }
@@ -85,7 +85,7 @@ final class DataQualityPopulationResolverTest extends TestCase
         $resolver = new DataQualityPopulationResolver(
             $query,
             new HospitalCohortResolver(),
-            $this->createMock(HospitalAccessInterface::class),
+            $this->createStub(HospitalAccessInterface::class),
         );
 
         $filter = new StatisticsFilter(

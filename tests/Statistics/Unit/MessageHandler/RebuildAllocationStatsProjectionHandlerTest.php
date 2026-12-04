@@ -7,12 +7,13 @@ namespace App\Tests\Statistics\Unit\MessageHandler;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
+use App\Statistics\Application\Contract\ImportAllocationRangeReaderInterface;
 use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterface;
 use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
+use App\Statistics\Application\DTO\ImportAllocationRange;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
-use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -43,15 +44,13 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             self::equalTo(new \DateTimeImmutable('2026-03-01 00:00:00')),
             self::equalTo(new \DateTimeImmutable('2026-04-01 00:00:00')),
         );
-        $connection = $this->createStub(Connection::class);
-        $connection->method('fetchAssociative')->willReturn(['hospital_id' => 15, 'range_from' => '2026-03-01 00:00:00', 'range_to' => '2026-04-01 00:00:00']);
 
         $handler = new RebuildAllocationStatsProjectionHandler(
             $rebuilder,
             $changeDetector,
             $materializedViewRefresher,
             $scheduler,
-            $connection,
+            $this->importRange(new ImportAllocationRange(15, new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00'))),
             $this->createStub(LoggerInterface::class),
             $this->telemetry(),
         );
@@ -94,15 +93,13 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             self::equalTo(new \DateTimeImmutable('2026-03-01 00:00:00')),
             self::equalTo(new \DateTimeImmutable('2026-04-01 00:00:00')),
         );
-        $connection = $this->createStub(Connection::class);
-        $connection->method('fetchAssociative')->willReturn(['hospital_id' => 15, 'range_from' => '2026-03-01 00:00:00', 'range_to' => '2026-04-01 00:00:00']);
 
         $handler = new RebuildAllocationStatsProjectionHandler(
             $rebuilder,
             $changeDetector,
             $materializedViewRefresher,
             $scheduler,
-            $connection,
+            $this->importRange(new ImportAllocationRange(15, new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00'))),
             $logger,
             $this->telemetry(),
         );
@@ -122,19 +119,36 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
         $telemetry = $this->createMock(AllocationProjectionRunTelemetryInterface::class);
         $telemetry->method('measure')->willReturnCallback(static fn (string $op, \Closure $work): mixed => $work());
         $telemetry->expects($this->never())->method('materializedViewsRefreshed');
-        $connection = $this->createStub(Connection::class);
-        $connection->method('fetchAssociative')->willReturn(false);
 
         $handler = new RebuildAllocationStatsProjectionHandler(
             $rebuilder,
             $changeDetector,
             $views,
             $this->createStub(ClosureRebuildRequestInterface::class),
-            $connection,
+            $this->importRange(null),
             $logger,
             $telemetry,
         );
         $handler(new RebuildAllocationStatsProjection(903));
+    }
+
+    public function testAnImportWithoutRangeRequestsNoClosureVolume(): void
+    {
+        $rebuilder = $this->createStub(AllocationStatsProjectionRebuildInterface::class);
+        $rebuilder->method('rebuildForImport')->willReturn(new AllocationStatsProjectionRebuildResult(0, 0));
+        $scheduler = $this->createMock(ClosureRebuildRequestInterface::class);
+        $scheduler->expects($this->never())->method('requestVolume');
+        $handler = new RebuildAllocationStatsProjectionHandler(
+            $rebuilder,
+            $this->createStub(ProjectionOverviewChangeDetectorInterface::class),
+            $this->createStub(OverviewMaterializedViewsInterface::class),
+            $scheduler,
+            $this->importRange(null),
+            $this->createStub(LoggerInterface::class),
+            $this->telemetry(),
+        );
+
+        $handler(new RebuildAllocationStatsProjection(904));
     }
 
     private function telemetry(): AllocationProjectionRunTelemetryInterface
@@ -143,5 +157,13 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
         $telemetry->method('measure')->willReturnCallback(static fn (string $op, \Closure $work): mixed => $work());
 
         return $telemetry;
+    }
+
+    private function importRange(?ImportAllocationRange $range): ImportAllocationRangeReaderInterface
+    {
+        $reader = $this->createStub(ImportAllocationRangeReaderInterface::class);
+        $reader->method('forImport')->willReturn($range);
+
+        return $reader;
     }
 }
