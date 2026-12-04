@@ -54,9 +54,9 @@ final readonly class GenericAllocationAnalysisQuery
             $metrics = $this->mapMetrics($row, $sqlMetricKeys);
             $grandTotal += (int) ($metrics[$baseMetricKey] ?? 0);
             $rows[] = new AnalysisResultRow(
-                bucket: $this->normalizeBucketValue($row['bucket']),
+                bucket: GenericAnalysisRowValues::bucket($row['bucket']),
                 metrics: $metrics,
-                series: \array_key_exists('series', $row) ? $this->normalizeBucketValue($row['series']) : null,
+                series: \array_key_exists('series', $row) ? GenericAnalysisRowValues::bucket($row['series']) : null,
             );
         }
 
@@ -87,8 +87,8 @@ final readonly class GenericAllocationAnalysisQuery
         $rows = [];
         foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
             $rows[] = [
-                'bucket' => $this->normalizeBucketValue($row['bucket']),
-                'series' => \array_key_exists('series', $row) ? $this->normalizeBucketValue($row['series']) : null,
+                'bucket' => GenericAnalysisRowValues::bucket($row['bucket']),
+                'series' => \array_key_exists('series', $row) ? GenericAnalysisRowValues::bucket($row['series']) : null,
                 'hospitalId' => (int) $row['hospital_id'],
                 'cases' => (int) $row['cases'],
             ];
@@ -126,7 +126,7 @@ final readonly class GenericAllocationAnalysisQuery
             if (!\array_key_exists($key, $row)) {
                 continue;
             }
-            $metrics[$key] = $this->normalizeMetricValue($row[$key]);
+            $metrics[$key] = GenericAnalysisRowValues::metric($row[$key]);
         }
 
         $metrics['count'] ??= 0;
@@ -134,52 +134,10 @@ final readonly class GenericAllocationAnalysisQuery
         return $metrics;
     }
 
-    private function normalizeMetricValue(mixed $value): int|float|null
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        if (\is_int($value)) {
-            return $value;
-        }
-
-        if (\is_float($value)) {
-            return $value;
-        }
-
-        if (\is_string($value) && is_numeric($value)) {
-            return str_contains($value, '.') ? (float) $value : (int) $value;
-        }
-
-        return is_numeric($value) ? (float) $value : null;
-    }
-
     private function hasEmptyHospitalScope(AnalysisQuery $query): bool
     {
         $hospitalIds = $query->scopeCriteria->hospitalIds;
 
         return \is_array($hospitalIds) && [] === $hospitalIds;
-    }
-
-    private function normalizeBucketValue(mixed $value): int|string|float|null
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        if (\is_bool($value)) {
-            return $value ? 1 : 0;
-        }
-
-        if (is_numeric($value) && !\is_string($value)) {
-            return (float) $value;
-        }
-
-        if (\is_string($value) && is_numeric($value)) {
-            return str_contains($value, '.') ? (float) $value : (int) $value;
-        }
-
-        return (string) $value;
     }
 }
