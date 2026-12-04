@@ -40,6 +40,7 @@ final class TopIndicationGroupsQueryTest extends KernelTestCase
 
     public function testFetchReturnsGroupsOrderedByAllocationCount(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'top-groups-query-'.bin2hex(random_bytes(4))]);

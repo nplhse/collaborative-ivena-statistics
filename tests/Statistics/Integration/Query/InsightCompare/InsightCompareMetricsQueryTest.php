@@ -32,16 +32,19 @@ use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareSliceQuery;
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightCompareMetricsQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testCountsTwoIndicationsInOneScan(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'indication-compare-'.bin2hex(random_bytes(4))]);
@@ -131,6 +134,7 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
 
     public function testAggregatesGroupIndicationIds(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'indication-compare-group-'.bin2hex(random_bytes(4))]);

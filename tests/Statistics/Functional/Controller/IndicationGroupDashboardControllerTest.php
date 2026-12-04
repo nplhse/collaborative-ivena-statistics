@@ -24,16 +24,19 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationGroupDashboardControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testGroupDashboardRendersAggregatedData(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedGroupDashboardFixture($client);
 
@@ -77,6 +80,7 @@ final class IndicationGroupDashboardControllerTest extends WebTestCase
 
     public function testGroupMembersListShowsExpandControlWhenMoreThanThreeMembers(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::createOne(['username' => 'indication-group-expand-'.bin2hex(random_bytes(4))]);
         $client->loginUser($user);

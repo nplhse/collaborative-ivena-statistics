@@ -26,6 +26,7 @@ use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -35,6 +36,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[Group('materialized-view')]
 final class CaseFlowControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use DispatchAreaShapes;
     use Factories;
     use InteractsWithAuthenticatedUser;
@@ -43,6 +45,7 @@ final class CaseFlowControllerTest extends WebTestCase
 
     public function testCaseFlowPageShowsAggregatedKpisWithSeededData(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
 
         $user = UserFactory::createOne(['username' => 'case-flow-ctrl-'.bin2hex(random_bytes(4))]);
@@ -105,6 +108,7 @@ final class CaseFlowControllerTest extends WebTestCase
      */
     public function testOriginBarLabelsTheOtherBucketInTheUsersLanguage(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
 
         $state = StateFactory::createOne(['name' => 'CaseFlowOtherState']);
@@ -254,6 +258,7 @@ final class CaseFlowControllerTest extends WebTestCase
 
     public function testHospitalScopeShowsInflowDiagramWithoutOutflowStage(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);
@@ -320,6 +325,7 @@ final class CaseFlowControllerTest extends WebTestCase
 
     public function testDispatchAreaScopeShowsInflowAndOutflowDiagram(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);

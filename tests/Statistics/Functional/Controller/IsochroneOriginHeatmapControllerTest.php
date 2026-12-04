@@ -26,6 +26,7 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -33,6 +34,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use InteractsWithAuthenticatedUser;
 
@@ -116,6 +118,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 
     public function testWidgetRendersMapWhenIsochronesExist(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
 
@@ -139,6 +142,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 
     public function testInsightsWidgetShowsOriginToggleWithIsochronesEnabledByDefault(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
 
