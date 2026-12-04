@@ -16,7 +16,7 @@ use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use App\Statistics\UI\Http\Controller\InsightCompareUrlHelper;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -151,7 +151,7 @@ final class InsightCompareUrlHelperTest extends TestCase
         return new InsightCompareUrlHelper(
             new StatisticsNavigationUrlBuilder($router),
             new BenchmarkSelectionQueryBuilder(),
-            new BenchmarkSelectionFormDataFactory(new NativeClock()),
+            new BenchmarkSelectionFormDataFactory(new MockClock('2026-05-15 10:00:00')),
         );
     }
 

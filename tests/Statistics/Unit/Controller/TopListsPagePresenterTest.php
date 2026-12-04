@@ -21,7 +21,7 @@ use App\Statistics\UI\Http\Controller\TopListsPagePresenter;
 use App\Statistics\UI\Http\Controller\TopListsRequestModel;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\UX\Pagination\Test\PaginatorFactory;
@@ -233,7 +233,7 @@ final class TopListsPagePresenterTest extends TestCase
     {
         return new TopListsPagePresenter(
             new StatisticsNavigationUrlBuilder($router),
-            new BenchmarkSelectionFormDataFactory(new NativeClock()),
+            new BenchmarkSelectionFormDataFactory(new MockClock('2026-05-15 10:00:00')),
             new BenchmarkSelectionQueryBuilder(),
             new TopListCatalogCrossReference(),
             PaginatorFactory::create(urlGenerator: $router),

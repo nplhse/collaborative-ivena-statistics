@@ -50,7 +50,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -273,7 +273,7 @@ trait AnalysisExplorerTestSupport
                 $dimensionRegistry,
                 $labelResolver,
                 $this->createExplorerMetricKeyMapper(),
-                new NativeClock(),
+                new MockClock('2026-05-15 10:00:00'),
             ),
             new AllocationsDistributionQuery(
                 $connection,

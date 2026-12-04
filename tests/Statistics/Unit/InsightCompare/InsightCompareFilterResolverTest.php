@@ -14,7 +14,7 @@ use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Benchmarking\Application\BenchmarkSelectionQueryBuilder;
 use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 
 final class InsightCompareFilterResolverTest extends TestCase
@@ -84,7 +84,7 @@ final class InsightCompareFilterResolverTest extends TestCase
         return new InsightCompareFilterResolver(
             new ComparisonFilterInputFactory(),
             $filterFactory,
-            new BenchmarkSelectionFormDataFactory(new NativeClock()),
+            new BenchmarkSelectionFormDataFactory(new MockClock('2026-05-15 10:00:00')),
             new BenchmarkSelectionQueryBuilder(),
         );
     }
