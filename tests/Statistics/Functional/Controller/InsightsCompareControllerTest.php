@@ -24,12 +24,14 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightsCompareControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testCompareRendersKpiTable(): void
@@ -132,6 +134,7 @@ final class InsightsCompareControllerTest extends WebTestCase
 
     public function testCompareRendersInsightsWhenSampleLargeEnough(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::createOne(['username' => 'indication-compare-insights-'.bin2hex(random_bytes(4))]);
         $client->loginUser($user);
@@ -237,6 +240,7 @@ final class InsightsCompareControllerTest extends WebTestCase
 
     public function testCompareSingleVsGroupWithSubjectParameters(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedGroupCompareFixture($client);
 
@@ -270,6 +274,7 @@ final class InsightsCompareControllerTest extends WebTestCase
 
     public function testCompareGroupVsGroup(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedGroupCompareFixture($client);
 
@@ -704,6 +709,7 @@ final class InsightsCompareControllerTest extends WebTestCase
 
     public function testComparisonScopeChangesOnlySideB(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::createOne(['username' => 'indication-compare-dual-scope-'.bin2hex(random_bytes(4))]);
         $client->loginUser($user);

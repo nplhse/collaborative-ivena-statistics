@@ -22,6 +22,7 @@ use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -30,11 +31,13 @@ use Zenstruck\Foundry\Test\Factories;
 #[Group('materialized-view')]
 final class CaseFlowSegmentProfileControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testHospitalTravelBandUrgencyFrameStaysInsideHospitalScope(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);
@@ -135,6 +138,7 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
 
     public function testDispatchAreaOriginUsesCatchmentAndKeepsDrawerInFrameUrl(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);
@@ -248,6 +252,7 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
 
     public function testEntireAreaFrameShowsPopulationWhenNoSegmentIsSelected(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $user = UserFactory::new()->asAdmin()->create();
         $client->loginUser($user);

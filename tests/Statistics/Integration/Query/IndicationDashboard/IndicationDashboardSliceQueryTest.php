@@ -29,16 +29,19 @@ use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardS
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationDashboardSliceQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testAggregatesAllSliceDimensionsInOneQuery(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'indication-slice-'.bin2hex(random_bytes(4))]);

@@ -33,16 +33,19 @@ use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardM
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationDashboardMetricsQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testCountsIndicationAndBaselineWithDayTimeBucket(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'indication-metrics-'.bin2hex(random_bytes(4))]);

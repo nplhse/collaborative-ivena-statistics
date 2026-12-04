@@ -24,6 +24,7 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -31,10 +32,12 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testPageShowsKpisAndLazyFramesWithoutDetailCards(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $this->seedClosedAllocations();
 
@@ -138,6 +141,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 
     public function testDefaultPeriodIsLast12MonthsWhenPeriodIsOmitted(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $this->seedClosedAllocations();
 
@@ -152,6 +156,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 
     public function testRankingsFrameRendersAllSixCards(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $this->seedClosedAllocations();
 
@@ -186,6 +191,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 
     public function testNamedCardFrameRendersShareList(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $this->seedClosedAllocations();
 
@@ -210,6 +216,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 
     public function testDispatchAreaCardHasNoTopListLink(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $this->seedClosedAllocations();
 
@@ -228,6 +235,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 
     public function testDetailsFrameRendersContextAndTransport(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $this->seedClosedAllocations();
 
@@ -263,6 +271,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 
     public function testEmptyStateWhenThereAreNoClosedAssignments(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $this->seedRegularOnlyAllocations();
 

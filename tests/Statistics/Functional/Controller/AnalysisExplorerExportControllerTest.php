@@ -29,6 +29,7 @@ use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -37,6 +38,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AnalysisExplorerExportControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use DeniesRateLimiter;
     use Factories;
     use InteractsWithAuthenticatedUser;
@@ -87,6 +89,8 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
 
     public function testAWithheldResultShowsThePlaceholderAndExportsOnlyTheHeaderAndANotice(): void
     {
+        // The last twelve months have to reach the allocation of 2026-08-10.
+        self::mockTime('2026-09-15 10:00:00');
         // One contributing hospital fails the comparison rule for a non-admin viewer (#1859).
         $client = $this->createClientAsRoleUser();
         $this->seedProjectionWithAllocation();
