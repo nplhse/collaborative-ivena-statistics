@@ -25,15 +25,22 @@ final class StatisticsPeriodBoundsTest extends TestCase
         self::assertSame('2026-03-16 00:00:00', $intersected->toExclusive?->format('Y-m-d H:i:s'));
     }
 
-    public function testIntersectKeepsOpenBoundsWhenTheOtherSideIsMissing(): void
+    public function testIntersectWithOnlyAStartKeepsTheOpenEnd(): void
     {
         $open = new StatisticsPeriodBounds(null);
 
         $fromOnly = $open->intersect(new \DateTimeImmutable('2026-03-01 00:00:00'), null);
+
         self::assertSame('2026-03-01 00:00:00', $fromOnly->from?->format('Y-m-d H:i:s'));
         self::assertNull($fromOnly->toExclusive);
+    }
+
+    public function testIntersectWithOnlyAnEndKeepsTheOpenStart(): void
+    {
+        $open = new StatisticsPeriodBounds(null);
 
         $toOnly = $open->intersect(null, new \DateTimeImmutable('2026-03-16 00:00:00'));
+
         self::assertNull($toOnly->from);
         self::assertSame('2026-03-16 00:00:00', $toOnly->toExclusive?->format('Y-m-d H:i:s'));
     }

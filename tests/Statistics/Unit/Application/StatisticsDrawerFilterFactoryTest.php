@@ -7,6 +7,7 @@ namespace App\Tests\Statistics\Unit\Application;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
@@ -137,35 +138,68 @@ final class StatisticsDrawerFilterFactoryTest extends TestCase
         return (new Request($parameters))->query;
     }
 
-    public function testIgnoresUnknownAgeGroups(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unknownAgeGroups(): iterable
     {
-        foreach (['0_18', 'unknown', 'foo'] as $value) {
-            $filter = $this->factory->fromQuery($this->queryBag(['age_group' => $value]));
+        yield 'pre-#1040 key' => ['0_18'];
+        yield 'unknown bucket' => ['unknown'];
+        yield 'other input' => ['foo'];
+    }
 
-            self::assertNull($filter->ageGroup, $value);
-            self::assertFalse($filter->isActive(), $value);
-        }
+    #[DataProvider('unknownAgeGroups')]
+    public function testIgnoresUnknownAgeGroups(string $value): void
+    {
+        $filter = $this->factory->fromQuery($this->queryBag(['age_group' => $value]));
+
+        self::assertNull($filter->ageGroup);
+        self::assertFalse($filter->isActive());
+    }
+
+    /**
+     * @return iterable<string, array{StatisticsDrawerFilter}>
+     */
+    public static function drawerFilters(): iterable
+    {
+        yield 'empty' => [new StatisticsDrawerFilter()];
+        yield 'values' => [new StatisticsDrawerFilter(gender: 2, urgency: 1, ageGroup: 'over_65', department: 12, speciality: 34)];
+        yield 'flags' => [new StatisticsDrawerFilter(requiresResus: true, isShock: false, isCpr: true, departmentWasClosed: false)];
+        yield 'infection' => [new StatisticsDrawerFilter(isInfectious: true, infection: 7)];
+        yield 'not infectious' => [new StatisticsDrawerFilter(isInfectious: false)];
     }
 
     /**
      * #1041: the monthly report links keep its filter, so the query written by the DTO must parse back to it.
      */
-    public function testQueryParamsParseBackToTheSameFilter(): void
+    #[DataProvider('drawerFilters')]
+    public function testQueryParamsParseBackToTheSameFilter(StatisticsDrawerFilter $filter): void
     {
-        $filters = [
-            new StatisticsDrawerFilter(),
-            new StatisticsDrawerFilter(gender: 2, urgency: 1, ageGroup: 'over_65', department: 12, speciality: 34),
-            new StatisticsDrawerFilter(requiresResus: true, isShock: false, isCpr: true, departmentWasClosed: false),
-            new StatisticsDrawerFilter(isInfectious: true, infection: 7),
-            new StatisticsDrawerFilter(isInfectious: false),
-        ];
+        $params = array_map(strval(...), $filter->toQueryParams());
 
-        foreach ($filters as $filter) {
-            $params = array_map(strval(...), $filter->toQueryParams());
-            self::assertEquals($filter, $this->factory->fromQuery($this->queryBag($params)));
-        }
-        self::assertSame(['isInfectious' => 0], new StatisticsDrawerFilter(isInfectious: false)->toQueryParams());
-        self::assertSame(['infection' => 7], new StatisticsDrawerFilter(isInfectious: true, infection: 7)->toQueryParams());
+        $parsed = $this->factory->fromQuery($this->queryBag($params));
+
+        self::assertEquals($filter, $parsed);
+    }
+
+    /**
+     * @return iterable<string, array{StatisticsDrawerFilter, array<string, int>}>
+     */
+    public static function infectionQueryParams(): iterable
+    {
+        yield 'not infectious' => [new StatisticsDrawerFilter(isInfectious: false), ['isInfectious' => 0]];
+        yield 'a concrete infection leaves the flag out' => [new StatisticsDrawerFilter(isInfectious: true, infection: 7), ['infection' => 7]];
+    }
+
+    /**
+     * @param array<string, int> $expected
+     */
+    #[DataProvider('infectionQueryParams')]
+    public function testInfectionQueryParams(StatisticsDrawerFilter $filter, array $expected): void
+    {
+        $params = $filter->toQueryParams();
+
+        self::assertSame($expected, $params);
     }
 
     public function testWithDepartmentWasClosedKeepsTheOtherFields(): void

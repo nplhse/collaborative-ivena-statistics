@@ -8,10 +8,22 @@ use App\Statistics\GenericAnalysis\Domain\Enum\MetricComputationKind;
 use App\Statistics\GenericAnalysis\Domain\Enum\MetricFormat;
 use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisMetricException;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class MetricRegistryTest extends TestCase
 {
+    private const array BOOLEAN_RATES = [
+        'resus_rate' => 'requires_resus',
+        'cpr_rate' => 'is_cpr',
+        'shock_rate' => 'is_shock',
+        'ventilation_rate' => 'is_ventilated',
+        'cathlab_rate' => 'requires_cathlab',
+        'pregnancy_rate' => 'is_pregnant',
+        'work_accident_rate' => 'is_work_accident',
+        'with_physician_rate' => 'is_with_physician',
+    ];
+
     private MetricRegistry $registry;
 
     protected function setUp(): void
@@ -19,73 +31,107 @@ final class MetricRegistryTest extends TestCase
         $this->registry = new MetricRegistry();
     }
 
-    public function testRegistersProductionMetrics(): void
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function metricKeys(): iterable
     {
-        self::assertTrue($this->registry->has('count'));
-        self::assertFalse($this->registry->has('mean_age'));
-        self::assertFalse($this->registry->has('median_age'));
-        self::assertTrue($this->registry->has('percent_of_total'));
-        self::assertTrue($this->registry->has('percent_of_bucket'));
+        yield 'count' => ['count', true];
+        yield 'mean age is not offered' => ['mean_age', false];
+        yield 'median age is not offered' => ['median_age', false];
+        yield 'percent of total' => ['percent_of_total', true];
+        yield 'percent of bucket' => ['percent_of_bucket', true];
+        foreach (self::transportMetricKeys() as $key) {
+            yield $key => [$key, true];
+        }
+        foreach (array_keys(self::BOOLEAN_RATES) as $key) {
+            yield $key => [$key, true];
+        }
+        yield 'prevalence rate' => ['prevalence_rate', true];
+        yield 'infection rate' => ['infection_rate', true];
     }
 
-    public function testRegistersTransportMetrics(): void
+    #[DataProvider('metricKeys')]
+    public function testHasOnlyTheRegisteredMetrics(string $key, bool $expected): void
     {
-        foreach ([
-            'mean_transport_time',
-            'median_transport_time',
-            'p25_transport_time',
-            'p75_transport_time',
-            'p90_transport_time',
-        ] as $key) {
-            self::assertTrue($this->registry->has($key), $key);
-            $metric = $this->registry->get($key);
-            self::assertSame(MetricComputationKind::SqlAggregate, $metric->computationKind);
-            self::assertSame(MetricFormat::Minutes, $metric->defaultFormat);
-            self::assertSame(1, $metric->defaultPrecision);
-            self::assertSame('transport_time_minutes', $metric->sourceColumn);
-            self::assertStringContainsString('AS '.$key, $metric->sqlSelectExpression ?? '');
-        }
+        $has = $this->registry->has($key);
 
-        self::assertStringContainsString('AVG(CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))', $this->registry->get('mean_transport_time')->sqlSelectExpression ?? '');
-        self::assertStringContainsString('PERCENTILE_CONT(0.5)', $this->registry->get('median_transport_time')->sqlSelectExpression ?? '');
-        self::assertStringContainsString('arrival_at - created_at', $this->registry->get('median_transport_time')->sqlSelectExpression ?? '');
+        self::assertSame($expected, $has);
     }
 
-    public function testRegistersBooleanRateMetrics(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function transportMetrics(): iterable
     {
-        $rates = [
-            'resus_rate' => 'requires_resus',
-            'cpr_rate' => 'is_cpr',
-            'shock_rate' => 'is_shock',
-            'ventilation_rate' => 'is_ventilated',
-            'cathlab_rate' => 'requires_cathlab',
-            'pregnancy_rate' => 'is_pregnant',
-            'work_accident_rate' => 'is_work_accident',
-            'with_physician_rate' => 'is_with_physician',
-        ];
-
-        foreach ($rates as $key => $column) {
-            self::assertTrue($this->registry->has($key), $key);
-            $metric = $this->registry->get($key);
-            self::assertSame(MetricFormat::Percent, $metric->defaultFormat);
-            self::assertSame($column, $metric->sourceColumn);
-            self::assertStringContainsString(sprintf('FILTER (WHERE %s IS TRUE)', $column), $metric->sqlSelectExpression ?? '');
-            self::assertStringContainsString('NULLIF(COUNT(*), 0)', $metric->sqlSelectExpression ?? '');
+        foreach (self::transportMetricKeys() as $key) {
+            yield $key => [$key];
         }
+    }
+
+    #[DataProvider('transportMetrics')]
+    public function testRegistersTransportMetrics(string $key): void
+    {
+        $metric = $this->registry->get($key);
+
+        self::assertSame(MetricComputationKind::SqlAggregate, $metric->computationKind);
+        self::assertSame(MetricFormat::Minutes, $metric->defaultFormat);
+        self::assertSame(1, $metric->defaultPrecision);
+        self::assertSame('transport_time_minutes', $metric->sourceColumn);
+        self::assertStringContainsString('AS '.$key, $metric->sqlSelectExpression ?? '');
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function transportMetricExpressions(): iterable
+    {
+        yield 'mean uses the epoch difference' => ['mean_transport_time', 'AVG(CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))'];
+        yield 'median uses the 50th percentile' => ['median_transport_time', 'PERCENTILE_CONT(0.5)'];
+        yield 'median uses the arrival difference' => ['median_transport_time', 'arrival_at - created_at'];
+    }
+
+    #[DataProvider('transportMetricExpressions')]
+    public function testTransportMetricExpression(string $key, string $expectedPart): void
+    {
+        $expression = $this->registry->get($key)->sqlSelectExpression;
+
+        self::assertStringContainsString($expectedPart, $expression ?? '');
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function booleanRates(): iterable
+    {
+        foreach (self::BOOLEAN_RATES as $key => $column) {
+            yield $key => [$key, $column];
+        }
+    }
+
+    #[DataProvider('booleanRates')]
+    public function testRegistersBooleanRateMetrics(string $key, string $column): void
+    {
+        $metric = $this->registry->get($key);
+
+        self::assertSame(MetricFormat::Percent, $metric->defaultFormat);
+        self::assertSame($column, $metric->sourceColumn);
+        self::assertStringContainsString(sprintf('FILTER (WHERE %s IS TRUE)', $column), $metric->sqlSelectExpression ?? '');
+        self::assertStringContainsString('NULLIF(COUNT(*), 0)', $metric->sqlSelectExpression ?? '');
     }
 
     public function testRegistersPrevalenceRateMetric(): void
     {
-        self::assertTrue($this->registry->has('prevalence_rate'));
         $metric = $this->registry->get('prevalence_rate');
+
         self::assertSame(MetricFormat::Percent, $metric->defaultFormat);
         self::assertSame(MetricComputationKind::SqlAggregate, $metric->computationKind);
     }
 
     public function testRegistersInfectionRateMetric(): void
     {
-        self::assertTrue($this->registry->has('infection_rate'));
         $metric = $this->registry->get('infection_rate');
+
         self::assertSame(MetricFormat::Percent, $metric->defaultFormat);
         self::assertSame('infection_id', $metric->sourceColumn);
         self::assertStringContainsString('infection_id IS NOT NULL', $metric->sqlSelectExpression ?? '');
@@ -103,5 +149,13 @@ final class MetricRegistryTest extends TestCase
     {
         $this->expectException(UnknownAnalysisMetricException::class);
         $this->registry->get('evil_metric');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function transportMetricKeys(): array
+    {
+        return ['mean_transport_time', 'median_transport_time', 'p25_transport_time', 'p75_transport_time', 'p90_transport_time'];
     }
 }

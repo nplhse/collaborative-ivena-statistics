@@ -5,38 +5,62 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Unit\Application;
 
 use App\Statistics\Application\StatisticsQueryValue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
 
 final class StatisticsQueryValueTest extends TestCase
 {
-    public function testIntReadsDigitsAndDropsEverythingElse(): void
+    /**
+     * @return iterable<string, array{array<string, mixed>, ?int}>
+     */
+    public static function intValues(): iterable
     {
-        $query = new InputBag(['a' => '12', 'b' => ' 7 ', 'c' => 'abc', 'd' => '1.5', 'e' => '', 'f' => '-3', 'g' => '12345678901']);
-
-        self::assertSame(
-            [12, 7, null, null, null, -3, null, null],
-            array_map(static fn (string $key): ?int => StatisticsQueryValue::int($query, $key), ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'missing']),
-        );
+        yield 'digits' => [['v' => '12'], 12];
+        yield 'surrounding spaces' => [['v' => ' 7 '], 7];
+        yield 'letters' => [['v' => 'abc'], null];
+        yield 'decimal' => [['v' => '1.5'], null];
+        yield 'empty' => [['v' => ''], null];
+        yield 'negative' => [['v' => '-3'], -3];
+        yield 'beyond int range' => [['v' => '12345678901'], null];
+        yield 'integer value' => [['v' => 5], 5];
+        yield 'array' => [['v' => ['1']], null];
+        yield 'missing' => [[], null];
     }
 
-    public function testIntKeepsAnIntegerValue(): void
+    /**
+     * @param array<string, mixed> $values
+     */
+    #[DataProvider('intValues')]
+    public function testIntReadsDigitsAndDropsEverythingElse(array $values, ?int $expected): void
     {
-        self::assertSame(5, StatisticsQueryValue::int(new InputBag(['page' => 5]), 'page'));
+        $value = StatisticsQueryValue::int(new InputBag($values), 'v');
+
+        self::assertSame($expected, $value);
     }
 
-    public function testIntDropsArrayValues(): void
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function boolValues(): iterable
     {
-        self::assertNull(StatisticsQueryValue::int(new InputBag(['page' => ['1']]), 'page'));
+        yield 'one' => [['v' => '1'], true];
+        yield 'true' => [['v' => 'true'], true];
+        yield 'on' => [['v' => 'on'], true];
+        yield 'zero' => [['v' => '0'], false];
+        yield 'other text' => [['v' => 'abc'], false];
+        yield 'array' => [['v' => ['1']], false];
+        yield 'missing' => [[], false];
     }
 
-    public function testBoolReadsKnownSpellingsAndIsFalseOtherwise(): void
+    /**
+     * @param array<string, mixed> $values
+     */
+    #[DataProvider('boolValues')]
+    public function testBoolReadsKnownSpellingsAndIsFalseOtherwise(array $values, bool $expected): void
     {
-        $query = new InputBag(['a' => '1', 'b' => 'true', 'c' => 'on', 'd' => '0', 'e' => 'abc', 'f' => ['1']]);
+        $value = StatisticsQueryValue::bool(new InputBag($values), 'v');
 
-        self::assertSame(
-            [true, true, true, false, false, false, false],
-            array_map(static fn (string $key): bool => StatisticsQueryValue::bool($query, $key), ['a', 'b', 'c', 'd', 'e', 'f', 'missing']),
-        );
+        self::assertSame($expected, $value);
     }
 }

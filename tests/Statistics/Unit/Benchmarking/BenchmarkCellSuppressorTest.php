@@ -22,6 +22,7 @@ use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationRes
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkDistributionRow;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
 use App\Tests\Statistics\Unit\Benchmarking\Stub\FixedBenchmarkAggregationProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\IdentityTranslator;
 
@@ -32,26 +33,54 @@ use Symfony\Component\Translation\IdentityTranslator;
  */
 final class BenchmarkCellSuppressorTest extends TestCase
 {
-    public function testHiddenCellsLoseTheirFiguresAndTheirComparison(): void
+    /**
+     * @return iterable<string, array{BenchmarkMetricKey, ?string}>
+     */
+    public static function metricLabels(): iterable
+    {
+        yield 'cath lab with too few cases' => [BenchmarkMetricKey::Cathlab, 'stats.cell_suppression.cases'];
+        yield 'resuscitation bay with too few hospitals' => [BenchmarkMetricKey::Resus, 'stats.cell_suppression.hospitals'];
+        yield 'total is shown' => [BenchmarkMetricKey::Total, null];
+    }
+
+    #[DataProvider('metricLabels')]
+    public function testOnlyThePrimarySideOfAMetricIsHidden(BenchmarkMetricKey $key, ?string $expectedPrimaryLabel): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
+        $metric = $this->metric($report, $key);
+        self::assertSame([$expectedPrimaryLabel, null], [$metric->primarySuppressionLabel, $metric->comparisonSuppressionLabel]);
+    }
+
+    public function testAHiddenMetricLosesItsValueAndItsComparison(): void
     {
         $report = $this->report(new CellSuppressionContext([9]));
 
         $cathlab = $this->metric($report, BenchmarkMetricKey::Cathlab);
-        self::assertSame(
-            ['stats.cell_suppression.cases', null, 0.0, null, 0.0],
-            [$cathlab->primarySuppressionLabel, $cathlab->comparisonSuppressionLabel, $cathlab->primaryValue, $cathlab->ratio, $cathlab->absoluteDelta],
-        );
-        self::assertSame(
-            ['stats.cell_suppression.hospitals', null],
-            [$this->metric($report, BenchmarkMetricKey::Resus)->primarySuppressionLabel, $this->metric($report, BenchmarkMetricKey::Resus)->comparisonSuppressionLabel],
-        );
-        self::assertNull($this->metric($report, BenchmarkMetricKey::Total)->primarySuppressionLabel);
+        self::assertSame([0.0, null, 0.0], [$cathlab->primaryValue, $cathlab->ratio, $cathlab->absoluteDelta]);
+    }
+
+    public function testTheHeaderTotalIsShown(): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
         self::assertNull($report->header->primaryTotalSuppressionLabel);
+    }
+
+    public function testTransportTypeBucketsAreHiddenIncludingTheComplementaryOne(): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
 
         self::assertSame(
             ['1' => ['stats.cell_suppression.complementary', null, 0.0], '2' => ['stats.cell_suppression.hospitals', null, 0.0]],
             $this->buckets($report->transportType),
         );
+    }
+
+    public function testResourceProfileBucketsAreHidden(): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
         self::assertSame(
             ['cathlab' => ['stats.cell_suppression.cases', null, 0.0], 'resus' => ['stats.cell_suppression.hospitals', null, 0.0]],
             $this->buckets($report->resourceProfile),

@@ -6,6 +6,7 @@ namespace App\Tests\Statistics\Unit\Application\CellSuppression;
 
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,20 +21,27 @@ final class CellSuppressionContextTest extends TestCase
         self::assertSame([false, null, []], [$context->isActive(), $context->reason('cpr', 2), $context->partition(['a' => 2])]);
     }
 
-    public function testCellsAreJudgedByTheirHospitalsAndUnknownCellsFailClosed(): void
+    /**
+     * Context: viewer's own hospital 9, `cpr` from hospitals 1, 2 and 3, `resus` from hospital 1 only.
+     *
+     * @return iterable<string, array{string, int, ?CellSuppressionReason}>
+     */
+    public static function cells(): iterable
+    {
+        yield 'enough hospitals and cases' => ['cpr', 12, null];
+        yield 'too few hospitals' => ['resus', 40, CellSuppressionReason::Hospitals];
+        yield 'no hospitals known for the key' => ['shock', 40, CellSuppressionReason::Hospitals];
+        yield 'too few cases' => ['cpr', 9, CellSuppressionReason::Cases];
+    }
+
+    #[DataProvider('cells')]
+    public function testCellsAreJudgedByTheirHospitalsAndUnknownCellsFailClosed(string $key, int $cases, ?CellSuppressionReason $expected): void
     {
         $context = new CellSuppressionContext([9], ['cpr' => [1, 2, 3]])->with(['resus' => [1]]);
 
-        self::assertSame(
-            [null, CellSuppressionReason::Hospitals, CellSuppressionReason::Hospitals, CellSuppressionReason::Cases],
-            [
-                $context->reason('cpr', 12),
-                $context->reason('resus', 40),
-                // No hospitals known for this key.
-                $context->reason('shock', 40),
-                $context->reason('cpr', 9),
-            ],
-        );
+        $reason = $context->reason($key, $cases);
+
+        self::assertSame($expected, $reason);
     }
 
     public function testPartitionsAddTheComplement(): void

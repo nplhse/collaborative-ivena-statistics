@@ -10,6 +10,7 @@ use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkDistributionRow;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class BenchmarkMetricBuilderTest extends TestCase
@@ -75,7 +76,23 @@ final class BenchmarkMetricBuilderTest extends TestCase
      * #1788: an empty primary period (0 cases) against 10 cases with median age 40, mean transport 15 min and
      * 4 of 10 with physician (40 %). The empty side has no value; differences and ratios are undefined.
      */
-    public function testEmptySideHasNoValueInsteadOfZero(): void
+    /**
+     * @return iterable<string, array{BenchmarkMetricKey, array{?float, ?float, ?float, ?float}}>
+     */
+    public static function emptySideMetrics(): iterable
+    {
+        // A count stays a count: 0 cases against 10.
+        yield 'total' => [BenchmarkMetricKey::Total, [0.0, 10.0, -10.0, 0.0]];
+        yield 'with physician' => [BenchmarkMetricKey::WithPhysician, [null, 40.0, null, null]];
+        yield 'median age' => [BenchmarkMetricKey::MedianAge, [null, 40.0, null, null]];
+        yield 'mean transport' => [BenchmarkMetricKey::MeanTransport, [null, 15.0, null, null]];
+    }
+
+    /**
+     * @param array{?float, ?float, ?float, ?float} $expected primary value, comparison value, absolute delta, ratio
+     */
+    #[DataProvider('emptySideMetrics')]
+    public function testEmptySideHasNoValueInsteadOfZero(BenchmarkMetricKey $key, array $expected): void
     {
         $result = new BenchmarkAggregationResult(
             BenchmarkSideCounts::empty(),
@@ -86,21 +103,10 @@ final class BenchmarkMetricBuilderTest extends TestCase
             [],
         );
 
-        $metrics = $this->builder->buildKpiMetrics($result);
-        $values = [];
-        foreach ([BenchmarkMetricKey::Total, BenchmarkMetricKey::WithPhysician, BenchmarkMetricKey::MedianAge, BenchmarkMetricKey::MeanTransport] as $key) {
-            $metric = $this->findMetric($metrics, $key);
-            self::assertNotNull($metric);
-            $values[$key->value] = [$metric->primaryValue, $metric->comparisonValue, $metric->absoluteDelta, $metric->ratio];
-        }
+        $metric = $this->findMetric($this->builder->buildKpiMetrics($result), $key);
 
-        self::assertSame([
-            // A count stays a count: 0 cases against 10.
-            BenchmarkMetricKey::Total->value => [0.0, 10.0, -10.0, 0.0],
-            BenchmarkMetricKey::WithPhysician->value => [null, 40.0, null, null],
-            BenchmarkMetricKey::MedianAge->value => [null, 40.0, null, null],
-            BenchmarkMetricKey::MeanTransport->value => [null, 15.0, null, null],
-        ], $values);
+        self::assertNotNull($metric);
+        self::assertSame($expected, [$metric->primaryValue, $metric->comparisonValue, $metric->absoluteDelta, $metric->ratio]);
     }
 
     public function testZeroOfSomeCasesIsAValueNotMissing(): void

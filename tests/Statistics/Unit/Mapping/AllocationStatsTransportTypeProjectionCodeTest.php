@@ -5,17 +5,33 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Unit\Mapping;
 
 use App\Statistics\Application\Mapping\AllocationStatsTransportTypeProjectionCode;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AllocationStatsTransportTypeProjectionCodeTest extends TestCase
 {
-    public function testMapsDbLettersToStableInts(): void
+    /**
+     * @return iterable<string, array{?string, ?AllocationStatsTransportTypeProjectionCode}>
+     */
+    public static function dbLetters(): iterable
     {
-        self::assertSame(AllocationStatsTransportTypeProjectionCode::Ground, AllocationStatsTransportTypeProjectionCode::tryFromDbLetter('G'));
-        self::assertSame(AllocationStatsTransportTypeProjectionCode::Air, AllocationStatsTransportTypeProjectionCode::tryFromDbLetter('a'));
-        self::assertSame(1, AllocationStatsTransportTypeProjectionCode::tryFromDbLetter('G')->value);
-        self::assertNull(AllocationStatsTransportTypeProjectionCode::tryFromDbLetter(null));
-        self::assertNull(AllocationStatsTransportTypeProjectionCode::tryFromDbLetter(''));
-        self::assertNull(AllocationStatsTransportTypeProjectionCode::tryFromDbLetter('X'));
+        yield 'G' => ['G', AllocationStatsTransportTypeProjectionCode::Ground];
+        yield 'lower-case a' => ['a', AllocationStatsTransportTypeProjectionCode::Air];
+        yield 'null' => [null, null];
+        yield 'empty' => ['', null];
+        yield 'unknown letter' => ['X', null];
+    }
+
+    #[DataProvider('dbLetters')]
+    public function testMapsDbLetters(?string $letter, ?AllocationStatsTransportTypeProjectionCode $expected): void
+    {
+        $code = AllocationStatsTransportTypeProjectionCode::tryFromDbLetter($letter);
+
+        self::assertSame($expected, $code);
+    }
+
+    public function testCodesAreStableInts(): void
+    {
+        self::assertSame([1, 2], array_map(static fn (AllocationStatsTransportTypeProjectionCode $code): int => $code->value, AllocationStatsTransportTypeProjectionCode::cases()));
     }
 }
