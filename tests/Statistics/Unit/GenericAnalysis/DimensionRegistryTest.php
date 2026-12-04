@@ -8,6 +8,7 @@ use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDimensionType;
 use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionException;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DimensionRegistryTest extends TestCase
@@ -63,13 +64,18 @@ final class DimensionRegistryTest extends TestCase
         self::assertSame(AnalysisDimensionType::Categorical, $occasion->type);
     }
 
-    public function testRegistersClinicalIndicatorDimensions(): void
+    public function testRegistersClinicalResourcesDimension(): void
     {
         $resources = $this->registry->get('clinical_resources');
+
         self::assertSame(['resus', 'cathlab'], $resources->fixedBuckets);
         self::assertSame('i.indicator_key', $resources->sqlExpression);
+    }
 
+    public function testRegistersClinicalFeaturesDimension(): void
+    {
         $features = $this->registry->get('clinical_features');
+
         self::assertSame(
             ['with_physician', 'cpr', 'ventilation', 'shock', 'pregnancy', 'work_accident', 'infection'],
             $features->fixedBuckets,
@@ -84,27 +90,39 @@ final class DimensionRegistryTest extends TestCase
         $this->registry->get('evil_column');
     }
 
-    public function testRegistersPhase6ProjectionCodeDimensions(): void
+    /**
+     * @return iterable<string, array{string, string, list<int>}>
+     */
+    public static function projectionCodeDimensions(): iterable
     {
-        $transport = $this->registry->get('transport_type');
-        self::assertSame('transport_type_code', $transport->column);
-        self::assertSame([1, 2], $transport->fixedBuckets);
-
-        $dayTime = $this->registry->get('day_time_bucket');
-        self::assertSame('day_time_bucket_code', $dayTime->column);
-        self::assertSame([2, 3, 4, 1], $dayTime->fixedBuckets);
-
-        $shift = $this->registry->get('shift_bucket');
-        self::assertSame('shift_bucket_code', $shift->column);
-        self::assertSame([2, 3, 1], $shift->fixedBuckets);
+        yield 'transport type' => ['transport_type', 'transport_type_code', [1, 2]];
+        yield 'day time bucket' => ['day_time_bucket', 'day_time_bucket_code', [2, 3, 4, 1]];
+        yield 'shift bucket' => ['shift_bucket', 'shift_bucket_code', [2, 3, 1]];
     }
 
-    public function testRegistersSecondaryIndicationAndWithPhysician(): void
+    /**
+     * @param list<int> $expectedBuckets
+     */
+    #[DataProvider('projectionCodeDimensions')]
+    public function testRegistersProjectionCodeDimensions(string $key, string $expectedColumn, array $expectedBuckets): void
+    {
+        $dimension = $this->registry->get($key);
+
+        self::assertSame($expectedColumn, $dimension->column);
+        self::assertSame($expectedBuckets, $dimension->fixedBuckets);
+    }
+
+    public function testRegistersSecondaryIndication(): void
     {
         $secondary = $this->registry->get('secondary_indication');
-        self::assertSame('secondary_indication_normalized_id', $secondary->column);
 
+        self::assertSame('secondary_indication_normalized_id', $secondary->column);
+    }
+
+    public function testRegistersWithPhysicianAsBooleanDimension(): void
+    {
         $withPhysician = $this->registry->get('with_physician');
+
         self::assertSame('is_with_physician', $withPhysician->column);
         self::assertSame(AnalysisDimensionType::Boolean, $withPhysician->type);
     }

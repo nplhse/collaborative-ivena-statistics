@@ -87,48 +87,42 @@ final class GenericAnalysisDimensionPolicyTest extends TestCase
         ));
     }
 
-    public function testStateDimensionRequiresStateScope(): void
+    public function testStateDimensionIsDeniedOutsideStateScope(): void
     {
         $user = $this->createStub(User::class);
         $this->hospitalAccess->method('isAdminHospitalScopeUser')->willReturn(false);
 
-        self::assertFalse($this->policy->isAllowed(
-            'state',
-            $this->filter(StatisticsFilterScope::Public),
-            $user,
-        ));
-        self::assertTrue($this->policy->isAllowed(
-            'state',
-            $this->filter(StatisticsFilterScope::State, stateId: 1),
-            $user,
-        ));
+        $allowed = $this->policy->isAllowed('state', $this->filter(StatisticsFilterScope::Public), $user);
+
+        self::assertFalse($allowed);
     }
 
-    public function testUnknownDimensionIsDenied(): void
+    public function testStateDimensionIsAllowedInStateScope(): void
     {
-        self::assertFalse($this->policy->isAllowed(
-            'unknown_dimension',
-            $this->filter(StatisticsFilterScope::Public),
-            null,
-        ));
+        $user = $this->createStub(User::class);
+        $this->hospitalAccess->method('isAdminHospitalScopeUser')->willReturn(false);
+
+        $allowed = $this->policy->isAllowed('state', $this->filter(StatisticsFilterScope::State, stateId: 1), $user);
+
+        self::assertTrue($allowed);
     }
 
-    public function testRegisteredStandardDimensionIsAllowed(): void
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function publicDimensionsWithoutUser(): iterable
     {
-        self::assertTrue($this->policy->isAllowed(
-            'hour',
-            $this->filter(StatisticsFilterScope::Public),
-            null,
-        ));
+        yield 'unknown dimension' => ['unknown_dimension', false];
+        yield 'registered standard dimension' => ['hour', true];
+        yield 'hospital cohort' => ['hospital_cohort', true];
     }
 
-    public function testHospitalCohortDimensionAlwaysAllowed(): void
+    #[DataProvider('publicDimensionsWithoutUser')]
+    public function testDimensionOnPublicScopeWithoutUser(string $dimensionKey, bool $expected): void
     {
-        self::assertTrue($this->policy->isAllowed(
-            'hospital_cohort',
-            $this->filter(StatisticsFilterScope::Public),
-            null,
-        ));
+        $allowed = $this->policy->isAllowed($dimensionKey, $this->filter(StatisticsFilterScope::Public), null);
+
+        self::assertSame($expected, $allowed);
     }
 
     private function filter(
