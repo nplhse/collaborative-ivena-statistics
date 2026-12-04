@@ -12,26 +12,55 @@ use PHPUnit\Framework\TestCase;
 
 final class InsightDimensionRegistryTest extends TestCase
 {
-    public function testOrdersProvidersAndExposesNavAndTeasers(): void
+    public function testTheFeaturedProviderIsTheOneMarkedFeatured(): void
     {
-        $indications = $this->provider(InsightDimensionKey::Indications, InsightNavPlacement::Primary, 10, featured: true);
-        $groups = $this->provider(InsightDimensionKey::IndicationGroups, InsightNavPlacement::Nested, 11);
-        $assignments = $this->provider(InsightDimensionKey::Assignments, InsightNavPlacement::Primary, 30);
-        $infections = $this->provider(InsightDimensionKey::Infections, InsightNavPlacement::Primary, 60);
+        $registry = $this->registry();
 
-        $registry = new InsightDimensionRegistry([$infections, $groups, $assignments, $indications]);
+        $featured = $registry->featured();
 
-        self::assertSame(InsightDimensionKey::Indications, $registry->featured()->key());
+        self::assertSame(InsightDimensionKey::Indications, $featured->key());
+    }
+
+    public function testPrimaryNavHoldsThePrimaryProvidersInTheirOrder(): void
+    {
+        $registry = $this->registry();
+
+        $primaryNav = $registry->primaryNav();
+
         self::assertSame(
             [InsightDimensionKey::Indications, InsightDimensionKey::Assignments, InsightDimensionKey::Infections],
-            array_map(static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(), $registry->primaryNav()),
+            array_map(static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(), $primaryNav),
         );
+    }
+
+    public function testOverviewTeasersLeaveOutTheFeaturedAndNestedProviders(): void
+    {
+        $registry = $this->registry();
+
+        $teasers = $registry->overviewTeasers();
+
         self::assertSame(
             [InsightDimensionKey::Assignments, InsightDimensionKey::Infections],
-            array_map(static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(), $registry->overviewTeasers()),
+            array_map(static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(), $teasers),
         );
-        self::assertSame($indications, $registry->getBySlug('indications'));
-        self::assertNull($registry->getBySlug('unknown'));
+    }
+
+    public function testGetBySlugFindsTheProvider(): void
+    {
+        $registry = $this->registry();
+
+        $provider = $registry->getBySlug('indications');
+
+        self::assertSame(InsightDimensionKey::Indications, $provider?->key());
+    }
+
+    public function testGetBySlugReturnsNullForAnUnknownSlug(): void
+    {
+        $registry = $this->registry();
+
+        $provider = $registry->getBySlug('unknown');
+
+        self::assertNull($provider);
     }
 
     public function testUnknownDimensionThrows(): void
@@ -50,6 +79,20 @@ final class InsightDimensionRegistryTest extends TestCase
 
         $this->expectException(\LogicException::class);
         $registry->featured();
+    }
+
+    /**
+     * Providers in a shuffled order: indications (primary, featured, 10), groups (nested, 11), assignments (primary, 30),
+     * infections (primary, 60).
+     */
+    private function registry(): InsightDimensionRegistry
+    {
+        return new InsightDimensionRegistry([
+            $this->provider(InsightDimensionKey::Infections, InsightNavPlacement::Primary, 60),
+            $this->provider(InsightDimensionKey::IndicationGroups, InsightNavPlacement::Nested, 11),
+            $this->provider(InsightDimensionKey::Assignments, InsightNavPlacement::Primary, 30),
+            $this->provider(InsightDimensionKey::Indications, InsightNavPlacement::Primary, 10, featured: true),
+        ]);
     }
 
     private function provider(

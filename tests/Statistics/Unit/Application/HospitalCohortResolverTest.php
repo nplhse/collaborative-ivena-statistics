@@ -8,26 +8,34 @@ use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\Application\Cohort\HospitalCohortResolver;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HospitalCohortResolverTest extends TestCase
 {
-    public function testAllMatrixKeysResolveToSingleLocationAndTier(): void
+    public function testTheMatrixHasNineCohorts(): void
     {
-        $resolver = new HospitalCohortResolver();
-
         self::assertCount(9, HospitalCohortKey::all());
+    }
 
+    /**
+     * @return iterable<string, array{HospitalCohortKey}>
+     */
+    public static function matrixKeys(): iterable
+    {
         foreach (HospitalCohortKey::all() as $key) {
-            $cohort = $resolver->resolve($key);
-
-            self::assertSame([$key->location, $key->tier], [
-                $cohort->key->location,
-                $cohort->key->tier,
-            ]);
-            self::assertCount(1, $cohort->locationCodeValues());
-            self::assertCount(1, $cohort->tierCodeValues());
+            yield $key->value() => [$key];
         }
+    }
+
+    #[DataProvider('matrixKeys')]
+    public function testEachMatrixKeyResolvesToItsSingleLocationAndTier(HospitalCohortKey $key): void
+    {
+        $cohort = new HospitalCohortResolver()->resolve($key);
+
+        self::assertSame([$key->location, $key->tier], [$cohort->key->location, $cohort->key->tier]);
+        self::assertCount(1, $cohort->locationCodeValues());
+        self::assertCount(1, $cohort->tierCodeValues());
     }
 
     public function testResolvesMixedExtendedCombination(): void

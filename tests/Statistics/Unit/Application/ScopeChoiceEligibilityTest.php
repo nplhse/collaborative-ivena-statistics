@@ -12,6 +12,7 @@ use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\Contract\ScopeCasesPerHospitalReaderInterface;
 use App\Statistics\Application\ScopeChoiceEligibility;
 use App\User\Domain\Entity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -25,51 +26,105 @@ use PHPUnit\Framework\TestCase;
  */
 final class ScopeChoiceEligibilityTest extends TestCase
 {
-    public function testViewerWithoutOwnHospitalsOnlyGetsScopesThatPassTheRule(): void
+    public function testStatesThatFailTheRuleAreBlocked(): void
     {
         $eligibility = $this->eligibility(admin: false, ownHospitalIds: []);
-        $viewer = new User();
 
-        self::assertSame(
-            [[2], [7], true, false, true],
-            [
-                $eligibility->blockedStateIds($viewer),
-                $eligibility->blockedDispatchAreaIds($viewer),
-                $eligibility->allowsCohort($viewer, new HospitalCohortKey(HospitalLocation::URBAN, HospitalTier::BASIC)),
-                $eligibility->allowsCohort($viewer, new HospitalCohortKey(HospitalLocation::RURAL, HospitalTier::FULL)),
-                // No cases in the window: not blocked.
-                $eligibility->allowsState($viewer, 99),
-            ],
-        );
+        $blocked = $eligibility->blockedStateIds(new User());
+
+        self::assertSame([2], $blocked);
+    }
+
+    public function testDispatchAreasThatFailTheRuleAreBlocked(): void
+    {
+        $eligibility = $this->eligibility(admin: false, ownHospitalIds: []);
+
+        $blocked = $eligibility->blockedDispatchAreaIds(new User());
+
+        self::assertSame([7], $blocked);
+    }
+
+    /**
+     * @return iterable<string, array{HospitalCohortKey, bool}>
+     */
+    public static function cohorts(): iterable
+    {
+        yield 'three hospitals with even cases' => [new HospitalCohortKey(HospitalLocation::URBAN, HospitalTier::BASIC), true];
+        yield 'a single hospital' => [new HospitalCohortKey(HospitalLocation::RURAL, HospitalTier::FULL), false];
+    }
+
+    #[DataProvider('cohorts')]
+    public function testCohortsAreAllowedOnlyWhenTheyPassTheRule(HospitalCohortKey $cohort, bool $expected): void
+    {
+        $eligibility = $this->eligibility(admin: false, ownHospitalIds: []);
+
+        $allowed = $eligibility->allowsCohort(new User(), $cohort);
+
+        self::assertSame($expected, $allowed);
+    }
+
+    public function testAStateWithoutCasesInTheWindowIsNotBlocked(): void
+    {
+        $eligibility = $this->eligibility(admin: false, ownHospitalIds: []);
+
+        $allowed = $eligibility->allowsState(new User(), 99);
+
+        self::assertTrue($allowed);
     }
 
     public function testTheViewersOwnDominantHospitalIsLeftOut(): void
     {
         $eligibility = $this->eligibility(admin: false, ownHospitalIds: [20]);
 
-        self::assertSame([], $eligibility->blockedStateIds(new User()));
+        $blocked = $eligibility->blockedStateIds(new User());
+
+        self::assertSame([], $blocked);
     }
 
-    public function testAnonymousViewersAreRestrictedToo(): void
+    /**
+     * @return iterable<string, array{int, bool}>
+     */
+    public static function statesForAnonymousViewers(): iterable
+    {
+        yield 'one dominant hospital' => [2, false];
+        yield 'three similar hospitals' => [1, true];
+    }
+
+    #[DataProvider('statesForAnonymousViewers')]
+    public function testAnonymousViewersAreRestrictedToo(int $stateId, bool $expected): void
     {
         $eligibility = $this->eligibility(admin: false, ownHospitalIds: []);
 
-        self::assertSame([false, true], [$eligibility->allowsState(null, 2), $eligibility->allowsState(null, 1)]);
+        $allowed = $eligibility->allowsState(null, $stateId);
+
+        self::assertSame($expected, $allowed);
     }
 
-    public function testAdministratorsAreNotRestricted(): void
+    public function testAdministratorsHaveNoBlockedStates(): void
     {
         $eligibility = $this->eligibility(admin: true, ownHospitalIds: []);
-        $viewer = new User();
 
-        self::assertSame(
-            [[], true, true],
-            [
-                $eligibility->blockedStateIds($viewer),
-                $eligibility->allowsDispatchArea($viewer, 7),
-                $eligibility->allowsCohort($viewer, new HospitalCohortKey(HospitalLocation::RURAL, HospitalTier::FULL)),
-            ],
-        );
+        $blocked = $eligibility->blockedStateIds(new User());
+
+        self::assertSame([], $blocked);
+    }
+
+    public function testAdministratorsMayChooseADispatchAreaThatFailsTheRule(): void
+    {
+        $eligibility = $this->eligibility(admin: true, ownHospitalIds: []);
+
+        $allowed = $eligibility->allowsDispatchArea(new User(), 7);
+
+        self::assertTrue($allowed);
+    }
+
+    public function testAdministratorsMayChooseACohortThatFailsTheRule(): void
+    {
+        $eligibility = $this->eligibility(admin: true, ownHospitalIds: []);
+
+        $allowed = $eligibility->allowsCohort(new User(), new HospitalCohortKey(HospitalLocation::RURAL, HospitalTier::FULL));
+
+        self::assertTrue($allowed);
     }
 
     /**
