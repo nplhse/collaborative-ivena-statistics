@@ -148,10 +148,17 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
             'location' => HospitalLocation::URBAN,
         ]);
 
-        SpecialityFactory::createOne(['name' => 'OverviewCmpSpec']);
-        DepartmentFactory::createOne(['name' => 'OverviewCmpDept']);
-        AssignmentFactory::createOne(['name' => 'OverviewCmpAssign']);
-        IndicationRawFactory::createOne(['name' => 'OverviewCmpRaw', 'code' => 912_371]);
+        // Every relation is passed explicitly, so the 265 allocations do not each look up random related rows.
+        $related = [
+            'speciality' => SpecialityFactory::createOne(['name' => 'OverviewCmpSpec']),
+            'department' => DepartmentFactory::createOne(['name' => 'OverviewCmpDept']),
+            'assignment' => AssignmentFactory::createOne(['name' => 'OverviewCmpAssign']),
+            'indicationRaw' => IndicationRawFactory::createOne(['name' => 'OverviewCmpRaw', 'code' => 912_371]),
+            'infection' => null,
+            'occasion' => null,
+            'secondaryTransport' => null,
+            'assessment' => null,
+        ];
         $indication = IndicationNormalizedFactory::createOne(['name' => 'OverviewCmpNorm']);
 
         $import = ImportFactory::createOne(['name' => 'OverviewCmpImport', 'hospital' => $hospital, 'createdBy' => $user]);
@@ -159,6 +166,7 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends KernelTestCase
         foreach (['2026-10-05 10:00:00' => 100, '2026-10-20 10:00:00' => 40, '2026-11-05 10:00:00' => 125] as $createdAt => $count) {
             $at = new \DateTimeImmutable($createdAt);
             AllocationFactory::createMany($count, [
+                ...$related,
                 'import' => $import,
                 'hospital' => $hospital,
                 'state' => $state,

@@ -288,10 +288,17 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             'location' => HospitalLocation::URBAN,
         ]);
 
-        SpecialityFactory::createOne(['name' => 'OverviewInsightsSpec']);
-        DepartmentFactory::createOne(['name' => 'OverviewInsightsDept']);
-        AssignmentFactory::createOne(['name' => 'OverviewInsightsAssign']);
-        IndicationRawFactory::createOne(['name' => 'OverviewInsightsRaw', 'code' => 912_361]);
+        // Every relation is passed explicitly, so the 570 allocations do not each look up random related rows.
+        $related = [
+            'speciality' => SpecialityFactory::createOne(['name' => 'OverviewInsightsSpec']),
+            'department' => DepartmentFactory::createOne(['name' => 'OverviewInsightsDept']),
+            'assignment' => AssignmentFactory::createOne(['name' => 'OverviewInsightsAssign']),
+            'indicationRaw' => IndicationRawFactory::createOne(['name' => 'OverviewInsightsRaw', 'code' => 912_361]),
+            'infection' => null,
+            'occasion' => null,
+            'secondaryTransport' => null,
+            'assessment' => null,
+        ];
         $indicationNormalized = IndicationNormalizedFactory::createOne(['name' => 'OverviewInsightsNorm']);
 
         $import = ImportFactory::createOne([
@@ -301,6 +308,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         ]);
 
         $allocationDefaults = [
+            ...$related,
             'import' => $import,
             'hospital' => $hospital,
             'state' => $state,
