@@ -20,6 +20,7 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
+use App\Statistics\Application\Contract\ImportAllocationRangeReaderInterface;
 use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterface;
 use App\Statistics\Application\Message\CheckOverviewMaterializedViews;
@@ -158,7 +159,7 @@ final class RebuildAllocationStatsProjectionHandlerIntegrationTest extends Kerne
             $container->get(ProjectionOverviewChangeDetectorInterface::class),
             $container->get(OverviewMaterializedViewsInterface::class),
             $container->get(ClosureRebuildRequestInterface::class),
-            $container->get(Connection::class),
+            $container->get(ImportAllocationRangeReaderInterface::class),
             $container->get(LoggerInterface::class),
             $container->get(AllocationProjectionRunTelemetryInterface::class),
         );
