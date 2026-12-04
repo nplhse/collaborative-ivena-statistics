@@ -63,7 +63,7 @@ final class SavedExplorerViewLabelResolverTest extends TestCase
             isSystem: false,
         );
 
-        $translator = $this->createMock(TranslatorInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
         $resolver = new SavedExplorerViewLabelResolver($translator);
 
         self::assertNull($resolver->description($view));

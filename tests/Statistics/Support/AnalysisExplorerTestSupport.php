@@ -47,7 +47,7 @@ use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculator;
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\MockClock;
@@ -91,17 +91,17 @@ trait AnalysisExplorerTestSupport
         );
     }
 
-    protected function createAdminHospitalAccess(): HospitalAccessInterface&MockObject
+    protected function createAdminHospitalAccess(): HospitalAccessInterface&Stub
     {
-        $hospitalAccess = $this->createMock(HospitalAccessInterface::class);
+        $hospitalAccess = $this->createStub(HospitalAccessInterface::class);
         $hospitalAccess->method('isAdminHospitalScopeUser')->willReturn(true);
 
         return $hospitalAccess;
     }
 
-    protected function createSecurityWithoutUser(): Security&MockObject
+    protected function createSecurityWithoutUser(): Security&Stub
     {
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(null);
 
         return $security;
@@ -169,7 +169,7 @@ trait AnalysisExplorerTestSupport
     protected function createExplorerChartPresenter(): ExplorerChartPresenter
     {
         $metricRegistry = $this->createMetricRegistry();
-        $translator = $this->createMock(TranslatorInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(
             static fn (string $id): string => match ($id) {
                 'stats.analysis_explorer.dimension.month' => 'Month',
@@ -239,7 +239,7 @@ trait AnalysisExplorerTestSupport
     ): AllocationsCountQuery {
         $dimensionRegistry = new DimensionRegistry();
         $metricRegistry = $this->createMetricRegistry();
-        $entityLabelResolver = $this->createMock(GenericAnalysisEntityLabelResolverInterface::class);
+        $entityLabelResolver = $this->createStub(GenericAnalysisEntityLabelResolverInterface::class);
         $entityLabelResolver->method('supports')->willReturn(false);
 
         $labelResolver = new AnalysisDimensionLabelResolver(
@@ -302,7 +302,7 @@ trait AnalysisExplorerTestSupport
             ['stats.analysis_explorer.table.footer_maximum', [], 'statistics', null, 'Max.'],
         ];
 
-        $translator = $this->createMock(TranslatorInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnMap(array_merge($defaults, $messages));
 
         return $translator;

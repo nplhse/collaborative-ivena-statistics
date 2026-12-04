@@ -11,7 +11,6 @@ use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCod
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
-use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Translation\IdentityTranslator;
 
 final class IndicationDashboardAssemblerTest extends TestCase
