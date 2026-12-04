@@ -27,19 +27,25 @@ final class StatisticsTransportTimeSqlTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{\Closure(): string, string}>
      */
     public static function aggregateHelpers(): iterable
     {
-        yield 'median without alias' => [StatisticsTransportTimeSql::medianPreciseMinutes(), StatisticsTransportTimeSql::PRECISE_MINUTES_EXPRESSION];
-        yield 'median with alias' => [StatisticsTransportTimeSql::medianPreciseMinutes('asp'), 'EXTRACT(EPOCH FROM (asp.arrival_at - asp.created_at))'];
-        yield 'mean' => [StatisticsTransportTimeSql::meanPreciseMinutes(), 'AVG(CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))'];
-        yield 'percentile' => [StatisticsTransportTimeSql::percentilePreciseMinutes(0.25), 'PERCENTILE_CONT(0.25)'];
+        // Closures, so the helpers run inside the test (and its coverage), not while PHPUnit collects the cases.
+        yield 'median without alias' => [static fn (): string => StatisticsTransportTimeSql::medianPreciseMinutes(), StatisticsTransportTimeSql::PRECISE_MINUTES_EXPRESSION];
+        yield 'median with alias' => [static fn (): string => StatisticsTransportTimeSql::medianPreciseMinutes('asp'), 'EXTRACT(EPOCH FROM (asp.arrival_at - asp.created_at))'];
+        yield 'mean' => [static fn (): string => StatisticsTransportTimeSql::meanPreciseMinutes(), 'AVG(CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))'];
+        yield 'percentile' => [static fn (): string => StatisticsTransportTimeSql::percentilePreciseMinutes(0.25), 'PERCENTILE_CONT(0.25)'];
     }
 
+    /**
+     * @param \Closure(): string $helper
+     */
     #[DataProvider('aggregateHelpers')]
-    public function testAggregateHelpersUsePreciseExpression(string $sql, string $expectedPart): void
+    public function testAggregateHelpersUsePreciseExpression(\Closure $helper, string $expectedPart): void
     {
+        $sql = $helper();
+
         self::assertStringContainsString($expectedPart, $sql);
     }
 
