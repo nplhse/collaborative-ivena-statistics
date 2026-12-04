@@ -7,6 +7,7 @@ namespace App\Tests\Statistics\Integration\GenericAnalysis;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
+use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResultRow;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
@@ -41,7 +42,7 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
         self::assertSame(['count'], $result->metricKeys);
         self::assertSame(
             [[1, 1, 2], [1, 2, 1], [2, 1, 1]],
-            array_map(static fn ($row): array => [$row->bucket, $row->series, $row->countValue()], $result->rows),
+            array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->series, $row->countValue()], $result->rows),
         );
     }
 
