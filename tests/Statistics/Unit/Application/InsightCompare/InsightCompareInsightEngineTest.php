@@ -8,6 +8,7 @@ use App\Statistics\Application\InsightCompare\DTO\InsightCompareInsight;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareInsightSeverity;
 use App\Statistics\Application\InsightCompare\InsightCompareInsightEngine;
 use App\Statistics\Infrastructure\Query\InsightCompare\Dto\InsightCompareSideCounts;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class InsightCompareInsightEngineTest extends TestCase
@@ -110,6 +111,30 @@ final class InsightCompareInsightEngineTest extends TestCase
 
         self::assertNotContains('resus', $ids);
         self::assertNotContains('resus_low', $ids);
+    }
+
+    /**
+     * Both cases have a resus ratio of 2.0, above the minimum ratio of 1.5. Only the rates 8 % and 4 % are at least
+     * 3 percentage points apart; 2 % and 1 % are 1 point apart and give no insight.
+     */
+    #[DataProvider('highRatioRateGapProvider')]
+    public function testHighRatioNeedsAtLeastThreePercentagePointsDifference(int $resusA, int $resusB, bool $expected): void
+    {
+        $ids = $this->insightIds($this->engine->build(
+            $this->sideCounts(total: 100, resus: $resusA),
+            $this->sideCounts(total: 100, resus: $resusB),
+        ));
+
+        self::assertSame($expected, \in_array('resus', $ids, true));
+    }
+
+    /**
+     * @return iterable<string, array{int, int, bool}>
+     */
+    public static function highRatioRateGapProvider(): iterable
+    {
+        yield '2 % vs 1 %: 1 point' => [2, 1, false];
+        yield '8 % vs 4 %: 4 points' => [8, 4, true];
     }
 
     public function testDoesNotFillSixInsightsForSimilarProfiles(): void
