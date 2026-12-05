@@ -22,6 +22,7 @@ use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\Insights\HospitalInsight;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportSegment;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportTopRow;
@@ -29,6 +30,7 @@ use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportView;
 use App\Statistics\Application\SummarizedReport\Monthly\MonthlyReportBuilder;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 
 /**
  * Every number of the monthly report follows the filter drawer (#1039).
@@ -87,6 +89,35 @@ final class MonthlyReportBuilderDrawerFilterTest extends DatabaseKernelTestCase
         self::assertSame([['label' => 'Feb 2024', 'value' => 5], ['label' => 'Mar 2024', 'value' => 10]], $view->allocationTrend);
     }
 
+    /**
+     * The rejection rate counts rejected import rows, which have no urgency or other drawer field. Its insight
+     * (10 % rejected in February, 5 % in March: −5 pp) carries a note only when a drawer filter is active (#1039).
+     */
+    public function testTheRejectionRateInsightIsMarkedAsUnfilteredOnlyWithADrawerFilter(): void
+    {
+        $hospitalId = $this->seed();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([['2024-02-15', 10], ['2024-03-15', 5]] as [$date, $rejected]) {
+            $connection->insert('kpi_daily', [
+                'date' => $date,
+                'hospital_id' => $hospitalId,
+                'imports_count' => 1,
+                'successful_imports_count' => 1,
+                'records_total' => 100,
+                'records_processed' => 100 - $rejected,
+                'records_rejected' => $rejected,
+                'failed_imports_count' => 0,
+                'created_at' => $date.' 12:00:00',
+            ]);
+        }
+
+        $unfiltered = $this->build($hospitalId, null);
+        $filtered = $this->build($hospitalId, new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value));
+
+        self::assertSame([], $this->insightNotes($unfiltered));
+        self::assertSame(['Applies to all imported rows, regardless of the filter.'], $this->insightNotes($filtered));
+    }
+
     private function build(int $hospitalId, ?StatisticsDrawerFilter $drawerFilter): MonthlyReportView
     {
         return self::getContainer()->get(MonthlyReportBuilder::class)->build(
@@ -100,6 +131,14 @@ final class MonthlyReportBuilderDrawerFilterTest extends DatabaseKernelTestCase
             2024,
             3,
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function insightNotes(MonthlyReportView $view): array
+    {
+        return array_values(array_filter(array_map(static fn (HospitalInsight $insight): ?string => $insight->note, $view->insights)));
     }
 
     /**
