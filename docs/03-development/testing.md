@@ -32,6 +32,7 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 
 ### Structure
 
+- **Unit test paths mirror `src`**: `src/Statistics/ClosureAnalytics/Application/Volume/ClosureVolumeClock.php` is tested in `tests/Statistics/Unit/ClosureAnalytics/Application/Volume/ClosureVolumeClockTest.php`, with the namespace to match. A test named after a behaviour rather than a class (`ClosureVolumeWindowEdgesTest`) sits next to the main class it exercises.
 - **One behaviour per test**, readable without knowing the whole fixture set. Few helpers, no logic (loops, conditions) in the test itself; repeat cases go into a `#[DataProvider]`.
 - **Arrange, Act, Assert**: three blocks separated by blank lines, one act per test. Comments only where the blocks are not obvious.
 - **Expected values can be followed by hand**: small fixtures with explicit numbers, not snapshots of the current output (see [AGENTS.md](../../AGENTS.md#changes-to-statistics) for statistics).
