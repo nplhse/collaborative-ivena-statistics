@@ -21,14 +21,20 @@ final readonly class ExplorerSystemViewSeeder
     ) {
     }
 
-    public function sync(): ExplorerSystemViewSyncResult
+    /**
+     * @param list<string>|null $slugs the system views to sync; null syncs all of them
+     *
+     * @throws \InvalidArgumentException when a slug names no system view
+     */
+    public function sync(?array $slugs = null): ExplorerSystemViewSyncResult
     {
+        $definitions = $this->definitions($slugs);
         $admin = $this->resolveAdminUser();
         $created = 0;
         $updated = 0;
         $skipped = 0;
 
-        foreach (ExplorerSystemViewDefinitions::all() as $definition) {
+        foreach ($definitions as $definition) {
             $slug = $definition['slug'];
             $titleKey = self::titleKey($slug);
             $descriptionKey = self::descriptionKey($slug);
@@ -118,6 +124,29 @@ final readonly class ExplorerSystemViewSeeder
             && $existing->isSystem()
             && $existing->getConfigJson() === $configJson
             && $existing->wasCreatedBy($admin);
+    }
+
+    /**
+     * @param list<string>|null $slugs
+     *
+     * @return list<array{slug: string, category: string, preferences: array<string, mixed>}>
+     */
+    private function definitions(?array $slugs): array
+    {
+        $definitions = ExplorerSystemViewDefinitions::all();
+        if (null === $slugs) {
+            return $definitions;
+        }
+
+        $unknown = array_diff($slugs, array_column($definitions, 'slug'));
+        if ([] !== $unknown) {
+            throw new \InvalidArgumentException(sprintf('Unknown explorer system view(s): %s.', implode(', ', $unknown)));
+        }
+
+        return array_values(array_filter(
+            $definitions,
+            static fn (array $definition): bool => \in_array($definition['slug'], $slugs, true),
+        ));
     }
 
     public static function titleKey(string $slug): string
