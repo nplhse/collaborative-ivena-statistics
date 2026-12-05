@@ -29,6 +29,7 @@ use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareMetricsQuery;
 use App\Statistics\Infrastructure\Query\InsightCompare\InsightCompareSliceQuery;
+use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -41,6 +42,7 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use Factories;
+    use InsertsProjectionRowsTrait;
 
     public function testCountsTwoIndicationsInOneScan(): void
     {
@@ -351,6 +353,31 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
 
         self::assertSame(5, $result->sideA->total);
         self::assertSame(2, $result->sideB->total);
+    }
+
+    /**
+     * Each side has its own hospital scope (the compare page can change the scope of side B only). Hospital 101 has
+     * 3 cases of the indication, 102 has 2 and 103 has 1.
+     */
+    public function testCountsSeparateHospitalScopesPerSide(): void
+    {
+        self::bootKernel();
+
+        $indication = IndicationNormalizedFactory::createOne(['name' => 'Scope Per Side']);
+        foreach ([101, 101, 101, 102, 102, 103] as $day => $hospitalId) {
+            $this->insertProjectionRow(\sprintf('2026-03-%02d 10:00:00', $day + 2), [
+                'hospital_id' => $hospitalId,
+                'indication_normalized_id' => $indication->getId(),
+            ]);
+        }
+        $period = new StatisticsPeriodBounds(new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00'));
+        $query = self::getContainer()->get(InsightCompareMetricsQuery::class);
+
+        $result = $query->fetch([$indication->getId()], [$indication->getId()], new StatisticsScopeCriteria([101]), $period, new StatisticsScopeCriteria([102, 103]), $period);
+        self::assertSame([3, 3], [$result->sideA->total, $result->sideB->total]);
+
+        $result = $query->fetch([$indication->getId()], [$indication->getId()], new StatisticsScopeCriteria([102]), $period, new StatisticsScopeCriteria([103]), $period);
+        self::assertSame([2, 1], [$result->sideA->total, $result->sideB->total]);
     }
 
     /**
