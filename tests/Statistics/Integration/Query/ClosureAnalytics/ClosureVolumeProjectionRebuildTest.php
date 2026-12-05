@@ -499,10 +499,10 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::bootKernel();
         $seed = $this->seedComparableTuesday();
         $connection = self::getContainer()->get(Connection::class);
-        $closure = $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2099-01-01 00:00:00', 'ongoing');
+        $closure = $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-03 06:00:00', 'ongoing');
         $this->rebuildAllocations($seed['importId']);
-        // A fixed "now" keeps the ongoing closure's hours independent of the day the suite runs.
-        self::mockTime(new \DateTimeImmutable('2026-06-10 12:00:00', new \DateTimeZone('Europe/Berlin')));
+        // The closure is planned until 06:00 the next day (a closure lasts at most 24 hours); at 12:00 it still runs.
+        self::mockTime(new \DateTimeImmutable('2026-06-02 12:00:00', new \DateTimeZone('Europe/Berlin')));
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
 
         $detail = self::getContainer()->get(ClosureVolumeReadModel::class)->detail(

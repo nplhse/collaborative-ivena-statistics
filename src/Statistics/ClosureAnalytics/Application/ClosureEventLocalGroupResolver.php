@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Application;
 
+use App\Statistics\ClosureAnalytics\Application\Contract\ClosureGroupEventKeyReaderInterface;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventLocalGroupRef;
-use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventType;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureIntervalRow;
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\ParameterType;
 
 final readonly class ClosureEventLocalGroupResolver
 {
-    public function __construct(private Connection $connection)
+    public function __construct(private ClosureGroupEventKeyReaderInterface $eventKeyReader)
     {
     }
 
@@ -45,7 +42,7 @@ final readonly class ClosureEventLocalGroupResolver
         }
 
         // IVENA group ids are usually numeric; PHP turns numeric array keys into int.
-        $eventKeys = $this->eventKeysForSourceGroups($hospitalId, array_map(strval(...), array_keys($grouped)));
+        $eventKeys = $this->eventKeyReader->eventKeysForSourceGroups($hospitalId, array_map(strval(...), array_keys($grouped)));
         $refs = [];
         foreach ($grouped as $sourceGroupId => $data) {
             $sourceGroupId = (string) $sourceGroupId;
@@ -70,40 +67,5 @@ final readonly class ClosureEventLocalGroupResolver
         );
 
         return $refs;
-    }
-
-    /**
-     * @param list<string> $sourceGroupIds
-     *
-     * @return array<string, string>
-     */
-    private function eventKeysForSourceGroups(int $hospitalId, array $sourceGroupIds): array
-    {
-        if ([] === $sourceGroupIds) {
-            return [];
-        }
-
-        /** @var array<string, string> $rows */
-        $rows = $this->connection->fetchAllKeyValue(
-            <<<'SQL'
-SELECT source_group_id, id::text
-FROM closure_event
-WHERE hospital_id = :hospital
-  AND event_type = :event_type
-  AND source_group_id IN (:source_group_ids)
-SQL,
-            [
-                'hospital' => $hospitalId,
-                'event_type' => ClosureEventType::Group->value,
-                'source_group_ids' => $sourceGroupIds,
-            ],
-            [
-                'hospital' => ParameterType::INTEGER,
-                'event_type' => ParameterType::STRING,
-                'source_group_ids' => ArrayParameterType::STRING,
-            ],
-        );
-
-        return $rows;
     }
 }
