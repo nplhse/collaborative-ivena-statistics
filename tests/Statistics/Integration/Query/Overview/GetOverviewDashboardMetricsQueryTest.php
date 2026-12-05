@@ -33,16 +33,23 @@ use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
+    /**
+     * One allocation on Tuesday 2025-04-01 08:00 (female, 40, inpatient, with physician, ventilated, resus, 30 minutes
+     * of transport). The last 12 months before 2025-06-01 contain it, so every count is 0 or 1.
+     */
     public function testBundleMatchesLegacyOverviewQueriesForScopedHospital(): void
     {
+        self::mockTime('2025-06-01 12:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'dashboard-metrics-'.bin2hex(random_bytes(4))]);
@@ -119,6 +126,16 @@ final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
         $gender = $legacy->gender()($scopedCriteria);
         $urgency = $legacy->urgency()($scopedCriteria);
 
+        self::assertSame(1, $bundle->scopedTotal);
+        self::assertSame([1, 0, 1, 0, 0, 1], [$bundle->withPhysician, $bundle->cpr, $bundle->ventilated, $bundle->infectious, $bundle->cathlab, $bundle->resus]);
+        self::assertSame(['M' => 0, 'F' => 1, 'X' => 0], $bundle->genderCounts);
+        self::assertSame([1 => 0, 2 => 1, 3 => 0], $bundle->urgencyCounts);
+        self::assertSame(0, $bundle->nightDaytime);
+        self::assertSame(0, $bundle->weekend);
+        self::assertSame(1, $bundle->ageGroupCounts['40_49']);
+        self::assertSame(40.0, $bundle->medianAge);
+        self::assertSame(30.0, $bundle->meanTransportMinutes);
+
         self::assertSame($totals->scopedTotal, $bundle->scopedTotal);
         self::assertSame($summary->total, $bundle->scopedTotal);
         self::assertSame($summary->withPhysician, $bundle->withPhysician);
@@ -129,15 +146,6 @@ final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
         self::assertSame($summary->resus, $bundle->resus);
         self::assertSame($this->normalizedGender($gender), $bundle->genderCounts);
         self::assertSame($this->normalizedUrgency($urgency), $bundle->urgencyCounts);
-        self::assertGreaterThanOrEqual(0, $bundle->nightDaytime);
-        self::assertGreaterThanOrEqual(0, $bundle->weekend);
-        self::assertArrayHasKey('40_49', $bundle->ageGroupCounts);
-        if (null !== $bundle->medianAge) {
-            self::assertSame(40.0, $bundle->medianAge);
-        }
-        if (null !== $bundle->meanTransportMinutes) {
-            self::assertSame(30.0, $bundle->meanTransportMinutes);
-        }
     }
 
     /**
