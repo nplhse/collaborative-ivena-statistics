@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\MaterializedView;
 
+use App\Statistics\Application\Contract\MaterializedViewDriftReaderInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
 use App\Statistics\Application\Exception\MaterializedViewRefreshFailed;
 use App\Statistics\Application\Message\RefreshOverviewMaterializedViews;
 use App\Statistics\Infrastructure\MaterializedView\OverviewMaterializedViews;
-use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Envelope;
@@ -50,21 +50,40 @@ final class OverviewMaterializedViewsTest extends TestCase
         $this->views([true, true, false], $this->createStub(MessageBusInterface::class))->refreshOrFail();
     }
 
-    public function testAViewWithoutDefinitionCountsAsDrifted(): void
+    /**
+     * The drift check runs per view of the overview group; MaterializedViewDriftQueryTest covers the SQL.
+     */
+    public function testDriftedViewsListsTheViewsTheReaderFlags(): void
     {
-        $connection = $this->createStub(Connection::class);
-        $connection->method('fetchOne')->willReturn(false);
         $views = new OverviewMaterializedViews(
             $this->createStub(MaterializedViewRefresherInterface::class),
-            $connection,
+            $this->driftReader(['mv_projection_dispatch_area_hospital_count']),
             $this->createStub(MessageBusInterface::class),
             $this->createStub(LoggerInterface::class),
         );
 
-        self::assertSame(
-            ['mv_projection_state_hospital_count', 'mv_projection_dispatch_area_hospital_count', 'mv_projection_hospital_dimensions'],
-            $views->driftedViews(),
-        );
+        self::assertSame(['mv_projection_dispatch_area_hospital_count'], $views->driftedViews());
+    }
+
+    /**
+     * @param list<string> $drifted
+     */
+    private function driftReader(array $drifted): MaterializedViewDriftReaderInterface
+    {
+        return new readonly class($drifted) implements MaterializedViewDriftReaderInterface {
+            /**
+             * @param list<string> $drifted
+             */
+            public function __construct(private array $drifted)
+            {
+            }
+
+            #[\Override]
+            public function hasDrifted(string $view): bool
+            {
+                return \in_array($view, $this->drifted, true);
+            }
+        };
     }
 
     /**
@@ -81,7 +100,7 @@ final class OverviewMaterializedViewsTest extends TestCase
 
         return new OverviewMaterializedViews(
             $refresher,
-            $this->createStub(Connection::class),
+            $this->driftReader([]),
             $bus,
             $logger ?? $this->createStub(LoggerInterface::class),
         );
