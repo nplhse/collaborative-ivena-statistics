@@ -137,7 +137,7 @@ final class ClosureVolumeIncrementalRebuildTest extends KernelTestCase
             $this->connection()->fetchFirstColumn('SELECT DISTINCT provisional_reason FROM closure_volume_hour WHERE provisional'),
         );
 
-        $this->allocationImport('2026-06-01', '2026-07-01', $this->dailyAllocations('2026-06-01', '2026-07-01'));
+        $this->allocationImport('2026-06-01', '2026-07-01', $this->tuesdayAllocations('2026-06-01', '2026-07-01'));
         $this->assertIncrementalEqualsFull();
         self::assertSame(
             ['awaiting_closures'],
@@ -153,11 +153,11 @@ final class ClosureVolumeIncrementalRebuildTest extends KernelTestCase
     public function chronologicalMonthlyImportsMatchAFullRebuildAfterEveryMonth(): void
     {
         $this->seedHospital();
-        $this->allocationImport('2026-03-01', '2026-04-01', $this->dailyAllocations('2026-03-01', '2026-04-01'));
+        $this->allocationImport('2026-03-01', '2026-04-01', $this->tuesdayAllocations('2026-03-01', '2026-04-01'));
         $this->closureImport('2026-03-01', '2026-04-01', []);
         $this->rebuildAll();
         foreach ([['2026-04-01', '2026-05-01'], ['2026-05-01', '2026-06-01'], ['2026-06-01', '2026-07-01']] as [$from, $to]) {
-            $this->allocationImport($from, $to, $this->dailyAllocations($from, $to));
+            $this->allocationImport($from, $to, $this->tuesdayAllocations($from, $to));
             $this->closureImport($from, $to, $this->closuresIn($from, $to));
             $this->assertIncrementalEqualsFull();
         }
@@ -187,7 +187,7 @@ final class ClosureVolumeIncrementalRebuildTest extends KernelTestCase
     private function build(string $allocationsUntil = '2026-07-01', string $closuresUntil = '2026-07-01'): void
     {
         $this->seedHospital();
-        $this->allocationImport('2026-03-01', $allocationsUntil, $this->dailyAllocations('2026-03-01', $allocationsUntil));
+        $this->allocationImport('2026-03-01', $allocationsUntil, $this->tuesdayAllocations('2026-03-01', $allocationsUntil));
         foreach ([['2026-04-01', '2026-05-01'], ['2026-05-01', '2026-06-01'], ['2026-06-01', '2026-07-01']] as [$from, $to]) {
             if ($from < $closuresUntil) {
                 $this->closureImport($from, $to, $this->closuresIn($from, $to));
@@ -223,17 +223,22 @@ final class ClosureVolumeIncrementalRebuildTest extends KernelTestCase
     }
 
     /**
-     * Two allocations a day in D1 and one in D2; every fifth needs the shock room.
+     * Two allocations a day in D1 and one in D2; every fifth needs the shock room. Only the Tuesdays are kept:
+     * every closure of the scenario falls on a Tuesday, its context ends by 02:00 the next day, and the reference
+     * uses the same weekday, so the other days would not change a single row, at about seven times the cost.
      *
      * @return list<array{0: string, 1: string, 2?: bool}>
      */
-    private function dailyAllocations(string $from, string $to): array
+    private function tuesdayAllocations(string $from, string $to): array
     {
         $allocations = [];
         $index = 0;
         for ($day = new \DateTimeImmutable($from); $day < new \DateTimeImmutable($to); $day = $day->modify('+1 day')) {
             foreach ([['10:10:00', 'd1'], ['14:40:00', 'd1'], ['11:30:00', 'd2']] as [$time, $department]) {
-                $allocations[] = [$day->format('Y-m-d').' '.$time, $department, 0 === ++$index % 5];
+                $resus = 0 === ++$index % 5;
+                if ('2' === $day->format('N')) {
+                    $allocations[] = [$day->format('Y-m-d').' '.$time, $department, $resus];
+                }
             }
         }
 
