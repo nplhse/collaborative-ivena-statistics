@@ -31,7 +31,7 @@ final class SavedExplorerViewLoaderTest extends KernelTestCase
         $container = self::getContainer();
         $this->loader = $container->get(SavedExplorerViewLoader::class);
         $this->repository = $container->get(SavedExplorerViewRepository::class);
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time', 'allocations-by-year', 'gender-over-time', 'hospitals-by-tier', 'urgency-distribution');
     }
 
     public function testLoadBySlugReturnsSavedConfig(): void

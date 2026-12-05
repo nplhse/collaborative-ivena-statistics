@@ -27,6 +27,7 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
     public function testLibraryRendersAllTabWithCategoryFiltersAndSystemViews(): void
     {
         $client = $this->createClientAsParticipant();
+        // The pagination needs more than ten views.
         $this->seedExplorerSystemViews();
 
         $view = self::getContainer()->get(SavedExplorerViewRepository::class)->findBySlug('allocations-over-time');
@@ -77,7 +78,7 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
     public function testLibraryCategoryFilterNarrowsVisibleCards(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time', 'hospitals-by-tier');
 
         $repository = self::getContainer()->get(SavedExplorerViewRepository::class);
         $overTime = $repository->findBySlug('allocations-over-time');
@@ -112,7 +113,7 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
     public function testLibrarySearchFiltersVisibleCards(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time', 'gender-distribution');
 
         $repository = self::getContainer()->get(SavedExplorerViewRepository::class);
         $genderView = $repository->findBySlug('gender-distribution');
@@ -134,7 +135,7 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
     public function testSystemViewTitleIsLocalizedInGerman(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time', 'hospitals-by-tier');
 
         $view = self::getContainer()->get(SavedExplorerViewRepository::class)->findBySlug('allocations-over-time');
         self::assertNotNull($view?->getId());

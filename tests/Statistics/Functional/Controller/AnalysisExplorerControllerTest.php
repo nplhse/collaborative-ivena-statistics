@@ -73,7 +73,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testHospitalSavedViewOpensWithoutDataSourceParam(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('hospitals-by-tier');
         HospitalFactory::createOne(['name' => 'Tier Hospital']);
         $client->followRedirects(true);
 
@@ -92,7 +92,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testHospitalBedsDistributionSavedViewRendersBoxPlotTable(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('beds-distribution-by-tier');
         // Three hospitals of a seed user: the distribution passes the comparison rule for a non-admin viewer (#1859).
         $owner = UserFactory::createOne();
         foreach ([80, 120, 300] as $i => $beds) {
@@ -116,7 +116,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testTransportTimeDistributionSavedViewRendersBoxPlotTable(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('transport-time-distribution-by-urgency');
         $this->seedProjectionWithAllocation(arrivalAt: new \DateTimeImmutable('today 00:20'));
         $client->followRedirects(true);
 
@@ -139,7 +139,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testHospitalCompareSavedViewOpensWithoutFormCycleError(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('hospitals-by-tier-compare');
         HospitalFactory::createOne(['name' => 'Compare Hospital', 'isParticipating' => true]);
         $client->followRedirects(true);
 
@@ -229,7 +229,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testSystemViewTitleIsLocalizedInGerman(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time');
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
 
@@ -248,7 +248,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testTransportTimeBucketDistributionViewOpensInExplorer(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('transport-time-bucket-distribution');
         $this->seedProjectionWithAllocation(new \DateTimeImmutable('today +30 minutes'));
         $client->followRedirects(true);
 
@@ -274,7 +274,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testOverviewClinicalResourcesViewOpensInExplorer(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('overview-clinical-resources');
         $this->seedProjectionWithAllocation(requiresResus: true);
         $client->followRedirects(true);
 
@@ -302,7 +302,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testSavedViewOpensInExplorer(string $slug, string $title, string $chartType): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews($slug);
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
 
@@ -326,7 +326,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testUnknownSavedViewReturnsNotFound(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time');
 
         $client->request(
             Request::METHOD_GET,
@@ -339,7 +339,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testInvalidSavedConfigShowsWarningAndDefaultAnalysis(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('urgency-distribution');
         $this->seedProjectionWithAllocation();
 
         $repository = self::getContainer()->get(SavedExplorerViewRepository::class);
@@ -371,7 +371,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testSystemSavedViewShowsSaveAsAndFavoriteForParticipant(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time');
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
 
@@ -511,7 +511,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     public function testTemporalSavedViewDoesNotShowChartRowLimitControl(): void
     {
         $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('gender-over-time');
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
 

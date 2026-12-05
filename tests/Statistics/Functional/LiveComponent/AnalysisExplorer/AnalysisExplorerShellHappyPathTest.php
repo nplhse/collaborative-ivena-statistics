@@ -29,7 +29,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
     public function testMountWithSavedGroupedBarConfig(): void
     {
         self::bootKernel();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('gender-over-time');
         $loader = self::getContainer()->get(SavedExplorerViewLoader::class);
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
@@ -55,7 +55,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
     public function testOpenEditShowsPercentCheckboxForGenderOverTime(): void
     {
         self::bootKernel();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('gender-over-time');
         $loader = self::getContainer()->get(SavedExplorerViewLoader::class);
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,

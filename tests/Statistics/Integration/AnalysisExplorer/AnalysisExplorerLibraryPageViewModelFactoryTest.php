@@ -30,7 +30,8 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::bootKernel();
         $this->factory = self::getContainer()->get(AnalysisExplorerLibraryPageViewModelFactory::class);
         $this->repository = self::getContainer()->get(SavedExplorerViewRepository::class);
-        $this->seedExplorerSystemViews();
+        // Views of both categories and several titles, for the category, search and sort tests.
+        $this->seedExplorerSystemViews('allocations-over-time', 'gender-distribution', 'urgency-over-time', 'hospitals-by-tier');
     }
 
     public function testCreateBuildsAllTabWithCategoryFiltersAndTranslatedCards(): void
@@ -550,6 +551,8 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
 
     public function testLibraryShowsTenCardsPerPage(): void
     {
+        // More than one page needs more than ten views.
+        $this->seedExplorerSystemViews();
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $first = $this->factory->create(Request::create('/statistics/analysis/library', Request::METHOD_GET), $user);
 

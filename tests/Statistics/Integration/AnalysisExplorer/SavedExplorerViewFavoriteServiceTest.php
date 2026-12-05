@@ -28,7 +28,7 @@ final class SavedExplorerViewFavoriteServiceTest extends KernelTestCase
         $container = self::getContainer();
         $this->service = $container->get(SavedExplorerViewFavoriteService::class);
         $this->repository = $container->get(SavedExplorerViewRepository::class);
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('allocations-over-time', 'gender-distribution', 'urgency-over-time');
     }
 
     public function testToggleFavoriteIsPerUser(): void
