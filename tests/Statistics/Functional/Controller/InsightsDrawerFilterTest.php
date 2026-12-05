@@ -63,11 +63,7 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
         $client = $this->createClientAsRoleUser();
         $this->arrangeCases();
 
-        // Three hospitals with 3, 2 and 2 cases: the largest holds 43 %, so the counts are shown.
-        $client->request(Request::METHOD_GET, '/statistics/insights/specialities?'.self::PERIOD);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="stats-insights-directory-withheld"]');
-
+        // When the rule withholds the list is checked in InsightValueDirectoryServiceTest; this checks the page state.
         $client->request(Request::METHOD_GET, '/statistics/insights/specialities?'.self::PERIOD.'&urgency=1');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="stats-comparison-withheld"]');
@@ -79,10 +75,6 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
     {
         $client = $this->createClientAsRoleUser();
         $this->arrangeCases();
-
-        $client->request(Request::METHOD_GET, '/statistics/insights?'.self::PERIOD);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
 
         // Urgency 1 leaves hospital A alone: the specialities list is withheld (the cases carry no indication, so the
         // indication lists have nothing to show either way).
