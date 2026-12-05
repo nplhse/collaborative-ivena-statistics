@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Statistics\Integration\AnalysisExplorer;
+namespace App\Tests\Statistics\Functional\LiveComponent\AnalysisExplorer;
 
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewLoader;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -29,7 +29,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
     public function testMountWithSavedGroupedBarConfig(): void
     {
         self::bootKernel();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('gender-over-time');
         $loader = self::getContainer()->get(SavedExplorerViewLoader::class);
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
@@ -55,7 +55,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
     public function testOpenEditShowsPercentCheckboxForGenderOverTime(): void
     {
         self::bootKernel();
-        $this->seedExplorerSystemViews();
+        $this->seedExplorerSystemViews('gender-over-time');
         $loader = self::getContainer()->get(SavedExplorerViewLoader::class);
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
