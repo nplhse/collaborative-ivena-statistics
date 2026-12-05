@@ -28,6 +28,7 @@ use App\Statistics\Application\DTO\StatisticsFilterNotice;
 use App\Statistics\Application\StatisticsFilterFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\MaterializedView\RefreshesStatisticsMaterializedViewsTrait;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -60,6 +61,7 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         self::assertSame('state', $filter->scope->value);
         self::assertSame($this->stateThreeId, $filter->stateId);
         self::assertNull($filter->notice);
+        self::assertFalse($filter->requiresPublicRedirect);
     }
 
     public function testStateScopeWithTwoHospitalsFallsBackToPublic(): void
@@ -71,6 +73,8 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         self::assertSame('public', $filter->scope->value);
         self::assertNull($filter->stateId);
         self::assertSame(StatisticsFilterNotice::StateInvalid, $filter->notice);
+        // The controllers redirect to the public URL on this flag (#1796).
+        self::assertTrue($filter->requiresPublicRedirect);
     }
 
     public function testDispatchAreaScopeWithThreeHospitalsIsUsed(): void
@@ -82,6 +86,7 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         self::assertSame('dispatch_area', $filter->scope->value);
         self::assertSame($this->dispatchAreaThreeId, $filter->dispatchAreaId);
         self::assertNull($filter->notice);
+        self::assertFalse($filter->requiresPublicRedirect);
     }
 
     public function testDispatchAreaScopeWithTwoHospitalsFallsBackToPublic(): void
@@ -93,6 +98,8 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         self::assertSame('public', $filter->scope->value);
         self::assertNull($filter->dispatchAreaId);
         self::assertSame(StatisticsFilterNotice::DispatchAreaInvalid, $filter->notice);
+        // The controllers redirect to the public URL on this flag (#1796).
+        self::assertTrue($filter->requiresPublicRedirect);
     }
 
     public function testCohortWithThreeHospitalsIsUsed(): void
@@ -104,6 +111,7 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         self::assertSame('hospital_cohort', $filter->scope->value);
         self::assertSame('urban_full', $filter->cohortType?->value());
         self::assertNull($filter->notice);
+        self::assertFalse($filter->requiresPublicRedirect);
     }
 
     public function testCohortWithTwoHospitalsFallsBackToPublic(): void
@@ -115,13 +123,30 @@ final class StatisticsFilterFactoryScopeMinimumTest extends DatabaseKernelTestCa
         self::assertSame('public', $filter->scope->value);
         self::assertNull($filter->cohortType);
         self::assertSame(StatisticsFilterNotice::CohortTooSmall, $filter->notice);
+        // The controllers redirect to the public URL on this flag (#1796).
+        self::assertTrue($filter->requiresPublicRedirect);
     }
 
-    private function createFilter(string $scope, string $cohort = ''): StatisticsFilter
+    /**
+     * The pages are usually opened by a logged-in participant; the size rule does not depend on the viewer.
+     */
+    public function testCohortWithTwoHospitalsFallsBackToPublicForALoggedInUser(): void
+    {
+        $this->createFixture();
+
+        $filter = $this->createFilter('hospital_cohort', 'rural_basic', UserFactory::createOne(['username' => 'scope-minimum-viewer']));
+
+        self::assertSame('public', $filter->scope->value);
+        self::assertNull($filter->cohortType);
+        self::assertSame(StatisticsFilterNotice::CohortTooSmall, $filter->notice);
+        self::assertTrue($filter->requiresPublicRedirect);
+    }
+
+    private function createFilter(string $scope, string $cohort = '', ?User $user = null): StatisticsFilter
     {
         return self::getContainer()->get(StatisticsFilterFactory::class)->createFromInput(
             new StatisticsFilterInput($scope, '', $cohort, '', '', 'last_12_months', null, null, null, true),
-            null,
+            $user,
         );
     }
 
