@@ -30,8 +30,8 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::bootKernel();
         $this->factory = self::getContainer()->get(AnalysisExplorerLibraryPageViewModelFactory::class);
         $this->repository = self::getContainer()->get(SavedExplorerViewRepository::class);
-        // Views of both categories and several titles, for the category, search and sort tests.
-        $this->seedExplorerSystemViews('allocations-over-time', 'gender-distribution', 'urgency-over-time', 'hospitals-by-tier');
+        // Views of both categories, several titles and two grains of the same chart, for the filter, search and sort tests.
+        $this->seedExplorerSystemViews('allocations-over-time', 'allocations-by-year', 'gender-distribution', 'urgency-over-time', 'hospitals-by-tier');
     }
 
     public function testCreateBuildsAllTabWithCategoryFiltersAndTranslatedCards(): void
@@ -425,6 +425,16 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertSame('line', $favorites->cards[0]['chartTypeKey']);
         self::assertSame('time', $favorites->cards[0]['dimensionKey']);
         self::assertSame('month', $favorites->cards[0]['grainKey']);
+
+        // Both are line charts over time; the grain tells them apart.
+        $byYear = $this->repository->findBySlug('allocations-by-year');
+        self::assertNotNull($byYear);
+        $grainIds = array_column($this->cardsAcrossPages(
+            $user,
+            '/statistics/analysis/library?'.ExplorerLibraryQueryKeys::DIMENSION.'=time&'.ExplorerLibraryQueryKeys::CHART.'=line&'.ExplorerLibraryQueryKeys::GRAIN.'=year',
+        ), 'id');
+        self::assertContains($byYear->getId(), $grainIds);
+        self::assertNotContains($line->getId(), $grainIds);
     }
 
     public function testCreateSortsCardsAlphabeticallyByTitle(): void
