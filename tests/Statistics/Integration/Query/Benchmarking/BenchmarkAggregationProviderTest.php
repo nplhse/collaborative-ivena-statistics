@@ -160,10 +160,14 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
         self::assertSame(3, $result->primary->resus);
         self::assertSame(0, $result->primary->cathlab);
         self::assertEqualsWithDelta(30.0, $result->primary->meanTransportMinutes, 0.001);
-        self::assertNotEmpty($result->distributionRows);
-        foreach ($result->distributionRows as $row) {
-            self::assertSame('indication', $row->dimension);
-        }
+        // The overview reads only the indication rows; the comparison side (public, all periods) holds the same 3 allocations.
+        self::assertSame(
+            [['indication', (string) $indication->getId(), 'Benchmark Overview STEMI', 3, 3]],
+            array_map(
+                static fn (BenchmarkDistributionRow $row): array => [$row->dimension, $row->bucketKey, $row->bucketLabel, $row->primaryCount, $row->comparisonCount],
+                $result->distributionRows,
+            ),
+        );
     }
 
     /**

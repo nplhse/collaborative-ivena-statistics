@@ -117,14 +117,26 @@ final class IndicationDashboardSliceQueryTest extends KernelTestCase
         $slice = self::getContainer()->get(IndicationDashboardSliceQuery::class)
             ->fetch([$targetIndication->getId()], $bounds->from, $bounds->toExclusive, $scope);
 
+        // Only the 5 allocations of the target indication count: 3 male aged 85 on Sunday 02:00 with 30 minutes,
+        // 2 female aged 40 on Monday 10:00 with 20 minutes.
         self::assertSame(3, $slice->genderCounts['male']);
         self::assertSame(2, $slice->genderCounts['female']);
-        self::assertSame(5, array_sum(array_column($slice->monthlyRows, 'count')));
-        self::assertNotEmpty($slice->ageGroupCounts);
-        self::assertNotEmpty($slice->dayTimeHeatmapCells);
-        self::assertNotEmpty($slice->shiftHeatmapCells);
-        self::assertSame(3, $slice->transportTimeBucketCounts['30_40'] ?? 0);
-        self::assertSame(2, $slice->transportTimeBucketCounts['20_30'] ?? 0);
+        self::assertSame([['year' => 2026, 'month' => 3, 'count' => 5]], $slice->monthlyRows);
+        $ageGroups = $slice->ageGroupCounts;
+        ksort($ageGroups);
+        self::assertSame(['40_49' => 2, '80_89' => 3], $ageGroups);
+        // Weekday is ISO (7 = Sunday). Day time: 1 night, 2 morning; shift: 1 night shift, 2 early shift.
+        self::assertEqualsCanonicalizing([
+            ['weekday' => 7, 'dayTimeBucketCode' => 1, 'count' => 3],
+            ['weekday' => 1, 'dayTimeBucketCode' => 2, 'count' => 2],
+        ], $slice->dayTimeHeatmapCells);
+        self::assertEqualsCanonicalizing([
+            ['weekday' => 7, 'shiftBucketCode' => 1, 'count' => 3],
+            ['weekday' => 1, 'shiftBucketCode' => 2, 'count' => 2],
+        ], $slice->shiftHeatmapCells);
+        $transportBuckets = $slice->transportTimeBucketCounts;
+        ksort($transportBuckets);
+        self::assertSame(['20_30' => 2, '30_40' => 3], $transportBuckets);
     }
 
     public function testReturnsEmptySliceForEmptyHospitalScope(): void

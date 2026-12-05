@@ -91,8 +91,9 @@ final class CaseFlowRegionalMetricsQueryTest extends KernelTestCase
         self::assertSame(7, $metrics->regionalCases);
         self::assertSame(10, $metrics->fullTierCases);
         self::assertSame(7, $metrics->emergencyCases);
-        self::assertNotNull($metrics->meanTransportMinutes);
-        self::assertNotNull($metrics->medianTransportMinutes);
+        // 7 × 30 minutes and 3 × 20 minutes: mean 270 / 10 = 27, median of 20, 20, 20, 30, … = 30.
+        self::assertEqualsWithDelta(27.0, (float) $metrics->meanTransportMinutes, 0.01);
+        self::assertEqualsWithDelta(30.0, (float) $metrics->medianTransportMinutes, 0.01);
 
         self::assertCount(2, $origins);
         self::assertSame('CaseFlowOriginArea', $origins[0]->originName);
