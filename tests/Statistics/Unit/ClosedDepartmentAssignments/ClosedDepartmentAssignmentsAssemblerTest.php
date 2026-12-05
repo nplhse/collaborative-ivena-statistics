@@ -154,6 +154,40 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
     }
 
     /**
+     * A row without an entity id is the unknown value: it gets the unknown label, and only the occasion list can
+     * filter for it ("occasion=none"); other lists link without an id.
+     */
+    public function testUnknownRowsLinkToMissingOccasionsOnly(): void
+    {
+        $router = $this->createStub(UrlGeneratorInterface::class);
+        $router->method('generate')->willReturnCallback(
+            static fn (string $route, array $params): string => '/explore/allocation?'.http_build_query(array_intersect_key($params, ['occasion' => true, 'speciality' => true])),
+        );
+        $assembler = new ClosedDepartmentAssignmentsAssembler(
+            new IdentityTranslator(),
+            new ClosedDepartmentExploreUrlFactory($router),
+            new MockClock('2026-05-15 10:00:00'),
+            new CellSuppressionLabel(new IdentityTranslator()),
+        );
+        $rows = [
+            ['id' => 3, 'name' => 'Sturz', 'closed' => 2, 'total' => 2],
+            ['id' => null, 'name' => '', 'closed' => 1, 'total' => 1],
+        ];
+
+        $occasions = $assembler->namedRows($rows, 3, $this->criteria(), 'occasion');
+        $specialities = $assembler->namedRows($rows, 3, $this->criteria(), 'speciality');
+
+        self::assertSame(
+            [['Sturz', '/explore/allocation?occasion=3'], ['stats.closed_department.label.unknown', '/explore/allocation?occasion=none']],
+            array_map(static fn (ClosedDepartmentNamedRow $row): array => [$row->name, $row->exploreUrl], $occasions),
+        );
+        self::assertSame(
+            [['Sturz', '/explore/allocation?speciality=3'], ['stats.closed_department.label.unknown', '/explore/allocation?']],
+            array_map(static fn (ClosedDepartmentNamedRow $row): array => [$row->name, $row->exploreUrl], $specialities),
+        );
+    }
+
+    /**
      * #1858: a complete list of 30 closed cases: Innere 20 (hospitals 1–3), Chirurgie 6 (too few), Neuro 4 (one
      * hospital). Two rows are hidden, so no complement is needed; hospital 9 is the viewer's own.
      */
