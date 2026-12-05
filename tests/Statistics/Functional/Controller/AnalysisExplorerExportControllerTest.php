@@ -183,57 +183,6 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_TOO_MANY_REQUESTS);
     }
 
-    public function testExportRespectsPeriodRestriction(): void
-    {
-        $client = $this->createAdminExplorerClient();
-        $this->seedDiverseProjection();
-
-        $yearCsv = $this->exportCsv($client, $this->analysisState([
-            'period' => ['type' => 'year', 'year' => 2024, 'quarter' => null, 'month' => null],
-        ]));
-        $allTimeCsv = $this->exportCsv($client, $this->analysisState([
-            'period' => ['type' => 'all', 'year' => null, 'quarter' => null, 'month' => null],
-        ]));
-
-        self::assertSame(3, $this->csvFooterTotal($yearCsv));
-        self::assertSame(5, $this->csvFooterTotal($allTimeCsv));
-    }
-
-    public function testExportRespectsHospitalScope(): void
-    {
-        $client = $this->createAdminExplorerClient();
-        $seed = $this->seedDiverseProjection();
-
-        $hospitalCsv = $this->exportCsv($client, $this->analysisState([
-            'scope' => ['group' => 'my_hospitals', 'detail' => (string) $seed['hospitalAId']],
-        ]));
-        $publicCsv = $this->exportCsv($client, $this->analysisState([
-            'scope' => ['group' => 'public', 'detail' => null],
-        ]));
-
-        self::assertSame(4, $this->csvFooterTotal($hospitalCsv));
-        self::assertSame(5, $this->csvFooterTotal($publicCsv));
-    }
-
-    public function testExportRespectsAnalysisFilters(): void
-    {
-        $client = $this->createAdminExplorerClient();
-        $this->seedDiverseProjection();
-
-        $filteredCsv = $this->exportCsv($client, $this->analysisState([
-            'filters' => [
-                ['dimensionKey' => 'urgency', 'operator' => 'equals', 'value' => AllocationUrgency::EMERGENCY->value],
-            ],
-        ]));
-        $unfilteredCsv = $this->exportCsv($client, $this->analysisState([
-            'filters' => [],
-        ]));
-
-        self::assertSame(4, $this->csvFooterTotal($filteredCsv));
-        self::assertSame(5, $this->csvFooterTotal($unfilteredCsv));
-        self::assertLessThan($this->csvFooterTotal($unfilteredCsv), $this->csvFooterTotal($filteredCsv));
-    }
-
     public function testExportRespectsGroupingDimension(): void
     {
         $client = $this->createAdminExplorerClient();
@@ -251,6 +200,12 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertSame(5, $this->csvFooterTotal($genderCsv));
     }
 
+    /**
+     * The export reads scope, period and filters from the posted state. Hospital A in 2024 with urgency "emergency"
+     * is 1 of the 5 cases; without the scope it would be 2, without the period 3, without the filter 2. Each
+     * part is checked on its own lower down: filters in ExplorerAllocationQueryMapperTest, the period in
+     * ExplorerAnalysisQueryFactoryTest, the scope in AnalysisExecutionTest.
+     */
     public function testExportRespectsCombinedScopePeriodAndFilter(): void
     {
         $client = $this->createAdminExplorerClient();
@@ -265,9 +220,11 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         ]));
 
         self::assertSame(1, $this->csvFooterTotal($csv));
-        self::assertNotSame(5, $this->csvFooterTotal($csv));
     }
 
+    /**
+     * The URL of every export says public and the last 12 months; the posted state (hospital A, 2024: 2 cases) wins.
+     */
     public function testExportIgnoresUrlScopeAndPeriodOverlay(): void
     {
         $client = $this->createAdminExplorerClient();
