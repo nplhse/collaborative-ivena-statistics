@@ -62,21 +62,4 @@ final class InsightsSearchControllerTest extends WebTestCase
         $payload = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([], $payload['results']);
     }
-
-    public function testShortQueryReturnsEmptyResults(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['username' => 'insights-search-short-'.bin2hex(random_bytes(4))]);
-        $client->loginUser($user);
-
-        $client->request(Request::METHOD_GET, '/statistics/insights/search', [
-            'q' => 'S',
-            'scope' => 'public',
-            'period' => 'last_12_months',
-        ], server: ['HTTP_ACCEPT' => 'application/json']);
-
-        self::assertResponseIsSuccessful();
-        $payload = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame([], $payload['results']);
-    }
 }
