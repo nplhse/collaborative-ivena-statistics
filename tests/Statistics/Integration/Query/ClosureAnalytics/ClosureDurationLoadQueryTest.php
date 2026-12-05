@@ -83,17 +83,18 @@ final class ClosureDurationLoadQueryTest extends KernelTestCase
         $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
         $connection = self::getContainer()->get(Connection::class);
 
-        $this->insertInterval($connection, $hospital->getId(), $import->getId(), $speciality->getId(), $department->getId(), '2026-05-01 10:00:00', '2099-01-01 10:00:00', 'running-group', 'emergency', 'no_bed_capacity');
-        $this->insertInterval($connection, $hospital->getId(), $import->getId(), $speciality->getId(), $department->getId(), '2026-05-01 10:00:00', '2099-01-01 10:00:00', 'running-group', 'inpatient', 'technical_fault');
-        $this->insertInterval($connection, $hospital->getId(), $import->getId(), $speciality->getId(), $otherDepartment->getId(), '2026-05-01 10:00:00', '2026-05-01 12:00:00', 'running-group', 'emergency', 'no_bed_capacity');
+        $this->insertInterval($connection, $hospital->getId(), $import->getId(), $speciality->getId(), $department->getId(), '2026-06-01 06:00:00', '2026-06-02 06:00:00', 'running-group', 'emergency', 'no_bed_capacity');
+        $this->insertInterval($connection, $hospital->getId(), $import->getId(), $speciality->getId(), $department->getId(), '2026-06-01 06:00:00', '2026-06-02 06:00:00', 'running-group', 'inpatient', 'technical_fault');
+        $this->insertInterval($connection, $hospital->getId(), $import->getId(), $speciality->getId(), $otherDepartment->getId(), '2026-06-01 06:00:00', '2026-06-01 08:00:00', 'running-group', 'emergency', 'no_bed_capacity');
 
         $load = $this->serviceAt('2026-06-01 12:00:00')->build(
-            $this->criteria([$hospital->getId()], null, new \DateTimeImmutable('2099-01-02 00:00:00')),
+            $this->criteria([$hospital->getId()], null, new \DateTimeImmutable('2026-06-03 00:00:00')),
         );
 
         self::assertSame(1, $load->eventCount);
-        self::assertSame(2_685_600, $load->maximumSeconds);
-        self::assertSame(2_685_600, $load->evaluableSeconds);
+        // 24 hours planned from 06:00; at 12:00 the closure has run 6 hours, 2 of them with the parallel department.
+        self::assertSame(21_600, $load->maximumSeconds);
+        self::assertSame(21_600, $load->evaluableSeconds);
         self::assertSame(7_200, $load->multipleDepartmentsSeconds);
         self::assertSame($load->evaluableSeconds - 7_200, $load->singleDepartmentSeconds);
         self::assertSame(0, $load->noneSeconds);
