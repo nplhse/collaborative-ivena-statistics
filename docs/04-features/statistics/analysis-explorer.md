@@ -427,7 +427,7 @@ Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, ca
 |---|---|
 | Unit | `tests/Statistics/Unit/AnalysisExplorer/` |
 | Integration | `tests/Statistics/Integration/AnalysisExplorer/` |
-| Functional | `tests/Statistics/Functional/Controller/AnalysisExplorerControllerTest.php`, `AnalysisExplorerLibraryControllerTest.php` |
+| Functional | `tests/Statistics/Functional/Controller/AnalysisExplorerControllerTest.php`, `AnalysisExplorerLibraryControllerTest.php`; the `AnalysisExplorerShell` Live Component in `tests/Statistics/Functional/LiveComponent/AnalysisExplorer/` |
 
 ## Related documentation
 

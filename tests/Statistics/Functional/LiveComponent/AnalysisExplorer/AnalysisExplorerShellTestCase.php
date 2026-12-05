@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Statistics\Integration\AnalysisExplorer;
+namespace App\Tests\Statistics\Functional\LiveComponent\AnalysisExplorer;
 
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
 use App\Statistics\AnalysisExplorer\Application\DefaultHospitalsAnalysisViewFactory;
