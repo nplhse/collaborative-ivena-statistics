@@ -16,14 +16,21 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class InsightSearchServiceTest extends TestCase
 {
+    /**
+     * The provider would return a hit for any term: below two characters after trimming nothing is searched.
+     */
     public function testReturnsEmptyBelowMinimumLength(): void
     {
         $service = new InsightSearchService(
-            new InsightDimensionRegistry([]),
+            new InsightDimensionRegistry([$this->provider(InsightDimensionKey::Indications, [
+                ['id' => 1, 'label' => 'STEMI (1001)', 'code' => 1001, 'publicId' => null, 'contextLabel' => null],
+            ])]),
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
         );
 
         self::assertSame([], $service->search('S', new Request()));
+        self::assertSame([], $service->search('  S  ', new Request()));
+        self::assertCount(1, $service->search('ST', new Request()));
     }
 
     public function testAggregatesProviderHitsAcrossDimensions(): void

@@ -104,6 +104,23 @@ final class StatisticsDrawerFilterFactoryTest extends TestCase
         self::assertNull($filter->infection);
     }
 
+    /**
+     * #1041: a page about one speciality does not offer the speciality field; a value in the URL is dropped, the
+     * other fields stay, and the request itself is not changed.
+     */
+    public function testFromRequestDropsTheIgnoredKeysOnly(): void
+    {
+        $request = new Request(['speciality' => '34', 'department' => '12', 'urgency' => '1']);
+
+        $filter = $this->factory->fromRequest($request, ['speciality']);
+
+        self::assertNull($filter->speciality);
+        self::assertSame(12, $filter->department);
+        self::assertSame(1, $filter->urgency);
+        self::assertSame('34', $request->query->get('speciality'));
+        self::assertSame(34, $this->factory->fromRequest($request)->speciality);
+    }
+
     public function testIgnoresInvalidValues(): void
     {
         $filter = $this->factory->fromQuery($this->queryBag([
