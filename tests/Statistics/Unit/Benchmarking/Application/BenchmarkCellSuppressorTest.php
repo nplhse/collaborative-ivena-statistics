@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Statistics\Unit\Benchmarking\Application;
+
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Benchmarking\Application\BenchmarkCellSuppressor;
+use App\Statistics\Benchmarking\Application\BenchmarkHeatmapBuilder;
+use App\Statistics\Benchmarking\Application\BenchmarkInsightProvider;
+use App\Statistics\Benchmarking\Application\BenchmarkMetricBuilder;
+use App\Statistics\Benchmarking\Application\BenchmarkReportService;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkCriteria;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistribution;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkReport;
+use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
+use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkDistributionRow;
+use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
+use App\Tests\Statistics\Unit\Benchmarking\Stub\FixedBenchmarkAggregationProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\IdentityTranslator;
+
+/**
+ * Primary side: 120 cases from foreign hospitals 1–3; cath lab 4 cases (too few), resuscitation bay 40 cases from
+ * hospital 1 only (too few hospitals). Transport type: ground 110 (hospitals 1–3), air 10 (hospitals 1–2, too few
+ * hospitals), so ground is hidden as well. The comparison side has hospitals 1–5 everywhere and is shown.
+ */
+final class BenchmarkCellSuppressorTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{BenchmarkMetricKey, ?string}>
+     */
+    public static function metricLabels(): iterable
+    {
+        yield 'cath lab with too few cases' => [BenchmarkMetricKey::Cathlab, 'stats.cell_suppression.cases'];
+        yield 'resuscitation bay with too few hospitals' => [BenchmarkMetricKey::Resus, 'stats.cell_suppression.hospitals'];
+        yield 'total is shown' => [BenchmarkMetricKey::Total, null];
+    }
+
+    #[DataProvider('metricLabels')]
+    public function testOnlyThePrimarySideOfAMetricIsHidden(BenchmarkMetricKey $key, ?string $expectedPrimaryLabel): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
+        $metric = $this->metric($report, $key);
+        self::assertSame([$expectedPrimaryLabel, null], [$metric->primarySuppressionLabel, $metric->comparisonSuppressionLabel]);
+    }
+
+    public function testAHiddenMetricLosesItsValueAndItsComparison(): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
+        $cathlab = $this->metric($report, BenchmarkMetricKey::Cathlab);
+        self::assertSame([0.0, null, 0.0], [$cathlab->primaryValue, $cathlab->ratio, $cathlab->absoluteDelta]);
+    }
+
+    public function testTheHeaderTotalIsShown(): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
+        self::assertNull($report->header->primaryTotalSuppressionLabel);
+    }
+
+    public function testTransportTypeBucketsAreHiddenIncludingTheComplementaryOne(): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
+        self::assertSame(
+            ['1' => ['stats.cell_suppression.complementary', null, 0.0], '2' => ['stats.cell_suppression.hospitals', null, 0.0]],
+            $this->buckets($report->transportType),
+        );
+    }
+
+    public function testResourceProfileBucketsAreHidden(): void
+    {
+        $report = $this->report(new CellSuppressionContext([9]));
+
+        self::assertSame(
+            ['cathlab' => ['stats.cell_suppression.cases', null, 0.0], 'resus' => ['stats.cell_suppression.hospitals', null, 0.0]],
+            $this->buckets($report->resourceProfile),
+        );
+    }
+
+    public function testAdministratorsSeeEveryCell(): void
+    {
+        $report = $this->report(CellSuppressionContext::none());
+
+        self::assertNull($this->metric($report, BenchmarkMetricKey::Cathlab)->primarySuppressionLabel);
+        self::assertSame(4, $this->metric($report, BenchmarkMetricKey::Cathlab)->primaryNumerator);
+    }
+
+    private function report(CellSuppressionContext $cells): BenchmarkReport
+    {
+        $foreign = [1, 2, 3, 4, 5];
+        $aggregation = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(120, 60, 40, 4, 20, 20, 20, 0, 0, 20, 40, 40, 40, 30, 30, 30, 60, 60, 0, 60.0, 40.0, 41.0),
+            new BenchmarkSideCounts(1000, 500, 300, 200, 100, 100, 100, 0, 0, 100, 300, 300, 400, 250, 250, 250, 500, 500, 0, 62.0, 40.0, 42.0),
+            [
+                new BenchmarkDistributionRow('transport_type', '1', null, 110, 900),
+                new BenchmarkDistributionRow('transport_type', '2', null, 10, 100),
+            ],
+            [
+                'total' => [1, 2, 3],
+                'with_physician' => [1, 2, 3],
+                'resus' => [1],
+                'cathlab' => [1, 2, 3],
+                'transport_type.1' => [1, 2, 3],
+                'transport_type.2' => [1, 2],
+            ],
+            [
+                'total' => $foreign,
+                'with_physician' => $foreign,
+                'resus' => $foreign,
+                'cathlab' => $foreign,
+                'transport_type.1' => $foreign,
+                'transport_type.2' => $foreign,
+            ],
+        );
+
+        $service = new BenchmarkReportService(
+            new FixedBenchmarkAggregationProvider($aggregation),
+            new BenchmarkMetricBuilder(),
+            new BenchmarkHeatmapBuilder(new IdentityTranslator()),
+            new BenchmarkInsightProvider(),
+            new BenchmarkCellSuppressor(new CellSuppressionLabel(new IdentityTranslator())),
+        );
+
+        return $service->build(new BenchmarkCriteria(
+            StatisticsScopeCriteria::public(),
+            StatisticsScopeCriteria::public(),
+            new StatisticsPeriodBounds(null),
+            new StatisticsPeriodBounds(null),
+            'Primary',
+            'Comparison',
+            '2024',
+            '2024',
+        ), null, $cells);
+    }
+
+    private function metric(BenchmarkReport $report, BenchmarkMetricKey $key): BenchmarkMetric
+    {
+        foreach ($report->kpiMetrics as $metric) {
+            if ($metric->key === $key) {
+                return $metric;
+            }
+        }
+
+        self::fail('Missing metric '.$key->value);
+    }
+
+    /**
+     * @return array<string, array{?string, ?string, float}>
+     */
+    private function buckets(BenchmarkDistribution $distribution): array
+    {
+        $buckets = [];
+        foreach ($distribution->buckets as $bucket) {
+            $buckets[$bucket->key] = [$bucket->primarySuppressionLabel, $bucket->comparisonSuppressionLabel, $bucket->primaryShare];
+        }
+
+        return $buckets;
+    }
+}
