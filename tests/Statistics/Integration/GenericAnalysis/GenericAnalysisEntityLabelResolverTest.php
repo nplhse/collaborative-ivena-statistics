@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\GenericAnalysis;
 
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
+use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
+use App\Allocation\Infrastructure\Factory\InfectionFactory;
 use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Statistics\GenericAnalysis\Application\GenericAnalysisEntityLabelResolver;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -94,5 +99,31 @@ final class GenericAnalysisEntityLabelResolverTest extends KernelTestCase
             [(int) $occasion->getId() => 'Resolver Occasion'],
             $this->resolver->resolve('occasion', [(int) $occasion->getId()]),
         );
+    }
+
+    /**
+     * The dimensions without a test of their own; other tests reached them only through random factory values.
+     *
+     * @param \Closure(): int $createId
+     */
+    #[DataProvider('entityDimensionProvider')]
+    public function testResolveEntityDimensionReturnsNames(string $dimensionKey, \Closure $createId): void
+    {
+        $id = $createId();
+
+        self::assertSame([$id => 'Resolver '.$dimensionKey], $this->resolver->resolve($dimensionKey, [$id]));
+    }
+
+    /**
+     * @return iterable<string, array{string, \Closure(): int}>
+     */
+    public static function entityDimensionProvider(): iterable
+    {
+        yield 'dispatch area' => ['dispatchArea', static fn (): int => (int) DispatchAreaFactory::createOne(['name' => 'Resolver dispatchArea', 'state' => StateFactory::createOne()])->getId()];
+        yield 'department' => ['department', static fn (): int => (int) DepartmentFactory::createOne(['name' => 'Resolver department'])->getId()];
+        yield 'assignment' => ['assignment', static fn (): int => (int) AssignmentFactory::createOne(['name' => 'Resolver assignment'])->getId()];
+        yield 'indication' => ['indication', static fn (): int => (int) IndicationNormalizedFactory::createOne(['name' => 'Resolver indication'])->getId()];
+        yield 'secondary indication' => ['secondary_indication', static fn (): int => (int) IndicationNormalizedFactory::createOne(['name' => 'Resolver secondary_indication'])->getId()];
+        yield 'infection' => ['infection', static fn (): int => (int) InfectionFactory::createOne(['name' => 'Resolver infection'])->getId()];
     }
 }
