@@ -60,7 +60,7 @@ records `mv_refreshed = false`; it never reports the views as fresh.
 ### Daily consistency check
 
 The scheduler job `statistics_mv_consistency` (daily 04:20 Europe/Berlin, `CheckOverviewMaterializedViews`) compares
-each overview view with its own definition from `pg_matviews`, in both directions (`EXCEPT`). A view differs, for
+each overview view with its own definition from `pg_matviews`, in both directions (`EXCEPT`; `MaterializedViewDriftQuery`). A view differs, for
 example, after a re-import of a hospital whose tier, location, state or dispatch area changed in the meantime. The job
 records `views_drifted`, logs `statistics_materialized_view.drift` (warning, view names only) and refreshes the
 overview group; if that refresh fails, the run fails. The comparison costs about as much as a refresh, so it runs
@@ -201,6 +201,7 @@ self::getContainer()
 | DAMA connection reset | `App\Tests\Support\Foundry\DamaStaticConnections` | Called by the decorator after the reset (#887) |
 | Install / refresh helper | `OverviewMaterializedViewsInstaller` | Test install + `refreshIfInstalled()` |
 | Refresh service | `MaterializedViewRefresher` | Used by console command, handler, import cleanup, and test trait |
+| Drift check | `MaterializedViewDriftQuery` (`MaterializedViewDriftReaderInterface`) | Compares one view with its definition; used by `OverviewMaterializedViews::driftedViews()` |
 | Structural change detector | `ProjectionOverviewChangeDetector` | Decides when handler/cleanup should refresh overview MVs |
 | Detector / refresher contracts | `ProjectionOverviewChangeDetectorInterface`, `MaterializedViewRefresherInterface` | Autowired into handler and import cleanup |
 | Console command | `app:statistics:refresh-mviews` | Manual repair refresh |

@@ -33,16 +33,22 @@ use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GetOverviewSummaryQueryTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
 
+    /**
+     * One allocation on 2025-04-01 (with physician, CPR, resus). The last 12 months before 2025-06-01 contain it.
+     */
     public function testSummaryMatchesLegacyQueriesForPeriodAndScope(): void
     {
+        self::mockTime('2025-06-01 12:00:00');
         self::bootKernel();
 
         $user = UserFactory::createOne(['username' => 'overview-summary-'.bin2hex(random_bytes(4))]);
@@ -107,6 +113,8 @@ final class GetOverviewSummaryQueryTest extends KernelTestCase
             $container->get(ProjectionFeatureQuery::class),
         );
         $summary = $legacy->summary()($criteria);
+        self::assertSame(1, $summary->total);
+        self::assertSame([1, 1, 0, 0, 0, 1], [$summary->withPhysician, $summary->cpr, $summary->ventilated, $summary->infectious, $summary->cathlab, $summary->resus]);
 
         $timeSeries = self::getContainer()->get(ProjectionTimeSeriesQuery::class);
         $features = self::getContainer()->get(ProjectionFeatureQuery::class);
