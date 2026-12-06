@@ -401,16 +401,19 @@ final readonly class MonthlyReminderContentBuilder
         $gapEnd = null;
         $current = 0;
         $currentStart = null;
+        $previousKey = null;
 
         foreach ($monthKeys as $key) {
             if ('success' === ($submissionMonths[$key] ?? 'missing')) {
                 if ($current > $longest) {
+                    // The gap ends with the last missing month, the one before this success.
                     $longest = $current;
                     $gapStart = $currentStart;
-                    $gapEnd = $key;
+                    $gapEnd = $previousKey;
                 }
                 $current = 0;
                 $currentStart = null;
+                $previousKey = $key;
 
                 continue;
             }
@@ -418,13 +421,13 @@ final readonly class MonthlyReminderContentBuilder
                 $currentStart = $key;
             }
             ++$current;
+            $previousKey = $key;
         }
 
         if ($current > $longest) {
             $longest = $current;
             $gapStart = $currentStart;
-            $lastMonthKey = [] !== $monthKeys ? $monthKeys[array_key_last($monthKeys)] : null;
-            $gapEnd = $lastMonthKey;
+            $gapEnd = $previousKey;
         }
 
         if ($longest < 2 || null === $gapStart || null === $gapEnd) {

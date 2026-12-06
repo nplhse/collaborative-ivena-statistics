@@ -147,10 +147,22 @@ final class DataTablePreferenceControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testAnUnknownTableIsNotFound(): void
+    /** #1948: the token is checked before the table key, so a request without one cannot probe for table keys. */
+    public function testAnUnknownTableWithoutTokenIsRejected(): void
     {
         $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
-            '_token' => 'invalid',
+            'tableKey' => 'unknown.table',
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAnUnknownTableWithAValidTokenIsNotFound(): void
+    {
+        $token = $this->csrfToken('unknown.table');
+
+        $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
+            '_token' => $token,
             'tableKey' => 'unknown.table',
         ]);
 

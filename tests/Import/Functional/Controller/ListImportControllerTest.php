@@ -205,7 +205,7 @@ final class ListImportControllerTest extends WebTestCase
         $rowBadges = $crawler->filter('table tbody tr')->first()->filter('.status')->each(static fn (Crawler $badge): string => trim($badge->text()));
         self::assertSame(['Schließung', 'Fehlgeschlagen'], $rowBadges);
         $filterBadges = $crawler->filter('.badge.bg-blue-lt')->each(static fn (Crawler $badge): string => trim((string) preg_replace('/\s+/', ' ', $badge->text())));
-        self::assertContains('Krankenhaus-Eigentümer: '.$owner->getUsername(), $filterBadges);
+        self::assertContains('Verantwortlich: '.$owner->getUsername(), $filterBadges);
         self::assertContains('Erstellt ab: 01.01.2025', $filterBadges);
         self::assertContains('Erstellt bis: 31.12.2025', $filterBadges);
         self::assertContains('Typ: Schließung', $filterBadges);

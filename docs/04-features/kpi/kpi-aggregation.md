@@ -15,7 +15,8 @@ Related: [../../02-architecture/messenger-and-scheduler.md](../../02-architectur
 
 1. Deletes existing `kpi_daily` rows for the target date(s)
 2. Aggregates via `KpiDayAggregationQuery` (per hospital + global)
-3. Writes only final imports (pending/running imports are excluded)
+3. Counts only finished imports: completed, partial and failed. Pending and running imports are not final yet;
+   cancelled imports never count, neither as imports nor with their rows (#1912)
 
 ## Scheduled aggregation
 
@@ -58,7 +59,7 @@ says so when another period is selected.
 |------|-------|----------------|--------|
 | Active users | MAU: distinct users in the last 30 days | DAU (today) and WAU (last 7 days) | Relative change in percent against the stored MAU of the day 30 days ago ([rolling users](../analytics/aggregation-and-retention.md#rolling-weekly-and-monthly-users)); none until that day has a stored MAU |
 | Active hospitals | Hospitals that participate today and have a `kpi_daily` row with at least one successful import (completed or partial) in the period | Number of hospitals that participate today | Difference in hospitals; the previous period uses the same participating hospitals |
-| Records imported | Rows read minus rows rejected, from final imports (global rows) | Rows read and number of imports | Relative change in percent, one decimal; none when the previous period has no imported records |
+| Records imported | Rows read minus rows rejected, from completed, partial and failed imports (global rows) | Rows read and number of imports | Relative change in percent, one decimal; none when the previous period has no imported records |
 | Rejection rate | Rows rejected / rows read × 100, two decimals; "–" when no rows were read | Rows rejected of rows read | Difference in percentage points; none when one of the periods has no rows; lower is better |
 
 - Below the cards, the usage trend shows DAU, WAU and MAU per day for the last 90 days (independent of the
@@ -67,6 +68,11 @@ says so when another period is selected.
 - Users come from the usage analytics ([usage-analytics.md](../analytics/usage-analytics.md)), the other cards from
   the global or per-hospital `kpi_daily` rows (`KpiDailyRepository`). Days without a row count as zero.
 - Imports are counted on the day they were created, so a running import shows up after the next aggregation.
+- Cancelled imports are left out of every card and chart: they are not counted as imports, and their rows count
+  neither as read nor as rejected (#1912). A day or a hospital with only cancelled imports gets no `kpi_daily` row.
+  Days aggregated before this rule still contain cancelled imports until they are aggregated again
+  (`app:kpi:aggregate --days=365` covers every dashboard period, older days with `--date`; see
+  [Manual command](#manual-command)).
 - Hospitals that do not participate can still import; they count towards "Records imported" and "Rejection rate",
   but not towards "Active hospitals".
 

@@ -5,6 +5,7 @@ rules:
     - App\Tests\PHPStan\Rules\NoWallClockInstantiationRule
     - App\Tests\PHPStan\Rules\NoWallClockFunctionCallRule
     - App\Tests\PHPStan\Rules\NoWallClockCreateFromFormatRule
+    - App\Tests\PHPStan\Rules\NoTypedConsoleDateInputRule
 
 parameters:
     level: 6
@@ -41,6 +42,14 @@ parameters:
             reportUnmatched: false
         -
             identifier: wallClock.createFromFormat
+            paths:
+                - bin/*
+                - config/*
+                - tests/*
+                - plugins/*/tests/*
+            reportUnmatched: false
+        -
+            identifier: wallClock.consoleDateInput
             paths:
                 - bin/*
                 - config/*

@@ -19,6 +19,6 @@ final class MonthlyReminderPreviewInput
     #[Option(description: 'Write HTML to file path')]
     public ?string $output = null;
 
-    #[Option(description: 'Reference date (Y-m-d) for period calculation')]
-    public ?\DateTimeImmutable $date = null;
+    #[Option(description: 'Reference date for the period calculation, e.g. "2026-07-01" or "-1 month" (default: today)')]
+    public ?string $date = null;
 }

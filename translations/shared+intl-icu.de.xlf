@@ -67,7 +67,7 @@
       </trans-unit>
       <trans-unit id="vL2ZqAT" resname="demo.banner.text">
         <source>demo.banner.text</source>
-        <target>Alle hier gezeigten Kliniken, Benutzer und Datensätze sind synthetisch.</target>
+        <target>Alle hier gezeigten Krankenhäuser, Benutzer und Datensätze sind synthetisch.</target>
       </trans-unit>
       <trans-unit id="YblGCca" resname="demo.title_prefix">
         <source>demo.title_prefix</source>
@@ -127,7 +127,7 @@
       </trans-unit>
       <trans-unit id="lnkHospDe" resname="link.hospitals">
         <source>link.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="lnkImportDe" resname="link.import">
         <source>link.import</source>
@@ -167,7 +167,7 @@
       </trans-unit>
       <trans-unit id="lnkExplStructDe" resname="link.explore.group.structure">
         <source>link.explore.group.structure</source>
-        <target>Klinikstruktur</target>
+        <target>Krankenhausstruktur</target>
       </trans-unit>
       <trans-unit id="lnkExplFeatDe" resname="link.explore.group.features">
         <source>link.explore.group.features</source>
@@ -235,7 +235,7 @@
       </trans-unit>
       <trans-unit id="lnkStatsHospDe" resname="link.stats.hospitals">
         <source>link.stats.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="lnkStatsIiDe" resname="link.stats.indication_insights">
         <source>link.stats.indication_insights</source>

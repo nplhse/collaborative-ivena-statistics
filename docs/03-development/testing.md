@@ -3,7 +3,7 @@
 ## Test types
 
 - **Unit / integration / functional** via PHPUnit under `tests/`
-- **Fixture tests** under `tests/DataFixtures/` (reference YAML, pattern validation)
+- **Fixture and generator tests** under `tests/DataFixtures/` (reference YAML, pattern validation, synthetic data generator), split into `Unit/`, `Integration/` and `Functional/` like every context
 - **Import integration tests** for CSV processing, reject behaviour, and upload validation (Excel / unsupported extensions)
 - **Command tests** for requeue and exit-code behavior
 - **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js`, see [data-preparation-tool.md](../04-features/tools/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
@@ -86,7 +86,7 @@ php bin/report-slowest-tests 10
 
 ## Test suites
 
-PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `fixtures`, `system`, `acceptance`.
+PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `system`, `acceptance`.
 
 Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (tests that refresh or install the overview materialized views; tag them with `#[Group('materialized-view')]`, see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#refresh-after-test-fixtures)).
 
@@ -182,6 +182,7 @@ Database tests make up most of the CI time. Keep them fast without weakening wha
 - **Sign in without the login form** unless the sign-in is what the test is about: `loginUser()` or Browser's `actingAs()`. The form adds the cookie decision and four requests to every test. Where a test needs the form, `CookieConsentTestHelper` stores the cookie decision directly instead of posting the banner.
 - **Rate limits: use the limit up beforehand.** `DeniesRateLimiter` replaces a limiter with an exhausted one, so a test needs one request instead of a loop up to the limit. The replacement lives in the kernel, so the client needs `disableReboot()` when it sends more than one request. Keep one real sequence where it proves how the limiter is wired.
 - **Rate limiter state persists.** In `test` the `cache.rate_limiter` pool is stored on the filesystem, so limiter state survives from one test (and one run) to the next; `when@test` in `rate_limiter.yaml` relaxes most limiters. A test that exhausts one of the others in a real sequence clears the pool itself (`$client->getContainer()->get('cache.rate_limiter')->clear()`). Do not clear it in a shared `setUp()`: that boots an extra kernel per test (#1940).
+- **Load data that several tests start from once per class.** A class with `#[ShareSetUpBeforeClassChanges]` (DAMA) keeps what `setUpBeforeClass()` writes for all its tests; each test still rolls back its own changes, to a savepoint after `setUpBeforeClass()`. Only use it for data the tests do not have to see in a fresh database, such as a fixture group (`loadFixtureGroupsForTheClass()` in `LoadsFixtureGroups`). A test that needs other data loads it itself; the purge and the rows are rolled back after it (#1348).
 
 To find slow tests, run the suite and then `php bin/report-slowest-tests 25`, or read the JUnit file of a CI run. Profile a single test with `XDEBUG_MODE=profile` before changing it; the cause is not always the data setup.
 
@@ -209,9 +210,13 @@ Absolute values stay fine: `new \DateTimeImmutable('2026-05-01 00:00:00')`, `new
 
 Parsing with `createFromFormat()` always starts the format with `!`: `\DateTimeImmutable::createFromFormat('!Y-m-d', $value)`. Without it, every field the format does not mention comes from the current time, so `'Y-m-d'` returns the date with the time of day the code runs at.
 
+Input strings need the same care, because PHPStan only sees constant strings (#2181). A date from a console option, a query parameter, a cursor or a form either accepts only absolute values with a strict format (`createFromFormat('!Y-m-d', $value)`, then compare `format()` with the input), or reads relative values from the clock: `new DatePoint($value, reference: $this->clock->now())` (`Symfony\Component\Clock\DatePoint`). `new \DateTimeImmutable($input)` would turn "-2 days" or "today" into the wall-clock date. Values the application stored itself (database columns, manifests) are absolute and stay fine; a cursor or link parameter comes back through the request and counts as input.
+
+Console input is declared as a string and parsed that way too, never as a typed `#[Option]` or `#[Argument]` of type `\DateTime*` (also not in a `#[MapInput]` class). Symfony resolves typed dates against the clock only inside the framework's `Application`; a command run without it, as in every `CommandTester` test, reads "yesterday" from the system time and ignores `mockTime()` (#2191).
+
 PHPStan checks PHP only; in templates `'now'|date` reads the system time unnoticed.
 
-PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function` and `wallClock.createFromFormat`; there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
+PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function`, `wallClock.createFromFormat` and `wallClock.consoleDateInput`; there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
 
 ## Static analysis and linting
 
@@ -247,7 +252,7 @@ Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with 
 ## CI reference
 
 - **Unit job** (parallel, no database, PCOV): `make test-unit COVERAGE=1 JUNIT=1`, clover artifact `coverage-unit`
-- **Database job** (parallel, PostgreSQL, PCOV): `make test-database COVERAGE=1 JUNIT=1`, suites `integration,functional,fixtures,system,acceptance`, clover artifact `coverage-integration`. The list lives in `DATABASE_SUITES` in the `Makefile`; use it, not `all` with `--exclude-testsuite unit`: `all` contains the unit folders too, so they would run twice.
+- **Database job** (parallel, PostgreSQL, PCOV): `make test-database COVERAGE=1 JUNIT=1`, suites `integration,functional,system,acceptance`, clover artifact `coverage-integration`. The list lives in `DATABASE_SUITES` in the `Makefile`; use it, not `all` with `--exclude-testsuite unit`: `all` contains the unit folders too, so they would run twice.
 - **Extra test containers are compiled before the tests** (#1343). Some tests boot another kernel than the regular test kernel: `KernelWithoutEdVisit`, `KernelWithoutEncounterSchemas` (#1300) and the demo kernel (`DemoEnvironmentConfigTest`). Compiling such a container inside a test took one to two and a half minutes under PCOV and blocked a ParaTest worker. `make test-database` therefore runs `make test-warmup` first (`bin/warmup-test-kernels`, without PCOV). The test cache itself is warmed without PCOV too. A new test kernel class belongs in `bin/warmup-test-kernels`.
 - **The prod kernel without a database** (#1684, #1685): `bin/check-prod-without-database` points `DATABASE_URL` at a closed port and handles `GET /health` (expects its 503 JSON with `database: unreachable`) and `GET /` with and without the consent cookie (expects the HTML error page with 503), each with its own kernel. It runs in the same job; locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-without-database`.
 - **The prod CSP header is checked outside the test suite** (#1343): `bin/check-prod-csp` runs in the **Prod kernel smoke** job, which builds the prod container anyway, and handles `GET /data-prep/latest.json` with `SENTRY_CSP_REPORT_URI` empty and set. That job has no database, so the script uses this stateless route, which needs none and answers 200; only the header is checked. Locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.

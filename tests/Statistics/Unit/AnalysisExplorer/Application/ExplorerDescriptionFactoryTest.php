@@ -6,6 +6,7 @@ namespace App\Tests\Statistics\Unit\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
@@ -19,7 +20,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
         $factory = $this->factory([
             'stats.analysis_explorer.description.breakdown_total' => 'Allocation counts grouped by {dimension}.',
             'stats.analysis_explorer.allocations_by_dimension' => 'Allocations by {dimension}',
-            'stats.analysis_explorer.dimension.gender' => 'gender',
+            'stats.analysis_explorer.dimension.gender' => 'Gender',
+            'stats.analysis_explorer.dimension_inline.gender' => 'gender',
         ]);
 
         self::assertSame(
@@ -32,13 +34,34 @@ final class ExplorerDescriptionFactoryTest extends TestCase
         );
     }
 
+    public function testDescriptionForHospitalsSpeaksOfHospitals(): void
+    {
+        $factory = $this->factory([
+            'stats.analysis_explorer.description.breakdown_total' => 'Allocation counts grouped by {dimension}.',
+            'stats.analysis_explorer.description.hospitals_breakdown_total' => 'Hospitals grouped by {dimension}.',
+            'stats.analysis_explorer.dimension.hospital_tier' => 'Care tier',
+            'stats.analysis_explorer.dimension_inline.hospital_tier' => 'care tier',
+        ]);
+
+        self::assertSame(
+            'Hospitals grouped by care tier.',
+            $factory->descriptionForAxes(
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                null,
+                ChartPresentationType::Bar,
+                AnalysisDataSourceKey::Hospitals,
+            ),
+        );
+    }
+
     public function testDescriptionForGenderOverTimeUsesGrainLabel(): void
     {
         $factory = $this->factory([
             'stats.analysis_explorer.description.breakdown_over_time' => '{grain} allocation counts split by {dimension}, shown as {chart}.',
             'stats.analysis_explorer.description.grain.month' => 'Monthly',
             'stats.analysis_explorer.allocations_by_dimension' => 'Allocations by {dimension}',
-            'stats.analysis_explorer.dimension.gender' => 'gender',
+            'stats.analysis_explorer.dimension.gender' => 'Gender',
+            'stats.analysis_explorer.dimension_inline.gender' => 'gender',
             'stats.analysis_explorer.chart.grouped_bar' => 'grouped bar chart',
         ]);
 
@@ -58,7 +81,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
             'stats.analysis_explorer.description.breakdown_by_temporal' => 'Allocation counts by {dimension}, grouped by {temporal}.',
             'stats.analysis_explorer.allocations_by_dimension_by_temporal' => 'Allocations by {dimension} per {temporal}',
             'stats.analysis_explorer.allocations_by_dimension' => 'Allocations by {dimension}',
-            'stats.analysis_explorer.dimension.urgency' => 'urgency',
+            'stats.analysis_explorer.dimension.urgency' => 'Urgency',
+            'stats.analysis_explorer.dimension_inline.urgency' => 'urgency',
             'stats.analysis_explorer.dimension.quarter' => 'quarter',
         ]);
 

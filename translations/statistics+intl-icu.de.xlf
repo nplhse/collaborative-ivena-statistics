@@ -827,7 +827,7 @@
       </trans-unit>
       <trans-unit id="statsAexDs05" resname="stats.analysis_explorer.data_source.context.hospitals">
         <source>stats.analysis_explorer.data_source.context.hospitals</source>
-        <target>Stammdaten-Snapshot der Krankenhäuser: Struktur, Betten und allocationsbasierte Kennzahlen pro Klinik.</target>
+        <target>Stammdaten-Snapshot der Krankenhäuser: Struktur, Betten und allocationsbasierte Kennzahlen pro Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="statsAexDs03" resname="stats.analysis_explorer.data_source.hospitals">
         <source>stats.analysis_explorer.data_source.hospitals</source>
@@ -848,6 +848,10 @@
       <trans-unit id="statsAex96" resname="stats.analysis_explorer.description.breakdown_total">
         <source>stats.analysis_explorer.description.breakdown_total</source>
         <target>Zuweisungszahlen gruppiert nach {dimension}.</target>
+      </trans-unit>
+      <trans-unit id="statsAex167" resname="stats.analysis_explorer.description.hospitals_breakdown_total">
+        <source>stats.analysis_explorer.description.hospitals_breakdown_total</source>
+        <target>Krankenhäuser gruppiert nach {dimension}.</target>
       </trans-unit>
       <trans-unit id="statsAex86" resname="stats.analysis_explorer.description.gender_over_time">
         <source>stats.analysis_explorer.description.gender_over_time</source>
@@ -1375,7 +1379,7 @@
       </trans-unit>
       <trans-unit id="statsAex36sf" resname="stats.analysis_explorer.empty_state.scope_forbidden">
         <source>stats.analysis_explorer.empty_state.scope_forbidden</source>
-        <target>Diese Analyse lässt sich für die gespeicherte Klinik nicht öffnen.</target>
+        <target>Diese Analyse lässt sich für das gespeicherte Krankenhaus nicht öffnen.</target>
       </trans-unit>
       <trans-unit id="statsAex36h" resname="stats.analysis_explorer.empty_state.no_data_help">
         <source>stats.analysis_explorer.empty_state.no_data_help</source>
@@ -1499,7 +1503,7 @@
       </trans-unit>
       <trans-unit id="statsAex55h" resname="stats.analysis_explorer.library.category.hospitals">
         <source>stats.analysis_explorer.library.category.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="statsAex76" resname="stats.analysis_explorer.library.category.my_views">
         <source>stats.analysis_explorer.library.category.my_views</source>
@@ -5881,6 +5885,10 @@
         <source>stats.reports.transport_time_profile.chart.axis</source>
         <target>Transportzeit</target>
       </trans-unit>
+      <trans-unit id="statsTtp62" resname="stats.reports.transport_time_profile.chart.no_cases">
+        <source>stats.reports.transport_time_profile.chart.no_cases</source>
+        <target>Keine Fälle</target>
+      </trans-unit>
       <trans-unit id="statsTtp14" resname="stats.reports.transport_time_profile.print">
         <source>stats.reports.transport_time_profile.print</source>
         <target>Drucken</target>
@@ -7144,7 +7152,7 @@
       <trans-unit id="statsClosure01" resname="stats.closure.title"><source>stats.closure.title</source><target>Schließungsanalyse</target></trans-unit>
       <trans-unit id="statsClosure02" resname="stats.closure.pretitle"><source>stats.closure.pretitle</source><target>Intervallbasierte Analyse</target></trans-unit>
       <trans-unit id="statsClosure03" resname="stats.closure.empty"><source>stats.closure.empty</source><target>Für diesen Umfang und Zeitraum liegen keine Schließungsintervalle vor.</target></trans-unit>
-      <trans-unit id="statsClosure03b" resname="stats.closure.no_hospital_access"><source>stats.closure.no_hospital_access</source><target>Für Ihr Benutzerkonto ist keine Klinik mit Statistikberechtigung hinterlegt. Es werden keine Schließungsdaten angezeigt.</target></trans-unit>
+      <trans-unit id="statsClosure03b" resname="stats.closure.no_hospital_access"><source>stats.closure.no_hospital_access</source><target>Für Ihr Benutzerkonto ist kein Krankenhaus mit Statistikberechtigung hinterlegt. Es werden keine Schließungsdaten angezeigt.</target></trans-unit>
       <trans-unit id="statsClosure04" resname="stats.closure.development"><source>stats.closure.development</source><target>Entwicklung über die Zeit</target></trans-unit>
       <trans-unit id="statsClosure05" resname="stats.closure.kpi.intervals"><source>stats.closure.kpi.intervals</source><target>Intervalle</target></trans-unit>
       <trans-unit id="statsClosure06" resname="stats.closure.kpi.actions"><source>stats.closure.kpi.actions</source><target>IVENA-Schließungsaktionen</target></trans-unit>
@@ -7210,7 +7218,7 @@
       <trans-unit id="statsClosureTableViewIntervalsShortDe" resname="stats.closure.table.view.intervals_short"><source>stats.closure.table.view.intervals_short</source><target>Einzeln</target></trans-unit>
       <trans-unit id="statsClosureTableIntervalsTitleDe" resname="stats.closure.table.intervals_title"><source>stats.closure.table.intervals_title</source><target>Einzelne Schließungsintervalle</target></trans-unit>
       <trans-unit id="statsClosureTableEndDe" resname="stats.closure.table.end"><source>stats.closure.table.end</source><target>Ende</target></trans-unit>
-      <trans-unit id="statsClosureTableHospitalDe" resname="stats.closure.table.hospital"><source>stats.closure.table.hospital</source><target>Klinik</target></trans-unit>
+      <trans-unit id="statsClosureTableHospitalDe" resname="stats.closure.table.hospital"><source>stats.closure.table.hospital</source><target>Krankenhaus</target></trans-unit>
       <trans-unit id="statsClosureTableSpecialityDe" resname="stats.closure.table.speciality"><source>stats.closure.table.speciality</source><target>Fachrichtung</target></trans-unit>
       <trans-unit id="statsClosureTableDepartmentsDe" resname="stats.closure.table.departments"><source>stats.closure.table.departments</source><target>Abteilungen</target></trans-unit>
       <trans-unit id="statsClosureTableDepartmentDe" resname="stats.closure.table.department"><source>stats.closure.table.department</source><target>Abteilung</target></trans-unit>
@@ -7356,7 +7364,7 @@
       <trans-unit id="statsClosureDuration15" resname="stats.closure.duration_load.share_multiple"><source>stats.closure.duration_load.share_multiple</source><target>Mehrere Fachabteilungen gleichzeitig geschlossen</target></trans-unit>
       <trans-unit id="statsClosureDuration17" resname="stats.closure.duration_load.normalized_none"><source>stats.closure.duration_load.normalized_none</source><target>Je 24 h ohne Schließung</target></trans-unit>
       <trans-unit id="statsClosureDuration18" resname="stats.closure.duration_load.normalized_any"><source>stats.closure.duration_load.normalized_any</source><target>Je 24 h mit mindestens einer Schließung</target></trans-unit>
-      <trans-unit id="statsClosureDuration20" resname="stats.closure.duration_load.no_evaluable"><source>stats.closure.duration_load.no_evaluable</source><target>In dieser Auswahl gibt es keine auswertbare Klinikzeit.</target></trans-unit>
+      <trans-unit id="statsClosureDuration20" resname="stats.closure.duration_load.no_evaluable"><source>stats.closure.duration_load.no_evaluable</source><target>In dieser Auswahl gibt es keine auswertbare Krankenhauszeit.</target></trans-unit>
       <trans-unit id="statsClosureDuration21" resname="stats.closure.duration_load.pauses_title"><source>stats.closure.duration_load.pauses_title</source><target>Krankenhausphasen im geschätzten Importzeitraum</target></trans-unit>
       <trans-unit id="statsClosureDuration23" resname="stats.closure.duration_load.median_pause"><source>stats.closure.duration_load.median_pause</source><target>Mediane schließungsfreie Pause</target></trans-unit>
       <trans-unit id="statsClosureDuration24" resname="stats.closure.duration_load.shortest_pause"><source>stats.closure.duration_load.shortest_pause</source><target>Kürzeste schließungsfreie Pause</target></trans-unit>
@@ -7385,7 +7393,7 @@
       <trans-unit id="statsClosureVolume01" resname="stats.closure.volume.title"><source>stats.closure.volume.title</source><target>Erwartetes Zuweisungsvolumen</target></trans-unit>
       <trans-unit id="statsClosureVolume02" resname="stats.closure.volume.lead"><source>stats.closure.volume.lead</source><target>Vergleich der Zuweisungen an die geschlossenen Fachabteilungen mit dem üblichen Volumen derselben Wochentage und Uhrzeiten aus {before} Wochen vor dem Beginn und {after} Wochen nach dem Ende der Schließung. Mindestens {slots} vergleichbare Stunden. Das ist keine Aussage über Patientenverlust oder Umleitung.</target></trans-unit>
       <trans-unit id="statsClosureVolume03" resname="stats.closure.volume.sign"><source>stats.closure.volume.sign</source><target>Abweichung = beobachtet − erwartet. Ein negatives Vorzeichen bedeutet weniger Zuweisungen als in der Referenz.</target></trans-unit>
-      <trans-unit id="statsClosureVolume04" resname="stats.closure.volume.coverage"><source>stats.closure.volume.coverage</source><target>Tage ohne jede Zuweisung der Klinik gelten als nicht abgedeckt und werden nicht als Null gezählt. Ein echter klinikweiter Nulltag ist davon nicht unterscheidbar.</target></trans-unit>
+      <trans-unit id="statsClosureVolume04" resname="stats.closure.volume.coverage"><source>stats.closure.volume.coverage</source><target>Tage ohne jede Zuweisung des Krankenhauses gelten als nicht abgedeckt und werden nicht als Null gezählt. Ein echter krankenhausweiter Nulltag ist davon nicht unterscheidbar.</target></trans-unit>
       <trans-unit id="statsClosureVolume05" resname="stats.closure.volume.abcd"><source>stats.closure.volume.abcd</source><target>Ein auffälliger ABCD-Score ist in den Daten nicht definiert. Schockraum und Herzkatheter sind getrennte Betrachtungen und dürfen nicht addiert werden.</target></trans-unit>
       <trans-unit id="statsClosureVolume06" resname="stats.closure.volume.not_built"><source>stats.closure.volume.not_built</source><target>Die Volumenprojektion ist noch nicht aufgebaut.</target></trans-unit>
       <trans-unit id="statsClosureVolume07" resname="stats.closure.volume.expected"><source>stats.closure.volume.expected</source><target>Erwartete Zuweisungen</target></trans-unit>
@@ -7394,8 +7402,8 @@
       <trans-unit id="statsClosureVolume08LegendDe" resname="stats.closure.volume.observed.legend"><source>stats.closure.volume.observed.legend</source><target>Beobachtet</target></trans-unit>
       <trans-unit id="statsClosureVolume09" resname="stats.closure.volume.deviation"><source>stats.closure.volume.deviation</source><target>Abweichung</target></trans-unit>
       <trans-unit id="statsClosureVolume10" resname="stats.closure.volume.relative_unavailable"><source>stats.closure.volume.relative_unavailable</source><target>Relative Abweichung nicht berechenbar</target></trans-unit>
-      <trans-unit id="statsClosureVolume11" resname="stats.closure.volume.share"><source>stats.closure.volume.share</source><target>Anteil am erwarteten Klinikvolumen</target></trans-unit>
-      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Erwartetes Klinikvolumen in Zeiten mit Schließungsdaten: {hospital}</target></trans-unit>
+      <trans-unit id="statsClosureVolume11" resname="stats.closure.volume.share"><source>stats.closure.volume.share</source><target>Anteil am erwarteten Krankenhausvolumen</target></trans-unit>
+      <trans-unit id="statsClosureVolume12" resname="stats.closure.volume.share_hint"><source>stats.closure.volume.share_hint</source><target>Erwartetes Krankenhausvolumen in Zeiten mit Schließungsdaten: {hospital}</target></trans-unit>
       <trans-unit id="statsClosureVolume13" resname="stats.closure.volume.share_unavailable"><source>stats.closure.volume.share_unavailable</source><target>Anteil nicht berechenbar</target></trans-unit>
       <trans-unit id="statsClosureVolumeLoading" resname="stats.closure.volume.loading"><source>stats.closure.volume.loading</source><target>Volumenkennzahlen werden geladen…</target></trans-unit>
       <trans-unit id="statsClosureVolume14" resname="stats.closure.volume.partial"><source>stats.closure.volume.partial</source><target>Ein Teil der Zeit hat keine ausreichende Referenz oder keine Beobachtung und fehlt in der Summe.</target></trans-unit>
@@ -7432,7 +7440,7 @@
       <trans-unit id="statsClosureVolumeHelpExpectedDe" resname="stats.closure.volume.help.expected"><source>stats.closure.volume.help.expected</source><target>Erwartet: übliche Zuweisungen am selben Wochentag zur selben Uhrzeit, berechnet aus {before} Wochen vor dem Beginn und {after} Wochen nach dem Ende. Die Schließung selbst zählt nie zur Referenz. Unter {slots} vergleichbaren Stunden bleibt der Wert leer.</target></trans-unit>
       <trans-unit id="statsClosureVolumeHelpReadingDe" resname="stats.closure.volume.help.reading"><source>stats.closure.volume.help.reading</source><target>Liegt Beobachtet unter Erwartet, kamen weniger Zuweisungen als üblich. Das belegt keinen Patientenverlust und keine Umleitung.</target></trans-unit>
       <trans-unit id="statsClosureVolumeHelpRatioDe" resname="stats.closure.volume.help.ratio"><source>stats.closure.volume.help.ratio</source><target>Wert = beobachtete ÷ erwartete Zuweisungen derselben Stunde × 100. Der Nenner ist der Erwartungswert dieser Stunde; fehlt er, bleibt der Punkt leer.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHelpRatioLinesDe" resname="stats.closure.volume.help.ratio_lines"><source>stats.closure.volume.help.ratio_lines</source><target>Betroffener Bereich: die Zuweisungen aus dem oberen Diagramm. Gesamte Klinik: alle Zuweisungen der Klinik. Fachgebiet (Referenz), falls angezeigt: das ganze Fachgebiet der geschlossenen Abteilungen.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHelpRatioLinesDe" resname="stats.closure.volume.help.ratio_lines"><source>stats.closure.volume.help.ratio_lines</source><target>Betroffener Bereich: die Zuweisungen aus dem oberen Diagramm. Gesamtes Krankenhaus: alle Zuweisungen des Krankenhauses. Fachgebiet (Referenz), falls angezeigt: das ganze Fachgebiet der geschlossenen Abteilungen.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseLeadDe" resname="stats.closure.profile.course.lead"><source>stats.closure.profile.course.lead</source><target>Die Diagramme legen alle Ereignisse übereinander, einmal am Beginn und einmal am Ende der Schließung ausgerichtet. Sie zeigen {outside} Stunden außerhalb und {inside} Stunden innerhalb der Schließung.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseStartHintDe" resname="stats.closure.profile.course.start_hint"><source>stats.closure.profile.course.start_hint</source><target>0 h = Beginn. Links davon vor der Schließung, rechts davon während der Schließung.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseEndHintDe" resname="stats.closure.profile.course.end_hint"><source>stats.closure.profile.course.end_hint</source><target>0 h = Ende. Links davon während der Schließung, rechts davon danach.</target></trans-unit>
@@ -7458,9 +7466,9 @@
       <trans-unit id="statsClosureProfileCourseClosureShareDe" resname="stats.closure.profile.course.closure_share"><source>stats.closure.profile.course.closure_share</source><target>Anteil der Ereignisse in Schließung</target></trans-unit>
       <trans-unit id="statsClosureVolume21" resname="stats.closure.volume.chart_empty"><source>stats.closure.volume.chart_empty</source><target>Für diese Betrachtung gibt es keinen auswertbaren Verlauf.</target></trans-unit>
       <trans-unit id="statsClosureVolume22" resname="stats.closure.volume.ratio_title"><source>stats.closure.volume.ratio_title</source><target>Beobachtet im Verhältnis zur Erwartung</target></trans-unit>
-      <trans-unit id="statsClosureVolume23" resname="stats.closure.volume.ratio_hint"><source>stats.closure.volume.ratio_hint</source><target>Der Klinikverlauf hilft, einen allgemeinen Rückgang von einem Muster im betroffenen Bereich zu unterscheiden. Er belegt keine Wirkung der Schließung.</target></trans-unit>
+      <trans-unit id="statsClosureVolume23" resname="stats.closure.volume.ratio_hint"><source>stats.closure.volume.ratio_hint</source><target>Der Krankenhausverlauf hilft, einen allgemeinen Rückgang von einem Muster im betroffenen Bereich zu unterscheiden. Er belegt keine Wirkung der Schließung.</target></trans-unit>
       <trans-unit id="statsClosureVolume24" resname="stats.closure.volume.area_ratio"><source>stats.closure.volume.area_ratio</source><target>Betroffener Bereich</target></trans-unit>
-      <trans-unit id="statsClosureVolume25" resname="stats.closure.volume.hospital_ratio"><source>stats.closure.volume.hospital_ratio</source><target>Gesamte Klinik</target></trans-unit>
+      <trans-unit id="statsClosureVolume25" resname="stats.closure.volume.hospital_ratio"><source>stats.closure.volume.hospital_ratio</source><target>Gesamtes Krankenhaus</target></trans-unit>
       <trans-unit id="statsClosureVolume26" resname="stats.closure.volume.comparison"><source>stats.closure.volume.comparison</source><target>Unbeeinflusster Vergleich: {pre} und {post}.</target></trans-unit>
       <trans-unit id="statsClosureVolume27" resname="stats.closure.volume.comparison_unavailable"><source>stats.closure.volume.comparison_unavailable</source><target>Vorher und nachher lassen sich nicht unbelastet vergleichen.</target></trans-unit>
       <trans-unit id="statsClosureVolume28" resname="stats.closure.volume.column.window"><source>stats.closure.volume.column.window</source><target>Fenster</target></trans-unit>
@@ -7829,11 +7837,11 @@
       </trans-unit>
       <trans-unit id="statsAeRefOthersDE" resname="stats.analysis_explorer.reference_comparison.others">
         <source>stats.analysis_explorer.reference_comparison.others</source>
-        <target>Andere Kliniken im Scope</target>
+        <target>Andere Krankenhäuser im Scope</target>
       </trans-unit>
       <trans-unit id="statsAeRefUnavailableDE" resname="stats.analysis_explorer.reference_comparison.unavailable">
         <source>stats.analysis_explorer.reference_comparison.unavailable</source>
-        <target>Der Vergleich mit Referenzkliniken ist in dieser Ansicht nicht verfügbar.</target>
+        <target>Der Vergleich mit Referenzkrankenhäusern ist in dieser Ansicht nicht verfügbar.</target>
       </trans-unit>
       <trans-unit id="statsAeRefGroupDE" resname="stats.analysis_explorer.reference_comparison.group">
         <source>stats.analysis_explorer.reference_comparison.group</source>
@@ -7845,31 +7853,31 @@
       </trans-unit>
       <trans-unit id="statsAeRefEdit0DE" resname="stats.analysis_explorer.edit.reference_hospitals">
         <source>stats.analysis_explorer.edit.reference_hospitals</source>
-        <target>Referenzkliniken</target>
+        <target>Referenzkrankenhäuser</target>
       </trans-unit>
       <trans-unit id="statsAeRefEdit1DE" resname="stats.analysis_explorer.edit.reference_hospitals_help">
         <source>stats.analysis_explorer.edit.reference_hospitals_help</source>
-        <target>{count, plural, one {Vergleicht Ihre Klinik mit den anderen Kliniken im Scope.} other {Vergleicht bis zu {max} Ihrer Kliniken mit den anderen Kliniken im Scope.}}</target>
+        <target>{count, plural, one {Vergleicht Ihr Krankenhaus mit den anderen Krankenhäusern im Scope.} other {Vergleicht bis zu {max} Ihrer Krankenhäuser mit den anderen Krankenhäusern im Scope.}}</target>
       </trans-unit>
       <trans-unit id="statsAeRefEdit2DE" resname="stats.analysis_explorer.edit.column_dimension_reference_help">
         <source>stats.analysis_explorer.edit.column_dimension_reference_help</source>
-        <target>Beim Vergleich mit Referenzkliniken sind keine Spalten verfügbar: Die Gruppen nehmen diesen Platz ein.</target>
+        <target>Beim Vergleich mit Referenzkrankenhäusern sind keine Spalten verfügbar: Die Gruppen nehmen diesen Platz ein.</target>
       </trans-unit>
       <trans-unit id="statsAeRefEdit5DE" resname="stats.analysis_explorer.edit.section.own_hospitals_comparison">
         <source>stats.analysis_explorer.edit.section.own_hospitals_comparison</source>
-        <target>{count, plural, one {Meine Klinik im Vergleich} other {Meine Kliniken im Vergleich}}</target>
+        <target>{count, plural, one {Mein Krankenhaus im Vergleich} other {Meine Krankenhäuser im Vergleich}}</target>
       </trans-unit>
       <trans-unit id="statsAeRefEdit3DE" resname="stats.analysis_explorer.edit.section.reference_comparison">
         <source>stats.analysis_explorer.edit.section.reference_comparison</source>
-        <target>Mit den anderen Kliniken im Scope vergleichen</target>
+        <target>Mit den anderen Krankenhäusern im Scope vergleichen</target>
       </trans-unit>
       <trans-unit id="DstatsCmpWhTitle01" resname="stats.comparison_withheld.title">
         <source>stats.comparison_withheld.title</source>
-        <target>Zu wenige Kliniken für diese Auswahl</target>
+        <target>Zu wenige Krankenhäuser für diese Auswahl</target>
       </trans-unit>
       <trans-unit id="DstatsCmpWhText01" resname="stats.comparison_withheld.text">
         <source>stats.comparison_withheld.text</source>
-        <target>Für diese Auswahl tragen zu wenige Kliniken bei, um Zahlen zu zeigen. Erweitern Sie Zeitraum oder Filter.</target>
+        <target>Für diese Auswahl tragen zu wenige Krankenhäuser bei, um Zahlen zu zeigen. Erweitern Sie Zeitraum oder Filter.</target>
       </trans-unit>
       <trans-unit id="DstatsCmpWhWiden01" resname="stats.comparison_withheld.widen">
         <source>stats.comparison_withheld.widen</source>
@@ -7881,7 +7889,7 @@
       </trans-unit>
       <trans-unit id="DstatsCmpWhExport01" resname="stats.comparison_withheld.export_notice">
         <source>stats.comparison_withheld.export_notice</source>
-        <target>Ergebnis zurückgehalten: Für diese Auswahl tragen zu wenige Kliniken bei.</target>
+        <target>Ergebnis zurückgehalten: Für diese Auswahl tragen zu wenige Krankenhäuser bei.</target>
       </trans-unit>
       <trans-unit id="DstatsCellSup01" resname="stats.cell_suppression.cases">
         <source>stats.cell_suppression.cases</source>
@@ -7889,7 +7897,7 @@
       </trans-unit>
       <trans-unit id="DstatsCellSup02" resname="stats.cell_suppression.hospitals">
         <source>stats.cell_suppression.hospitals</source>
-        <target>&lt; {min_hospitals} Kliniken</target>
+        <target>&lt; {min_hospitals} Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="DstatsCellSup03" resname="stats.cell_suppression.complementary">
         <source>stats.cell_suppression.complementary</source>
@@ -7897,7 +7905,163 @@
       </trans-unit>
       <trans-unit id="DstatsCellSup04" resname="stats.cell_suppression.note">
         <source>stats.cell_suppression.note</source>
-        <target>Zum Schutz einzelner Kliniken werden Werte aus weniger als {min_cases} Fällen oder weniger als {min_hospitals} Kliniken nicht angezeigt. Wo sich ein einzelner Wert aus der Summe errechnen ließe, wird ein zweiter Wert ebenfalls verborgen.</target>
+        <target>Zum Schutz einzelner Krankenhäuser werden Werte aus weniger als {min_cases} Fällen oder weniger als {min_hospitals} Krankenhäusern nicht angezeigt. Wo sich ein einzelner Wert aus der Summe errechnen ließe, wird ein zweiter Wert ebenfalls verborgen.</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline1" resname="stats.analysis_explorer.dimension_inline.time">
+        <source>stats.analysis_explorer.dimension_inline.time</source>
+        <target>Zeit</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline2" resname="stats.analysis_explorer.dimension_inline.gender">
+        <source>stats.analysis_explorer.dimension_inline.gender</source>
+        <target>Geschlecht</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline3" resname="stats.analysis_explorer.dimension_inline.urgency">
+        <source>stats.analysis_explorer.dimension_inline.urgency</source>
+        <target>Dringlichkeit</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline4" resname="stats.analysis_explorer.dimension_inline.age_group">
+        <source>stats.analysis_explorer.dimension_inline.age_group</source>
+        <target>Altersgruppe</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline5" resname="stats.analysis_explorer.dimension_inline.department">
+        <source>stats.analysis_explorer.dimension_inline.department</source>
+        <target>Abteilung</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline6" resname="stats.analysis_explorer.dimension_inline.hospital_cohort">
+        <source>stats.analysis_explorer.dimension_inline.hospital_cohort</source>
+        <target>Krankenhauskohorte</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline7" resname="stats.analysis_explorer.dimension_inline.speciality">
+        <source>stats.analysis_explorer.dimension_inline.speciality</source>
+        <target>Fachrichtung</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline8" resname="stats.analysis_explorer.dimension_inline.occasion">
+        <source>stats.analysis_explorer.dimension_inline.occasion</source>
+        <target>Anlass</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline9" resname="stats.analysis_explorer.dimension_inline.assignment">
+        <source>stats.analysis_explorer.dimension_inline.assignment</source>
+        <target>Zuweisungstyp</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline10" resname="stats.analysis_explorer.dimension_inline.indication">
+        <source>stats.analysis_explorer.dimension_inline.indication</source>
+        <target>Indikation</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline11" resname="stats.analysis_explorer.dimension_inline.secondary_indication">
+        <source>stats.analysis_explorer.dimension_inline.secondary_indication</source>
+        <target>Sekundärindikation</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline12" resname="stats.analysis_explorer.dimension_inline.infection">
+        <source>stats.analysis_explorer.dimension_inline.infection</source>
+        <target>Infektion</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline13" resname="stats.analysis_explorer.dimension_inline.weekday">
+        <source>stats.analysis_explorer.dimension_inline.weekday</source>
+        <target>Wochentag</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline14" resname="stats.analysis_explorer.dimension_inline.hour">
+        <source>stats.analysis_explorer.dimension_inline.hour</source>
+        <target>Stunde</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline15" resname="stats.analysis_explorer.dimension_inline.transport_type">
+        <source>stats.analysis_explorer.dimension_inline.transport_type</source>
+        <target>Transportart</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline16" resname="stats.analysis_explorer.dimension_inline.transport_time_bucket">
+        <source>stats.analysis_explorer.dimension_inline.transport_time_bucket</source>
+        <target>Transportzeit-Bucket</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline17" resname="stats.analysis_explorer.dimension_inline.day_time_bucket">
+        <source>stats.analysis_explorer.dimension_inline.day_time_bucket</source>
+        <target>Tageszeit</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline18" resname="stats.analysis_explorer.dimension_inline.shift_bucket">
+        <source>stats.analysis_explorer.dimension_inline.shift_bucket</source>
+        <target>Schicht</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline19" resname="stats.analysis_explorer.dimension_inline.resus">
+        <source>stats.analysis_explorer.dimension_inline.resus</source>
+        <target>Schockraum angefordert</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline20" resname="stats.analysis_explorer.dimension_inline.cathlab">
+        <source>stats.analysis_explorer.dimension_inline.cathlab</source>
+        <target>Herzkatheter angefordert</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline21" resname="stats.analysis_explorer.dimension_inline.cpr">
+        <source>stats.analysis_explorer.dimension_inline.cpr</source>
+        <target>Reanimation</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline22" resname="stats.analysis_explorer.dimension_inline.ventilation">
+        <source>stats.analysis_explorer.dimension_inline.ventilation</source>
+        <target>Beatmung</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline23" resname="stats.analysis_explorer.dimension_inline.shock">
+        <source>stats.analysis_explorer.dimension_inline.shock</source>
+        <target>Schock</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline24" resname="stats.analysis_explorer.dimension_inline.workAccident">
+        <source>stats.analysis_explorer.dimension_inline.workAccident</source>
+        <target>Arbeitsunfall</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline25" resname="stats.analysis_explorer.dimension_inline.pregnancy">
+        <source>stats.analysis_explorer.dimension_inline.pregnancy</source>
+        <target>Schwangerschaft</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline26" resname="stats.analysis_explorer.dimension_inline.with_physician">
+        <source>stats.analysis_explorer.dimension_inline.with_physician</source>
+        <target>Arztbegleitung</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline27" resname="stats.analysis_explorer.dimension_inline.clinical_resources">
+        <source>stats.analysis_explorer.dimension_inline.clinical_resources</source>
+        <target>Klinische Ressourcen</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline28" resname="stats.analysis_explorer.dimension_inline.clinical_features">
+        <source>stats.analysis_explorer.dimension_inline.clinical_features</source>
+        <target>Klinische Merkmale</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline29" resname="stats.analysis_explorer.dimension_inline.hospital">
+        <source>stats.analysis_explorer.dimension_inline.hospital</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline30" resname="stats.analysis_explorer.dimension_inline.state">
+        <source>stats.analysis_explorer.dimension_inline.state</source>
+        <target>Bundesland</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline31" resname="stats.analysis_explorer.dimension_inline.dispatchArea">
+        <source>stats.analysis_explorer.dimension_inline.dispatchArea</source>
+        <target>Leitstelle</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline32" resname="stats.analysis_explorer.dimension_inline.hospital_tier">
+        <source>stats.analysis_explorer.dimension_inline.hospital_tier</source>
+        <target>Versorgungsstufe</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline33" resname="stats.analysis_explorer.dimension_inline.hospital_size">
+        <source>stats.analysis_explorer.dimension_inline.hospital_size</source>
+        <target>Größe</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline34" resname="stats.analysis_explorer.dimension_inline.hospital_location">
+        <source>stats.analysis_explorer.dimension_inline.hospital_location</source>
+        <target>Standort</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline35" resname="stats.analysis_explorer.dimension_inline.hospital_state">
+        <source>stats.analysis_explorer.dimension_inline.hospital_state</source>
+        <target>Bundesland</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline36" resname="stats.analysis_explorer.dimension_inline.hospital_dispatch_area">
+        <source>stats.analysis_explorer.dimension_inline.hospital_dispatch_area</source>
+        <target>Leitstelle</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline37" resname="stats.analysis_explorer.dimension_inline.hospital_entity">
+        <source>stats.analysis_explorer.dimension_inline.hospital_entity</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline38" resname="stats.analysis_explorer.dimension_inline.hospital_master_cohort">
+        <source>stats.analysis_explorer.dimension_inline.hospital_master_cohort</source>
+        <target>Krankenhauskohorte</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline39" resname="stats.analysis_explorer.dimension_inline.hospital_population_group">
+        <source>stats.analysis_explorer.dimension_inline.hospital_population_group</source>
+        <target>Teilnahmegruppe</target>
       </trans-unit>
     </body>
   </file>

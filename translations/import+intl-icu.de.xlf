@@ -15,7 +15,7 @@
       </trans-unit>
       <trans-unit id="FlsImpNoUpDe" resname="flash.import.no_upload_permission">
         <source>flash.import.no_upload_permission</source>
-        <target>Sie können noch keinen Import starten: Dafür brauchen Sie für mindestens ein Krankenhaus die Berechtigung zum Importieren. Bitten Sie den Inhaber des Krankenhauses oder eine:n Administrator:in um Zugriff.</target>
+        <target>Sie können noch keinen Import starten: Dafür brauchen Sie für mindestens ein Krankenhaus die Berechtigung zum Importieren. Bitten Sie die verantwortliche Person des Krankenhauses oder eine:n Administrator:in um Zugriff.</target>
       </trans-unit>
       <trans-unit id="FlsImpRunDe" resname="flash.import.delete_running_blocked">
         <source>flash.import.delete_running_blocked</source>
@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="De942183c5" resname="label.import.filter.all_owners">
         <source>label.import.filter.all_owners</source>
-        <target>Alle Eigentümer</target>
+        <target>Alle Verantwortlichen</target>
       </trans-unit>
       <trans-unit id="De799ec28c" resname="label.import.filter.all_statuses">
         <source>label.import.filter.all_statuses</source>
@@ -267,7 +267,7 @@
       </trans-unit>
       <trans-unit id="Dee3d9a439" resname="label.import.filter.owner">
         <source>label.import.filter.owner</source>
-        <target>Krankenhaus-Eigentümer</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="Dec14767ca" resname="label.import.new">
         <source>label.import.new</source>
@@ -363,7 +363,7 @@
       </trans-unit>
       <trans-unit id="emptyImpNpDeDe" resname="empty.import.no_permission.description">
         <source>empty.import.no_permission.description</source>
-        <target>Ein Import setzt eine Berechtigung für eine Klinik voraus. Eine berechtigte Person kann den ersten Import starten.</target>
+        <target>Ein Import setzt eine Berechtigung für ein Krankenhaus voraus. Eine berechtigte Person kann den ersten Import starten.</target>
       </trans-unit>
       <trans-unit id="impTypeDe" resname="label.import.type">
         <source>label.import.type</source>
@@ -395,23 +395,23 @@
       </trans-unit>
       <trans-unit id="impUploadAuthorityDe" resname="label.import.upload_authority">
         <source>label.import.upload_authority</source>
-        <target>Ich bin berechtigt, für diese Klinik Daten hochzuladen.</target>
+        <target>Ich bin berechtigt, für dieses Krankenhaus Daten hochzuladen.</target>
       </trans-unit>
       <trans-unit id="impHospOverrideDe" resname="label.import.hospitalOverride">
         <source>label.import.hospitalOverride</source>
-        <target>Zielklinik überschreiben</target>
+        <target>Zielkrankenhaus überschreiben</target>
       </trans-unit>
       <trans-unit id="impHospOverrideHelpDe" resname="label.import.hospitalOverride.help">
         <source>label.import.hospitalOverride.help</source>
-        <target>Speichert die Datei auf der ausgewählten Klinik, auch wenn sie eine andere Klinik aus dem Katalog nennt. Nur zum Laden echter Exporte in fiktive Demo-Kliniken. Alle anderen Prüfungen gelten weiter, die Zeilen bleiben echte Betriebsdaten.</target>
+        <target>Speichert die Datei beim ausgewählten Krankenhaus, auch wenn sie ein anderes Krankenhaus aus dem Katalog nennt. Nur zum Laden echter Exporte in fiktive Demo-Krankenhäuser. Alle anderen Prüfungen gelten weiter, die Zeilen bleiben echte Betriebsdaten.</target>
       </trans-unit>
       <trans-unit id="impHospOverrideNoticeDe" resname="label.import.hospitalOverride.notice">
         <source>label.import.hospitalOverride.notice</source>
-        <target>Mit der Zielklinik-Überschreibung importiert. Diese Zeilen sind echte Betriebsdaten, keine synthetischen Daten.</target>
+        <target>Mit der Zielkrankenhaus-Überschreibung importiert. Diese Zeilen sind echte Betriebsdaten, keine synthetischen Daten.</target>
       </trans-unit>
       <trans-unit id="impHospOverrideSrcDe" resname="label.import.hospitalOverride.sourceLabel">
         <source>label.import.hospitalOverride.sourceLabel</source>
-        <target>In der Datei genannte Klinik: {label}</target>
+        <target>In der Datei genanntes Krankenhaus: {label}</target>
       </trans-unit>
       <trans-unit id="impOptionsDe" resname="label.import.options">
         <source>label.import.options</source>
@@ -419,7 +419,7 @@
       </trans-unit>
       <trans-unit id="impOptionsDemoDe" resname="label.import.options.demoWarning">
         <source>label.import.options.demoWarning</source>
-        <target>Dies ist die Demo, deren Banner alle Daten als synthetisch ausweist. Ein Import mit Zielklinik-Überschreibung enthält echte Betriebsdaten und ist auf seiner Importseite gekennzeichnet. Zeigen Sie ihn nur, wenn das Publikum diese Daten sehen darf.</target>
+        <target>Dies ist die Demo, deren Banner alle Daten als synthetisch ausweist. Ein Import mit Zielkrankenhaus-Überschreibung enthält echte Betriebsdaten und ist auf seiner Importseite gekennzeichnet. Zeigen Sie ihn nur, wenn das Publikum diese Daten sehen darf.</target>
       </trans-unit>
       <trans-unit id="impSumAllocDe" resname="import.summary.allocations_imported">
         <source>import.summary.allocations_imported</source>

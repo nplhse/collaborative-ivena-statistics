@@ -737,6 +737,11 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('.closure-timeline-cell--closed');
         $this->assertSelectorTextContains('turbo-frame#stats-closure-timeline', 'No closure intervals');
 
+        // A relative timeline_from would read the wall clock; it is ignored like a missing one (#2181).
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=month&timeline_from=today');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('.closure-timeline-cell--closed');
+
         foreach (['quarter', 'month', 'week', 'day', 'event'] as $grain) {
             $client->request(Request::METHOD_GET, sprintf(
                 '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=%s&timeline_from=2026-05-01',

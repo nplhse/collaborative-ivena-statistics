@@ -171,12 +171,25 @@ When a prefix could belong to two domains, choose the domain of the **controller
 6. German texts name the people who administer the platform with the gender colon: "Administrator:in",
    "ein:e Administrator:in", "Administrator:innen". Do not write "die Administration" for them; that word is
    only the name of the area (for example the notification category). Other roles are not gendered yet.
-7. German texts address the reader formally with "Sie", "Ihr", "Ihnen", in the public pages as well as in
+7. German texts name the owner of a hospital (the hospital's `owner`) neutrally (#1764): in running text
+   "die verantwortliche Person", adapted grammatically ("die verantwortliche
+   Person des Krankenhauses", "der bisherigen verantwortlichen Person"); in short labels, badges and filter
+   names "Verantwortlich" ("Alle Verantwortlichen" for the plural). The ownership itself is "die Verantwortung für
+   das Krankenhaus" ("Verantwortung übertragen", #2182). Do not write "Inhaber", "Eigentümer", "Eigentümerschaft",
+   "Besitzer" or their gendered pairs for this role. In texts about hospitals and their access, do not
+   use "verantwortlich" for other roles or tasks, so the badge stays unambiguous; write "zuständig" instead
+   ("Zuständig für die Datenlieferung", #2184). The research area keeps its own "verantwortliche Personen" of a project.
+8. German texts address the reader formally with "Sie", "Ihr", "Ihnen", in the public pages as well as in
    the admin area: "Wählen Sie eine Rangliste", "Ihr Profil", "Bitte versuchen Sie es erneut." Never use "du",
    "dich", "dein…" or informal imperatives such as "Wähle" or "Prüfe". Short instructions may use the
    infinitive instead ("Bitte erneut versuchen."). `make lint-trans-address` (part of `make lint`) fails on
    informal pronouns in `*.de.xlf`; informal imperatives without a pronoun are not detected, so check them
    in review.
+9. German texts say "Krankenhaus" / "Krankenhäuser", as the main navigation does ("Meine Krankenhäuser"), also in
+   compounds ("Zielkrankenhaus", "Krankenhauszuordnung", "Krankenhausleitung", "krankenhausweit"), in the admin area
+   and in the data preparation tool (#1991, #2183). Do not write "Klinik" / "Kliniken" for a hospital. Exceptions: the
+   research area keeps "Kliniken" on purpose, and names and imported data stay as they are ("Klinikum Musterstadt",
+   IVENA catalogue texts, column names of exports). "klinisch" is a different word and stays.
 
 ## Usage examples
 

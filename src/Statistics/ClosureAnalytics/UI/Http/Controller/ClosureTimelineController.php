@@ -156,9 +156,8 @@ final class ClosureTimelineController extends AbstractController
             return $criteria;
         }
 
-        try {
-            $from = new \DateTimeImmutable($fromInput.' 00:00:00', new \DateTimeZone('Europe/Berlin'));
-        } catch (\Exception) {
+        $from = $this->timelineFrom($fromInput);
+        if (!$from instanceof \DateTimeImmutable) {
             return $criteria;
         }
         $to = match ($grain) {
@@ -176,6 +175,17 @@ final class ClosureTimelineController extends AbstractController
         }
 
         return $criteria->withPeriod(new StatisticsPeriodBounds($from, $to));
+    }
+
+    /**
+     * `timeline_from` as the links write it (`Y-m-d`, Berlin midnight); anything else, also a relative value such
+     * as "today" that would read the wall clock, is ignored (#2181).
+     */
+    private function timelineFrom(string $value): ?\DateTimeImmutable
+    {
+        $from = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('Europe/Berlin'));
+
+        return false !== $from && $from->format('Y-m-d') === $value ? $from : null;
     }
 
     private function nextGrain(string $grain): string
@@ -209,12 +219,8 @@ final class ClosureTimelineController extends AbstractController
         }
 
         $from = $criteria->period->from;
-        try {
-            if (isset($query['timeline_from']) && \is_string($query['timeline_from'])) {
-                $from = new \DateTimeImmutable($query['timeline_from'], new \DateTimeZone('Europe/Berlin'));
-            }
-        } catch (\Exception) {
-            $from = null;
+        if (isset($query['timeline_from']) && \is_string($query['timeline_from'])) {
+            $from = $this->timelineFrom($query['timeline_from']);
         }
 
         $breadcrumbs = [];

@@ -6,26 +6,42 @@ namespace App\User\Application\Explore;
 
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
+use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
-final class UserPublicRoleResolver
+/**
+ * Public role badges in Explore. They show the effective roles (role hierarchy from `security.yaml`), so an
+ * administrator without a stored `ROLE_PARTICIPANT` counts as a participant, like in the role filter (#1821, #1812).
+ */
+final readonly class UserPublicRoleResolver
 {
-    public static function isAdmin(User $user): bool
-    {
-        return \in_array(UserRole::ADMIN, $user->getRoles(), true);
+    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI. */
+    public function __construct(
+        private RoleHierarchyInterface $roleHierarchy,
+    ) {
     }
 
-    public static function isParticipant(User $user): bool
+    public function isAdmin(User $user): bool
     {
-        return \in_array(UserRole::PARTICIPANT, $user->getRoles(), true);
+        return $this->hasRole($user, UserRole::ADMIN);
     }
 
-    public static function isBoardMember(User $user): bool
+    public function isParticipant(User $user): bool
     {
-        return \in_array(UserRole::BOARD_MEMBER, $user->getRoles(), true);
+        return $this->hasRole($user, UserRole::PARTICIPANT);
     }
 
-    public static function isUserOnly(User $user): bool
+    public function isBoardMember(User $user): bool
     {
-        return !self::isAdmin($user) && !self::isParticipant($user) && !self::isBoardMember($user);
+        return $this->hasRole($user, UserRole::BOARD_MEMBER);
+    }
+
+    public function isUserOnly(User $user): bool
+    {
+        return !$this->isAdmin($user) && !$this->isParticipant($user) && !$this->isBoardMember($user);
+    }
+
+    private function hasRole(User $user, string $role): bool
+    {
+        return \in_array($role, $this->roleHierarchy->getReachableRoleNames($user->getRoles()), true);
     }
 }

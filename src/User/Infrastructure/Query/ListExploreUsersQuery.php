@@ -16,6 +16,7 @@ final readonly class ListExploreUsersQuery
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private UserIdsWithEffectiveRoleQuery $userIdsWithEffectiveRole,
     ) {
     }
 
@@ -59,17 +60,13 @@ final readonly class ListExploreUsersQuery
             )->setParameter('hospitalId', $query->hospitalId);
         }
 
+        // Exact effective roles (role hierarchy), like the role badges (#1812, #1821).
         if ($query->wantsParticipant()) {
-            $participantIds = $this->findEnabledUserIdsWithAnyRole([
-                UserRole::PARTICIPANT,
-                UserRole::ADMIN,
-            ]);
-            $this->restrictToUserIds($qb, $participantIds, 'participantFilteredUserIds');
+            $this->restrictToUserIds($qb, ($this->userIdsWithEffectiveRole)(UserRole::PARTICIPANT), 'participantFilteredUserIds');
         }
 
         if ($query->wantsBoardMember()) {
-            $boardMemberIds = $this->findEnabledUserIdsWithAnyRole([UserRole::BOARD_MEMBER]);
-            $this->restrictToUserIds($qb, $boardMemberIds, 'boardMemberFilteredUserIds');
+            $this->restrictToUserIds($qb, ($this->userIdsWithEffectiveRole)(UserRole::BOARD_MEMBER), 'boardMemberFilteredUserIds');
         }
 
         $direction = 'desc' === mb_strtolower($query->orderBy) ? \SortDirection::Descending : \SortDirection::Ascending;
@@ -86,38 +83,6 @@ final readonly class ListExploreUsersQuery
         }
 
         return $qb;
-    }
-
-    /**
-     * @param list<string> $roles
-     *
-     * @return list<int>
-     */
-    private function findEnabledUserIdsWithAnyRole(array $roles): array
-    {
-        if ([] === $roles) {
-            return [];
-        }
-
-        $connection = $this->entityManager->getConnection();
-        $conditions = [];
-        $params = [];
-        foreach ($roles as $index => $role) {
-            $key = 'role'.$index;
-            $conditions[] = sprintf('roles::text ILIKE :%s', $key);
-            $params[$key] = '%'.$role.'%';
-        }
-
-        /** @var list<int|string> $ids */
-        $ids = $connection->fetchFirstColumn(
-            sprintf(
-                'SELECT id FROM "user" WHERE is_enabled = true AND (%s)',
-                implode(' OR ', $conditions),
-            ),
-            $params,
-        );
-
-        return array_map(static fn (int|string $id): int => (int) $id, $ids);
     }
 
     /**

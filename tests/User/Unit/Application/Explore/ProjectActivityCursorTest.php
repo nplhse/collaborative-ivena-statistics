@@ -40,6 +40,7 @@ final class ProjectActivityCursorTest extends TestCase
         yield 'id as string' => [self::encode(['v' => 1, 'occurredAt' => '2024-06-03T12:00:00+00:00', 'id' => '9'])];
         yield 'id below 1' => [self::encode(['v' => 1, 'occurredAt' => '2024-06-03T12:00:00+00:00', 'id' => 0])];
         yield 'invalid date' => [self::encode(['v' => 1, 'occurredAt' => 'not-a-date', 'id' => 3])];
+        yield 'relative date' => [self::encode(['v' => 1, 'occurredAt' => 'yesterday', 'id' => 3])];
     }
 
     #[DataProvider('invalidCursors')]

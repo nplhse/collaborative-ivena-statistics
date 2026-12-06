@@ -251,7 +251,7 @@
       </trans-unit>
       <trans-unit id="caaDe06" resname="help.closure_at_assignment_filter">
         <source>help.closure_at_assignment_filter</source>
-        <target>Nur für Kliniken und Zeiträume mit importierten Abmeldezeiten.</target>
+        <target>Nur für Krankenhäuser und Zeiträume mit importierten Abmeldezeiten.</target>
       </trans-unit>
       <trans-unit id="ExpLblDe01" resname="label.export.hospitals_select_all">
         <source>label.export.hospitals_select_all</source>
@@ -667,7 +667,7 @@
       </trans-unit>
       <trans-unit id="AllocHintXdDe" resname="allocation.hint.cross_district">
         <source>allocation.hint.cross_district</source>
-        <target>Überregionaler Transport: Herkunft und Zielklinik liegen in unterschiedlichen Leitstellenbereichen.</target>
+        <target>Überregionaler Transport: Herkunft und Zielkrankenhaus liegen in unterschiedlichen Leitstellenbereichen.</target>
       </trans-unit>
       <trans-unit id="AllocRtOrigDe" resname="allocation.route.origin_approximate">
         <source>allocation.route.origin_approximate</source>
@@ -683,11 +683,11 @@
       </trans-unit>
       <trans-unit id="CatMapLegDestDe" resname="catalog.orientation_map.legend.destination">
         <source>catalog.orientation_map.legend.destination</source>
-        <target>Zielklinik</target>
+        <target>Zielkrankenhaus</target>
       </trans-unit>
       <trans-unit id="CatMapLegCtxDe" resname="catalog.orientation_map.legend.context_hospitals">
         <source>catalog.orientation_map.legend.context_hospitals</source>
-        <target>Weitere Kliniken im Herkunftsgebiet</target>
+        <target>Weitere Krankenhäuser im Herkunftsgebiet</target>
       </trans-unit>
       <trans-unit id="CatMapLegIsoOutDe" resname="catalog.orientation_map.legend.isochrone_outside">
         <source>catalog.orientation_map.legend.isochrone_outside</source>
@@ -707,7 +707,7 @@
       </trans-unit>
       <trans-unit id="AllocMapSecHospDe" resname="allocation.orientation_map.secondary_hospitals_hint">
         <source>allocation.orientation_map.secondary_hospitals_hint</source>
-        <target>Die weiteren Pins sind Kliniken im Herkunfts-Leitstellenbereich. Welche Klinik verlegt hat, ist in den Daten nicht erfasst.</target>
+        <target>Die weiteren Pins sind Krankenhäuser im Herkunfts-Leitstellenbereich. Welches Krankenhaus verlegt hat, ist in den Daten nicht erfasst.</target>
       </trans-unit>
       <trans-unit id="CatActDaDe" resname="catalog.action.view_dispatch_areas">
         <source>catalog.action.view_dispatch_areas</source>
@@ -723,7 +723,7 @@
       </trans-unit>
       <trans-unit id="CatRelHosDe" resname="catalog.relation.hospitals">
         <source>catalog.relation.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="CatTitDepDe" resname="title.department.show">
         <source>title.department.show</source>
@@ -783,7 +783,7 @@
       </trans-unit>
       <trans-unit id="CatMetHosDe" resname="catalog.metric.hospitals">
         <source>catalog.metric.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="CatMetDaDe" resname="catalog.metric.dispatch_areas">
         <source>catalog.metric.dispatch_areas</source>
@@ -811,7 +811,7 @@
       </trans-unit>
       <trans-unit id="CatCovSenDe" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>
-        <target>Einsatzzahlen und Anteile werden hier absichtlich nicht ausgewiesen, da sie Rückschlüsse auf das Einsatzvolumen einzelner Kliniken erlauben.</target>
+        <target>Einsatzzahlen und Anteile werden hier absichtlich nicht ausgewiesen, da sie Rückschlüsse auf das Einsatzvolumen einzelner Krankenhäuser erlauben.</target>
       </trans-unit>
       <trans-unit id="CatCovYHdDe" resname="catalog.coverage.year_count_hidden">
         <source>catalog.coverage.year_count_hidden</source>
@@ -827,11 +827,11 @@
       </trans-unit>
       <trans-unit id="CatFbPerDe" resname="catalog.fallback.with_period">
         <source>catalog.fallback.with_period</source>
-        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Einsätzen aus {hospitals, number} Kliniken im Zeitraum {from} bis {to} vor.</target>
+        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Einsätzen aus {hospitals, number} Krankenhäusern im Zeitraum {from} bis {to} vor.</target>
       </trans-unit>
       <trans-unit id="CatFbNPeDe" resname="catalog.fallback.without_period">
         <source>catalog.fallback.without_period</source>
-        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Einsätzen aus {hospitals, number} Kliniken vor.</target>
+        <target>{name} kommt in den für Sie sichtbaren Daten in {allocations, number} Einsätzen aus {hospitals, number} Krankenhäusern vor.</target>
       </trans-unit>
       <trans-unit id="CatActAllDe" resname="catalog.action.view_allocations">
         <source>catalog.action.view_allocations</source>
@@ -923,7 +923,7 @@
       </trans-unit>
       <trans-unit id="CatGlHcInDe" resname="catalog.glossary.hospital_classifications.intro">
         <source>catalog.glossary.hospital_classifications.intro</source>
-        <target>Kliniken werden nach Versorgungsstufe, Größe und Lage klassifiziert. Die Werte stammen aus den Klinikstammdaten.</target>
+        <target>Krankenhäuser werden nach Versorgungsstufe, Größe und Lage klassifiziert. Die Werte stammen aus den Krankenhausstammdaten.</target>
       </trans-unit>
       <trans-unit id="CatGlCiInDe" resname="catalog.glossary.clinical_indicators.intro">
         <source>catalog.glossary.clinical_indicators.intro</source>
@@ -979,7 +979,7 @@
       </trans-unit>
       <trans-unit id="CatActHosDe" resname="catalog.action.view_hospitals">
         <source>catalog.action.view_hospitals</source>
-        <target>Kliniken anzeigen</target>
+        <target>Krankenhäuser anzeigen</target>
       </trans-unit>
       <trans-unit id="CatGlUrEmDe" resname="catalog.glossary.urgency.emergency.description">
         <source>catalog.glossary.urgency.emergency.description</source>
@@ -1015,15 +1015,15 @@
       </trans-unit>
       <trans-unit id="CatGlHsSmDe" resname="catalog.glossary.hospital.size.small.description">
         <source>catalog.glossary.hospital.size.small.description</source>
-        <target>Kleine Klinik (nach Bettensystematik).</target>
+        <target>Kleines Krankenhaus (nach Bettensystematik).</target>
       </trans-unit>
       <trans-unit id="CatGlHsMeDe" resname="catalog.glossary.hospital.size.medium.description">
         <source>catalog.glossary.hospital.size.medium.description</source>
-        <target>Mittlere Klinik.</target>
+        <target>Mittleres Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="CatGlHsLaDe" resname="catalog.glossary.hospital.size.large.description">
         <source>catalog.glossary.hospital.size.large.description</source>
-        <target>Große Klinik.</target>
+        <target>Großes Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="CatGlHlUrDe" resname="catalog.glossary.hospital.location.urban.description">
         <source>catalog.glossary.hospital.location.urban.description</source>
@@ -1219,27 +1219,27 @@
       </trans-unit>
       <trans-unit id="emptyAlcNpDeDe" resname="empty.allocation.no_permission.description">
         <source>empty.allocation.no_permission.description</source>
-        <target>Zuweisungen erscheinen, nachdem ein IVENA-Datensatz importiert wurde. Die Importberechtigung wird je Klinik vergeben.</target>
+        <target>Zuweisungen erscheinen, nachdem ein IVENA-Datensatz importiert wurde. Die Importberechtigung wird je Krankenhaus vergeben.</target>
       </trans-unit>
       <trans-unit id="emptyAlcNhTiDe" resname="empty.allocation.no_hospital.title">
         <source>empty.allocation.no_hospital.title</source>
-        <target>Keine eigene Klinik</target>
+        <target>Kein eigenes Krankenhaus</target>
       </trans-unit>
       <trans-unit id="emptyAlcNhDeDe" resname="empty.allocation.no_hospital.description">
         <source>empty.allocation.no_hospital.description</source>
-        <target>Unter Erkunden sehen Sie nur die Zuweisungen der Kliniken, für die Sie Zugang haben. Beantragen Sie den Zugang zu Ihrer Klinik, um deren Zuweisungen zu sehen.</target>
+        <target>Unter Erkunden sehen Sie nur die Zuweisungen der Krankenhäuser, für die Sie Zugang haben. Beantragen Sie den Zugang zu Ihrem Krankenhaus, um dessen Zuweisungen zu sehen.</target>
       </trans-unit>
       <trans-unit id="emptyAlcNhCtaDe" resname="empty.allocation.no_hospital.cta">
         <source>empty.allocation.no_hospital.cta</source>
-        <target>Klinikzugang beantragen</target>
+        <target>Krankenhauszugang beantragen</target>
       </trans-unit>
       <trans-unit id="emptyCovTiDe" resname="empty.hospital.coverage.title">
         <source>empty.hospital.coverage.title</source>
-        <target>Noch keine Zuweisungen für diese Klinik</target>
+        <target>Noch keine Zuweisungen für dieses Krankenhaus</target>
       </trans-unit>
       <trans-unit id="emptyCovDeDe" resname="empty.hospital.coverage.description">
         <source>empty.hospital.coverage.description</source>
-        <target>Importieren Sie den ersten IVENA-Datensatz dieser Klinik, um die Abdeckung zu sehen.</target>
+        <target>Importieren Sie den ersten IVENA-Datensatz dieses Krankenhauses, um die Abdeckung zu sehen.</target>
       </trans-unit>
       <trans-unit id="emptyCovCtaDe" resname="empty.hospital.coverage.cta">
         <source>empty.hospital.coverage.cta</source>
@@ -1247,19 +1247,19 @@
       </trans-unit>
       <trans-unit id="emptyCovNpDeDe" resname="empty.hospital.coverage.no_permission.description">
         <source>empty.hospital.coverage.no_permission.description</source>
-        <target>Die Abdeckung erscheint, nachdem für diese Klinik ein IVENA-Datensatz importiert wurde.</target>
+        <target>Die Abdeckung erscheint, nachdem für dieses Krankenhaus ein IVENA-Datensatz importiert wurde.</target>
       </trans-unit>
       <trans-unit id="emptyOwnTiDe" resname="empty.owned.title">
         <source>empty.owned.title</source>
-        <target>Ihrem Konto ist keine Klinik zugeordnet</target>
+        <target>Ihrem Konto ist kein Krankenhaus zugeordnet</target>
       </trans-unit>
       <trans-unit id="emptyOwnDeDe" resname="empty.owned.description">
         <source>empty.owned.description</source>
-        <target>Beantragen Sie die Zuordnung zu der Klinik, für die Sie arbeiten. Ein:e Administrator:in entscheidet, welchen Zugang Sie erhalten.</target>
+        <target>Beantragen Sie die Zuordnung zu dem Krankenhaus, für das Sie arbeiten. Ein:e Administrator:in entscheidet, welchen Zugang Sie erhalten.</target>
       </trans-unit>
       <trans-unit id="emptyOwnCtaDe" resname="empty.owned.cta">
         <source>empty.owned.cta</source>
-        <target>Klinikzuordnung beantragen</target>
+        <target>Krankenhauszuordnung beantragen</target>
       </trans-unit>
       <trans-unit id="emptyGrnTiDe" resname="empty.access_grants.title">
         <source>empty.access_grants.title</source>
@@ -1267,7 +1267,7 @@
       </trans-unit>
       <trans-unit id="emptyGrnDeDe" resname="empty.access_grants.description">
         <source>empty.access_grants.description</source>
-        <target>Ordnen Sie eine Person zu, um ihr Zugang zu dieser Klinik zu geben.</target>
+        <target>Ordnen Sie eine Person zu, um ihr Zugang zu diesem Krankenhaus zu geben.</target>
       </trans-unit>
       <trans-unit id="CatDeptAlTitleDe" resname="catalog.department.aliases.title">
         <source>catalog.department.aliases.title</source>
@@ -1371,7 +1371,7 @@
       </trans-unit>
       <trans-unit id="myHospCardOwnedDe" resname="my_hospitals.card.owned">
         <source>my_hospitals.card.owned</source>
-        <target>Inhaber</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="myHospCardSharedDe" resname="my_hospitals.card.shared">
         <source>my_hospitals.card.shared</source>
@@ -1763,7 +1763,7 @@
       </trans-unit>
       <trans-unit id="dcDe036" resname="data_catalog.object.allocation.description">
         <source>data_catalog.object.allocation.description</source>
-        <target>Eine Zuweisung eines Patienten durch den Rettungsdienst an eine Klinik, aus dem IVENA-Export.</target>
+        <target>Eine Zuweisung eines Patienten durch den Rettungsdienst an ein Krankenhaus, aus dem IVENA-Export.</target>
       </trans-unit>
       <trans-unit id="dcDe037" resname="data_catalog.variable.allocation.created_at.label">
         <source>data_catalog.variable.allocation.created_at.label</source>
@@ -1779,7 +1779,7 @@
       </trans-unit>
       <trans-unit id="dcDe040" resname="data_catalog.variable.allocation.arrival_at.description">
         <source>data_catalog.variable.allocation.arrival_at.description</source>
-        <target>Ankunftszeit in der Klinik laut IVENA (Ortszeit).</target>
+        <target>Ankunftszeit im Krankenhaus laut IVENA (Ortszeit).</target>
       </trans-unit>
       <trans-unit id="dcDe041" resname="data_catalog.variable.allocation.age.label">
         <source>data_catalog.variable.allocation.age.label</source>
@@ -1951,11 +1951,11 @@
       </trans-unit>
       <trans-unit id="dcDe083" resname="data_catalog.variable.allocation.hospital.label">
         <source>data_catalog.variable.allocation.hospital.label</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="dcDe084" resname="data_catalog.variable.allocation.hospital.description">
         <source>data_catalog.variable.allocation.hospital.description</source>
-        <target>Zielklinik der Zuweisung.</target>
+        <target>Zielkrankenhaus der Zuweisung.</target>
       </trans-unit>
       <trans-unit id="dcDe085" resname="data_catalog.variable.allocation.speciality.label">
         <source>data_catalog.variable.allocation.speciality.label</source>
@@ -2039,15 +2039,15 @@
       </trans-unit>
       <trans-unit id="dcDe105" resname="data_catalog.object.mci_case.description">
         <source>data_catalog.object.mci_case.description</source>
-        <target>Ein einer Klinik zugewiesener Patient eines Massenanfalls von Verletzten (MANV), aus dem IVENA-Export.</target>
+        <target>Ein einem Krankenhaus zugewiesener Patient eines Massenanfalls von Verletzten (MANV), aus dem IVENA-Export.</target>
       </trans-unit>
       <trans-unit id="dcDe106" resname="data_catalog.object.hospital.title">
         <source>data_catalog.object.hospital.title</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="dcDe107" resname="data_catalog.object.hospital.description">
         <source>data_catalog.object.hospital.description</source>
-        <target>Stammdaten einer Klinik: Struktur, Lage und Teilnahme.</target>
+        <target>Stammdaten eines Krankenhauses: Struktur, Lage und Teilnahme.</target>
       </trans-unit>
       <trans-unit id="dcDe108" resname="data_catalog.variable.mci_case.created_at.label">
         <source>data_catalog.variable.mci_case.created_at.label</source>
@@ -2063,7 +2063,7 @@
       </trans-unit>
       <trans-unit id="dcDe111" resname="data_catalog.variable.mci_case.arrival_at.description">
         <source>data_catalog.variable.mci_case.arrival_at.description</source>
-        <target>Ankunftszeit in der Klinik laut IVENA (Ortszeit).</target>
+        <target>Ankunftszeit im Krankenhaus laut IVENA (Ortszeit).</target>
       </trans-unit>
       <trans-unit id="dcDe112" resname="data_catalog.variable.mci_case.mci_id.label">
         <source>data_catalog.variable.mci_case.mci_id.label</source>
@@ -2195,11 +2195,11 @@
       </trans-unit>
       <trans-unit id="dcDe144" resname="data_catalog.variable.mci_case.hospital.label">
         <source>data_catalog.variable.mci_case.hospital.label</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="dcDe145" resname="data_catalog.variable.mci_case.hospital.description">
         <source>data_catalog.variable.mci_case.hospital.description</source>
-        <target>Zielklinik des MANV-Patienten.</target>
+        <target>Zielkrankenhaus des MANV-Patienten.</target>
       </trans-unit>
       <trans-unit id="dcDe146" resname="data_catalog.variable.mci_case.speciality.label">
         <source>data_catalog.variable.mci_case.speciality.label</source>
@@ -2255,7 +2255,7 @@
       </trans-unit>
       <trans-unit id="dcDe159" resname="data_catalog.variable.hospital.name.description">
         <source>data_catalog.variable.hospital.name.description</source>
-        <target>Name der Klinik.</target>
+        <target>Name des Krankenhauses.</target>
       </trans-unit>
       <trans-unit id="dcDe160" resname="data_catalog.variable.hospital.is_participating.label">
         <source>data_catalog.variable.hospital.is_participating.label</source>
@@ -2263,7 +2263,7 @@
       </trans-unit>
       <trans-unit id="dcDe161" resname="data_catalog.variable.hospital.is_participating.description">
         <source>data_catalog.variable.hospital.is_participating.description</source>
-        <target>Die Klinik nimmt an der gemeinsamen Statistik teil.</target>
+        <target>Das Krankenhaus nimmt an der gemeinsamen Statistik teil.</target>
       </trans-unit>
       <trans-unit id="dcDe162" resname="data_catalog.variable.hospital.participating_since.label">
         <source>data_catalog.variable.hospital.participating_since.label</source>
@@ -2271,7 +2271,7 @@
       </trans-unit>
       <trans-unit id="dcDe163" resname="data_catalog.variable.hospital.participating_since.description">
         <source>data_catalog.variable.hospital.participating_since.description</source>
-        <target>Datum, ab dem die Klinik teilnimmt.</target>
+        <target>Datum, ab dem das Krankenhaus teilnimmt.</target>
       </trans-unit>
       <trans-unit id="dcDe164" resname="data_catalog.variable.hospital.size.label">
         <source>data_catalog.variable.hospital.size.label</source>
@@ -2287,7 +2287,7 @@
       </trans-unit>
       <trans-unit id="dcDe167" resname="data_catalog.variable.hospital.beds.description">
         <source>data_catalog.variable.hospital.beds.description</source>
-        <target>Bettenzahl aus den Klinikstammdaten.</target>
+        <target>Bettenzahl aus den Krankenhausstammdaten.</target>
       </trans-unit>
       <trans-unit id="dcDe168" resname="data_catalog.variable.hospital.tier.label">
         <source>data_catalog.variable.hospital.tier.label</source>
@@ -2295,7 +2295,7 @@
       </trans-unit>
       <trans-unit id="dcDe169" resname="data_catalog.variable.hospital.tier.description">
         <source>data_catalog.variable.hospital.tier.description</source>
-        <target>Stufe der Notfallversorgung der Klinik.</target>
+        <target>Stufe der Notfallversorgung des Krankenhauses.</target>
       </trans-unit>
       <trans-unit id="dcDe170" resname="data_catalog.variable.hospital.location.label">
         <source>data_catalog.variable.hospital.location.label</source>
@@ -2311,7 +2311,7 @@
       </trans-unit>
       <trans-unit id="dcDe173" resname="data_catalog.variable.hospital.postal_code.description">
         <source>data_catalog.variable.hospital.postal_code.description</source>
-        <target>Postleitzahl der Klinikadresse.</target>
+        <target>Postleitzahl der Krankenhausadresse.</target>
       </trans-unit>
       <trans-unit id="dcDe174" resname="data_catalog.variable.hospital.city.label">
         <source>data_catalog.variable.hospital.city.label</source>
@@ -2319,7 +2319,7 @@
       </trans-unit>
       <trans-unit id="dcDe175" resname="data_catalog.variable.hospital.city.description">
         <source>data_catalog.variable.hospital.city.description</source>
-        <target>Ort der Klinikadresse.</target>
+        <target>Ort der Krankenhausadresse.</target>
       </trans-unit>
       <trans-unit id="dcDe176" resname="data_catalog.variable.hospital.latitude.label">
         <source>data_catalog.variable.hospital.latitude.label</source>
@@ -2327,7 +2327,7 @@
       </trans-unit>
       <trans-unit id="dcDe177" resname="data_catalog.variable.hospital.latitude.description">
         <source>data_catalog.variable.hospital.latitude.description</source>
-        <target>Geografische Breite der Klinik (WGS 84).</target>
+        <target>Geografische Breite des Krankenhauses (WGS 84).</target>
       </trans-unit>
       <trans-unit id="dcDe178" resname="data_catalog.variable.hospital.longitude.label">
         <source>data_catalog.variable.hospital.longitude.label</source>
@@ -2335,7 +2335,7 @@
       </trans-unit>
       <trans-unit id="dcDe179" resname="data_catalog.variable.hospital.longitude.description">
         <source>data_catalog.variable.hospital.longitude.description</source>
-        <target>Geografische Länge der Klinik (WGS 84).</target>
+        <target>Geografische Länge des Krankenhauses (WGS 84).</target>
       </trans-unit>
       <trans-unit id="dcDe180" resname="data_catalog.variable.hospital.dispatch_area.label">
         <source>data_catalog.variable.hospital.dispatch_area.label</source>
@@ -2343,7 +2343,7 @@
       </trans-unit>
       <trans-unit id="dcDe181" resname="data_catalog.variable.hospital.dispatch_area.description">
         <source>data_catalog.variable.hospital.dispatch_area.description</source>
-        <target>Leitstellenbereich, zu dem die Klinik gehört.</target>
+        <target>Leitstellenbereich, zu dem das Krankenhaus gehört.</target>
       </trans-unit>
       <trans-unit id="dcDe182" resname="data_catalog.variable.hospital.state.label">
         <source>data_catalog.variable.hospital.state.label</source>
@@ -2351,7 +2351,7 @@
       </trans-unit>
       <trans-unit id="dcDe183" resname="data_catalog.variable.hospital.state.description">
         <source>data_catalog.variable.hospital.state.description</source>
-        <target>Bundesland, in dem die Klinik liegt.</target>
+        <target>Bundesland, in dem das Krankenhaus liegt.</target>
       </trans-unit>
       <trans-unit id="dcDe186" resname="data_catalog.object.dispatch_area.title">
         <source>data_catalog.object.dispatch_area.title</source>
@@ -2359,7 +2359,7 @@
       </trans-unit>
       <trans-unit id="dcDe187" resname="data_catalog.object.dispatch_area.description">
         <source>data_catalog.object.dispatch_area.description</source>
-        <target>Bereich einer Leitstelle; auf ihn beziehen sich die Herkunft der Zuweisungen und der Standort der Kliniken.</target>
+        <target>Bereich einer Leitstelle; auf ihn beziehen sich die Herkunft der Zuweisungen und der Standort der Krankenhäuser.</target>
       </trans-unit>
       <trans-unit id="dcDe188" resname="data_catalog.variable.dispatch_area.name.label">
         <source>data_catalog.variable.dispatch_area.name.label</source>
@@ -2383,7 +2383,7 @@
       </trans-unit>
       <trans-unit id="dcDe193" resname="data_catalog.object.state.description">
         <source>data_catalog.object.state.description</source>
-        <target>Bundesland; fasst Leitstellenbereiche und Kliniken zusammen.</target>
+        <target>Bundesland; fasst Leitstellenbereiche und Krankenhäuser zusammen.</target>
       </trans-unit>
       <trans-unit id="dcDe194" resname="data_catalog.variable.state.name.label">
         <source>data_catalog.variable.state.name.label</source>
@@ -2495,7 +2495,7 @@
       </trans-unit>
       <trans-unit id="dcDe221" resname="data_catalog.object.infection.description">
         <source>data_catalog.object.infection.description</source>
-        <target>Mögliche Infektionskrankheit, die in der Zielklinik eine Isolierung erfordern kann.</target>
+        <target>Mögliche Infektionskrankheit, die im Zielkrankenhaus eine Isolierung erfordern kann.</target>
       </trans-unit>
       <trans-unit id="dcDe222" resname="data_catalog.variable.infection.name.label">
         <source>data_catalog.variable.infection.name.label</source>
@@ -2563,7 +2563,7 @@
       </trans-unit>
       <trans-unit id="dcDe238" resname="data_catalog.variable.hospital.id.description">
         <source>data_catalog.variable.hospital.id.description</source>
-        <target>Eindeutiger numerischer Schlüssel der Klinik in der Datenbank; andere Tabellen verweisen darauf.</target>
+        <target>Eindeutiger numerischer Schlüssel des Krankenhauses in der Datenbank; andere Tabellen verweisen darauf.</target>
       </trans-unit>
       <trans-unit id="dcDe239" resname="data_catalog.variable.hospital.created_at.label">
         <source>data_catalog.variable.hospital.created_at.label</source>
@@ -2571,7 +2571,7 @@
       </trans-unit>
       <trans-unit id="dcDe240" resname="data_catalog.variable.hospital.created_at.description">
         <source>data_catalog.variable.hospital.created_at.description</source>
-        <target>Zeitpunkt, zu dem der Datensatz der Klinik in der Datenbank gespeichert wurde.</target>
+        <target>Zeitpunkt, zu dem der Datensatz des Krankenhauses in der Datenbank gespeichert wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe241" resname="data_catalog.variable.hospital.updated_at.label">
         <source>data_catalog.variable.hospital.updated_at.label</source>
@@ -2579,7 +2579,7 @@
       </trans-unit>
       <trans-unit id="dcDe242" resname="data_catalog.variable.hospital.updated_at.description">
         <source>data_catalog.variable.hospital.updated_at.description</source>
-        <target>Zeitpunkt der letzten Änderung des Datensatzes der Klinik; leer, wenn er nie geändert wurde.</target>
+        <target>Zeitpunkt der letzten Änderung des Datensatzes des Krankenhauses; leer, wenn er nie geändert wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe243" resname="data_catalog.variable.dispatch_area.id.label">
         <source>data_catalog.variable.dispatch_area.id.label</source>
@@ -2823,7 +2823,7 @@
       </trans-unit>
       <trans-unit id="harTitleNewDe" resname="hospital_assignment_request.title.new">
         <source>hospital_assignment_request.title.new</source>
-        <target>Klinikzuordnung beantragen</target>
+        <target>Krankenhauszuordnung beantragen</target>
       </trans-unit>
       <trans-unit id="harTitleListDe" resname="hospital_assignment_request.title.list">
         <source>hospital_assignment_request.title.list</source>
@@ -2831,23 +2831,23 @@
       </trans-unit>
       <trans-unit id="harIntroDe" resname="hospital_assignment_request.intro">
         <source>hospital_assignment_request.intro</source>
-        <target>Beantragen Sie die Zuordnung zu einer Klinik, für die Sie arbeiten. Ein:e Administrator:in prüft den Antrag und entscheidet, welchen Zugang Sie erhalten.</target>
+        <target>Beantragen Sie die Zuordnung zu einem Krankenhaus, für das Sie arbeiten. Ein:e Administrator:in prüft den Antrag und entscheidet, welchen Zugang Sie erhalten.</target>
       </trans-unit>
       <trans-unit id="harFieldHospitalDe" resname="hospital_assignment_request.field.hospital">
         <source>hospital_assignment_request.field.hospital</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="harFieldHospitalHelpDe" resname="hospital_assignment_request.field.hospital_help">
         <source>hospital_assignment_request.field.hospital_help</source>
-        <target>Wählen Sie Ihre Klinik aus der Liste. Ist sie nicht aufgeführt, geben Sie ihren Namen ein: Ein:e Administrator:in ordnet ihn zu.</target>
+        <target>Wählen Sie Ihr Krankenhaus aus der Liste. Ist es nicht aufgeführt, geben Sie seinen Namen ein: Ein:e Administrator:in ordnet ihn zu.</target>
       </trans-unit>
       <trans-unit id="harFieldHospitalPlaceholderDe" resname="hospital_assignment_request.field.hospital_placeholder">
         <source>hospital_assignment_request.field.hospital_placeholder</source>
-        <target>Namen der Klinik eingeben</target>
+        <target>Namen des Krankenhauses eingeben</target>
       </trans-unit>
       <trans-unit id="harFieldReasonDe" resname="hospital_assignment_request.field.reason">
         <source>hospital_assignment_request.field.reason</source>
-        <target>Ihr Bezug zur Klinik</target>
+        <target>Ihr Bezug zum Krankenhaus</target>
       </trans-unit>
       <trans-unit id="harFieldExplanationDe" resname="hospital_assignment_request.field.explanation">
         <source>hospital_assignment_request.field.explanation</source>
@@ -2863,7 +2863,7 @@
       </trans-unit>
       <trans-unit id="uploadAuthAllocation0De" resname="hospital_assignment_request.field.upload_authority">
         <source>hospital_assignment_request.field.upload_authority</source>
-        <target>Ich bin berechtigt, für diese Klinik Daten hochzuladen.</target>
+        <target>Ich bin berechtigt, für dieses Krankenhaus Daten hochzuladen.</target>
       </trans-unit>
       <trans-unit id="uploadAuthAllocation1De" resname="hospital_assignment_request.field.upload_authority_help">
         <source>hospital_assignment_request.field.upload_authority_help</source>
@@ -2875,11 +2875,11 @@
       </trans-unit>
       <trans-unit id="harReasonHospitalManagementDe" resname="hospital_assignment_request.reason.hospital_management">
         <source>hospital_assignment_request.reason.hospital_management</source>
-        <target>Klinikleitung</target>
+        <target>Krankenhausleitung</target>
       </trans-unit>
       <trans-unit id="harReasonDataSubmissionDe" resname="hospital_assignment_request.reason.data_submission">
         <source>hospital_assignment_request.reason.data_submission</source>
-        <target>Verantwortlich für die Datenlieferung</target>
+        <target>Zuständig für die Datenlieferung</target>
       </trans-unit>
       <trans-unit id="harReasonOtherDe" resname="hospital_assignment_request.reason.other">
         <source>hospital_assignment_request.reason.other</source>
@@ -2891,7 +2891,7 @@
       </trans-unit>
       <trans-unit id="harActionNewDe" resname="hospital_assignment_request.action.new">
         <source>hospital_assignment_request.action.new</source>
-        <target>Klinikzuordnung beantragen</target>
+        <target>Krankenhauszuordnung beantragen</target>
       </trans-unit>
       <trans-unit id="harActionWithdrawDe" resname="hospital_assignment_request.action.withdraw">
         <source>hospital_assignment_request.action.withdraw</source>
@@ -2939,11 +2939,11 @@
       </trans-unit>
       <trans-unit id="harOutcomeAccessGrantDe" resname="hospital_assignment_request.outcome.access_grant">
         <source>hospital_assignment_request.outcome.access_grant</source>
-        <target>Sie haben Zugang zu dieser Klinik erhalten.</target>
+        <target>Sie haben Zugang zu diesem Krankenhaus erhalten.</target>
       </trans-unit>
       <trans-unit id="harOutcomeOwnershipDe" resname="hospital_assignment_request.outcome.ownership">
         <source>hospital_assignment_request.outcome.ownership</source>
-        <target>Sie sind jetzt Eigentümerin oder Eigentümer dieser Klinik.</target>
+        <target>Sie sind jetzt die verantwortliche Person dieses Krankenhauses.</target>
       </trans-unit>
       <trans-unit id="harDecisionMessageDe" resname="hospital_assignment_request.decision_message">
         <source>hospital_assignment_request.decision_message</source>
@@ -2955,7 +2955,7 @@
       </trans-unit>
       <trans-unit id="harCardReasonDe" resname="hospital_assignment_request.card.reason">
         <source>hospital_assignment_request.card.reason</source>
-        <target>Bezug zur Klinik</target>
+        <target>Bezug zum Krankenhaus</target>
       </trans-unit>
       <trans-unit id="harCardSubmittedDe" resname="hospital_assignment_request.card.submitted">
         <source>hospital_assignment_request.card.submitted</source>
@@ -2987,7 +2987,7 @@
       </trans-unit>
       <trans-unit id="harEmptyDescriptionDe" resname="hospital_assignment_request.empty.description">
         <source>hospital_assignment_request.empty.description</source>
-        <target>Beantragen Sie die Zuordnung zu der Klinik, für die Sie arbeiten.</target>
+        <target>Beantragen Sie die Zuordnung zu dem Krankenhaus, für das Sie arbeiten.</target>
       </trans-unit>
       <trans-unit id="harFlashSubmittedDe" resname="hospital_assignment_request.flash.submitted">
         <source>hospital_assignment_request.flash.submitted</source>
@@ -2999,11 +2999,11 @@
       </trans-unit>
       <trans-unit id="harRefusedAlreadyAssignedDe" resname="hospital_assignment_request.refused.already_assigned">
         <source>hospital_assignment_request.refused.already_assigned</source>
-        <target>Sie haben bereits Zugang zu dieser Klinik.</target>
+        <target>Sie haben bereits Zugang zu diesem Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="harRefusedAlreadyPendingDe" resname="hospital_assignment_request.refused.already_pending">
         <source>hospital_assignment_request.refused.already_pending</source>
-        <target>Für diese Klinik gibt es bereits einen offenen Antrag von Ihnen.</target>
+        <target>Für dieses Krankenhaus gibt es bereits einen offenen Antrag von Ihnen.</target>
       </trans-unit>
       <trans-unit id="harRefusedNotOwnDe" resname="hospital_assignment_request.refused.not_own">
         <source>hospital_assignment_request.refused.not_own</source>
@@ -3019,19 +3019,19 @@
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedOwnerChanged" resname="hospital_assignment_request.refused.owner_changed">
         <source>hospital_assignment_request.refused.owner_changed</source>
-        <target>Die Eigentümerschaft der Klinik hat sich inzwischen geändert. Bitte prüfen Sie die Übertragung erneut.</target>
+        <target>Die verantwortliche Person des Krankenhauses hat sich inzwischen geändert. Bitte prüfen Sie die Übertragung erneut.</target>
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedHospitalRequired" resname="hospital_assignment_request.refused.hospital_required">
         <source>hospital_assignment_request.refused.hospital_required</source>
-        <target>Ordnen Sie den Antrag zuerst einer bestehenden Klinik zu.</target>
+        <target>Ordnen Sie den Antrag zuerst einem bestehenden Krankenhaus zu.</target>
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedPreviousOwnerChoiceRequired" resname="hospital_assignment_request.refused.previous_owner_choice_required">
         <source>hospital_assignment_request.refused.previous_owner_choice_required</source>
-        <target>Wählen Sie, was mit dem Zugang der bisherigen Eigentümerschaft geschieht.</target>
+        <target>Wählen Sie, was mit dem Zugang der bisherigen verantwortlichen Person geschieht.</target>
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedInvalidPermissions" resname="hospital_assignment_request.refused.invalid_permissions">
         <source>hospital_assignment_request.refused.invalid_permissions</source>
-        <target>Wählen Sie mindestens die Berechtigung, die Klinik zu sehen.</target>
+        <target>Wählen Sie mindestens die Berechtigung, das Krankenhaus zu sehen.</target>
       </trans-unit>
       <trans-unit id="dataSourcestitleDe" resname="data_sources.title">
         <source>data_sources.title</source>
@@ -3059,7 +3059,7 @@
       </trans-unit>
       <trans-unit id="dataSourcesusegeocodingDe" resname="data_sources.use.geocoding">
         <source>data_sources.use.geocoding</source>
-        <target>Geokodierung von Klinikadressen</target>
+        <target>Geokodierung von Krankenhausadressen</target>
       </trans-unit>
       <trans-unit id="dataSourcesuseisochronesDe" resname="data_sources.use.isochrones">
         <source>data_sources.use.isochrones</source>

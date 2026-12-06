@@ -160,13 +160,15 @@ For a complete reset, including the areas back to their migration seed, use `mak
 
 ## Tests
 
-Reference fixture coverage lives under `tests/DataFixtures/`:
+Reference fixture coverage lives under `tests/DataFixtures/`, split into `Unit/`, `Integration/` and `Functional/` like every context; unit test paths mirror `src/DataFixtures`:
 
-- `Reference/SyntheticReferenceCatalogBuilderTest.php` — valid package, same bytes per seed, stable ids, no curated labels
-- `Reference/ReferenceFixtureLoadTest.php` — end-to-end reference group load; two loads in one process give the same catalog
-- `Allocation/HospitalParticipationFixtureTest.php` — participation and demo owner
+- `Integration/Reference/SyntheticReferenceCatalogBuilderTest.php` — valid package, same bytes per seed, stable ids, no curated labels
+- `Integration/Reference/ReferenceFixtureLoadTest.php` — end-to-end reference group load; two loads in one process give the same catalog
+- `Integration/Allocation/HospitalParticipationFixtureTest.php` — participation and demo owner
 
 Generator, pattern and structure tests: [synthetic-data-generator.md](synthetic-data-generator.md#tests).
+
+A test that needs a fixture group loads it with the trait `LoadsFixtureGroups` (`tests/Support/DataFixtures/`), as `doctrine:fixtures:load --group=…` would, inside the test transaction. It fixes the period with the clock (`mockTime()`, the generated period then ends yesterday), not with `FIXTURES_UNTIL`. Load only what the test needs: `participation` to generate new data, `allocations` only when the test needs the data of a full load. Each load takes about a second, so a class loads the group most of its tests start from once, with `loadFixtureGroupsForTheClass()` in `setUpBeforeClass()` and DAMA's `#[ShareSetUpBeforeClassChanges]`; a test that starts from another group loads that one itself. The generator tests share their queries (hospitals without data, imports of a month, KPIs per upload day) through the trait `GeneratedDataQueries` in `tests/DataFixtures/Support/`.
 
 Provider tests live in `tests/Allocation/Unit/Infrastructure/Faker/`.
 
@@ -175,7 +177,7 @@ The Faker providers draw from the global `mt_rand` state, unlike the generator's
 Run:
 
 ```bash
-php bin/phpunit --no-coverage tests/DataFixtures/
+make test PATH_ARG=tests/DataFixtures
 ```
 
 ## Related documentation
