@@ -53,16 +53,12 @@ final readonly class RecentNotificationEvents
         $userIds = [];
         $hospitalIds = [];
         foreach ($rows as $row) {
-            switch ($row['intent']) {
-                case AuditEntry::INTENT_IMPORT_RUN_FAILED:
-                    $importIds[] = $this->importId($row);
-                    break;
-                case AuditEntry::INTENT_USER_REGISTERED:
-                    $userIds[] = $this->userId($row);
-                    break;
-                case AuditEntry::INTENT_HOSPITAL_REMINDER_FAILED:
-                    $hospitalIds[] = $this->intOrNull($row['intentMetadata']['hospital_id'] ?? null);
-                    break;
+            if (AuditEntry::INTENT_IMPORT_RUN_FAILED === $row['intent']) {
+                $importIds[] = $this->importId($row);
+            } elseif (AuditEntry::INTENT_USER_REGISTERED === $row['intent']) {
+                $userIds[] = $this->userId($row);
+            } elseif (AuditEntry::INTENT_HOSPITAL_REMINDER_FAILED === $row['intent']) {
+                $hospitalIds[] = $this->intOrNull($row['intentMetadata']['hospital_id'] ?? null);
             }
         }
 
