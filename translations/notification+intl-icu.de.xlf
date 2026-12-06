@@ -591,7 +591,7 @@
       </trans-unit>
       <trans-unit id="0b3c7cf36f" resname="hospital_assignment.decided.email.message">
         <source>hospital_assignment.decided.email.message</source>
-        <target>{decision, select, approved {{outcome, select, ownership {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie sind ab sofort Eigentümer:in dieses Krankenhauses:} other {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie haben ab sofort Zugang zu diesem Krankenhaus:}}} other {ein:e Administrator:in hat Ihren Zuordnungsantrag für dieses Krankenhaus abgelehnt:}}</target>
+        <target>{decision, select, approved {{outcome, select, ownership {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie sind ab sofort die verantwortliche Person dieses Krankenhauses:} other {ein:e Administrator:in hat Ihren Zuordnungsantrag angenommen. Sie haben ab sofort Zugang zu diesem Krankenhaus:}}} other {ein:e Administrator:in hat Ihren Zuordnungsantrag für dieses Krankenhaus abgelehnt:}}</target>
       </trans-unit>
       <trans-unit id="a6083d2d4e" resname="hospital_assignment.decided.email.note">
         <source>hospital_assignment.decided.email.note</source>
@@ -603,11 +603,11 @@
       </trans-unit>
       <trans-unit id="9da9deba4e" resname="hospital_assignment.ownership_transferred.email.heading">
         <source>hospital_assignment.ownership_transferred.email.heading</source>
-        <target>Die Eigentümerschaft wurde übertragen</target>
+        <target>Die Verantwortung wurde übertragen</target>
       </trans-unit>
       <trans-unit id="4038887c9c" resname="hospital_assignment.ownership_transferred.email.message">
         <source>hospital_assignment.ownership_transferred.email.message</source>
-        <target>ein:e Administrator:in hat {newOwner} zur Eigentümer:in dieses Krankenhauses gemacht:</target>
+        <target>ein:e Administrator:in hat {newOwner} zur verantwortlichen Person dieses Krankenhauses gemacht:</target>
       </trans-unit>
       <trans-unit id="2f0b0f6db0" resname="hospital_assignment.ownership_transferred.email.note">
         <source>hospital_assignment.ownership_transferred.email.note</source>
@@ -675,7 +675,7 @@
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedMessage" resname="hospital_assignment.decided.message">
         <source>hospital_assignment.decided.message</source>
-        <target>{decision, select, approved {{outcome, select, ownership {Sie sind jetzt Eigentümer:in von {hospitalName}.} other {Sie haben jetzt Zugang zu {hospitalName}.}}} other {Ein:e Administrator:in hat Ihren Antrag für {hospitalName} abgelehnt. Ihre Anträge zeigen die Begründung, falls eine angegeben wurde.}}</target>
+        <target>{decision, select, approved {{outcome, select, ownership {Sie sind jetzt die verantwortliche Person von {hospitalName}.} other {Sie haben jetzt Zugang zu {hospitalName}.}}} other {Ein:e Administrator:in hat Ihren Antrag für {hospitalName} abgelehnt. Ihre Anträge zeigen die Begründung, falls eine angegeben wurde.}}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentDecidedLabel" resname="hospital_assignment.decided.label">
         <source>hospital_assignment.decided.label</source>
@@ -683,11 +683,11 @@
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredTitle" resname="hospital_assignment.ownership_transferred.title">
         <source>hospital_assignment.ownership_transferred.title</source>
-        <target>Eigentümerschaft von {hospitalName} wurde übertragen</target>
+        <target>Verantwortung für {hospitalName} wurde übertragen</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredMessage" resname="hospital_assignment.ownership_transferred.message">
         <source>hospital_assignment.ownership_transferred.message</source>
-        <target>Ein:e Administrator:in hat {newOwner} zur Eigentümer:in von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zum Krankenhaus.} other {Sie haben keinen Zugang mehr zum Krankenhaus.}}</target>
+        <target>Ein:e Administrator:in hat {newOwner} zur verantwortlichen Person von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zum Krankenhaus.} other {Sie haben keinen Zugang mehr zum Krankenhaus.}}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredLabel" resname="hospital_assignment.ownership_transferred.label">
         <source>hospital_assignment.ownership_transferred.label</source>

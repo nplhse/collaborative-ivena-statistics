@@ -903,7 +903,7 @@
       </trans-unit>
       <trans-unit id="Deccae38cc" resname="public.home.features.detail.hospital_management.text">
         <source>public.home.features.detail.hospital_management.text</source>
-        <target>Jedes Krankenhaus kann mit strukturierten Profildaten, Teilnahmestatus und Eigentümerzuweisungen für die lokale Verwaltung abgebildet werden.</target>
+        <target>Jedes Krankenhaus kann mit strukturierten Profildaten, Teilnahmestatus und einer verantwortlichen Person für die lokale Verwaltung abgebildet werden.</target>
       </trans-unit>
       <trans-unit id="Debc13847c" resname="public.home.features.detail.hospital_management.title">
         <source>public.home.features.detail.hospital_management.title</source>
@@ -1239,7 +1239,7 @@
       </trans-unit>
       <trans-unit id="actHospEmptyDescDe" resname="activity.hospital.empty_description">
         <source>activity.hospital.empty_description</source>
-        <target>Hier erscheinen Änderungen an Zugriff und Eigentümerschaft dieser Klinik sowie Import-Meilensteine.</target>
+        <target>Hier erscheinen Änderungen an Zugriff und Verantwortung für diese Klinik sowie Import-Meilensteine.</target>
       </trans-unit>
       <trans-unit id="reactNotifUnavailDe" resname="reaction.notification.unavailable">
         <source>reaction.notification.unavailable</source>

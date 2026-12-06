@@ -1263,7 +1263,7 @@
       </trans-unit>
       <trans-unit id="Dec941acc8" resname="label.without_owner">
         <source>label.without_owner</source>
-        <target>Ohne Eigentümer</target>
+        <target>Ohne verantwortliche Person</target>
       </trans-unit>
       <trans-unit id="lblYesDe" resname="label.yes">
         <source>label.yes</source>

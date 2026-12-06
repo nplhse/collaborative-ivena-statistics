@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="admMr03" resname="flash.admin.hospital.reminder.sent">
         <source>flash.admin.hospital.reminder.sent</source>
-        <target>Monatliche Erinnerung zur Zustellung an den Krankenhausbesitzer eingeplant.</target>
+        <target>Monatliche Erinnerung zur Zustellung an die verantwortliche Person des Krankenhauses eingeplant.</target>
       </trans-unit>
       <trans-unit id="Ded32eab5d" resname="admin.indication_group.action.view_statistics">
         <source>admin.indication_group.action.view_statistics</source>
@@ -2459,7 +2459,7 @@
       </trans-unit>
       <trans-unit id="admCrudHospitalFieldOwnerDe" resname="admin.hospital.field.owner">
         <source>admin.hospital.field.owner</source>
-        <target>Eigentümer</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="admHospitalFieldUploadCycleDe" resname="admin.hospital.field.upload_cycle">
         <source>admin.hospital.field.upload_cycle</source>
@@ -3199,7 +3199,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFieldOwner" resname="admin.hospital_assignment_request.field.owner">
         <source>admin.hospital_assignment_request.field.owner</source>
-        <target>Aktuelle Eigentümerschaft</target>
+        <target>Aktuell verantwortlich</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFieldGrants" resname="admin.hospital_assignment_request.field.grants">
         <source>admin.hospital_assignment_request.field.grants</source>
@@ -3235,7 +3235,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestLabelOwner" resname="admin.hospital_assignment_request.label.owner">
         <source>admin.hospital_assignment_request.label.owner</source>
-        <target>Eigentümer</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestLabelGrant" resname="admin.hospital_assignment_request.label.grant">
         <source>admin.hospital_assignment_request.label.grant</source>
@@ -3259,7 +3259,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestDecisionOwnership" resname="admin.hospital_assignment_request.decision.ownership">
         <source>admin.hospital_assignment_request.decision.ownership</source>
-        <target>Als Eigentümerschaft annehmen</target>
+        <target>Als verantwortliche Person annehmen</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestDecisionReject" resname="admin.hospital_assignment_request.decision.reject">
         <source>admin.hospital_assignment_request.decision.reject</source>
@@ -3283,11 +3283,11 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormPreviousOwnerAccess" resname="admin.hospital_assignment_request.form.previous_owner_access">
         <source>admin.hospital_assignment_request.form.previous_owner_access</source>
-        <target>Zugang der bisherigen Eigentümerschaft nach der Übertragung</target>
+        <target>Zugang der bisherigen verantwortlichen Person nach der Übertragung</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormConfirmTransfer" resname="admin.hospital_assignment_request.form.confirm_transfer">
         <source>admin.hospital_assignment_request.form.confirm_transfer</source>
-        <target>Ich bestätige, dass die Eigentümerschaft dieser Klinik übertragen wird.</target>
+        <target>Ich bestätige, dass die Verantwortung für diese Klinik übertragen wird.</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormMessage" resname="admin.hospital_assignment_request.form.message">
         <source>admin.hospital_assignment_request.form.message</source>
@@ -3311,7 +3311,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestTransferWarning" resname="admin.hospital_assignment_request.transfer_warning">
         <source>admin.hospital_assignment_request.transfer_warning</source>
-        <target>Diese Klinik gehört {current}. Bei Annahme als Eigentümerschaft wird stattdessen {new} Eigentümer.</target>
+        <target>Für diese Klinik ist {current} verantwortlich. Bei Annahme als verantwortliche Person wird stattdessen {new} verantwortlich.</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestActionResolve" resname="admin.hospital_assignment_request.action.resolve">
         <source>admin.hospital_assignment_request.action.resolve</source>
@@ -3323,7 +3323,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestActionApproveOwnership" resname="admin.hospital_assignment_request.action.approve_ownership">
         <source>admin.hospital_assignment_request.action.approve_ownership</source>
-        <target>Annehmen und Eigentümerschaft übertragen</target>
+        <target>Annehmen und Verantwortung übertragen</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestActionReject" resname="admin.hospital_assignment_request.action.reject">
         <source>admin.hospital_assignment_request.action.reject</source>
