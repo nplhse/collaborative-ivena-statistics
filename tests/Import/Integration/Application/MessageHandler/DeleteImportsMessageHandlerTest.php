@@ -27,6 +27,7 @@ use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHa
 use App\Statistics\Infrastructure\Entity\ProjectionHospitalDimension;
 use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstaller;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\Tests\Support\Import\RefusingImportDataRemover;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -41,6 +42,12 @@ final class DeleteImportsMessageHandlerTest extends DatabaseKernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+    }
+
+    protected function tearDown(): void
+    {
+        RefusingImportDataRemover::reset();
+        parent::tearDown();
     }
 
     public function testDeletesAllowedImportsSkipsTheOthersAndSendsOneSummary(): void
@@ -129,6 +136,37 @@ final class DeleteImportsMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame('import.bulk_delete_failed', $row['type']);
         self::assertSame(['total' => 2, 'deleted' => 1, 'skipped' => 0, 'failed' => 1], json_decode((string) $row['parameters'], true));
         self::assertSame('high', $row['priority']);
+    }
+
+    /**
+     * #2037: a data remover refuses one import; it is skipped with all its rows, the next import is still deleted.
+     */
+    public function testARefusedImportIsSkippedWithItsDataAndTheOthersAreDeleted(): void
+    {
+        $owner = $this->participant();
+        $hospital = $this->hospital($owner);
+        $refused = $this->importWithProjection($owner, $hospital);
+        $deleted = $this->import($owner, $hospital);
+        RefusingImportDataRemover::refuse((int) $refused->getId());
+        $this->actAs($owner);
+
+        $this->handler()(new DeleteImportsMessage('0199e000-0000-7000-8000-000000000005', (int) $owner->getId(), [(int) $refused->getId(), (int) $deleted->getId()]));
+
+        $connection = $this->connection();
+        self::assertSame([(int) $refused->getId()], array_map(intval(...), $connection->fetchFirstColumn('SELECT id FROM import WHERE id IN (?, ?)', [$refused->getId(), $deleted->getId()])));
+        self::assertSame(
+            [1, 1],
+            [
+                (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation WHERE import_id = ?', [$refused->getId()]),
+                (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation_stats_projection WHERE import_id = ?', [$refused->getId()]),
+            ],
+            'the refused import keeps its allocation and its projection row',
+        );
+
+        $row = $connection->fetchAssociative('SELECT type, parameters FROM notification WHERE recipient_id = ?', [$owner->getId()]);
+        self::assertIsArray($row);
+        self::assertSame('import.bulk_deleted', $row['type']);
+        self::assertSame(['total' => 2, 'deleted' => 1, 'skipped' => 1, 'failed' => 0], json_decode((string) $row['parameters'], true));
     }
 
     private function handler(): DeleteImportsMessageHandler

@@ -22,6 +22,7 @@ use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Import\RefusingImportDataRemover;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
@@ -66,6 +67,7 @@ final class EncounterKeyChangeTest extends KernelTestCase
     #[\Override]
     protected function tearDown(): void
     {
+        RefusingImportDataRemover::reset();
         $this->removeEncounterFiles();
         parent::tearDown();
     }
@@ -125,6 +127,24 @@ final class EncounterKeyChangeTest extends KernelTestCase
             'The worker ended the key change after the deletion.',
         );
         self::assertSame(1, $this->encounterCount($foreign), 'Other hospitals keep their data.');
+    }
+
+    /**
+     * #2037: a data remover refuses one old import; it stays complete with its visits, the others are deleted and the
+     * key change ends.
+     */
+    public function testARefusedImportIsSkippedAndTheKeyChangeStillEnds(): void
+    {
+        $refused = $this->upload(EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:00'), 'refused');
+        $deleted = $this->upload(EdVisitFileBuilder::create()->visit('c', '2026-10-02T08:15'), 'deleted');
+        RefusingImportDataRemover::refuse($refused);
+
+        $this->changeKey(EncounterKeyChangeOption::Delete);
+
+        self::assertSame(ImportStatus::COMPLETED, $this->importStatus($refused));
+        self::assertSame(2, $this->encounterCount($refused), 'The refused import keeps its visits.');
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE id = ?', [$deleted]));
+        self::assertFalse($this->keyState()['in_progress'], 'The key change ends although one import was refused.');
     }
 
     public function testFileWithTheRetiredCheckValueIsRejectedAfterTheChange(): void

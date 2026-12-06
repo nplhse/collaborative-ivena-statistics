@@ -185,9 +185,11 @@ When an import is deleted (UI, admin or a [bulk deletion](bulk-actions.md#delete
 - The uploaded source file under `var/imports/...`
 - The reject CSV file, if one was written during processing
 
-A data remover can refuse the deletion (`ImportDeletionRefusedException`), today when records of other
-imports are attached to the encounters the import created
-([encounter README](../encounter/README.md#import)). Nothing is removed then: the import, its data and its
+A data remover can refuse the deletion (`ImportDeletionRefusedException`,
+[extension point](../../02-architecture/extension-points.md#import-data-removers)). No remover of the application refuses today: since
+#1300 encounters that still have records of other imports stay instead
+([encounter README](../encounter/README.md#import)). The refusal paths are covered by a test-only remover
+(`tests/Support/Import/RefusingImportDataRemover`, #2037). Nothing is removed then: the import, its data and its
 files stay, and the reason is shown (import page and administration) or the import is skipped (bulk
 deletion).
 
