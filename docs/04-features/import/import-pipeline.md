@@ -194,13 +194,17 @@ File paths are resolved and removed through `ImportFileStorage` (Symfony `Filesy
 
 ## Reprocessing
 
-An existing import can be processed again from its stored source file with **Reprocess import** on the detail page, or with `app:import:start`. Both register a new run; the handler removes the data of the previous run first. Details: [import-runs.md](import-runs.md#reprocessing-from-the-detail-page)
+An existing import can be processed again from its stored source file with **Reprocess import** on the detail page, or with `app:import:start`. Both register a new run; the handler removes the data of the previous run first, after calling the [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) in the same transaction. Details: [import-runs.md](import-runs.md#reprocessing-from-the-detail-page)
 
-> **Hospitals with encounter data:** reprocessing or requeueing an allocation import removes the IVENA
-> links and the manual review decisions of its allocations. The matcher links the new allocations again
-> automatically; manual decisions have to be made again
-> ([ADR 030](../../02-architecture/decisions/030-encounter-allocation-matching.md#runs)). The pages and
-> commands do not warn about this, because Import does not depend on Encounter.
+> **Hospitals with encounter data:** before the previous run's data is removed, the
+> [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) keep what they need. The
+> ED visit plugin keeps the manual IVENA link decisions (confirmed, rejected) and the match validation items of the
+> import's allocations and restores them after the next successful run for the new allocation with the same key
+> (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
+> ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
+> [encounter README](../encounter/README.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
+> hospital's matches. Deleting an import still removes everything.
 
 ## Data coverage
 
