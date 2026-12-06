@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\DataFixtures\Integration\Generator\Application;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\DataFixtures\Generator\Application\SyntheticImportMarker;
+use App\DataFixtures\FixtureVolumeResolver;
+use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
 use App\DataFixtures\Generator\Infrastructure\Csv\IvenaCsvFile;
 use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Message\ImportClosuresMessage;
@@ -18,6 +19,7 @@ use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -29,6 +31,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 /**
  * The demo CSV of #791 is a genuine round trip: a month exported by `app:demo:csv` and uploaded through the
  * normal import handlers gives the same allocations and closures as the generator writes for that month.
+ * The tests load only the participating hospitals and generate the months they need for one of them.
  */
 #[ResetDatabase]
 final class DemoMonthCsvRoundTripTest extends KernelTestCase
@@ -36,96 +39,166 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
     use ClockSensitiveTrait;
     use LoadsFixtureGroups;
 
-    /** The generated period ends yesterday, on 2026-09-30. */
+    /** Today; the last complete day is yesterday, {@see self::LAST_DAY}. */
     private const string NOW = '2026-10-01 10:00:00';
 
+    private const string LAST_DAY = '2026-09-30';
+
     private const string MONTH = '2026-08';
+
+    /** Holds the exported files and their uploads below the import directory; removed after each test. */
+    private string $directory = '';
 
     #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::bootKernel();
+        $this->loadFixtureGroups(['participation']);
+        $this->directory = (string) self::getContainer()->getParameter('app.imports_base_dir').'/_tests/demo-csv/'.bin2hex(random_bytes(4));
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->directory);
+        parent::tearDown();
     }
 
     public function testAnExportedMonthImportsToTheRowsTheGeneratorWrites(): void
     {
-        $directory = sys_get_temp_dir().'/demo-csv-'.bin2hex(random_bytes(4));
-        try {
-            self::bootKernel();
-            $this->loadFixtureGroups(['allocations']);
-            $connection = $this->connection();
-            $hospitalId = (int) $connection->fetchOne('SELECT hospital_id FROM import WHERE file_path LIKE \'synthetic/allocations/%\' ORDER BY file_path LIMIT 1');
-            $publicId = (string) $connection->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $hospitalId]);
-            $allocationImportId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId);
-            $closureImportId = $this->importId(SyntheticImportMarker::CLOSURES, $publicId);
-            $generatedAllocations = $this->allocations($allocationImportId);
-            $generatedClosures = $this->closures($closureImportId);
-            self::assertNotEmpty($generatedAllocations);
-            self::assertNotEmpty($generatedClosures, 'the month has closures, so the closure file is tested too');
+        $hospital = $this->hospital();
+        $owner = $hospital->getOwner();
+        self::assertInstanceOf(User::class, $owner);
+        $generated = $this->generateMonth($hospital, self::MONTH);
+        $generatedAllocations = $this->allocations($generated['allocations']);
+        $generatedClosures = $this->closures($generated['closures']);
+        self::assertNotEmpty($generatedAllocations);
+        self::assertNotEmpty($generatedClosures, 'the month has closures, so the closure file is tested too');
+        // The export refuses a month with data: the generated rows are kept for the comparison, the month is freed.
+        $this->deleteImport($generated['allocations']);
+        $this->deleteImport($generated['closures']);
 
-            $tester = new CommandTester(new Application(self::$kernel)->find('app:demo:csv'));
-            self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => $publicId, '--month' => self::MONTH, '--dir' => $directory]));
-            self::assertStringContainsString('already has allocations', $tester->getDisplay(), 'a month with data is refused');
-            self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => $publicId, '--dir' => $directory]));
-            self::assertStringContainsString('2026-10 ends after 2026-09-30', $tester->getDisplay(), 'the default month follows the newest data and must be complete');
+        $tester = $this->export($hospital, ['--month' => self::MONTH]);
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+        $files = $this->exportedFiles();
+        self::assertCount(2, $files, 'an allocation and a closure file');
+        [$allocationFile, $closureFile] = $files;
+        $uploadedAllocations = $this->upload($allocationFile, ImportType::ALLOCATION, $hospital, $owner);
+        self::getContainer()->get(ImportAllocationsMessageHandler::class)(new ImportAllocationsMessage($uploadedAllocations));
+        $uploadedClosures = $this->upload($closureFile, ImportType::CLOSURE, $hospital, $owner);
+        self::getContainer()->get(ImportClosuresMessageHandler::class)(new ImportClosuresMessage($uploadedClosures));
 
-            $this->deleteImport($allocationImportId);
-            $this->deleteImport($closureImportId);
-            self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => $publicId, '--month' => self::MONTH, '--dir' => $directory]), $tester->getDisplay());
+        self::assertStringEndsWith('_allocations.csv', $allocationFile);
+        self::assertStringEndsWith('_closures.csv', $closureFile);
+        $allocationCsv = (string) file_get_contents($allocationFile);
+        self::assertSame(\count($generatedAllocations), substr_count($allocationCsv, '"'.IvenaCsvFile::SYNTHETIC_REMARK.'"'), 'every allocation row says it is synthetic');
+        self::assertSame(\count($generatedAllocations), substr_count($allocationCsv, ';"SYNTH-'), 'every case number says it is synthetic');
+        self::assertSame(\count($generatedClosures), substr_count((string) file_get_contents($closureFile), '"'.IvenaCsvFile::SYNTHETIC_REMARK.'"'));
 
-            $files = glob($directory.'/synthetic-demo_*_'.self::MONTH.'_*.csv') ?: [];
-            sort($files);
-            self::assertCount(2, $files, 'an allocation and a closure file');
-            [$allocationFile, $closureFile] = $files;
-            self::assertStringEndsWith('_allocations.csv', $allocationFile);
-            self::assertStringEndsWith('_closures.csv', $closureFile);
-            $allocationCsv = (string) file_get_contents($allocationFile);
-            self::assertSame(\count($generatedAllocations), substr_count($allocationCsv, '"'.IvenaCsvFile::SYNTHETIC_REMARK.'"'), 'every allocation row says it is synthetic');
-            self::assertSame(\count($generatedAllocations), substr_count($allocationCsv, ';"SYNTH-'), 'every case number says it is synthetic');
-            self::assertSame(\count($generatedClosures), substr_count((string) file_get_contents($closureFile), '"'.IvenaCsvFile::SYNTHETIC_REMARK.'"'));
+        $connection = $this->connection();
+        // The import accepts ages 0 (infants) to 99 and rejects the others (#127).
+        $outsideImportAges = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] < 0 || $row['age'] > 99));
+        $importable = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] >= 0 && $row['age'] <= 99));
+        self::assertSame(
+            ['status' => ImportStatus::COMPLETED->value, 'rows_passed' => \count($importable), 'rows_rejected' => \count($outsideImportAges)],
+            $connection->fetchAssociative('SELECT status, rows_passed, rows_rejected FROM import WHERE id = :id', ['id' => $uploadedAllocations]),
+        );
+        self::assertSame(
+            array_fill(0, \count($outsideImportAges), '["age: This value should be between 0 and 99."]'),
+            $connection->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id ORDER BY line_number', ['id' => $uploadedAllocations]),
+            'only rows with an age outside the import range are rejected',
+        );
+        self::assertSame(
+            ['status' => ImportStatus::COMPLETED->value, 'rows_passed' => \count($generatedClosures), 'rows_rejected' => 0],
+            $connection->fetchAssociative('SELECT status, rows_passed, rows_rejected FROM import WHERE id = :id', ['id' => $uploadedClosures]),
+        );
+        self::assertSame($importable, $this->allocations($uploadedAllocations), 'the upload gives the rows the generator writes');
+        self::assertSame(
+            \count($importable),
+            (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation_stats_projection WHERE import_id = :id', ['id' => $uploadedAllocations]),
+            'the normal projection runs for the upload',
+        );
+        self::assertSame($generatedClosures, $this->closures($uploadedClosures));
+        self::assertSame(
+            [IvenaCsvFile::SYNTHETIC_REMARK],
+            $connection->fetchFirstColumn('SELECT DISTINCT notes FROM allocation WHERE import_id = :id', ['id' => $uploadedAllocations]),
+            'the allocations keep the synthetic remark',
+        );
+    }
 
-            $this->entityManager()->clear();
-            $hospital = $this->entityManager()->find(Hospital::class, $hospitalId);
-            self::assertInstanceOf(Hospital::class, $hospital);
-            $owner = $hospital->getOwner();
-            self::assertInstanceOf(User::class, $owner);
+    /**
+     * @param array<string, string> $options
+     */
+    #[DataProvider('refusedExports')]
+    public function testAMonthThatCannotBeUploadedIsNotExported(string $generatedMonth, array $options, string $message): void
+    {
+        $hospital = $this->hospital();
+        $this->generateMonth($hospital, $generatedMonth);
 
-            $uploadedAllocations = $this->upload($allocationFile, ImportType::ALLOCATION, $hospital, $owner);
-            self::getContainer()->get(ImportAllocationsMessageHandler::class)(new ImportAllocationsMessage($uploadedAllocations));
-            $uploadedClosures = $this->upload($closureFile, ImportType::CLOSURE, $hospital, $owner);
-            self::getContainer()->get(ImportClosuresMessageHandler::class)(new ImportClosuresMessage($uploadedClosures));
+        $tester = $this->export($hospital, $options);
 
-            // The import accepts ages 0 (infants) to 99 and rejects the others (#127).
-            $outsideImportAges = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] < 0 || $row['age'] > 99));
-            $importable = array_values(array_filter($generatedAllocations, static fn (array $row): bool => $row['age'] >= 0 && $row['age'] <= 99));
-            self::assertSame(
-                ['status' => ImportStatus::COMPLETED->value, 'rows_passed' => \count($importable), 'rows_rejected' => \count($outsideImportAges)],
-                $connection->fetchAssociative('SELECT status, rows_passed, rows_rejected FROM import WHERE id = :id', ['id' => $uploadedAllocations]),
-            );
-            self::assertSame(
-                array_fill(0, \count($outsideImportAges), '["age: This value should be between 0 and 99."]'),
-                $connection->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id ORDER BY line_number', ['id' => $uploadedAllocations]),
-                'only rows with an age outside the import range are rejected',
-            );
-            self::assertSame(
-                ['status' => ImportStatus::COMPLETED->value, 'rows_passed' => \count($generatedClosures), 'rows_rejected' => 0],
-                $connection->fetchAssociative('SELECT status, rows_passed, rows_rejected FROM import WHERE id = :id', ['id' => $uploadedClosures]),
-            );
-            self::assertSame($importable, $this->allocations($uploadedAllocations), 'the upload gives the rows the generator writes');
-            self::assertSame(
-                \count($importable),
-                (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation_stats_projection WHERE import_id = :id', ['id' => $uploadedAllocations]),
-                'the normal projection runs for the upload',
-            );
-            self::assertSame($generatedClosures, $this->closures($uploadedClosures));
-            self::assertSame(
-                [IvenaCsvFile::SYNTHETIC_REMARK],
-                $connection->fetchFirstColumn('SELECT DISTINCT notes FROM allocation WHERE import_id = :id', ['id' => $uploadedAllocations]),
-                'the allocations keep the synthetic remark',
-            );
-        } finally {
-            new Filesystem()->remove($directory);
-        }
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString($message, $tester->getDisplay());
+        self::assertSame([], $this->exportedFiles());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string>, string}>
+     */
+    public static function refusedExports(): iterable
+    {
+        yield 'a month with data' => ['2026-08', ['--month' => '2026-08'], 'already has allocations'];
+        // The default is the month after the newest data; October 2026 ends after the last complete day.
+        yield 'a default month that is not complete' => ['2026-09', [], '2026-10 ends after 2026-09-30'];
+    }
+
+    /**
+     * A participating hospital of the synthetic catalog with an owner, who uploads the files.
+     */
+    private function hospital(): Hospital
+    {
+        $id = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE is_participating AND owner_id IS NOT NULL ORDER BY id LIMIT 1');
+        $hospital = $this->entityManager()->find(Hospital::class, $id);
+        self::assertInstanceOf(Hospital::class, $hospital);
+
+        return $hospital;
+    }
+
+    /**
+     * @return array{allocations: int, closures: int} the ids of the allocation and the closure import
+     */
+    private function generateMonth(Hospital $hospital, string $month): array
+    {
+        /** @var FixtureVolumeResolver $volumes */
+        $volumes = self::getContainer()->get(FixtureVolumeResolver::class);
+        /** @var HospitalMonthGenerator $generator */
+        $generator = self::getContainer()->get(HospitalMonthGenerator::class);
+        $generated = $generator->generate($volumes->resolve(), $hospital, $month, new \DateTimeImmutable(self::LAST_DAY));
+
+        return ['allocations' => $generated->importId, 'closures' => $generated->closureImportId];
+    }
+
+    /**
+     * @param array<string, string> $options
+     */
+    private function export(Hospital $hospital, array $options): CommandTester
+    {
+        $tester = new CommandTester(new Application(self::$kernel)->find('app:demo:csv'));
+        $tester->execute(['--hospital' => (string) $hospital->getPublicId(), '--dir' => $this->directory.'/export', ...$options]);
+
+        return $tester;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function exportedFiles(): array
+    {
+        $files = glob($this->directory.'/export/*.csv') ?: [];
+        sort($files);
+
+        return $files;
     }
 
     /**
@@ -134,7 +207,7 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
     private function upload(string $file, ImportType $type, Hospital $hospital, User $creator): int
     {
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $target = (string) self::getContainer()->getParameter('app.imports_base_dir').'/_tests/demo-csv/'.bin2hex(random_bytes(4)).'/'.basename($file);
+        $target = $this->directory.'/upload/'.basename($file);
         new Filesystem()->copy($file, $target);
 
         $em = $this->entityManager();
@@ -151,8 +224,8 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
             ->setRunCount(0)
             ->setRunTime(0)
             ->setRowCount(0);
-        $this->entityManager()->persist($import);
-        $this->entityManager()->flush();
+        $em->persist($import);
+        $em->flush();
 
         return (int) $import->getId();
     }
@@ -197,13 +270,8 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
     private function deleteImport(int $importId): void
     {
         foreach (['allocation_stats_projection WHERE import_id', 'mci_case WHERE import_id', 'allocation WHERE import_id', 'closure_interval WHERE import_id', 'import WHERE id'] as $where) {
-            $this->connection()->executeStatement(sprintf('DELETE FROM %s = :id', $where), ['id' => $importId]);
+            $this->connection()->executeStatement(\sprintf('DELETE FROM %s = :id', $where), ['id' => $importId]);
         }
-    }
-
-    private function importId(string $type, string $publicId): int
-    {
-        return (int) $this->connection()->fetchOne('SELECT id FROM import WHERE file_path LIKE :marker', ['marker' => SyntheticImportMarker::likeAnySeed($type, $publicId, self::MONTH)]);
     }
 
     private function entityManager(): EntityManagerInterface
