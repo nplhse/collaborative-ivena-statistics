@@ -1371,7 +1371,7 @@
       </trans-unit>
       <trans-unit id="myHospCardOwnedDe" resname="my_hospitals.card.owned">
         <source>my_hospitals.card.owned</source>
-        <target>Inhaber</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="myHospCardSharedDe" resname="my_hospitals.card.shared">
         <source>my_hospitals.card.shared</source>
@@ -2943,7 +2943,7 @@
       </trans-unit>
       <trans-unit id="harOutcomeOwnershipDe" resname="hospital_assignment_request.outcome.ownership">
         <source>hospital_assignment_request.outcome.ownership</source>
-        <target>Sie sind jetzt Eigentümerin oder Eigentümer dieser Klinik.</target>
+        <target>Sie sind jetzt die verantwortliche Person dieser Klinik.</target>
       </trans-unit>
       <trans-unit id="harDecisionMessageDe" resname="hospital_assignment_request.decision_message">
         <source>hospital_assignment_request.decision_message</source>
@@ -3019,7 +3019,7 @@
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedOwnerChanged" resname="hospital_assignment_request.refused.owner_changed">
         <source>hospital_assignment_request.refused.owner_changed</source>
-        <target>Die Eigentümerschaft der Klinik hat sich inzwischen geändert. Bitte prüfen Sie die Übertragung erneut.</target>
+        <target>Die verantwortliche Person der Klinik hat sich inzwischen geändert. Bitte prüfen Sie die Übertragung erneut.</target>
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedHospitalRequired" resname="hospital_assignment_request.refused.hospital_required">
         <source>hospital_assignment_request.refused.hospital_required</source>
@@ -3027,7 +3027,7 @@
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedPreviousOwnerChoiceRequired" resname="hospital_assignment_request.refused.previous_owner_choice_required">
         <source>hospital_assignment_request.refused.previous_owner_choice_required</source>
-        <target>Wählen Sie, was mit dem Zugang der bisherigen Eigentümerschaft geschieht.</target>
+        <target>Wählen Sie, was mit dem Zugang der bisherigen verantwortlichen Person geschieht.</target>
       </trans-unit>
       <trans-unit id="harRefDeHospitalAssignmentRequestRefusedInvalidPermissions" resname="hospital_assignment_request.refused.invalid_permissions">
         <source>hospital_assignment_request.refused.invalid_permissions</source>

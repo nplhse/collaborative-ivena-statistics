@@ -67,7 +67,7 @@
       </trans-unit>
       <trans-unit id="EncCA963B15" resname="encounter.grant.key_change_hint">
         <source>encounter.grant.key_change_hint</source>
-        <target>Keine dieser Aktionen erlaubt den Wechsel des Pseudonymisierungsschlüssels. Nur der Krankenhaus-Eigentümer oder ein:e Administrator:in kann ihn wechseln.</target>
+        <target>Keine dieser Aktionen erlaubt den Wechsel des Pseudonymisierungsschlüssels. Nur die verantwortliche Person des Krankenhauses oder ein:e Administrator:in kann ihn wechseln.</target>
       </trans-unit>
       <trans-unit id="Enc31EF4F08" resname="encounter.grant.field.user">
         <source>encounter.grant.field.user</source>
@@ -75,7 +75,7 @@
       </trans-unit>
       <trans-unit id="Enc8FDBC3AC" resname="encounter.grant.field.user_help">
         <source>encounter.grant.field.user_help</source>
-        <target>Eigentümer und Benutzer mit Zugang zu diesem Krankenhaus, die noch keinen Zugriff auf Behandlungsdaten haben.</target>
+        <target>Die verantwortliche Person und Benutzer mit Zugang zu diesem Krankenhaus, die noch keinen Zugriff auf Behandlungsdaten haben.</target>
       </trans-unit>
       <trans-unit id="EncB6E2A273" resname="encounter.grant.field.user_placeholder">
         <source>encounter.grant.field.user_placeholder</source>
@@ -991,7 +991,7 @@
       </trans-unit>
       <trans-unit id="Enc2E9A78BB" resname="encounter.review.no_hospitals">
         <source>encounter.review.no_hospitals</source>
-        <target>Sie dürfen für kein Krankenhaus Verknüpfungen prüfen. Der Krankenhaus-Eigentümer kann den Behandlungsdaten-Zugriff „Verknüpfungen prüfen“ vergeben.</target>
+        <target>Sie dürfen für kein Krankenhaus Verknüpfungen prüfen. Die verantwortliche Person des Krankenhauses kann den Behandlungsdaten-Zugriff „Verknüpfungen prüfen“ vergeben.</target>
       </trans-unit>
       <trans-unit id="Enc43624B40" resname="encounter.review.allocation_title">
         <source>encounter.review.allocation_title</source>
@@ -2603,7 +2603,7 @@
       </trans-unit>
       <trans-unit id="Enc9141BE9C" resname="encounter.data_prep.guide.steps.grants.who_assigns">
         <source>encounter.data_prep.guide.steps.grants.who_assigns</source>
-        <target>Die Inhaberin oder der Inhaber einer Klinik vergibt diese Berechtigungen auf den Bearbeitungsseiten der Klinik, auch an sich selbst. Inhaberschaft allein erlaubt keinen Upload.</target>
+        <target>Die verantwortliche Person einer Klinik vergibt diese Berechtigungen auf den Bearbeitungsseiten der Klinik, auch an sich selbst. Diese Rolle allein erlaubt keinen Upload.</target>
       </trans-unit>
       <trans-unit id="Enc2423D9DD" resname="encounter.data_prep.guide.steps.export.title">
         <source>encounter.data_prep.guide.steps.export.title</source>
@@ -2687,7 +2687,7 @@
       </trans-unit>
       <trans-unit id="EncD2CDF89B" resname="encounter.data_prep.guide.key.who">
         <source>encounter.data_prep.guide.key.who</source>
-        <target>Nur die Inhaberin oder der Inhaber der Klinik oder ein:e Administrator:in kann den Schlüssel wechseln. Wenden Sie sich an sie, wenn die Schlüsseldatei verloren ist.</target>
+        <target>Nur die verantwortliche Person der Klinik oder ein:e Administrator:in kann den Schlüssel wechseln. Wenden Sie sich an sie, wenn die Schlüsseldatei verloren ist.</target>
       </trans-unit>
       <trans-unit id="Enc93E93C06" resname="encounter.data_prep.guide.map.title">
         <source>encounter.data_prep.guide.map.title</source>
@@ -3823,7 +3823,7 @@
       </trans-unit>
       <trans-unit id="Enc64F27A7F" resname="encounter.visit_list.no_hospitals">
         <source>encounter.visit_list.no_hospitals</source>
-        <target>Sie dürfen die Notaufnahme-Besuche keines Krankenhauses einsehen. Den Zugriff auf Fälle erteilt die Eigentümerin oder der Eigentümer des Krankenhauses.</target>
+        <target>Sie dürfen die Notaufnahme-Besuche keines Krankenhauses einsehen. Den Zugriff auf Fälle erteilt die verantwortliche Person des Krankenhauses.</target>
       </trans-unit>
       <trans-unit id="EncC3A2EBE2" resname="encounter.visit_list.switch_hospital">
         <source>encounter.visit_list.switch_hospital</source>

@@ -15,7 +15,7 @@
       </trans-unit>
       <trans-unit id="FlsImpNoUpDe" resname="flash.import.no_upload_permission">
         <source>flash.import.no_upload_permission</source>
-        <target>Sie können noch keinen Import starten: Dafür brauchen Sie für mindestens ein Krankenhaus die Berechtigung zum Importieren. Bitten Sie den Inhaber des Krankenhauses oder eine:n Administrator:in um Zugriff.</target>
+        <target>Sie können noch keinen Import starten: Dafür brauchen Sie für mindestens ein Krankenhaus die Berechtigung zum Importieren. Bitten Sie die verantwortliche Person des Krankenhauses oder eine:n Administrator:in um Zugriff.</target>
       </trans-unit>
       <trans-unit id="FlsImpRunDe" resname="flash.import.delete_running_blocked">
         <source>flash.import.delete_running_blocked</source>
@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="De942183c5" resname="label.import.filter.all_owners">
         <source>label.import.filter.all_owners</source>
-        <target>Alle Eigentümer</target>
+        <target>Alle Verantwortlichen</target>
       </trans-unit>
       <trans-unit id="De799ec28c" resname="label.import.filter.all_statuses">
         <source>label.import.filter.all_statuses</source>
@@ -267,7 +267,7 @@
       </trans-unit>
       <trans-unit id="Dee3d9a439" resname="label.import.filter.owner">
         <source>label.import.filter.owner</source>
-        <target>Krankenhaus-Eigentümer</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="Dec14767ca" resname="label.import.new">
         <source>label.import.new</source>
