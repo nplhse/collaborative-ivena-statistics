@@ -418,6 +418,12 @@ final readonly class TransportTimeProfileAssembler
         $cells = [];
         foreach ($buckets as $bucket) {
             $n = $volume[$bucket];
+            // #2006: a bucket without cases has no share, so no deviation and no heat colour either.
+            if (0 === $n) {
+                $cells[$bucket] = new TransportTimeProfileCell($n, false);
+                continue;
+            }
+
             $count = $countsByBucket[$bucket] ?? 0;
             $percent = TransportTimeProfileMath::percent($count, $n);
             $delta = TransportTimeProfileMath::deltaPp($percent, $overallPercent);

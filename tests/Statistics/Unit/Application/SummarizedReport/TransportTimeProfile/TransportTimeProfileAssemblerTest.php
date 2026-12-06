@@ -36,6 +36,32 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertSame('bg-green-lt', $emergency->cells['over_60']->deltaBadgeClass());
     }
 
+    public function testBucketWithoutCasesHasNoShareDeviationOrHeat(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $slice = $this->sliceWithUrgency([
+            'under_10' => ['1' => 25, '2' => 75],
+        ], [
+            'under_10' => 100,
+            'over_60' => 0,
+        ]);
+
+        $matrix = $assembler->matrix($slice, 'en', [], [], [], [], '', '');
+        $emergency = $this->row($matrix, 'urgency', '1');
+
+        // 25 of 100 known cases are emergencies; the empty bucket does not count towards the overall rate.
+        self::assertSame(25.0, $emergency->overallPercent);
+        self::assertSame(25.0, $emergency->cells['under_10']->percent);
+        $empty = $emergency->cells['over_60'];
+        self::assertSame(0, $empty->bucketN);
+        self::assertNull($empty->count);
+        self::assertNull($empty->percent);
+        self::assertNull($empty->deltaPp);
+        self::assertSame('', $empty->heatClass);
+        self::assertSame('', $empty->deltaBadgeClass());
+        self::assertTrue($empty->isEmpty());
+    }
+
     public function testTopFiveIsRankedIndependentlyPerBucket(): void
     {
         $assembler = new TransportTimeProfileAssembler($this->translator());
