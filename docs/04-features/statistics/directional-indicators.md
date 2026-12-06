@@ -72,7 +72,9 @@ transport time has no median age or mean transport time: `BenchmarkMetric::$prim
 difference or ratio. Case counts stay values (0 cases). The same holds for the distribution bars and the weekday
 heatmaps of Benchmarking and Insights compare: `BenchmarkDistributionBucket::$primaryShare` / `$comparisonShare` and
 the heatmap share matrices are `null` for a side without cases, the bar stays empty and shows `—`. The monthly report
-and reminder show `—` for their shares without allocations.
+and reminder show `—` for their shares without allocations. In the Transport Time Profile, a time bucket without cases
+has no share in the gender, urgency, physician, resource and transport rows: the cell shows `—`, with no difference
+badge and no heat colour (#2006). The bucket still counts 0 cases, and the overall rate of a row is unchanged.
 
 ## Percentage points
 
