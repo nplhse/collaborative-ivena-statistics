@@ -83,6 +83,11 @@ Option 3 (maintainer decisions R1–R6 on #2101).
    before the end of the period before last (on 6 December 2026: monthly 31 October 2026, quarterly 30 June 2026,
    yearly 31 December 2024). Hospitals without a chosen rhythm keep the monthly rule. Finished periods are unchanged:
    they are still checked against their own last day, for every rhythm.
+7. **Admins see what is missing.** The admin hospital list gets a column with the rhythm, where *not chosen* is a grey
+   badge for participating hospitals, and the detail page names it next to the upload cycle with a hint that the
+   derived cycle applies until a rhythm is chosen. The list can be filtered by rhythm (monthly, quarterly, yearly, not
+   chosen) and by upload cycle status (on track, delayed, late, no regular cycle). Asking owners to choose the rhythm
+   in the participant onboarding is a separate step (#2204).
 
 ## Consequences
 
@@ -96,7 +101,8 @@ Option 3 (maintainer decisions R1–R6 on #2101).
 **Negative:**
 
 - Two ways of judging a hospital live side by side as long as some hospitals have no chosen rhythm; the docs and the
-  badge have to say which one applies.
+  badge have to say which one applies. The admin filters and the onboarding step (#2204) are meant to shorten that
+  phase.
 - The reminder needs period logic for three units (month, quarter, year) instead of one, and the type key keeps the
   word "monthly" although the reminder is no longer always monthly.
 - A wrong rhythm hides a late hospital (yearly instead of monthly) until somebody corrects it; the observed cycle in the
