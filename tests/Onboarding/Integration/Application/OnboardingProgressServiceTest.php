@@ -16,6 +16,7 @@ use App\Onboarding\Infrastructure\Repository\UserOnboardingStepRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
@@ -67,6 +68,29 @@ final class OnboardingProgressServiceTest extends DatabaseKernelTestCase
         $card = $this->service()->buildCardForUser($user);
 
         self::assertNull($card);
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('administratorRoles')]
+    public function testAdministratorsGetTheCardThroughTheRoleHierarchy(array $roles): void
+    {
+        $admin = UserFactory::createOne(['roles' => $roles]);
+
+        $card = $this->service()->buildCardForUser($admin);
+
+        self::assertInstanceOf(OnboardingCardView::class, $card);
+        self::assertSame(5, $card->totalCount);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function administratorRoles(): iterable
+    {
+        yield 'admin without stored participant role' => [['ROLE_USER', 'ROLE_ADMIN']];
+        yield 'admin with stored participant role' => [['ROLE_USER', 'ROLE_ADMIN', 'ROLE_PARTICIPANT']];
     }
 
     public function testCardOfAParticipantWithoutHospitalShowsNoProgress(): void
