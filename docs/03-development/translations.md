@@ -174,7 +174,8 @@ When a prefix could belong to two domains, choose the domain of the **controller
 7. German texts name the owner of a hospital (the hospital's `owner`) neutrally (#1764): in running text
    "die verantwortliche Person" with the hospital word of the text, adapted grammatically ("die verantwortliche
    Person des Krankenhauses", "der bisherigen verantwortlichen Person"); in short labels, badges and filter
-   names "Verantwortlich" ("Alle Verantwortlichen" for the plural). Do not write "Inhaber", "Eigentümer",
+   names "Verantwortlich" ("Alle Verantwortlichen" for the plural). The ownership itself is "die Verantwortung für
+   das Krankenhaus" ("Verantwortung übertragen", #2182). Do not write "Inhaber", "Eigentümer", "Eigentümerschaft",
    "Besitzer" or their gendered pairs for this role. In texts about hospitals and their access, do not
    use "verantwortlich" for other roles or tasks, so the badge stays unambiguous; write "zuständig" instead
    ("Zuständig für die Datenlieferung", #2184). The research area keeps its own "verantwortliche Personen" of a project.

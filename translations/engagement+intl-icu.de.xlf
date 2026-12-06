@@ -63,7 +63,7 @@
       </trans-unit>
       <trans-unit id="De7c046b16" resname="monthly_reminder.error.no_owner">
         <source>monthly_reminder.error.no_owner</source>
-        <target>Diesem Krankenhaus ist kein Eigentümer zugewiesen.</target>
+        <target>Diesem Krankenhaus ist keine verantwortliche Person zugewiesen.</target>
       </trans-unit>
       <trans-unit id="Ded02721f8" resname="monthly_reminder.error.not_participating">
         <source>monthly_reminder.error.not_participating</source>

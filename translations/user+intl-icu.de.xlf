@@ -455,7 +455,7 @@
       </trans-unit>
       <trans-unit id="usrLblHospitalOwnerDe" resname="label.user.hospital.owner">
         <source>label.user.hospital.owner</source>
-        <target>Eigentümer</target>
+        <target>Verantwortlich</target>
       </trans-unit>
       <trans-unit id="usrLblHospitalAccessDe" resname="label.user.hospital.access">
         <source>label.user.hospital.access</source>
