@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Functional\Controller\Hospitals;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -189,5 +191,90 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         self::assertNotNull($updatedHospital);
         self::assertSame('New City', $updatedHospital->getAddress()->getCity());
         self::assertSame('New Street 1', $updatedHospital->getAddress()->getStreet());
+    }
+
+    /**
+     * The owner chooses the submission rhythm on the general edit page and can clear it again; both changes are
+     * audited (ADR 050). A new hospital starts without a rhythm.
+     */
+    public function testOwnerChoosesAndClearsTheSubmissionRhythm(): void
+    {
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'name' => 'Hospital Rhythm',
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+        ]);
+        $hospitalId = (int) $hospital->getId();
+        self::assertNull($this->findHospital($hospitalId)->getSubmissionRhythm());
+
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('label[for="hospital_participant_edit_submissionRhythm"]', 'Submission rhythm');
+        self::assertSelectorTextContains('#hospital_participant_edit_submissionRhythm option[value=""]', 'Not chosen');
+
+        $client->submit($crawler->selectButton('Save changes')->form([
+            'hospital_participant_edit[submissionRhythm]' => 'quarterly',
+        ]));
+        self::assertResponseRedirects('/explore/hospital/'.$hospital->getPublicIdString());
+        self::assertSame(SubmissionRhythm::Quarterly, $this->findHospital($hospitalId)->getSubmissionRhythm());
+
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit');
+        $client->submit($crawler->selectButton('Save changes')->form([
+            'hospital_participant_edit[submissionRhythm]' => '',
+        ]));
+        self::assertResponseRedirects();
+        self::assertNull($this->findHospital($hospitalId)->getSubmissionRhythm());
+
+        $changes = array_map(
+            static fn (AuditEntry $entry): mixed => $entry->getChanges()['submissionRhythm'] ?? null,
+            self::getContainer()->get('doctrine')->getRepository(AuditEntry::class)->findBy(
+                ['entityClass' => Hospital::class, 'entityId' => (string) $hospitalId, 'intent' => 'hospital.participant.updated'],
+                ['id' => 'ASC'],
+            ),
+        );
+        self::assertSame([['old' => null, 'new' => 'quarterly'], ['old' => 'quarterly', 'new' => null]], $changes);
+    }
+
+    /**
+     * The hospital page names the rhythm only for those who may change it.
+     */
+    public function testHospitalPageShowsTheSubmissionRhythmOnlyToEditors(): void
+    {
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+            'submissionRhythm' => SubmissionRhythm::Yearly,
+        ]);
+
+        $client->loginUser($owner);
+        $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#hospital-submission-rhythm', 'Yearly');
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+        $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#hospital-submission-rhythm');
+    }
+
+    private function findHospital(int $id): Hospital
+    {
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $hospital = $em->getRepository(Hospital::class)->find($id);
+        self::assertInstanceOf(Hospital::class, $hospital);
+
+        return $hospital;
     }
 }

@@ -10,6 +10,7 @@ use App\Allocation\Domain\Entity\State;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -18,6 +19,7 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -87,6 +89,16 @@ final class HospitalParticipantEditType extends AbstractType
             ->add('isParticipating', CheckboxType::class, [
                 'label' => 'label.is_participating',
                 'required' => false,
+            ])
+            // Optional: without a rhythm the reminder stays monthly and the upload cycle is derived (ADR 050).
+            ->add('submissionRhythm', ChoiceType::class, [
+                'label' => new TranslatableMessage('hospital.submission_rhythm.label', domain: 'allocation'),
+                'help' => new TranslatableMessage('hospital.submission_rhythm.help', domain: 'allocation'),
+                'required' => false,
+                'placeholder' => new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation'),
+                'choices' => SubmissionRhythm::cases(),
+                'choice_label' => static fn (SubmissionRhythm $rhythm): TranslatableMessage => new TranslatableMessage('hospital.submission_rhythm.'.$rhythm->value, domain: 'allocation'),
+                'choice_value' => static fn (?SubmissionRhythm $rhythm): ?string => $rhythm?->value,
             ]);
     }
 

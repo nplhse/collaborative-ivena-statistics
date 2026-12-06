@@ -6,6 +6,7 @@ namespace App\Admin\UI\Http\Controller\Hospital;
 
 use App\Admin\Application\Service\HospitalPermissionLabelFormatter;
 use App\Admin\Application\Service\TermsAcceptanceLabelFormatter;
+use App\Admin\UI\Filter\NullableChoiceFilter;
 use App\Admin\UI\Http\Controller\Engagement\MonthlyReminderDispatchCrudController;
 use App\Admin\UI\Http\Controller\TranslatedEnumChoices;
 use App\Admin\UI\Http\Controller\User\UserCrudController;
@@ -15,6 +16,7 @@ use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Doctrine\OriginalEntityUser;
 use App\Engagement\Application\Dto\MonthlyReminderTrigger;
@@ -29,6 +31,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Option\EA;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
@@ -39,6 +42,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\ComparisonType;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -107,6 +111,20 @@ final class HospitalCrudController extends AbstractCrudController
             ->setEntityLabelInPlural(new TranslatableMessage('admin.hospital.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'name'])
             ->setDefaultSort(['id' => 'ASC']);
+    }
+
+    #[\Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        // Find hospitals whose owner has not chosen a rhythm yet (ADR 050).
+        return $filters
+            ->add(BooleanFilter::new('isParticipating', new TranslatableMessage('label.is_participating', domain: 'messages')))
+            ->add(NullableChoiceFilter::new(
+                'submissionRhythm',
+                new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'),
+                TranslatedEnumChoices::choices(SubmissionRhythm::cases(), $this->submissionRhythmKey(...), 'allocation')
+                    + [NullableChoiceFilter::NONE => new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation')],
+            ));
     }
 
     #[\Override]
@@ -212,6 +230,18 @@ final class HospitalCrudController extends AbstractCrudController
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.participation', domain: 'admin'));
         yield BooleanField::new('isParticipating', new TranslatableMessage('label.is_participating', domain: 'messages'));
+        yield TranslatedEnumChoices::field('submissionRhythm', new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'), SubmissionRhythm::class, $this->submissionRhythmKey(...), 'allocation')
+            ->onlyOnForms()
+            ->setRequired(false)
+            ->setFormTypeOption('placeholder', new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation'))
+            ->setHelp(new TranslatableMessage('hospital.submission_rhythm.help', domain: 'allocation'));
+        yield TextField::new('submissionRhythmLabel', new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'))
+            ->hideOnForm()
+            ->setVirtual(true)
+            ->setSortable(false)
+            ->renderAsHtml()
+            ->setValue('')
+            ->formatValue(fn (mixed $_, Hospital $hospital): string => $this->formatSubmissionRhythmHtml($hospital, Crud::PAGE_DETAIL === $pageName));
         yield TextField::new('uploadCycle', new TranslatableMessage('admin.hospital.field.upload_cycle', domain: 'admin'))
             ->hideOnForm()
             ->setVirtual(true)
@@ -243,6 +273,37 @@ final class HospitalCrudController extends AbstractCrudController
             ->onlyOnDetail();
         yield AssociationField::new('updatedBy', new TranslatableMessage('label.updated_by', domain: 'messages'))
             ->onlyOnDetail();
+    }
+
+    private function submissionRhythmKey(SubmissionRhythm $rhythm): string
+    {
+        return 'hospital.submission_rhythm.'.$rhythm->value;
+    }
+
+    /**
+     * The chosen rhythm; "not chosen" is a grey badge for participating hospitals, with the consequence on the
+     * detail page (ADR 050).
+     */
+    private function formatSubmissionRhythmHtml(Hospital $hospital, bool $withHint): string
+    {
+        $rhythm = $hospital->getSubmissionRhythm();
+        if ($rhythm instanceof SubmissionRhythm) {
+            return htmlspecialchars($this->translator->trans($this->submissionRhythmKey($rhythm), [], 'allocation'), \ENT_QUOTES);
+        }
+
+        if (!$hospital->isParticipating()) {
+            // A non-empty value, otherwise EasyAdmin shows its "empty" badge.
+            return '<span class="text-muted">—</span>';
+        }
+
+        $hint = htmlspecialchars($this->translator->trans('admin.hospital.submission_rhythm.not_chosen_hint', [], 'admin'), \ENT_QUOTES);
+        $badge = \sprintf(
+            '<span class="badge badge-secondary" title="%s">%s</span>',
+            $hint,
+            htmlspecialchars($this->translator->trans('hospital.submission_rhythm.not_chosen', [], 'allocation'), \ENT_QUOTES),
+        );
+
+        return $withHint ? \sprintf('%s <span class="text-muted small">%s</span>', $badge, $hint) : $badge;
     }
 
     /**

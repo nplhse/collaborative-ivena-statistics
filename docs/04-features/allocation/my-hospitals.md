@@ -162,6 +162,19 @@ The page (`owned_list.html.twig` with `_my_hospitals_summary.html.twig` and `_my
 - **Empty states**: no hospital (the existing empty state), a hospital without allocations (upload as primary
   action; a hint when imports failed or are still running), no data in the summary period ("No data yet").
 
+### Submission rhythm
+
+Owners and administrators (`HospitalVoter::EDIT`) choose how often the hospital submits its data on the general edit
+page (`/hospitals/{id}/edit`, `Hospital::$submissionRhythm`, #2101, [ADR 050](../../02-architecture/decisions/050-chosen-submission-rhythm.md)):
+*monthly*, *quarterly*, *yearly* or *not chosen* (the default, also after the migration). The choice can be cleared
+again. Changes are audited like the other hospital fields (intent `hospital.participant.updated`, in the admin
+`hospital.admin.updated`). The hospital page names the rhythm only for those who may change it.
+
+Without a chosen rhythm the reminder stays monthly and the upload cycle is derived from the upload history
+([upload cycle check](../import/import-pipeline.md#upload-cycle-check)). The admin hospital list shows the rhythm
+in its own column, with a grey *Not chosen* badge for participating hospitals; the detail page adds what that means.
+The list can be filtered by rhythm, *not chosen* included (`NullableChoiceFilter`), and by participation.
+
 ### Queries and cache
 
 `MyHospitalsScopeResolver` reads the hospitals with their state and dispatch area (shown on every card) and the

@@ -3077,6 +3077,30 @@
         <source>data_sources.licence_of_provider</source>
         <target>See the provider's source note</target>
       </trans-unit>
+      <trans-unit id="hospSubmissionRhythmLabel" resname="hospital.submission_rhythm.label">
+        <source>hospital.submission_rhythm.label</source>
+        <target>Submission rhythm</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmHelp" resname="hospital.submission_rhythm.help">
+        <source>hospital.submission_rhythm.help</source>
+        <target>How often you submit the IVENA export of this hospital. The data submission reminder and the deadlines after which an upload counts as delayed or late follow this rhythm. Without a choice, the reminder comes monthly and the deadlines follow your previous uploads.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmNotChosen" resname="hospital.submission_rhythm.not_chosen">
+        <source>hospital.submission_rhythm.not_chosen</source>
+        <target>Not chosen</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmMonthly" resname="hospital.submission_rhythm.monthly">
+        <source>hospital.submission_rhythm.monthly</source>
+        <target>Monthly</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmQuarterly" resname="hospital.submission_rhythm.quarterly">
+        <source>hospital.submission_rhythm.quarterly</source>
+        <target>Quarterly</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmYearly" resname="hospital.submission_rhythm.yearly">
+        <source>hospital.submission_rhythm.yearly</source>
+        <target>Yearly</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

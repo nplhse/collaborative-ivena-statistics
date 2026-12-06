@@ -3077,6 +3077,30 @@
         <source>data_sources.licence_of_provider</source>
         <target>Siehe Quellenvermerk des Anbieters</target>
       </trans-unit>
+      <trans-unit id="hospSubmissionRhythmLabelDe" resname="hospital.submission_rhythm.label">
+        <source>hospital.submission_rhythm.label</source>
+        <target>Lieferrhythmus</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmHelpDe" resname="hospital.submission_rhythm.help">
+        <source>hospital.submission_rhythm.help</source>
+        <target>Wie oft Sie den IVENA-Export dieses Krankenhauses liefern. Die Erinnerung an die Datenlieferung und die Fristen, nach denen ein Upload als verspätet oder überfällig gilt, richten sich nach diesem Rhythmus. Ohne Auswahl kommt die Erinnerung monatlich, und die Fristen richten sich nach Ihren bisherigen Uploads.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmNotChosenDe" resname="hospital.submission_rhythm.not_chosen">
+        <source>hospital.submission_rhythm.not_chosen</source>
+        <target>Nicht gewählt</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmMonthlyDe" resname="hospital.submission_rhythm.monthly">
+        <source>hospital.submission_rhythm.monthly</source>
+        <target>Monatlich</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmQuarterlyDe" resname="hospital.submission_rhythm.quarterly">
+        <source>hospital.submission_rhythm.quarterly</source>
+        <target>Quartalsweise</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmYearlyDe" resname="hospital.submission_rhythm.yearly">
+        <source>hospital.submission_rhythm.yearly</source>
+        <target>Jährlich</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
