@@ -14,8 +14,8 @@ use App\Allocation\Infrastructure\Http\OpenRouteServiceGeocodeClient;
 use App\Allocation\Infrastructure\Http\OpenRouteServiceIsochroneClient;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
+use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
@@ -38,8 +38,9 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class CreateDemoHospitalCommandTest extends KernelTestCase
 {
-    use LoadsFixtureGroups;
     use ClockSensitiveTrait;
+    use GeneratedDataQueries;
+    use LoadsFixtureGroups;
 
     private const string NOW = '2026-10-28 10:00:00';
 
@@ -341,11 +342,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         return $row;
     }
 
-    private function rows(string $table, int $hospital): int
-    {
-        return (int) $this->connection()->fetchOne(\sprintf('SELECT COUNT(*) FROM %s WHERE hospital_id = :id', $table), ['id' => $hospital]);
-    }
-
     private function countRows(string $table): int
     {
         return (int) $this->connection()->fetchOne(\sprintf('SELECT COUNT(*) FROM %s', $table));
@@ -357,13 +353,5 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
         return $entityManager;
-    }
-
-    private function connection(): Connection
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        return $connection;
     }
 }

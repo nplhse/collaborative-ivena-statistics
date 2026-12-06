@@ -15,9 +15,9 @@ use App\Import\Application\MessageHandler\ImportClosuresMessageHandler;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use App\User\Domain\Entity\User;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -37,6 +37,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class DemoMonthCsvRoundTripTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use GeneratedDataQueries;
     use LoadsFixtureGroups;
 
     /** Today; the last complete day is yesterday, {@see self::LAST_DAY}. */
@@ -67,7 +68,7 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
 
     public function testAnExportedMonthImportsToTheRowsTheGeneratorWrites(): void
     {
-        $hospital = $this->hospital();
+        $hospital = $this->ownedHospital();
         $owner = $hospital->getOwner();
         self::assertInstanceOf(User::class, $owner);
         $generated = $this->generateMonth($hospital, self::MONTH);
@@ -133,7 +134,7 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
     #[DataProvider('refusedExports')]
     public function testAMonthThatCannotBeUploadedIsNotExported(string $generatedMonth, array $options, string $message): void
     {
-        $hospital = $this->hospital();
+        $hospital = $this->ownedHospital();
         $this->generateMonth($hospital, $generatedMonth);
 
         $tester = $this->export($hospital, $options);
@@ -156,7 +157,7 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
     /**
      * A participating hospital of the synthetic catalog with an owner, who uploads the files.
      */
-    private function hospital(): Hospital
+    private function ownedHospital(): Hospital
     {
         $id = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE is_participating AND owner_id IS NOT NULL ORDER BY id LIMIT 1');
         $hospital = $this->entityManager()->find(Hospital::class, $id);
@@ -267,26 +268,11 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
         );
     }
 
-    private function deleteImport(int $importId): void
-    {
-        foreach (['allocation_stats_projection WHERE import_id', 'mci_case WHERE import_id', 'allocation WHERE import_id', 'closure_interval WHERE import_id', 'import WHERE id'] as $where) {
-            $this->connection()->executeStatement(\sprintf('DELETE FROM %s = :id', $where), ['id' => $importId]);
-        }
-    }
-
     private function entityManager(): EntityManagerInterface
     {
         /** @var EntityManagerInterface $entityManager */
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
         return $entityManager;
-    }
-
-    private function connection(): Connection
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        return $connection;
     }
 }

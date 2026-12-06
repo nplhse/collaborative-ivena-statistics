@@ -4,175 +4,157 @@ declare(strict_types=1);
 
 namespace App\Tests\DataFixtures\Integration\Generator\Application;
 
-use App\Allocation\Domain\Entity\Hospital;
-use App\DataFixtures\FixtureVolume;
-use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
-use App\DataFixtures\Generator\Application\HospitalProfileResolver;
 use App\DataFixtures\Generator\Application\ProfileSelection;
 use App\DataFixtures\Generator\Application\SyntheticImportMarker;
 use App\DataFixtures\Pattern\Application\DefaultPatternPackage;
 use App\DataFixtures\Pattern\Package\PatternPackageWriter;
+use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
-use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * A month added later equals the same month of a full load (ADR 022).
+ * A month added later equals the same month of a full load (ADR 022). Tests that compare with the full load load
+ * the test preset `minimal` (`allocations`); the others need only the participating hospitals. The command is
+ * tested in {@see \App\Tests\DataFixtures\Functional\Command\GenerateImportsCommandTest}.
  */
 #[ResetDatabase]
 final class HospitalMonthGeneratorTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use GeneratedDataQueries;
     use LoadsFixtureGroups;
 
-    private const string UNTIL = '2026-09-30';
-
-    /** The day after {@see self::UNTIL}: the generated period ends yesterday. */
+    /** The generated period of `allocations` ends yesterday, on {@see self::LAST_DAY}. */
     private const string NOW = '2026-10-01 10:00:00';
 
+    private const string LAST_DAY = '2026-09-30';
+
     private const string MONTH = '2026-08';
+
+    /** Holds the pattern package of a test; removed after it. */
+    private string $directory = '';
 
     #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::bootKernel();
+        $this->directory = sys_get_temp_dir().'/pattern-month-'.bin2hex(random_bytes(4));
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->directory);
+        parent::tearDown();
     }
 
     public function testAMonthAddedLaterEqualsTheMonthOfAFullLoad(): void
     {
-        self::bootKernel();
         $this->loadFixtureGroups(['allocations']);
-        $connection = $this->connection();
-
-        $hospitalId = (int) $connection->fetchOne('SELECT hospital_id FROM import WHERE file_path LIKE \'synthetic/allocations/%\' ORDER BY file_path LIMIT 1');
-        $publicId = (string) $connection->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $hospitalId]);
-        $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId);
-        $closureImportId = $this->importId(SyntheticImportMarker::CLOSURES, $publicId);
-        self::assertGreaterThan(0, $importId, 'the full load has an allocation import for the month');
-        self::assertGreaterThan(0, $closureImportId, 'the full load has a closure import for the month');
-
+        [$hospitalId, $publicId] = $this->loadedHospital();
+        $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH);
+        $closureImportId = $this->importId(SyntheticImportMarker::CLOSURES, $publicId, self::MONTH);
         $loaded = $this->describeMonth($importId, $closureImportId);
         $others = $this->describeOthers($importId);
         $this->deleteImport($importId);
         $this->deleteImport($closureImportId);
 
-        $generator = $this->generator();
-        $volume = $this->volume();
-        // An explicit annual volume of 3,650 means 10 a day: about 310 in August instead of the drawn rate.
-        $explicit = $generator->plan($volume, $this->hospital($hospitalId), self::MONTH, $volume->lastDay(new MockClock(self::NOW)), new ProfileSelection(annualVolume: 3650));
-        self::assertEqualsWithDelta(310, $explicit->allocationCount(), 60);
-
-        // The test preset minimal closes 1 % of the department-hours; an explicit share wins.
-        self::assertSame(0.01, $volume->closureShare);
-        self::assertSame(0.01, $generator->profile($volume, $this->hospital($hospitalId))->closureShare);
-        self::assertSame(0.25, $generator->profile($volume, $this->hospital($hospitalId), new ProfileSelection(closureShare: 0.25))->closureShare);
-        $generated = $generator->generate($volume, $this->hospital($hospitalId), self::MONTH, $volume->lastDay(new MockClock(self::NOW)));
+        $generated = $this->generator()->generate($this->volume(), $this->hospital($hospitalId), self::MONTH, new \DateTimeImmutable(self::LAST_DAY));
 
         self::assertSame($loaded, $this->describeMonth($generated->importId, $generated->closureImportId), 'same rows as inside the full load');
+        self::assertSame(\count($loaded['allocations']), $generated->allocations);
         self::assertSame(\count($loaded['closures']), $generated->closures);
         self::assertSame($others, $this->describeOthers($generated->importId), 'other imports are left alone');
-        self::assertSame(\count($loaded['allocations']), $generated->allocations);
-
-        $this->expectException(\DomainException::class);
-        $generator->generate($volume, $this->hospital($hospitalId), self::MONTH, $volume->lastDay(new MockClock(self::NOW)));
     }
 
-    public function testTheCommandRefusesAnExistingMonthAndPlansANewOne(): void
+    public function testAMonthWithDataIsRefused(): void
     {
-        self::bootKernel();
-        $this->loadFixtureGroups(['allocations']);
-        $publicId = (string) $this->connection()->fetchOne('SELECT h.public_id FROM import i JOIN hospital h ON h.id = i.hospital_id WHERE i.file_path LIKE \'synthetic/allocations/%\' ORDER BY i.file_path LIMIT 1');
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:generate:imports'));
-        $this->assertKpisMatchTheUploads('after the full load');
+        $this->loadFixtureGroups(['participation']);
+        [$hospital] = $this->hospitalsWithoutData(1);
+        $this->generator()->generate($this->volume(), $this->hospital($hospital), self::MONTH, new \DateTimeImmutable(self::LAST_DAY));
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH]));
-        self::assertStringContainsString('already has allocations', $tester->getDisplay());
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        /** @var HospitalProfileResolver $profiles */
-        $profiles = self::getContainer()->get(HospitalProfileResolver::class);
-        /** @var FixtureVolumeResolver $volumes */
-        $volumes = self::getContainer()->get(FixtureVolumeResolver::class);
-        $hospital = $entityManager->find(Hospital::class, (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE public_id = :id', ['id' => $publicId]));
-        self::assertInstanceOf(Hospital::class, $hospital);
-        self::assertStringContainsString($profiles->resolve($hospital, $volumes->resolve()->seed)->configuration, $tester->getDisplay(), 'the table shows the structure of the hospital');
+        $this->expectException(\DomainException::class);
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [$publicId], '--month' => '2026-10']));
-        self::assertStringContainsString('lies after the last day', $tester->getDisplay());
+        $this->generator()->generate($this->volume(), $this->hospital($hospital), self::MONTH, new \DateTimeImmutable(self::LAST_DAY));
+    }
 
-        $imports = (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import');
-        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => ['00000000-0000-0000-0000-000000000000'], '--month' => self::MONTH]));
-        self::assertSame($imports, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'), 'nothing was written');
+    public function testAnExplicitAnnualVolumeSetsThePlannedCount(): void
+    {
+        $this->loadFixtureGroups(['participation']);
+        [$hospital] = $this->hospitalsWithoutData(1);
 
-        // A free month is generated and runs through the pipeline: projection and closure analysis.
-        $this->deleteImport($this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId));
-        $this->deleteImport($this->importId(SyntheticImportMarker::CLOSURES, $publicId));
-        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH]), $tester->getDisplay());
-        $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId);
-        self::assertGreaterThan(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM allocation_stats_projection WHERE import_id = :id', ['id' => $importId]));
-        self::assertGreaterThan(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM closure_event e JOIN hospital h ON h.id = e.hospital_id WHERE h.public_id = :id', ['id' => $publicId]));
-        $uploadDay = (string) $this->connection()->fetchOne('SELECT CAST(created_at AS date) FROM import WHERE id = :id', ['id' => $importId]);
-        self::assertGreaterThan(self::MONTH.'-31', $uploadDay, 'uploaded after the month');
-        self::assertLessThanOrEqual(self::UNTIL, $uploadDay, 'not after the last day of the period');
-        $this->assertKpisMatchTheUploads('after a month added later');
+        $plan = $this->generator()->plan($this->volume(), $this->hospital($hospital), self::MONTH, new \DateTimeImmutable(self::LAST_DAY), new ProfileSelection(annualVolume: 3650));
+
+        // 3,650 a year are 10 a day: about 310 in August instead of the drawn rate.
+        self::assertEqualsWithDelta(310, $plan->allocationCount(), 60);
+    }
+
+    /**
+     * The test preset `minimal` closes 1 % of the department-hours; an explicit share wins.
+     */
+    #[DataProvider('closureShares')]
+    public function testTheClosureShareComesFromThePresetUnlessOneIsChosen(?ProfileSelection $selection, float $share): void
+    {
+        $this->loadFixtureGroups(['participation']);
+        [$hospital] = $this->hospitalsWithoutData(1);
+
+        self::assertSame($share, $this->generator()->profile($this->volume(), $this->hospital($hospital), $selection)->closureShare);
+    }
+
+    /**
+     * @return iterable<string, array{ProfileSelection|null, float}>
+     */
+    public static function closureShares(): iterable
+    {
+        yield 'the preset' => [null, 0.01];
+        yield 'an explicit share' => [new ProfileSelection(closureShare: 0.25), 0.25];
     }
 
     /**
      * The code defaults written as a package give the same rows as the code defaults; the marker records
-     * the package checksum instead of `defaults` (#883). An invalid package stops before the first row.
+     * the package checksum instead of `defaults` (#883).
      */
     public function testAPackageOfTheDefaultsGivesTheSameRowsAndIsRecordedInTheMarker(): void
     {
-        $directory = sys_get_temp_dir().'/pattern-month-'.bin2hex(random_bytes(4));
-        try {
-            self::bootKernel();
-            $this->loadFixtureGroups(['allocations']);
-            $connection = $this->connection();
-            $hospitalId = (int) $connection->fetchOne('SELECT hospital_id FROM import WHERE file_path LIKE \'synthetic/allocations/%\' ORDER BY file_path LIMIT 1');
-            $publicId = (string) $connection->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $hospitalId]);
-            $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId);
-            $closureImportId = $this->importId(SyntheticImportMarker::CLOSURES, $publicId);
-            $loaded = $this->describeMonth($importId, $closureImportId);
-            $this->deleteImport($importId);
-            $this->deleteImport($closureImportId);
+        $this->loadFixtureGroups(['allocations']);
+        [$hospitalId, $publicId] = $this->loadedHospital();
+        $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH);
+        $closureImportId = $this->importId(SyntheticImportMarker::CLOSURES, $publicId, self::MONTH);
+        $loaded = $this->describeMonth($importId, $closureImportId);
+        $this->deleteImport($importId);
+        $this->deleteImport($closureImportId);
+        /** @var PatternPackageWriter $writer */
+        $writer = self::getContainer()->get(PatternPackageWriter::class);
+        $package = $writer->seal(DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00')));
+        $writer->write($this->directory.'/defaults.json', $package);
 
-            /** @var PatternPackageWriter $writer */
-            $writer = self::getContainer()->get(PatternPackageWriter::class);
-            $package = $writer->seal(DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00')));
-            $writer->write($directory.'/defaults.json', $package);
-            $checksum = $package->meta->checksum->value;
+        $generated = $this->generator()->generate($this->volume()->withPatterns($this->directory.'/defaults.json'), $this->hospital($hospitalId), self::MONTH, new \DateTimeImmutable(self::LAST_DAY));
 
-            // An invalid package: the command fails and writes nothing.
-            new Filesystem()->dumpFile($directory.'/broken.json', '{"meta": {"format": "ivena-distribution-patterns", "version": 1}}');
-            $tester = new CommandTester(new Application(self::$kernel)->find('app:generate:imports'));
-            $imports = (int) $connection->fetchOne('SELECT COUNT(*) FROM import');
-            self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH, '--patterns' => $directory.'/broken.json']));
-            self::assertStringContainsString('is not a valid pattern package', $tester->getDisplay());
-            self::assertSame($imports, (int) $connection->fetchOne('SELECT COUNT(*) FROM import'), 'nothing was written');
+        $marker = 'synthetic/allocations/seed-740/'.$package->meta->checksum->value.'/'.$publicId.'/'.self::MONTH.'.csv';
+        self::assertSame($marker, $this->connection()->fetchOne('SELECT file_path FROM import WHERE id = :id', ['id' => $generated->importId]), 'the allocation marker records the package checksum');
+        self::assertSame(str_replace('synthetic/allocations/', 'synthetic/closures/', $marker), $this->connection()->fetchOne('SELECT file_path FROM import WHERE id = :id', ['id' => $generated->closureImportId]), 'the closure marker records the package checksum');
+        $month = $this->describeMonth($generated->importId, $generated->closureImportId);
+        self::assertSame($loaded['allocations'], $month['allocations'], 'same allocations as with the code defaults');
+        self::assertSame($loaded['closures'], $month['closures']);
+        self::assertSame($loaded['mci'], $month['mci']);
+    }
 
-            self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH, '--patterns' => $directory.'/defaults.json']), $tester->getDisplay());
-            $marker = 'synthetic/allocations/seed-740/'.$checksum.'/'.$publicId.'/'.self::MONTH.'.csv';
-            $generatedId = (int) $connection->fetchOne('SELECT id FROM import WHERE file_path = :path', ['path' => $marker]);
-            self::assertGreaterThan(0, $generatedId, 'the allocation marker records the package checksum');
-            $generatedClosureId = (int) $connection->fetchOne('SELECT id FROM import WHERE file_path = :path', ['path' => str_replace('synthetic/allocations/', 'synthetic/closures/', $marker)]);
-            self::assertGreaterThan(0, $generatedClosureId, 'the closure marker records the package checksum');
+    /**
+     * The hospital of the first generated allocation import of the full load.
+     *
+     * @return array{int, string} id and public id
+     */
+    private function loadedHospital(): array
+    {
+        $hospitalId = (int) $this->connection()->fetchOne('SELECT hospital_id FROM import WHERE file_path LIKE \'synthetic/allocations/%\' ORDER BY file_path LIMIT 1');
 
-            $generated = $this->describeMonth($generatedId, $generatedClosureId);
-            self::assertSame($loaded['allocations'], $generated['allocations'], 'same allocations as with the code defaults');
-            self::assertSame($loaded['closures'], $generated['closures']);
-            self::assertSame($loaded['mci'], $generated['mci']);
-        } finally {
-            new Filesystem()->remove($directory);
-        }
+        return [$hospitalId, $this->publicId($hospitalId)];
     }
 
     /**
@@ -206,18 +188,6 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
     }
 
     /**
-     * Every upload day has the global KPI row of its imports, and no KPI row counts imports of another day.
-     */
-    private function assertKpisMatchTheUploads(string $message): void
-    {
-        $uploads = $this->connection()->fetchAllKeyValue('SELECT CAST(created_at AS date) AS day, SUM(row_count) FROM import GROUP BY 1 ORDER BY 1');
-        $kpis = $this->connection()->fetchAllKeyValue('SELECT date, records_total FROM kpi_daily WHERE hospital_id IS NULL ORDER BY date');
-
-        self::assertGreaterThan(1, \count($uploads), 'imports are spread over several upload days');
-        self::assertEquals($uploads, $kpis, $message);
-    }
-
-    /**
      * @return array<string, mixed>|false
      */
     private function describeOthers(int $importId): array|false
@@ -230,50 +200,11 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
         );
     }
 
-    private function deleteImport(int $importId): void
-    {
-        foreach (['allocation_stats_projection WHERE import_id', 'mci_case WHERE import_id', 'allocation WHERE import_id', 'closure_interval WHERE import_id', 'import WHERE id'] as $where) {
-            $this->connection()->executeStatement(sprintf('DELETE FROM %s = :id', $where), ['id' => $importId]);
-        }
-    }
-
-    private function importId(string $type, string $publicId): int
-    {
-        return (int) $this->connection()->fetchOne('SELECT id FROM import WHERE file_path LIKE :marker', ['marker' => SyntheticImportMarker::likeAnySeed($type, $publicId, self::MONTH)]);
-    }
-
-    private function hospital(int $id): Hospital
-    {
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->clear();
-        $hospital = $entityManager->find(Hospital::class, $id);
-        self::assertInstanceOf(Hospital::class, $hospital);
-
-        return $hospital;
-    }
-
     private function generator(): HospitalMonthGenerator
     {
         /** @var HospitalMonthGenerator $generator */
         $generator = self::getContainer()->get(HospitalMonthGenerator::class);
 
         return $generator;
-    }
-
-    private function volume(): FixtureVolume
-    {
-        /** @var FixtureVolumeResolver $resolver */
-        $resolver = self::getContainer()->get(FixtureVolumeResolver::class);
-
-        return $resolver->resolve();
-    }
-
-    private function connection(): Connection
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        return $connection;
     }
 }
