@@ -17,20 +17,21 @@ use Doctrine\DBAL\Connection;
 /**
  * Aggregation of one Berlin calendar day (10.05.2026) into kpi_daily. Fixture:
  *
- * | Hospital | Created (Berlin)    | Status    | Rows | Rejected | Counted                          |
- * |----------|---------------------|-----------|------|----------|----------------------------------|
- * | A        | 2026-05-10 00:00:00 | Completed | 100  | 5        | yes, successful                  |
- * | A        | 2026-05-10 12:00:00 | Partial   | 40   | 10       | yes, successful                  |
- * | A        | 2026-05-10 23:59:59 | Failed    | 0    | 0        | yes, failed                      |
- * | A        | 2026-05-10 13:00:00 | Pending   | 70   | 7        | no, not final                    |
- * | A        | 2026-05-10 14:00:00 | Running   | 60   | 6        | no, not final                    |
- * | B        | 2026-05-10 09:00:00 | Cancelled | 20   | 0        | yes, neither successful nor failed (#1912) |
- * | B        | 2026-05-09 23:59:59 | Completed | 30   | 3        | no, day before                   |
- * | B        | 2026-05-11 00:00:00 | Completed | 10   | 1        | no, day after                    |
+ * | Hospital | Created (Berlin)    | Status    | Rows | Rejected | Counted                 |
+ * |----------|---------------------|-----------|------|----------|-------------------------|
+ * | A        | 2026-05-10 00:00:00 | Completed | 100  | 5        | yes, successful         |
+ * | A        | 2026-05-10 12:00:00 | Partial   | 40   | 10       | yes, successful         |
+ * | A        | 2026-05-10 23:59:59 | Failed    | 0    | 0        | yes, failed             |
+ * | A        | 2026-05-10 13:00:00 | Pending   | 70   | 7        | no, not final           |
+ * | A        | 2026-05-10 14:00:00 | Running   | 60   | 6        | no, not final           |
+ * | A        | 2026-05-10 15:00:00 | Cancelled | 50   | 8        | no, cancelled (#1912)   |
+ * | B        | 2026-05-10 09:00:00 | Cancelled | 20   | 4        | no, cancelled (#1912)   |
+ * | B        | 2026-05-09 23:59:59 | Completed | 30   | 3        | no, day before          |
+ * | B        | 2026-05-11 00:00:00 | Completed | 10   | 1        | no, day after           |
  *
- * Hospital A: 3 imports, 2 successful, 1 failed, 140 records, 15 rejected.
- * Hospital B: 1 import, 0 successful, 0 failed, 20 records, 0 rejected.
- * Global: 4 imports, 2 successful, 1 failed, 160 records, 15 rejected.
+ * Hospital A: 3 imports, 2 successful, 1 failed, 140 records (100 + 40 + 0), 15 rejected (5 + 10).
+ * Hospital B: no row, its only import of the day was cancelled.
+ * Global: the same as hospital A.
  */
 final class KpiAggregationServiceTest extends DatabaseKernelTestCase
 {
@@ -63,7 +64,7 @@ final class KpiAggregationServiceTest extends DatabaseKernelTestCase
 
         $rows = $this->service->aggregateForDate(new \DateTimeImmutable('2026-05-10'));
 
-        self::assertSame(3, $rows);
+        self::assertSame(2, $rows);
     }
 
     public function testHospitalRowCountsTheFinalImportsOfTheBerlinDay(): void
@@ -82,20 +83,16 @@ final class KpiAggregationServiceTest extends DatabaseKernelTestCase
         ], $this->hospitalRow($this->hospitalA, '2026-05-10'));
     }
 
-    public function testCancelledImportsCountAsImportsAndRecordsButNeitherSuccessfulNorFailed(): void
+    public function testAHospitalWithOnlyCancelledImportsGetsNoRow(): void
     {
         $this->createFixture();
 
         $this->service->aggregateForDate(new \DateTimeImmutable('2026-05-10'));
 
-        self::assertSame([
-            'imports_count' => 1,
-            'successful_imports_count' => 0,
-            'failed_imports_count' => 0,
-            'records_total' => 20,
-            'records_processed' => 20,
-            'records_rejected' => 0,
-        ], $this->hospitalRow($this->hospitalB, '2026-05-10'));
+        self::assertSame(0, (int) $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM kpi_daily WHERE date = :date AND hospital_id = :hospitalId',
+            ['date' => '2026-05-10', 'hospitalId' => $this->hospitalB->getId()],
+        ));
     }
 
     public function testGlobalRowSumsAllHospitals(): void
@@ -105,11 +102,11 @@ final class KpiAggregationServiceTest extends DatabaseKernelTestCase
         $this->service->aggregateForDate(new \DateTimeImmutable('2026-05-10'));
 
         self::assertSame([
-            'imports_count' => 4,
+            'imports_count' => 3,
             'successful_imports_count' => 2,
             'failed_imports_count' => 1,
-            'records_total' => 160,
-            'records_processed' => 160,
+            'records_total' => 140,
+            'records_processed' => 140,
             'records_rejected' => 15,
         ], $this->globalRow('2026-05-10'));
     }
@@ -125,9 +122,10 @@ final class KpiAggregationServiceTest extends DatabaseKernelTestCase
         self::assertSame(0, $this->rowCount('2026-05-09'));
     }
 
-    public function testWritesNoRowsForADayWithoutFinalImports(): void
+    public function testWritesNoRowsForADayWithoutCountedImports(): void
     {
         $this->createImport($this->hospitalA, '2026-05-12 10:00:00', ImportStatus::PENDING, 70, 7);
+        $this->createImport($this->hospitalA, '2026-05-12 11:00:00', ImportStatus::CANCELLED, 20, 2);
 
         $rows = $this->service->aggregateForDate(new \DateTimeImmutable('2026-05-12'));
 
@@ -144,7 +142,7 @@ final class KpiAggregationServiceTest extends DatabaseKernelTestCase
         $this->service->aggregateForDate(new \DateTimeImmutable('2026-05-10'));
 
         self::assertSame(3, $this->rowCount('2026-05-10'));
-        self::assertSame(210, $this->globalRow('2026-05-10')['records_total']);
+        self::assertSame(190, $this->globalRow('2026-05-10')['records_total']);
     }
 
     public function testRunningADayKeepsTheRowsOfOtherDays(): void
@@ -164,7 +162,8 @@ final class KpiAggregationServiceTest extends DatabaseKernelTestCase
         $this->createImport($this->hospitalA, '2026-05-10 23:59:59', ImportStatus::FAILED, 0, 0);
         $this->createImport($this->hospitalA, '2026-05-10 13:00:00', ImportStatus::PENDING, 70, 7);
         $this->createImport($this->hospitalA, '2026-05-10 14:00:00', ImportStatus::RUNNING, 60, 6);
-        $this->createImport($this->hospitalB, '2026-05-10 09:00:00', ImportStatus::CANCELLED, 20, 0);
+        $this->createImport($this->hospitalA, '2026-05-10 15:00:00', ImportStatus::CANCELLED, 50, 8);
+        $this->createImport($this->hospitalB, '2026-05-10 09:00:00', ImportStatus::CANCELLED, 20, 4);
         $this->createImport($this->hospitalB, '2026-05-09 23:59:59', ImportStatus::COMPLETED, 30, 3);
         $this->createImport($this->hospitalB, '2026-05-11 00:00:00', ImportStatus::COMPLETED, 10, 1);
     }
