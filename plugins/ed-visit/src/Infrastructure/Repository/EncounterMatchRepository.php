@@ -28,7 +28,8 @@ final class EncounterMatchRepository extends ServiceEntityRepository
     }
 
     /**
-     * Removes the open proposals of the given allocations; links and decisions stay.
+     * Removes the open proposals of the given allocations; links, decisions and proposals marked "previously
+     * confirmed" (ADR 050, kept until a person decides) stay.
      *
      * @param list<int> $allocationIds
      */
@@ -39,7 +40,7 @@ final class EncounterMatchRepository extends ServiceEntityRepository
         }
 
         $this->getEntityManager()->getConnection()->executeStatement(
-            'DELETE FROM encounter_match WHERE status = :status AND allocation_id = ANY(CAST(:allocations AS INT[]))',
+            'DELETE FROM encounter_match WHERE status = :status AND NOT previously_confirmed AND allocation_id = ANY(CAST(:allocations AS INT[]))',
             ['status' => MatchStatus::Proposed->value, 'allocations' => '{'.implode(',', $allocationIds).'}'],
             ['status' => Types::STRING, 'allocations' => Types::STRING],
         );

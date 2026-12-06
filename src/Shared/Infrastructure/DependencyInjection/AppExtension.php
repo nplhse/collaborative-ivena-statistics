@@ -66,6 +66,7 @@ final class AppExtension extends Extension
         $container->setParameter('app.encounter.matching.proposal_threshold', $matchingConfig['proposal_threshold']);
         $container->setParameter('app.encounter.matching.pass1', $matchingConfig['pass1']);
         $container->setParameter('app.encounter.matching.pass2', $matchingConfig['pass2']);
+        $container->setParameter('app.encounter.matching.carry_over_retention_days', $matchingConfig['carry_over_retention_days']);
         $container->setParameter('app.encounter.validation.score_bands', $config['encounter']['validation']['score_bands']);
         $container->setParameter('app.encounter.validation.sample_size', $config['encounter']['validation']['sample_size']);
         $container->setParameter('app.encounter.plausibility.min_observations', $config['encounter']['plausibility']['min_observations']);

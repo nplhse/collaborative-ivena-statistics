@@ -53,6 +53,11 @@ final class PluginBoundaryTest extends TestCase
         'App\\Import\\Domain\\Enum\\',
         \App\Import\Application\Event\ImportCompleted::class,
         \App\Import\Application\Contracts\ImportDataRemoverInterface::class,
+        // Carry-over of match decisions on reprocess (ADR 050, #2108).
+        \App\Import\Application\Contracts\ImportRerunParticipantInterface::class,
+        \App\Import\Application\Contracts\ImportDetailSectionProviderInterface::class,
+        \App\Import\Application\DTO\ImportDetailSection::class,
+        \App\Allocation\Application\Identity\AllocationIdentityKey::class,
         'App\\User\\Domain\\Entity\\',
         \App\User\Domain\Security\UserRole::class,
         'App\\Shared\\Application\\Navigation\\',

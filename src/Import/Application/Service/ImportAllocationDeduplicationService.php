@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Import\Application\Service;
 
+use App\Import\Application\Contracts\ImportRerunParticipantInterface;
 use App\Import\Application\DTO\ImportSummary;
 use App\Import\Domain\Entity\Import;
 use App\Statistics\Application\Projection\AllocationProjectionDeduplicator;
 use App\Statistics\Application\Projection\Dto\DeduplicationResult;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
 final readonly class ImportAllocationDeduplicationService
@@ -17,6 +19,9 @@ final readonly class ImportAllocationDeduplicationService
         private AllocationProjectionDeduplicator $deduplicator,
         #[Target('import')]
         private LoggerInterface $importLogger,
+        /** @var iterable<ImportRerunParticipantInterface> */
+        #[AutowireIterator(ImportRerunParticipantInterface::TAG)]
+        private iterable $participants = [],
     ) {
     }
 
@@ -30,7 +35,12 @@ final readonly class ImportAllocationDeduplicationService
             throw new \InvalidArgumentException('Import must be persisted with a hospital before deduplication.');
         }
 
-        $result = $this->deduplicator->executeForHospital($hospitalId, $importId);
+        // Participants keep what they hold of the allocations about to go, for example match decisions (ADR 050, E6).
+        $result = $this->deduplicator->executeForHospital($hospitalId, $importId, beforeDelete: function (array $allocationIds) use ($importId): void {
+            foreach ($this->participants as $participant) {
+                $participant->beforeDuplicatesRemoved($importId, $allocationIds);
+            }
+        });
 
         $this->importLogger->info('import.deduplicate.finished', [
             'import_id' => $importId,
