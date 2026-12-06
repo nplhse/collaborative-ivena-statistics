@@ -101,11 +101,12 @@ final class ListExploreUsersQueryTest extends DatabaseKernelTestCase
     /** @return iterable<string, array{UserQueryParameters, list<string>}> */
     public static function roleFilters(): iterable
     {
-        // administrators count as participants
-        yield 'participant' => [new UserQueryParameters(participant: '1'), ['admin', 'board-member', 'participant']];
+        // Effective roles (#1812): administrators count as participants through the role hierarchy, with or without
+        // the stored role. Exact role names: "look-alike" holds a role whose name contains ROLE_PARTICIPANT.
+        yield 'participant' => [new UserQueryParameters(participant: '1'), ['admin', 'admin-participant', 'board-member', 'participant']];
         yield 'board member' => [new UserQueryParameters(boardMember: '1'), ['board-member']];
         yield 'both' => [new UserQueryParameters(participant: '1', boardMember: '1'), ['board-member']];
-        yield 'none' => [new UserQueryParameters(), ['admin', 'board-member', 'participant', 'plain-user']];
+        yield 'none' => [new UserQueryParameters(), ['admin', 'admin-participant', 'board-member', 'look-alike', 'participant', 'plain-user']];
     }
 
     /**
@@ -117,6 +118,8 @@ final class ListExploreUsersQueryTest extends DatabaseKernelTestCase
         UserFactory::createOne(['username' => 'plain-user', 'roles' => [UserRole::USER]]);
         UserFactory::createOne(['username' => 'participant', 'roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
         UserFactory::createOne(['username' => 'admin', 'roles' => [UserRole::USER, UserRole::ADMIN]]);
+        UserFactory::createOne(['username' => 'admin-participant', 'roles' => [UserRole::USER, UserRole::ADMIN, UserRole::PARTICIPANT]]);
+        UserFactory::createOne(['username' => 'look-alike', 'roles' => [UserRole::USER, 'ROLE_PARTICIPANT_REVIEWER']]);
         UserFactory::createOne(['username' => 'board-member', 'roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::BOARD_MEMBER]]);
 
         $usernames = $this->list($parameters);
