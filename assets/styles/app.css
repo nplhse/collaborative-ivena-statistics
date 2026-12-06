@@ -3271,9 +3271,30 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     transform: rotate(180deg);
 }
 
-/* Notification preferences on narrow screens: keep the names readable; the table scrolls sideways. */
+/* Notification preferences: equal channel columns; the names keep a readable width and the table scrolls sideways if needed. */
+.notification-preferences .notification-preferences-channel {
+    width: 7rem;
+}
+
 .notification-preferences th[scope='row'] {
     min-width: 13rem;
+}
+
+/* Notification preferences on phones (#2093): narrower names and channels, and a wrapping category name and type toggle, so all channels fit. */
+@media (max-width: 575.98px) {
+    .notification-preferences .notification-preferences-channel {
+        width: 3.75rem;
+    }
+
+    .notification-preferences th[scope='row'] {
+        min-width: 8rem;
+    }
+
+    .notification-preferences thead th:first-child,
+    .notification-preferences th[scope='row'] .btn {
+        white-space: normal;
+        text-align: start;
+    }
 }
 
 /* Notification preferences: checkboxes sit exactly in the middle of their cell, like the "–" of channels a type does not offer. */
