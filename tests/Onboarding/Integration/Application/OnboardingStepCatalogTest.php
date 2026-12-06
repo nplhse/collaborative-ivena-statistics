@@ -46,6 +46,15 @@ final class OnboardingStepCatalogTest extends DatabaseKernelTestCase
         self::assertSame([], $steps);
     }
 
+    public function testAdministratorWithoutStoredParticipantRoleGetsTheSteps(): void
+    {
+        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+
+        $steps = $this->catalog->buildStepsForUser($admin, []);
+
+        self::assertCount(5, $steps);
+    }
+
     public function testParticipantWithoutHospitalCanOnlyRequestAccess(): void
     {
         $user = $this->participant();
