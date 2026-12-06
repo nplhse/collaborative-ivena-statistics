@@ -260,6 +260,15 @@ final class HospitalCrudController extends AbstractCrudController
             ->renderAsHtml()
             ->setValue('')
             ->formatValue(fn (mixed $_, Hospital $hospital): string => $this->formatUploadCycleHtml($hospital, Crud::PAGE_DETAIL === $pageName));
+        // Detail page: one row each for the parts the list only shows as a tooltip (ADR 050).
+        foreach (['lastImport' => 'admin.hospital.field.last_import', 'cycleDeadlines' => 'admin.hospital.field.cycle_deadlines', 'observedCycle' => 'admin.hospital.field.observed_cycle'] as $property => $label) {
+            yield TextField::new($property, new TranslatableMessage($label, domain: 'admin'))
+                ->onlyOnDetail()
+                ->setVirtual(true)
+                ->renderAsHtml()
+                ->setValue('')
+                ->formatValue(fn (mixed $_, Hospital $hospital): string => $this->formatCycleDetail($hospital, $property));
+        }
         yield DateTimeField::new('participatingSince', new TranslatableMessage('label.participating_since', domain: 'messages'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->hideOnIndex();
@@ -340,10 +349,35 @@ final class HospitalCrudController extends AbstractCrudController
         [$hintKey, $hint] = $this->uploadCycleHint($assessment);
 
         return match ($assessment->status()) {
-            ImportCycleStatus::OnTrack => $this->uploadCycleBadge('success', 'admin.hospital.upload_cycle.on_track', $days, $hintKey, $hint, $withDetails),
-            ImportCycleStatus::Delayed => $this->uploadCycleBadge('warning', 'admin.hospital.upload_cycle.delayed', $days, $hintKey, $hint, $withDetails),
-            ImportCycleStatus::Late => $this->uploadCycleBadge('danger', 'admin.hospital.upload_cycle.late', $days, $hintKey, $hint, $withDetails),
+            ImportCycleStatus::OnTrack => $this->uploadCycleBadge('success', 'admin.hospital.upload_cycle.on_track', $days, $hintKey, $hint, false),
+            ImportCycleStatus::Delayed => $this->uploadCycleBadge('warning', 'admin.hospital.upload_cycle.delayed', $days, $hintKey, $hint, false),
+            ImportCycleStatus::Late => $this->uploadCycleBadge('danger', 'admin.hospital.upload_cycle.late', $days, $hintKey, $hint, false),
         };
+    }
+
+    /**
+     * One detail row of the import cycle: days since the last import, the deadlines and where they come from, or the
+     * observed cycle; a dash without an assessment.
+     */
+    private function formatCycleDetail(Hospital $hospital, string $part): string
+    {
+        $hospitalId = $hospital->getId();
+        $assessment = null === $hospitalId || !$hospital->isParticipating() ? null : $this->importCycles->assessment($hospitalId);
+        if (!$assessment instanceof ImportCycleAssessment) {
+            return '<span class="text-muted">—</span>';
+        }
+
+        $text = match ($part) {
+            'lastImport' => $this->translator->trans('admin.hospital.upload_cycle.days_ago', ['days' => $assessment->daysSinceLastImport], 'admin'),
+            'cycleDeadlines' => $assessment->chosenRhythm instanceof SubmissionRhythm
+                ? $this->translator->trans('admin.hospital.upload_cycle.deadlines_chosen', ['delayed' => $assessment->delayedAfterDays, 'late' => $assessment->overdueAfterDays], 'admin')
+                : $this->translator->trans('admin.hospital.upload_cycle.deadlines_derived', ['cycle' => $assessment->expectedCycleDays, 'delayed' => $assessment->delayedAfterDays, 'late' => $assessment->overdueAfterDays], 'admin'),
+            default => null === $assessment->observedCycleDays
+                ? $this->translator->trans('admin.hospital.upload_cycle.no_cycle', [], 'admin')
+                : $this->translator->trans('admin.hospital.upload_cycle.observed', ['days' => $assessment->observedCycleDays], 'admin'),
+        };
+
+        return htmlspecialchars($text, \ENT_QUOTES);
     }
 
     /**
@@ -383,8 +417,9 @@ final class HospitalCrudController extends AbstractCrudController
             htmlspecialchars($this->translator->trans($label, $labelParameters, 'admin'), \ENT_QUOTES),
         );
 
-        // The list shows the status only; the detail page spells out days, cycle and rhythm.
-        return $withDetails ? \sprintf('%s <span class="text-muted small">%s</span>', $badge, $hintText) : $badge;
+        // The list shows the status only; the detail page explains a missing assessment below the badge, the rest
+        // has rows of its own (formatCycleDetail()).
+        return $withDetails ? \sprintf('%s<br><span class="text-muted small">%s</span>', $badge, $hintText) : $badge;
     }
 
     private function formatAccessGrantsHtml(Hospital $hospital): string

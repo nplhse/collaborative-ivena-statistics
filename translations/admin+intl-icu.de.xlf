@@ -3689,6 +3689,34 @@
         <source>admin.hospital.upload_cycle.status.none</source>
         <target>Kein regelmäßiger Zyklus oder noch kein Import</target>
       </trans-unit>
+      <trans-unit id="admHospitalFieldLastImportDe" resname="admin.hospital.field.last_import">
+        <source>admin.hospital.field.last_import</source>
+        <target>Letzter Import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldCycleDeadlinesDe" resname="admin.hospital.field.cycle_deadlines">
+        <source>admin.hospital.field.cycle_deadlines</source>
+        <target>Fristen</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldObservedCycleDe" resname="admin.hospital.field.observed_cycle">
+        <source>admin.hospital.field.observed_cycle</source>
+        <target>Beobachteter Zyklus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDaysAgoDe" resname="admin.hospital.upload_cycle.days_ago">
+        <source>admin.hospital.upload_cycle.days_ago</source>
+        <target>{days, plural, =0 {heute} one {vor # Tag} other {vor # Tagen}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesChosenDe" resname="admin.hospital.upload_cycle.deadlines_chosen">
+        <source>admin.hospital.upload_cycle.deadlines_chosen</source>
+        <target>Aus dem gewählten Rhythmus: verzögert nach {delayed, plural, one {# Tag} other {# Tagen}}, verspätet nach {late, plural, one {# Tag} other {# Tagen}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesDerivedDe" resname="admin.hospital.upload_cycle.deadlines_derived">
+        <source>admin.hospital.upload_cycle.deadlines_derived</source>
+        <target>Aus dem üblichen Zyklus von {cycle, plural, one {# Tag} other {# Tagen}}: verzögert nach {delayed, plural, one {# Tag} other {# Tagen}}, verspätet nach {late, plural, one {# Tag} other {# Tagen}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleObservedDe" resname="admin.hospital.upload_cycle.observed">
+        <source>admin.hospital.upload_cycle.observed</source>
+        <target>etwa alle {days, plural, one {# Tag} other {# Tage}}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

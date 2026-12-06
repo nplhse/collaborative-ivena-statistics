@@ -232,10 +232,38 @@ final class HospitalCrudControllerTest extends WebTestCase
         $this->hospitalWithUploads('Klinikum Quarterly', ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'], rhythm: SubmissionRhythm::Quarterly);
         $hospital = HospitalFactory::repository()->findOneBy(['name' => 'Klinikum Quarterly']);
 
-        $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital?->getId());
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital?->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'On track Last import 59 days ago. Chosen: quarterly, observed: about every 31 days');
+        $rows = [];
+        $crawler->filter('.field-group, .field-text')->each(static function (Crawler $row) use (&$rows): void {
+            $label = $row->filter('.field-label');
+            $value = $row->filter('.field-value');
+            if ($label->count() > 0 && $value->count() > 0) {
+                $rows[trim($label->text())] = trim($value->text());
+            }
+        });
+        self::assertSame([
+            'Import cycle' => 'On track',
+            'Last import' => '59 days ago',
+            'Deadlines' => 'From the chosen rhythm: delayed after 120 days, late after 182 days',
+            'Observed cycle' => 'about every 31 days',
+        ], array_intersect_key($rows, array_flip(['Import cycle', 'Last import', 'Deadlines', 'Observed cycle'])));
+    }
+
+    /**
+     * Without an assessment the badge explains why, and the detail rows show a dash.
+     */
+    public function testHospitalDetailExplainsAMissingAssessment(): void
+    {
+        $client = $this->createAdminClient();
+        $hospital = HospitalFactory::createOne(['isParticipating' => true, 'submissionRhythm' => SubmissionRhythm::Monthly]);
+
+        $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Import cycle No import yet');
+        self::assertSelectorTextContains('body', 'Rhythm chosen, but no completed import yet Last import — Deadlines — Observed cycle —');
     }
 
     /**

@@ -3689,6 +3689,34 @@
         <source>admin.hospital.upload_cycle.status.none</source>
         <target>No regular cycle or no import yet</target>
       </trans-unit>
+      <trans-unit id="admHospitalFieldLastImport" resname="admin.hospital.field.last_import">
+        <source>admin.hospital.field.last_import</source>
+        <target>Last import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldCycleDeadlines" resname="admin.hospital.field.cycle_deadlines">
+        <source>admin.hospital.field.cycle_deadlines</source>
+        <target>Deadlines</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldObservedCycle" resname="admin.hospital.field.observed_cycle">
+        <source>admin.hospital.field.observed_cycle</source>
+        <target>Observed cycle</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDaysAgo" resname="admin.hospital.upload_cycle.days_ago">
+        <source>admin.hospital.upload_cycle.days_ago</source>
+        <target>{days, plural, =0 {today} one {# day ago} other {# days ago}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesChosen" resname="admin.hospital.upload_cycle.deadlines_chosen">
+        <source>admin.hospital.upload_cycle.deadlines_chosen</source>
+        <target>From the chosen rhythm: delayed after {delayed, plural, one {# day} other {# days}}, late after {late, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesDerived" resname="admin.hospital.upload_cycle.deadlines_derived">
+        <source>admin.hospital.upload_cycle.deadlines_derived</source>
+        <target>From the usual cycle of {cycle, plural, one {# day} other {# days}}: delayed after {delayed, plural, one {# day} other {# days}}, late after {late, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleObserved" resname="admin.hospital.upload_cycle.observed">
+        <source>admin.hospital.upload_cycle.observed</source>
+        <target>about every {days, plural, one {# day} other {# days}}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
