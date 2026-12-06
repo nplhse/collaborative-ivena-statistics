@@ -228,10 +228,14 @@ Suspected duplicates are found again. A run that fails commits nothing: the visi
 rejects and report of the last successful run stay, the run is shown as failed. The same holds for a file
 above the rejection limit of 35 % or without rows: it writes no records and registers no key check value. On
 a first import such a file keeps only its rejects and report (#1551). A changed fingerprint
-input (for example a later documented ED admission) makes a new visit with a new encounter; the old
-encounter keeps its assignment, and the matcher never moves an allocation that is assigned to another
-encounter. Schemas without reconciliation (`inpatient_stay`) are removed and written again in the same
-transaction.
+input (for example a later documented ED admission) is handled by `VisitReplacement` (ADR 050, #2108): when
+exactly one visit of a `case_key` left the file and exactly one new row with that `case_key` is no known visit, the
+new row takes over the old encounter (id, `visit_uid`/URL, records of other schemas) with its new values; its
+confirmed links become proposals marked "previously confirmed", rejected pairs, automatic links and open proposals
+go, and the effective assignment is released ([carry-over](#carry-over-on-reprocess)). With several visits on one
+side of a `case_key` the new rows get new encounters and the old encounters release their assignment at once. Other
+new rows make new visits as before. Schemas without reconciliation (`inpatient_stay`) are removed and written again
+in the same transaction.
 
 **Delete** (`/import/{id}/delete`, `UPLOAD` via `EncounterAttribute::DELETE_IMPORT`): goes through
 `ImportDeletionService` like every import deletion and removes the import's visits with their ED matching
@@ -575,17 +579,55 @@ hospital; check the effect first with `app:encounter:evaluate-matcher --snapshot
 |---|---|
 | `EncountersImported` (encounter import with new visits) | the visits' anchor days, each widened by one day on both sides |
 | `ImportCompleted` of an allocation import, if the hospital has encounter data | the arrival days of its allocations |
-| Deletion or reprocess of an allocation or encounter import (`EncounterMatchDataRemover`) | the arrival days of its allocations and the days around its visits; the import's rows are left out and the run waits 30 s for the deletion to commit |
+| Deletion of an allocation or encounter import, reprocess of an encounter import (`EncounterMatchDataRemover`) | the arrival days of its allocations and the days around its visits; the import's rows are left out and the run waits 30 s for the deletion to commit |
+| Restore after a rerun or deduplication of an allocation import (`RestoreMatchDecisionsListener`) | the arrival days of the allocations whose decisions were kept, after the restore |
 
-Deleting, reprocessing or requeueing an allocation import removes the links and manual decisions of
-its allocations (ADR 030, as ADR 029 does for encounter imports). The reprocessed import gets new
-allocation ids; the next run links them again automatically, manual decisions have to be made again.
-The allocation import pages do not warn about it (Import does not depend on Encounter); the import docs
-do ([import pipeline](../import/import-pipeline.md#reprocessing), [batch requeue](../import/batch-requeue.md#reimport-cleanup)).
+Deleting an allocation import removes the links and manual decisions of its allocations (ADR 030, as ADR 029
+does for encounter imports). Reprocessing or requeueing it, and the deduplication after an import, carry the manual
+decisions over to the new or kept allocations ([carry-over](#carry-over-on-reprocess)); the next run links the rest
+automatically.
 
 **Proposals across runs**: open proposals are not kept; each run recomputes those of its allocations. A
 pair proposed in pass 1 keeps its pass-1 score when pass 2 sees it again, and proposals touching a side
-that is linked at the end of the run are removed.
+that is linked at the end of the run are removed. Exception: a proposal marked "previously confirmed"
+(`previously_confirmed`, [carry-over](#carry-over-on-reprocess)) is kept and reserves its allocation and visit like a
+link until a person decides; a decision ends the mark.
+
+### Carry-over on reprocess
+
+ADR 050, #2108. Manual work survives reprocessing, requeueing and the deduplication; deletion still removes
+everything.
+
+**Allocation imports.** The carry-over key of an allocation is the deduplication key (`AllocationIdentityKey`):
+hospital, `case_id_hash` and the event fingerprint (created and arrival time, age, gender, urgency, speciality,
+department, assignment, dispatch area, raw indication).
+
+1. Before a rerun removes the import's allocations (`ImportRerunParticipantInterface::beforeRerun()`), and before the
+   deduplication after a run deletes duplicates of other imports (`beforeDuplicatesRemoved()`),
+   `MatchDecisionSnapshot` keeps their `confirmed` and `rejected` pairs and their match validation items (with or
+   without verdict) under the key, in `encounter_match_carry_over` (one row per import) and its item tables. During a
+   rerun cleanup `EncounterMatchDataRemover` queues no matcher run.
+2. After the next successful run (`ImportCompleted`, before the matcher) `MatchDecisionRestorer` writes them for the one
+   allocation of the hospital with the key: decisions with their original person, time, score and matcher version,
+   validation items in their sample and position with their verdict. Under the encounter hospital lock and the audit
+   intent `encounter.match.carried_over`. Then a matcher run covers the kept days; automatic links are recreated.
+3. Outcomes, counted separately for decisions and validation items: **restored**; **dropped** (no allocation with the
+   key, visit or sample gone, the pair decided differently since, a side linked elsewhere, or the position taken);
+   **ambiguous** (several allocations with the key, or two kept links claiming one allocation or visit).
+4. A failed run restores nothing; the carry-over stays pending and is added to by the next attempt. Pending
+   carry-overs older than `app.encounter.matching.carry_over_retention_days` (90) end, counted as dropped, the next time
+   a carry-over is kept or restored.
+
+**ED visit imports.** A visit whose fingerprint changed takes over its encounter when it is the only replacement
+within its `case_key` (see [Reprocess](#import)). Its confirmed links become proposals marked "previously
+confirmed" that keep the earlier person and time; its rejected pairs are dropped and counted; validation items stay as
+the history of their samples. With several visits on one side the case is ambiguous.
+
+**Report.** The detail page of the import shows the counts of its last carry-over (allocation import) or of its last
+reprocess with replaced visits (ED visit import) to people with `EncounterAttribute::REVIEW` on the hospital, with a
+link to the match review ([extension point](../../02-architecture/extension-points.md#import-detail-sections)).
+Numbers: only the share of linked visits and what derives from links changes, by keeping links that were lost before;
+a "previously confirmed" proposal counts as unlinked until confirmed.
 
 **Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD]`
 prints counts only (including the new links and proposals the plausibility bonus decided). Synthetic encounters
@@ -773,7 +815,7 @@ assessment contact), both on the stored local wall clock.
 
 | Tab (`segment`) | Rows | Filter |
 |---|---|---|
-| To review (`open`) | one per allocation that needs a person: no link and an open proposal (with the best one and the number of proposals), or a swap proposal (with its automatic link); conflict and swap shown as badges (`OpenReviewItems`) | `kind=conflicts` or `kind=swaps` |
+| To review (`open`) | one per allocation that needs a person: no link and an open proposal (with the best one and the number of proposals), or a swap proposal (with its automatic link); conflict, swap and "previously confirmed" (a link confirmed before the visit's times changed on a reprocess, [carry-over](#carry-over-on-reprocess)) shown as badges (`OpenReviewItems`) | `kind=conflicts` or `kind=swaps` |
 | Without proposal (`no_proposal`) | one per allocation without link and without proposal | – |
 | Done (`done`) | one per decided pair: automatic or confirmed link, rejected pair | `status=auto_accepted`, `confirmed` or `rejected` |
 
