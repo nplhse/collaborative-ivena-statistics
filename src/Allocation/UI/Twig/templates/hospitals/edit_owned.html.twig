@@ -45,6 +45,13 @@
                                     }, 'allocation') }}
                                 </div>
                             {% endif %}
+                            {# The reminder goes to the owner, who switches it on or off in the notification settings. #}
+                            {% if hospital.owner is not null and hospital.owner == app.user %}
+                                <div id="hospital-submission-reminder-hint" class="form-hint mt-3">
+                                    {{ 'hospital.submission_rhythm.reminder_hint'|trans({}, 'allocation') }}
+                                    <a href="{{ path('app_settings_notifications') }}">{{ 'hospital.submission_rhythm.reminder_settings'|trans({}, 'allocation') }}</a>
+                                </div>
+                            {% endif %}
                         </div>
                     </div>
                 {% else %}

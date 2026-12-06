@@ -233,8 +233,7 @@ final class HospitalCrudController extends AbstractCrudController
         yield TranslatedEnumChoices::field('submissionRhythm', new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'), SubmissionRhythm::class, $this->submissionRhythmKey(...), 'allocation')
             ->onlyOnForms()
             ->setRequired(false)
-            ->setFormTypeOption('placeholder', new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation'))
-            ->setHelp(new TranslatableMessage('admin.hospital.submission_rhythm.help', domain: 'admin'));
+            ->setFormTypeOption('placeholder', new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation'));
         yield TextField::new('submissionRhythmLabel', new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'))
             ->hideOnForm()
             ->setVirtual(true)

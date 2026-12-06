@@ -301,6 +301,7 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#hospital-participating-since', '17.03.2025');
         self::assertSelectorNotExists('#hospital_participant_edit_isParticipating');
+        self::assertSelectorExists('#hospital-submission-reminder-hint a[href="/settings/notifications"]');
 
         $form = $crawler->selectButton('Save changes')->form();
         $switch = $form['hospital_participation_edit[isParticipating]'];
@@ -310,6 +311,26 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
 
         self::assertResponseRedirects();
         self::assertFalse($this->findHospital($hospitalId)->isParticipating());
+    }
+
+    /**
+     * The reminder goes to the owner, so only the owner sees where to switch it; an administrator does not.
+     */
+    public function testReminderHintIsOnlyShownToTheOwner(): void
+    {
+        $client = self::createClient();
+        $hospital = HospitalFactory::createOne([
+            'owner' => UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]),
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+        ]);
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/participation');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#hospital-submission-reminder-hint');
     }
 
     /**

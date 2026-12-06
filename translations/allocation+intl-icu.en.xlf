@@ -3113,6 +3113,14 @@
         <source>hospital.submission_rhythm.suggestion</source>
         <target>Your uploads of the last months came about every {days, plural, one {# day} other {# days}}. A fitting rhythm would be: {rhythm}.</target>
       </trans-unit>
+      <trans-unit id="hospSubmissionReminderHint" resname="hospital.submission_rhythm.reminder_hint">
+        <source>hospital.submission_rhythm.reminder_hint</source>
+        <target>As the person responsible, you receive a data submission reminder. Whether you get it by email, in the app or not at all is set in your notification settings.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionReminderSettings" resname="hospital.submission_rhythm.reminder_settings">
+        <source>hospital.submission_rhythm.reminder_settings</source>
+        <target>Go to the notification settings</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

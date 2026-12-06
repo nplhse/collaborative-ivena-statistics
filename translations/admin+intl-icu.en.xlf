@@ -3657,10 +3657,6 @@
         <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
         <target>No rhythm chosen: the reminder is monthly and the upload cycle is derived from the upload history.</target>
       </trans-unit>
-      <trans-unit id="admHospitalSubmissionRhythmHelp" resname="admin.hospital.submission_rhythm.help">
-        <source>admin.hospital.submission_rhythm.help</source>
-        <target>How often the hospital submits its IVENA export. The data submission reminder and the deadlines for delayed and late uploads follow this rhythm. Without a choice, the reminder is monthly and the deadlines follow the upload history.</target>
-      </trans-unit>
     </body>
   </file>
 </xliff>

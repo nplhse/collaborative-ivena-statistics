@@ -171,7 +171,8 @@ Owners and administrators (`HospitalVoter::EDIT`) choose how often the hospital 
 since when the hospital takes part (`participatingSince`); the general page keeps the master data. The rhythm can be
 cleared again. Changes are audited like the other hospital fields (intent `hospital.participant.updated`, section
 `participation`; in the admin `hospital.admin.updated`). The hospital page names the rhythm only for those who may
-change it.
+change it. Below the rhythm, the owner sees that the data submission reminder goes to them and a link to the
+notification settings, where they switch it on or off.
 
 While no rhythm is chosen, the page suggests one from the usual upload cycle the
 [upload cycle check](../import/import-pipeline.md#upload-cycle-check) derives (`SubmissionRhythm::suggestedForCycle()`):

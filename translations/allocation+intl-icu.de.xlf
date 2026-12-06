@@ -3113,6 +3113,14 @@
         <source>hospital.submission_rhythm.suggestion</source>
         <target>Ihre Uploads der letzten Monate kamen etwa alle {days, plural, one {# Tag} other {# Tage}}. Passend wäre: {rhythm}.</target>
       </trans-unit>
+      <trans-unit id="hospSubmissionReminderHintDe" resname="hospital.submission_rhythm.reminder_hint">
+        <source>hospital.submission_rhythm.reminder_hint</source>
+        <target>Als verantwortliche Person erhalten Sie eine Erinnerung an die Datenlieferung. Ob Sie sie per E-Mail, in der App oder gar nicht erhalten, legen Sie in Ihren Benachrichtigungseinstellungen fest.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionReminderSettingsDe" resname="hospital.submission_rhythm.reminder_settings">
+        <source>hospital.submission_rhythm.reminder_settings</source>
+        <target>Zu den Benachrichtigungseinstellungen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
