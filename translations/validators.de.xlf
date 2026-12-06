@@ -731,7 +731,7 @@
       </trans-unit>
       <trans-unit id="impValUploadAuthorityDe" resname="validation.import.upload_authority_required">
         <source>validation.import.upload_authority_required</source>
-        <target>Bestätigen Sie, dass Sie berechtigt sind, für diese Klinik Daten hochzuladen.</target>
+        <target>Bestätigen Sie, dass Sie berechtigt sind, für dieses Krankenhaus Daten hochzuladen.</target>
       </trans-unit>
       <trans-unit id="impValUploadDeConsumed" resname="validation.import.upload_consumed">
         <source>validation.import.upload_consumed</source>
@@ -915,7 +915,7 @@
       </trans-unit>
       <trans-unit id="EncValD6EF1558" resname="validation.encounter.import.confirmation_required">
         <source>validation.encounter.import.confirmation_required</source>
-        <target>Bestätigen Sie, dass die Datei aus dem Datenaufbereitungs-Werkzeug stammt, keine direkten Identifikatoren enthält, die Teilnahme mit dem Datenschutz Ihrer Klinik abgestimmt ist und die Daten auf dieser Plattform verwendet werden dürfen.</target>
+        <target>Bestätigen Sie, dass die Datei aus dem Datenaufbereitungs-Werkzeug stammt, keine direkten Identifikatoren enthält, die Teilnahme mit dem Datenschutz Ihres Krankenhauses abgestimmt ist und die Daten auf dieser Plattform verwendet werden dürfen.</target>
       </trans-unit>
       <trans-unit id="EncVal796CE2AF" resname="validation.encounter.import.schema_required">
         <source>validation.encounter.import.schema_required</source>
@@ -923,15 +923,15 @@
       </trans-unit>
       <trans-unit id="valHarReasonRequiredDe" resname="hospital_assignment_request.reason.required">
         <source>hospital_assignment_request.reason.required</source>
-        <target>Wählen Sie Ihren Bezug zur Klinik.</target>
+        <target>Wählen Sie Ihren Bezug zum Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="valHarHospitalRequiredDe" resname="hospital_assignment_request.hospital.required">
         <source>hospital_assignment_request.hospital.required</source>
-        <target>Wählen Sie eine Klinik oder geben Sie ihren Namen ein.</target>
+        <target>Wählen Sie ein Krankenhaus oder geben Sie seinen Namen ein.</target>
       </trans-unit>
       <trans-unit id="valHarExplanationRequiredDe" resname="hospital_assignment_request.explanation.required">
         <source>hospital_assignment_request.explanation.required</source>
-        <target>Erläutern Sie Ihren Bezug zur Klinik.</target>
+        <target>Erläutern Sie Ihren Bezug zum Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="help_page_validation_help_parent_required_de" resname="page.validation.help_parent_required">
         <source>page.validation.help_parent_required</source>

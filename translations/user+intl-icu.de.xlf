@@ -451,7 +451,7 @@
       </trans-unit>
       <trans-unit id="usrLblHospitalsEmptyDescDe" resname="label.user.hospitals.empty_description">
         <source>label.user.hospitals.empty_description</source>
-        <target>Klinikzugänge vergibt eine Klinikadministration. Diesem Konto ist noch keine Klinik zugeordnet.</target>
+        <target>Krankenhauszugänge vergeben Administrator:innen. Diesem Konto ist noch kein Krankenhaus zugeordnet.</target>
       </trans-unit>
       <trans-unit id="usrLblHospitalOwnerDe" resname="label.user.hospital.owner">
         <source>label.user.hospital.owner</source>
@@ -591,19 +591,19 @@
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalAssociatedDe" resname="label.user.activity.hospital_associated">
         <source>label.user.activity.hospital_associated</source>
-        <target>Mit Klinik verknüpft</target>
+        <target>Mit Krankenhaus verknüpft</target>
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalDisassociatedDe" resname="label.user.activity.hospital_disassociated">
         <source>label.user.activity.hospital_disassociated</source>
-        <target>Verknüpfung mit Klinik beendet</target>
+        <target>Verknüpfung mit Krankenhaus beendet</target>
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalOwnerGrantedDe" resname="label.user.activity.hospital_owner_granted">
         <source>label.user.activity.hospital_owner_granted</source>
-        <target>Als Klinikverantwortliche:r eingesetzt</target>
+        <target>Als verantwortliche Person eingesetzt</target>
       </trans-unit>
       <trans-unit id="usrLblActivityHospitalOwnerRevokedDe" resname="label.user.activity.hospital_owner_revoked">
         <source>label.user.activity.hospital_owner_revoked</source>
-        <target>Klinikverantwortung abgegeben</target>
+        <target>Verantwortung abgegeben</target>
       </trans-unit>
       <trans-unit id="actSentJoinedPlainDe" resname="label.user.activity.sentence.joined.plain">
         <source>label.user.activity.sentence.joined.plain</source>
@@ -647,7 +647,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalAssociatedPlainDe" resname="label.user.activity.sentence.hospital_associated.plain">
         <source>label.user.activity.sentence.hospital_associated.plain</source>
-        <target>{actor} ist jetzt mit einer Klinik verknüpft.</target>
+        <target>{actor} ist jetzt mit einem Krankenhaus verknüpft.</target>
       </trans-unit>
       <trans-unit id="actSentHospitalDisassociatedObjectDe" resname="label.user.activity.sentence.hospital_disassociated.object">
         <source>label.user.activity.sentence.hospital_disassociated.object</source>
@@ -655,7 +655,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalDisassociatedPlainDe" resname="label.user.activity.sentence.hospital_disassociated.plain">
         <source>label.user.activity.sentence.hospital_disassociated.plain</source>
-        <target>{actor} ist nicht mehr mit einer Klinik verknüpft.</target>
+        <target>{actor} ist nicht mehr mit einem Krankenhaus verknüpft.</target>
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerGrantedObjectDe" resname="label.user.activity.sentence.hospital_owner_granted.object">
         <source>label.user.activity.sentence.hospital_owner_granted.object</source>
@@ -663,7 +663,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerGrantedPlainDe" resname="label.user.activity.sentence.hospital_owner_granted.plain">
         <source>label.user.activity.sentence.hospital_owner_granted.plain</source>
-        <target>{actor} ist jetzt für eine Klinik verantwortlich.</target>
+        <target>{actor} ist jetzt für ein Krankenhaus verantwortlich.</target>
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerRevokedObjectDe" resname="label.user.activity.sentence.hospital_owner_revoked.object">
         <source>label.user.activity.sentence.hospital_owner_revoked.object</source>
@@ -671,7 +671,7 @@
       </trans-unit>
       <trans-unit id="actSentHospitalOwnerRevokedPlainDe" resname="label.user.activity.sentence.hospital_owner_revoked.plain">
         <source>label.user.activity.sentence.hospital_owner_revoked.plain</source>
-        <target>{actor} ist nicht mehr für eine Klinik verantwortlich.</target>
+        <target>{actor} ist nicht mehr für ein Krankenhaus verantwortlich.</target>
       </trans-unit>
       <trans-unit id="DeLL00" resname="label.settings.login_link">
         <source>label.settings.login_link</source>

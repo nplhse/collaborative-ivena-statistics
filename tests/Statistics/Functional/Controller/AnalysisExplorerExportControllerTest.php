@@ -113,7 +113,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         self::assertIsArray($lines);
 
         self::assertCount(2, $lines);
-        self::assertMatchesRegularExpression('/too few hospitals|zu wenige Kliniken/i', $lines[1]);
+        self::assertMatchesRegularExpression('/too few hospitals|zu wenige Krankenhäuser/i', $lines[1]);
     }
 
     public function testExportRejectsInvalidCsrfToken(): void

@@ -151,7 +151,7 @@
       </trans-unit>
       <trans-unit id="EncCC9624A9" resname="encounter.data_prep.tool.intro">
         <source>encounter.data_prep.tool.intro</source>
-        <target>Diese Datei arbeitet offline. Sie liest den Export Ihres Krankenhausinformationssystems, übernimmt nur die vereinbarten Felder, pseudonymisiert die Fallnummer und speichert eine Datei für den Upload. Namen, Geburtsdaten, Personal und Freitexte werden nicht in diese Datei geschrieben. Beim Start stellt die Datei nur zwei Anfragen: die Versionsprüfung und das Laden des MTS-Katalogs; keine davon sendet Daten Ihrer Klinik.</target>
+        <target>Diese Datei arbeitet offline. Sie liest den Export Ihres Krankenhausinformationssystems, übernimmt nur die vereinbarten Felder, pseudonymisiert die Fallnummer und speichert eine Datei für den Upload. Namen, Geburtsdaten, Personal und Freitexte werden nicht in diese Datei geschrieben. Beim Start stellt die Datei nur zwei Anfragen: die Versionsprüfung und das Laden des MTS-Katalogs; keine davon sendet Daten Ihres Krankenhauses.</target>
       </trans-unit>
       <trans-unit id="Enc427DAA95" resname="encounter.data_prep.tool.update_link">
         <source>encounter.data_prep.tool.update_link</source>
@@ -615,11 +615,11 @@
       </trans-unit>
       <trans-unit id="Enc686D44562" resname="encounter.assignment.intro">
         <source>encounter.assignment.intro</source>
-        <target>Datensätze weiterer Behandlungsdaten (zum Beispiel stationäre Aufenthalte), die sich keinem einzelnen Behandlungsfall zuordnen ließen. Wählen Sie eine Klinik, für die Sie prüfen dürfen.</target>
+        <target>Datensätze weiterer Behandlungsdaten (zum Beispiel stationäre Aufenthalte), die sich keinem einzelnen Behandlungsfall zuordnen ließen. Wählen Sie ein Krankenhaus, für das Sie prüfen dürfen.</target>
       </trans-unit>
       <trans-unit id="EncAF2B492E1" resname="encounter.assignment.no_hospitals">
         <source>encounter.assignment.no_hospitals</source>
-        <target>Sie dürfen die Behandlungsdaten keiner Klinik prüfen.</target>
+        <target>Sie dürfen die Behandlungsdaten keines Krankenhauses prüfen.</target>
       </trans-unit>
       <trans-unit id="EncF3CAEC278" resname="encounter.assignment.conflicts_intro">
         <source>encounter.assignment.conflicts_intro</source>
@@ -747,7 +747,7 @@
       </trans-unit>
       <trans-unit id="EncI5609204C" resname="encounter.import.field.confirmation">
         <source>encounter.import.field.confirmation</source>
-        <target>Ich bestätige: Die Datei stammt aus dem &lt;a href="{url}"&gt;Datenaufbereitungs-Werkzeug&lt;/a&gt; und enthält keine direkten Identifikatoren. Die Teilnahme ist mit dem Datenschutz meiner Klinik abgestimmt, und die Daten dürfen auf dieser Plattform verwendet werden.</target>
+        <target>Ich bestätige: Die Datei stammt aus dem &lt;a href="{url}"&gt;Datenaufbereitungs-Werkzeug&lt;/a&gt; und enthält keine direkten Identifikatoren. Die Teilnahme ist mit dem Datenschutz meines Krankenhauses abgestimmt, und die Daten dürfen auf dieser Plattform verwendet werden.</target>
       </trans-unit>
       <trans-unit id="EncDpo01" resname="encounter.import.confirmation.confirmed_by">
         <source>encounter.import.confirmation.confirmed_by</source>
@@ -1591,7 +1591,7 @@
       </trans-unit>
       <trans-unit id="Enc379B2FEC" resname="encounter.mts.glossary.names_note">
         <source>encounter.mts.glossary.names_note</source>
-        <target>Nur Namen, ohne Indikatorbeschreibungen und Flussdiagramme. Quelle sind die deutschen Namen. Beide Listen enthalten die in den teilnehmenden Kliniken gesehenen Einträge; das vollständige MTS umfasst mehr.</target>
+        <target>Nur Namen, ohne Indikatorbeschreibungen und Flussdiagramme. Quelle sind die deutschen Namen. Beide Listen enthalten die in den teilnehmenden Krankenhäusern gesehenen Einträge; das vollständige MTS umfasst mehr.</target>
       </trans-unit>
       <trans-unit id="EncE8A4B853" resname="encounter.mts.section.categories">
         <source>encounter.mts.section.categories</source>
@@ -1667,15 +1667,15 @@
       </trans-unit>
       <trans-unit id="EncDD87C41F" resname="encounter.mts.counts.scope">
         <source>encounter.mts.counts.scope</source>
-        <target>Anzahlen: Behandlungsfälle {hospitals, plural, one {der Klinik} other {der # Kliniken}}, deren Behandlungsdaten Sie sehen dürfen (Ersteinschätzung). Werte unter {threshold} werden nicht angezeigt.</target>
+        <target>Anzahlen: Behandlungsfälle {hospitals, plural, one {des Krankenhauses} other {der # Krankenhäuser}}, deren Behandlungsdaten Sie sehen dürfen (Ersteinschätzung). Werte unter {threshold} werden nicht angezeigt.</target>
       </trans-unit>
       <trans-unit id="Enc629391ED" resname="encounter.mts.counts.scope_all">
         <source>encounter.mts.counts.scope_all</source>
-        <target>Anzahlen: Behandlungsfälle aller Kliniken, da Administrator:innen alle Behandlungsdaten sehen dürfen (Ersteinschätzung). Werte unter {threshold} werden nicht angezeigt.</target>
+        <target>Anzahlen: Behandlungsfälle aller Krankenhäuser, da Administrator:innen alle Behandlungsdaten sehen dürfen (Ersteinschätzung). Werte unter {threshold} werden nicht angezeigt.</target>
       </trans-unit>
       <trans-unit id="Enc26995604" resname="encounter.mts.counts.none">
         <source>encounter.mts.counts.none</source>
-        <target>Anzahlen sehen nur Personen mit Zugriff auf die Behandlungsdaten einer Klinik, und nur für diese Kliniken.</target>
+        <target>Anzahlen sehen nur Personen mit Zugriff auf die Behandlungsdaten eines Krankenhauses, und nur für diese Krankenhäuser.</target>
       </trans-unit>
       <trans-unit id="Enc53AE5781" resname="encounter.mts.counts.suppressed">
         <source>encounter.mts.counts.suppressed</source>
@@ -1707,11 +1707,11 @@
       </trans-unit>
       <trans-unit id="Enc38924CD0" resname="encounter.mts.diagram.indicators_need_access">
         <source>encounter.mts.diagram.indicators_need_access</source>
-        <target>Diesem Diagramm sind im Katalog noch keine Indikatoren zugeordnet. Welche Indikatoren in Behandlungsdaten mit ihm vorkommen, wird nur Personen mit Zugriff auf die Behandlungsdaten einer Klinik angezeigt.</target>
+        <target>Diesem Diagramm sind im Katalog noch keine Indikatoren zugeordnet. Welche Indikatoren in Behandlungsdaten mit ihm vorkommen, wird nur Personen mit Zugriff auf die Behandlungsdaten eines Krankenhauses angezeigt.</target>
       </trans-unit>
       <trans-unit id="Enc40E2807E" resname="encounter.mts.diagram.indicators_none">
         <source>encounter.mts.diagram.indicators_none</source>
-        <target>Keine Behandlungsfälle mit diesem Diagramm in den Kliniken, deren Behandlungsdaten Sie sehen dürfen.</target>
+        <target>Keine Behandlungsfälle mit diesem Diagramm in den Krankenhäusern, deren Behandlungsdaten Sie sehen dürfen.</target>
       </trans-unit>
       <trans-unit id="EncB5AEB9AB" resname="encounter.mts.diagram.filter_label">
         <source>encounter.mts.diagram.filter_label</source>
@@ -2583,7 +2583,7 @@
       </trans-unit>
       <trans-unit id="Enc4AE590B7" resname="encounter.data_prep.guide.steps.grants.text">
         <source>encounter.data_prep.guide.steps.grants.text</source>
-        <target>Behandlungsdaten brauchen die Pilotrolle und eine Behandlungsdaten-Berechtigung je Klinik:</target>
+        <target>Behandlungsdaten brauchen die Pilotrolle und eine Behandlungsdaten-Berechtigung je Krankenhaus:</target>
       </trans-unit>
       <trans-unit id="Enc6415A874" resname="encounter.data_prep.guide.steps.grants.own">
         <source>encounter.data_prep.guide.steps.grants.own</source>
@@ -2599,11 +2599,11 @@
       </trans-unit>
       <trans-unit id="Enc5464EE0E" resname="encounter.data_prep.guide.steps.grants.none">
         <source>encounter.data_prep.guide.steps.grants.none</source>
-        <target>Sie haben noch für keine Klinik eine Behandlungsdaten-Berechtigung.</target>
+        <target>Sie haben noch für kein Krankenhaus eine Behandlungsdaten-Berechtigung.</target>
       </trans-unit>
       <trans-unit id="Enc9141BE9C" resname="encounter.data_prep.guide.steps.grants.who_assigns">
         <source>encounter.data_prep.guide.steps.grants.who_assigns</source>
-        <target>Die verantwortliche Person einer Klinik vergibt diese Berechtigungen auf den Bearbeitungsseiten der Klinik, auch an sich selbst. Diese Rolle allein erlaubt keinen Upload.</target>
+        <target>Die verantwortliche Person eines Krankenhauses vergibt diese Berechtigungen auf den Bearbeitungsseiten des Krankenhauses, auch an sich selbst. Diese Rolle allein erlaubt keinen Upload.</target>
       </trans-unit>
       <trans-unit id="Enc2423D9DD" resname="encounter.data_prep.guide.steps.export.title">
         <source>encounter.data_prep.guide.steps.export.title</source>
@@ -2627,7 +2627,7 @@
       </trans-unit>
       <trans-unit id="EncCDDA6B61" resname="encounter.data_prep.guide.steps.key.text">
         <source>encounter.data_prep.guide.steps.key.text</source>
-        <target>Die Schlüsseldatei einmal je Klinik im Tool erzeugen („Noch keine Schlüsseldatei? Neu erzeugen“), in einem Teamordner ablegen, auf den alle zugreifen, die Daten aufbereiten, und für jeden Lauf dieselbe Datei verwenden. Nie versenden und nie hochladen.</target>
+        <target>Die Schlüsseldatei einmal je Krankenhaus im Tool erzeugen („Noch keine Schlüsseldatei? Neu erzeugen“), in einem Teamordner ablegen, auf den alle zugreifen, die Daten aufbereiten, und für jeden Lauf dieselbe Datei verwenden. Nie versenden und nie hochladen.</target>
       </trans-unit>
       <trans-unit id="Enc08A4DF15" resname="encounter.data_prep.guide.steps.map.title">
         <source>encounter.data_prep.guide.steps.map.title</source>
@@ -2635,7 +2635,7 @@
       </trans-unit>
       <trans-unit id="EncAEC61262" resname="encounter.data_prep.guide.steps.map.text">
         <source>encounter.data_prep.guide.steps.map.text</source>
-        <target>Ordnet die Fachabteilungskürzel, Stationen und Entlassungstexte Ihrer Klinik zu. Sie wird gebraucht, wenn der Bericht des Tools „nicht zugeordnete Werte“ für Fachabteilung, Versorgungsstufe oder Verbleib zeigt. Sie wird im Tool ausgefüllt und bleibt auf Ihrem Computer.</target>
+        <target>Ordnet die Fachabteilungskürzel, Stationen und Entlassungstexte Ihres Krankenhauses zu. Sie wird gebraucht, wenn der Bericht des Tools „nicht zugeordnete Werte“ für Fachabteilung, Versorgungsstufe oder Verbleib zeigt. Sie wird im Tool ausgefüllt und bleibt auf Ihrem Computer.</target>
       </trans-unit>
       <trans-unit id="EncB0A704F3" resname="encounter.data_prep.guide.steps.run.title">
         <source>encounter.data_prep.guide.steps.run.title</source>
@@ -2651,7 +2651,7 @@
       </trans-unit>
       <trans-unit id="EncC5577290" resname="encounter.data_prep.guide.steps.upload.text">
         <source>encounter.data_prep.guide.steps.upload.text</source>
-        <target>Die gespeicherte Datei als „Behandlungsdaten (Beta)“ für Ihre Klinik hochladen und bestätigen, dass sie mit dem Tool erzeugt wurde. Nach dem Import werden die Besuche den IVENA-Zuweisungen zugeordnet; vorgeschlagene Verknüpfungen werden in der Prüfung der Zuordnungen bestätigt.</target>
+        <target>Die gespeicherte Datei als „Behandlungsdaten (Beta)“ für Ihr Krankenhaus hochladen und bestätigen, dass sie mit dem Tool erzeugt wurde. Nach dem Import werden die Besuche den IVENA-Zuweisungen zugeordnet; vorgeschlagene Verknüpfungen werden in der Prüfung der Zuordnungen bestätigt.</target>
       </trans-unit>
       <trans-unit id="Enc54A111BE" resname="encounter.data_prep.guide.key.title">
         <source>encounter.data_prep.guide.key.title</source>
@@ -2683,11 +2683,11 @@
       </trans-unit>
       <trans-unit id="EncEB6DFE02" resname="encounter.data_prep.guide.key.admin">
         <source>encounter.data_prep.guide.key.admin</source>
-        <target>Als Administrator:in können Sie den Schlüssel jeder Klinik über deren Bearbeitungsseiten wechseln.</target>
+        <target>Als Administrator:in können Sie den Schlüssel jedes Krankenhauses über dessen Bearbeitungsseiten wechseln.</target>
       </trans-unit>
       <trans-unit id="EncD2CDF89B" resname="encounter.data_prep.guide.key.who">
         <source>encounter.data_prep.guide.key.who</source>
-        <target>Nur die verantwortliche Person der Klinik oder ein:e Administrator:in kann den Schlüssel wechseln. Wenden Sie sich an sie, wenn die Schlüsseldatei verloren ist.</target>
+        <target>Nur die verantwortliche Person des Krankenhauses oder ein:e Administrator:in kann den Schlüssel wechseln. Wenden Sie sich an sie, wenn die Schlüsseldatei verloren ist.</target>
       </trans-unit>
       <trans-unit id="Enc93E93C06" resname="encounter.data_prep.guide.map.title">
         <source>encounter.data_prep.guide.map.title</source>
@@ -2695,7 +2695,7 @@
       </trans-unit>
       <trans-unit id="EncD3E7A49D" resname="encounter.data_prep.guide.map.purpose">
         <source>encounter.data_prep.guide.map.purpose</source>
-        <target>Das öffentliche Profil kennt nur Werte, die in allen Kliniken gleich sind. Fachabteilungskürzel, Stationsnamen und manche Entlassungstexte sind klinikspezifisch; die lokale Zuordnung ordnet sie zu.</target>
+        <target>Das öffentliche Profil kennt nur Werte, die in allen Krankenhäusern gleich sind. Fachabteilungskürzel, Stationsnamen und manche Entlassungstexte sind krankenhausspezifisch; die lokale Zuordnung ordnet sie zu.</target>
       </trans-unit>
       <trans-unit id="Enc98201A2E" resname="encounter.data_prep.guide.map.when">
         <source>encounter.data_prep.guide.map.when</source>
@@ -2707,7 +2707,7 @@
       </trans-unit>
       <trans-unit id="Enc420A5D8B" resname="encounter.data_prep.guide.map.private">
         <source>encounter.data_prep.guide.map.private</source>
-        <target>Die Zuordnung bleibt in Ihrer Klinik: neben der Schlüsseldatei ablegen. Sie wird nie hochgeladen, und diese Seite fragt nicht nach Ihren Kürzeln.</target>
+        <target>Die Zuordnung bleibt in Ihrem Krankenhaus: neben der Schlüsseldatei ablegen. Sie wird nie hochgeladen, und diese Seite fragt nicht nach Ihren Kürzeln.</target>
       </trans-unit>
       <trans-unit id="Enc43BEE61A" resname="encounter.data_prep.guide.map.format_title">
         <source>encounter.data_prep.guide.map.format_title</source>
@@ -2851,7 +2851,7 @@
       </trans-unit>
       <trans-unit id="EncA17BC8AD" resname="encounter.data_prep.guide.key.summary">
         <source>encounter.data_prep.guide.key.summary</source>
-        <target>Macht aus der Fallnummer ein Pseudonym, damit der Server sie nie erfährt. Einmal je Klinik im Tool erzeugen, im Teamordner ablegen und nie versenden.</target>
+        <target>Macht aus der Fallnummer ein Pseudonym, damit der Server sie nie erfährt. Einmal je Krankenhaus im Tool erzeugen, im Teamordner ablegen und nie versenden.</target>
       </trans-unit>
       <trans-unit id="Enc6025934F" resname="encounter.data_prep.guide.key.more">
         <source>encounter.data_prep.guide.key.more</source>
@@ -2875,7 +2875,7 @@
       </trans-unit>
       <trans-unit id="Enc083EDB21" resname="encounter.data_prep.guide.map.summary">
         <source>encounter.data_prep.guide.map.summary</source>
-        <target>Optional: ordnet die Fachabteilungskürzel, Stationen und Entlassungstexte Ihrer Klinik zu. Sie wird im Tool ausgefüllt, wenn der Bericht nicht zugeordnete Werte zeigt, und bleibt auf Ihrem Computer.</target>
+        <target>Optional: ordnet die Fachabteilungskürzel, Stationen und Entlassungstexte Ihres Krankenhauses zu. Sie wird im Tool ausgefüllt, wenn der Bericht nicht zugeordnete Werte zeigt, und bleibt auf Ihrem Computer.</target>
       </trans-unit>
       <trans-unit id="Enc796DE610" resname="encounter.data_prep.guide.map.more">
         <source>encounter.data_prep.guide.map.more</source>
@@ -3503,7 +3503,7 @@
       </trans-unit>
       <trans-unit id="Enc7319BC9F" resname="encounter.mts.diagram.indicators_source_definition">
         <source>encounter.mts.diagram.indicators_source_definition</source>
-        <target>Indikatoren, die diesem Diagramm im Katalog zugeordnet sind. Welche Indikatoren in Behandlungsdaten mit ihm vorkommen und wie oft, wird nur Personen mit Zugriff auf die Behandlungsdaten einer Klinik angezeigt.</target>
+        <target>Indikatoren, die diesem Diagramm im Katalog zugeordnet sind. Welche Indikatoren in Behandlungsdaten mit ihm vorkommen und wie oft, wird nur Personen mit Zugriff auf die Behandlungsdaten eines Krankenhauses angezeigt.</target>
       </trans-unit>
       <trans-unit id="Enc75FF351F" resname="encounter.mts.diagram.not_assigned">
         <source>encounter.mts.diagram.not_assigned</source>
@@ -3515,7 +3515,7 @@
       </trans-unit>
       <trans-unit id="EncD03B5DB2" resname="encounter.plausibility.learn_note">
         <source>encounter.plausibility.learn_note</source>
-        <target>„Entwurf lernen“ baut einen neuen Entwurf aus den Paaren, die Personen bestätigt haben, und den automatischen Verknüpfungen, die der Bonus nicht entschieden hat, über alle Kliniken; der aktive Snapshot bleibt, bis ein Entwurf aktiviert wird.</target>
+        <target>„Entwurf lernen“ baut einen neuen Entwurf aus den Paaren, die Personen bestätigt haben, und den automatischen Verknüpfungen, die der Bonus nicht entschieden hat, über alle Krankenhäuser; der aktive Snapshot bleibt, bis ein Entwurf aktiviert wird.</target>
       </trans-unit>
       <trans-unit id="Enc1CB43C63" resname="encounter.plausibility.flash.snapshot_learned">
         <source>encounter.plausibility.flash.snapshot_learned</source>
@@ -3543,7 +3543,7 @@
       </trans-unit>
       <trans-unit id="Enc5175DFEB" resname="encounter.plausibility.learning.eligible_all">
         <source>encounter.plausibility.learning.eligible_all</source>
-        <target>Lernbare Paare (alle Kliniken)</target>
+        <target>Lernbare Paare (alle Krankenhäuser)</target>
       </trans-unit>
       <trans-unit id="EncA34B4304" resname="encounter.plausibility.learning.eligible_value">
         <source>encounter.plausibility.learning.eligible_value</source>
@@ -3551,15 +3551,15 @@
       </trans-unit>
       <trans-unit id="Enc64D3077C" resname="encounter.plausibility.learning.note">
         <source>encounter.plausibility.learning.note</source>
-        <target>Nachberechnung des Matchers über den Lernzeitraum ohne Bonus, mit dem beim Lernen aktiven Snapshot, mit diesem Entwurf und kreuzvalidiert (jede Hälfte der Tage mit einer Tabelle aus der anderen Hälfte: die ehrliche Schätzung). Die Übereinstimmung vergleicht automatische Verknüpfungen mit bestätigten oder abgelehnten Paaren und Validierungsurteilen. Die Zahlen umfassen nur die Kliniken, die Sie prüfen.</target>
+        <target>Nachberechnung des Matchers über den Lernzeitraum ohne Bonus, mit dem beim Lernen aktiven Snapshot, mit diesem Entwurf und kreuzvalidiert (jede Hälfte der Tage mit einer Tabelle aus der anderen Hälfte: die ehrliche Schätzung). Die Übereinstimmung vergleicht automatische Verknüpfungen mit bestätigten oder abgelehnten Paaren und Validierungsurteilen. Die Zahlen umfassen nur die Krankenhäuser, die Sie prüfen.</target>
       </trans-unit>
       <trans-unit id="Enc0180A6CA" resname="encounter.plausibility.learning.no_replay">
         <source>encounter.plausibility.learning.no_replay</source>
-        <target>Keine Nachberechnung: Sie haben für keine Klinik, aus der der Entwurf gelernt wurde, eine Prüfberechtigung.</target>
+        <target>Keine Nachberechnung: Sie haben für kein Krankenhaus, aus dem der Entwurf gelernt wurde, eine Prüfberechtigung.</target>
       </trans-unit>
       <trans-unit id="Enc19C3E46F" resname="encounter.plausibility.learning.all_hospitals">
         <source>encounter.plausibility.learning.all_hospitals</source>
-        <target>Alle Kliniken</target>
+        <target>Alle Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="Enc6E5FE510" resname="encounter.plausibility.learning.column.variant">
         <source>encounter.plausibility.learning.column.variant</source>
@@ -3943,7 +3943,7 @@
       </trans-unit>
       <trans-unit id="EncF545878C" resname="encounter.allocation_list.filter.help">
         <source>encounter.allocation_list.filter.help</source>
-        <target>Nur Zuweisungen von Kliniken, deren Behandlungsfälle Sie einsehen dürfen. „Ohne“ enthält auch Zeiträume, für die die Klinik noch keine Behandlungsdaten hochgeladen hat.</target>
+        <target>Nur Zuweisungen von Krankenhäusern, deren Behandlungsfälle Sie einsehen dürfen. „Ohne“ enthält auch Zeiträume, für die das Krankenhaus noch keine Behandlungsdaten hochgeladen hat.</target>
       </trans-unit>
       <trans-unit id="Enc1C4151C4" resname="encounter.allocation_list.column">
         <source>encounter.allocation_list.column</source>
@@ -3979,7 +3979,7 @@
       </trans-unit>
       <trans-unit id="dcEncDe005" resname="data_catalog.object.encounter.description">
         <source>data_catalog.object.encounter.description</source>
-        <target>Ein Behandlungsfall einer Klinik mit den Basisdaten, die alle klinischen Datensätze teilen, und seiner Zuordnung zu einer IVENA-Zuweisung.</target>
+        <target>Ein Behandlungsfall eines Krankenhauses mit den Basisdaten, die alle klinischen Datensätze teilen, und seiner Zuordnung zu einer IVENA-Zuweisung.</target>
       </trans-unit>
       <trans-unit id="dcEncDe006" resname="data_catalog.unit.years">
         <source>data_catalog.unit.years</source>
@@ -4007,15 +4007,15 @@
       </trans-unit>
       <trans-unit id="dcEncDe012" resname="data_catalog.variable.encounter.sex.description">
         <source>data_catalog.variable.encounter.sex.description</source>
-        <target>Geschlecht des Patienten laut Klinik.</target>
+        <target>Geschlecht des Patienten laut Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="dcEncDe013" resname="data_catalog.variable.encounter.hospital.label">
         <source>data_catalog.variable.encounter.hospital.label</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="dcEncDe014" resname="data_catalog.variable.encounter.hospital.description">
         <source>data_catalog.variable.encounter.hospital.description</source>
-        <target>Klinik, die den Patienten behandelt hat.</target>
+        <target>Krankenhaus, das den Patienten behandelt hat.</target>
       </trans-unit>
       <trans-unit id="dcEncDe015" resname="data_catalog.variable.encounter.allocation.label">
         <source>data_catalog.variable.encounter.allocation.label</source>
@@ -4059,7 +4059,7 @@
       </trans-unit>
       <trans-unit id="dcEdDe002" resname="data_catalog.object.ed_visit.description">
         <source>data_catalog.object.ed_visit.description</source>
-        <target>Ein Besuch in der Notaufnahme mit Zeiten, Manchester-Triage, Verbleib und ersten Vitalwerten, geliefert von der Klinik.</target>
+        <target>Ein Besuch in der Notaufnahme mit Zeiten, Manchester-Triage, Verbleib und ersten Vitalwerten, geliefert vom Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="dcEdDe003" resname="data_catalog.group.case">
         <source>data_catalog.group.case</source>
@@ -4095,7 +4095,7 @@
       </trans-unit>
       <trans-unit id="dcEdDe011" resname="data_catalog.variable.ed_visit.encounter.description">
         <source>data_catalog.variable.ed_visit.encounter.description</source>
-        <target>Behandlungsfall, zu dem der Besuch gehört, mit Alter, Geschlecht, Klinik und IVENA-Zuordnung.</target>
+        <target>Behandlungsfall, zu dem der Besuch gehört, mit Alter, Geschlecht, Krankenhaus und IVENA-Zuordnung.</target>
       </trans-unit>
       <trans-unit id="dcEdDe012" resname="data_catalog.variable.ed_visit.anchor_source.label">
         <source>data_catalog.variable.ed_visit.anchor_source.label</source>
@@ -4119,7 +4119,7 @@
       </trans-unit>
       <trans-unit id="dcEdDe017" resname="data_catalog.variable.ed_visit.arrival_mode.description">
         <source>data_catalog.variable.ed_visit.arrival_mode.description</source>
-        <target>Wie der Patient gekommen ist, laut Klinik.</target>
+        <target>Wie der Patient gekommen ist, laut Krankenhaus.</target>
       </trans-unit>
       <trans-unit id="dcEdDe018" resname="data_catalog.variable.ed_visit.arrival_route.label">
         <source>data_catalog.variable.ed_visit.arrival_route.label</source>
