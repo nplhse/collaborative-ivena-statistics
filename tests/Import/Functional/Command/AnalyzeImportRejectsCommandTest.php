@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -26,10 +27,19 @@ final class AnalyzeImportRejectsCommandTest extends KernelTestCase
 
     private EntityManagerInterface $em;
 
+    /** @var list<string> output files of this test, removed afterwards */
+    private array $outputPaths = [];
+
     protected function setUp(): void
     {
         self::bootKernel();
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->outputPaths);
+        parent::tearDown();
     }
 
     public function testZeroRejectsWritesCsvWithHeaderOnly(): void
@@ -110,6 +120,9 @@ final class AnalyzeImportRejectsCommandTest extends KernelTestCase
 
     private function tempOutputPath(string $extension): string
     {
-        return sys_get_temp_dir().'/import-reject-analysis-'.bin2hex(random_bytes(6)).'.'.$extension;
+        $path = sys_get_temp_dir().'/import-reject-analysis-'.bin2hex(random_bytes(6)).'.'.$extension;
+        $this->outputPaths[] = $path;
+
+        return $path;
     }
 }
