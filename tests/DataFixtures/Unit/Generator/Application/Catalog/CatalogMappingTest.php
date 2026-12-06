@@ -7,19 +7,29 @@ namespace App\Tests\DataFixtures\Unit\Generator\Application\Catalog;
 use App\DataFixtures\Generator\Application\Catalog\CatalogLookupType;
 use App\DataFixtures\Generator\Application\Catalog\CatalogMapping;
 use App\Tests\DataFixtures\Support\AlternativeCatalog;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CatalogMappingTest extends TestCase
 {
-    public function testReadsTheMappingOfTheAlternativeCatalog(): void
+    #[DataProvider('names')]
+    public function testReadsTheNamesOfTheAlternativeCatalog(CatalogLookupType $type, string $key, ?string $name): void
     {
-        $mapping = CatalogMapping::fromJson(AlternativeCatalog::mappingJson());
+        self::assertSame($name, CatalogMapping::fromJson(AlternativeCatalog::mappingJson())->name($type, $key));
+    }
 
-        self::assertSame('Stroke Unit', $mapping->name(CatalogLookupType::Department, 'stroke-unit'));
-        self::assertSame('Rettungsdienst', $mapping->name(CatalogLookupType::Assignment, 'RD'));
-        self::assertNull($mapping->name(CatalogLookupType::Department, 'cardiology'));
-        self::assertSame(['stroke-unit' => 'Innere Medizin'], $mapping->specialityOfDepartment);
-        self::assertFalse($mapping->isEmpty());
+    public function testReadsTheSpecialityOfADepartment(): void
+    {
+        self::assertSame(['stroke-unit' => 'Innere Medizin'], CatalogMapping::fromJson(AlternativeCatalog::mappingJson())->specialityOfDepartment);
+    }
+
+    public function testAMappingWithNamesIsNotEmpty(): void
+    {
+        self::assertFalse(CatalogMapping::fromJson(AlternativeCatalog::mappingJson())->isEmpty());
+    }
+
+    public function testNoMappingIsEmpty(): void
+    {
         self::assertTrue(CatalogMapping::none()->isEmpty());
     }
 
@@ -32,18 +42,15 @@ final class CatalogMappingTest extends TestCase
 
     public function testListsEveryProblemOfAFile(): void
     {
-        try {
-            CatalogMapping::fromJson('{"format": "other", "names": {"hospital": {"A": "B"}, "department": {"Kardiologie": ""}}, "indications": {"21": {"normalized": "x"}, "322": {"code": "x"}}, "extra": 1}', 'test.json');
-            self::fail('An invalid mapping must be refused.');
-        } catch (\InvalidArgumentException $exception) {
-            self::assertSame(
-                'Catalog mapping "test.json" is invalid: unknown key "extra"; expected format "ivena-generator-catalog-mapping" version 1; '
-                .'names.hospital: unknown type, expected one of department, speciality, assignment, occasion, infection, secondary_transport; '
-                .'names.department.Kardiologie: expected a non-empty string; indications.21: expected a three-digit PZC code; '
-                .'indications.322: expected an object with "normalized" and/or "raw".',
-                $exception->getMessage(),
-            );
-        }
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            'Catalog mapping "test.json" is invalid: unknown key "extra"; expected format "ivena-generator-catalog-mapping" version 1; '
+            .'names.hospital: unknown type, expected one of department, speciality, assignment, occasion, infection, secondary_transport; '
+            .'names.department.Kardiologie: expected a non-empty string; indications.21: expected a three-digit PZC code; '
+            .'indications.322: expected an object with "normalized" and/or "raw".',
+        );
+
+        CatalogMapping::fromJson('{"format": "other", "names": {"hospital": {"A": "B"}, "department": {"Kardiologie": ""}}, "indications": {"21": {"normalized": "x"}, "322": {"code": "x"}}, "extra": 1}', 'test.json');
     }
 
     public function testRefusesAMissingFile(): void
@@ -56,5 +63,15 @@ final class CatalogMappingTest extends TestCase
     {
         $this->expectExceptionMessage('is not valid JSON');
         CatalogMapping::fromJson('{', 'broken.json');
+    }
+
+    /**
+     * @return iterable<string, array{CatalogLookupType, string, ?string}>
+     */
+    public static function names(): iterable
+    {
+        yield 'a department' => [CatalogLookupType::Department, 'stroke-unit', 'Stroke Unit'];
+        yield 'an assignment' => [CatalogLookupType::Assignment, 'RD', 'Rettungsdienst'];
+        yield 'a department without a name' => [CatalogLookupType::Department, 'cardiology', null];
     }
 }
