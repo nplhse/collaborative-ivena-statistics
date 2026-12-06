@@ -210,9 +210,7 @@ final readonly class MatchDecisionRestorer
 
             $allocation = $this->entityManager->getReference(Allocation::class, $allocationId);
             $encounter = $this->entityManager->getReference(Encounter::class, $item->encounterId);
-            if (!$allocation instanceof Allocation || !$encounter instanceof Encounter) {
-                throw new \LogicException('Allocation and encounter were checked above.');
-            }
+            \assert($allocation instanceof Allocation && $encounter instanceof Encounter);
             $match = new EncounterMatch(
                 allocation: $allocation,
                 encounter: $encounter,

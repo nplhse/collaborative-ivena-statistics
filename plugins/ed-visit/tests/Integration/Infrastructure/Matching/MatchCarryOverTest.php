@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Matching;
 
+use App\Allocation\Application\Identity\AllocationIdentityKey;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Import\Application\Event\ImportCompleted;
 use App\Import\Application\Event\ImportFailed;
@@ -113,6 +114,82 @@ final class MatchCarryOverTest extends KernelTestCase
         $ids = $this->allocationIds($ivena);
         self::assertContains(sprintf('%d-%d rejected 0.9697', $ids[2], $v2), $this->matchRows($this->hospitalOf($ivena)));
         self::assertSame(0, $this->decisionsOf($ids[0]) + $this->decisionsOf($ids[1]), 'Neither copy of A1 gets the confirmation.');
+    }
+
+    public function testADecisionWhosePartnerIsGoneOrLinkedElsewhereIsDropped(): void
+    {
+        ['ivena' => $ivena, 'visits' => [$v1, $v2]] = $this->arrange();
+        $hospital = $this->hospitalOf($ivena);
+        $rows = $this->allocationRows($ivena);
+        $this->cleanup($ivena);
+
+        // Between cleanup and restore: V1 is confirmed for an allocation of another import, V2's visit is deleted.
+        $other = $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA other', ImportType::ALLOCATION), '10:02');
+        $this->insertDecision((int) $other->getId(), $v1, MatchStatus::Confirmed);
+        $this->connection()->executeStatement('DELETE FROM ed_visit WHERE encounter_id = ?', [$v2]);
+        $this->connection()->executeStatement('DELETE FROM encounter WHERE id = ?', [$v2]);
+        $this->writeAgain($rows);
+        $this->dispatch(new ImportCompleted((int) $ivena->getId()));
+
+        // A1's confirmation: V1 is linked to the other allocation. A2's rejection: V2 is gone.
+        self::assertSame(['restored' => 0, 'dropped' => 2, 'ambiguous' => 0], $this->counts($ivena));
+        self::assertSame([$v1 => (int) $other->getId()], $this->assignments([$v1]));
+    }
+
+    public function testAPairDecidedBeforeTheRestoreKeepsThatDecision(): void
+    {
+        ['ivena' => $ivena, 'visits' => [$v1, $v2]] = $this->arrange();
+        $rows = $this->allocationRows($ivena);
+        $this->cleanup($ivena);
+        $this->writeAgain($rows);
+
+        // A person decided the new pairs already: A1′–V1 rejected (against the kept confirmation), A2′–V2 rejected
+        // (the same as the kept decision).
+        [$a1, $a2] = $this->allocationIds($ivena);
+        $this->insertDecision($a1, $v1, MatchStatus::Rejected);
+        $this->insertDecision($a2, $v2, MatchStatus::Rejected);
+        $this->dispatch(new ImportCompleted((int) $ivena->getId()));
+
+        self::assertSame(['restored' => 1, 'dropped' => 1, 'ambiguous' => 0], $this->counts($ivena));
+        self::assertContains(sprintf('%d-%d rejected -', $a1, $v1), $this->matchRows($this->hospitalOf($ivena)));
+        self::assertSame(2, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM encounter_match WHERE status = 'rejected'"), 'Nothing written twice.');
+    }
+
+    public function testTwoKeptLinksClaimingOneVisitAreAmbiguous(): void
+    {
+        ['ivena' => $ivena, 'visits' => [$v1]] = $this->arrange();
+        $rows = $this->allocationRows($ivena);
+        $this->cleanup($ivena);
+        $this->writeAgain($rows);
+
+        // A second kept confirmation of V1, for A3's key: two kept links claim V1, neither is restored.
+        [, , $a3] = $this->allocationIds($ivena);
+        $fingerprint = $this->connection()->fetchOne('SELECT '.AllocationIdentityKey::eventFingerprintSql('a').' FROM allocation a WHERE a.id = ?', [$a3]);
+        $this->connection()->executeStatement(
+            'INSERT INTO encounter_match_carry_over_item (carry_over_id, case_id_hash, event_fingerprint, source_allocation_id, encounter_id, status, contributions, time_anchor, time_difference_minutes, decided_at, created_at)
+             SELECT carry_over_id, case_id_hash, ?, 0, encounter_id, status, contributions, time_anchor, time_difference_minutes, decided_at, created_at
+             FROM encounter_match_carry_over_item WHERE encounter_id = ?',
+            [$fingerprint, $v1],
+        );
+        $this->dispatch(new ImportCompleted((int) $ivena->getId()));
+
+        self::assertSame(['restored' => 1, 'dropped' => 0, 'ambiguous' => 2], $this->counts($ivena));
+    }
+
+    public function testAFailedRestoreLeavesTheImportAndKeepsTheCarryOverPending(): void
+    {
+        ['ivena' => $ivena] = $this->arrange();
+        $rows = $this->allocationRows($ivena);
+        $this->cleanup($ivena);
+        $this->writeAgain($rows);
+        $this->connection()->executeStatement("UPDATE encounter_match_carry_over_item SET time_anchor = 'unknown'");
+
+        $this->dispatch(new ImportCompleted((int) $ivena->getId()));
+
+        $report = $this->report($ivena);
+        self::assertNotNull($report);
+        self::assertNull($report['restoredAt'], 'Still pending for the next successful run.');
+        self::assertTrue($this->encounterEntityManager()->isOpen(), 'Later listeners get an open entity manager.');
     }
 
     public function testAFailedRunKeepsTheDecisionsForTheNextSuccessfulRun(): void
@@ -319,6 +396,16 @@ final class MatchCarryOverTest extends KernelTestCase
         $this->encounterEntityManager()->flush();
         EffectiveAssignments::syncFromMatches($this->connection());
         $this->encounterEntityManager()->clear();
+    }
+
+    private function insertDecision(int $allocationId, int $encounterId, MatchStatus $decision): void
+    {
+        $this->connection()->executeStatement(
+            "INSERT INTO encounter_match (hospital_id, allocation_id, encounter_id, status, conflict, contributions, time_anchor, time_difference_minutes, decided_at, created_at, plausibility_decisive)
+             SELECT hospital_id, ?, id, ?, false, '{}', 'admission', 2, '2026-11-15 10:00:00', '2026-11-15 10:00:00', false FROM encounter WHERE id = ?",
+            [$allocationId, $decision->value, $encounterId],
+        );
+        EffectiveAssignments::syncFromMatches($this->connection());
     }
 
     private function match(int $allocationId, int $encounterId): EncounterMatch
