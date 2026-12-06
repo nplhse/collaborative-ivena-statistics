@@ -322,6 +322,7 @@ final class MatchCarryOverTest extends KernelTestCase
             'validationRestored' => 0,
             'validationDropped' => 0,
             'validationAmbiguous' => 0,
+            'replacedVisits' => 0,
         ], $section->context['carry_over']);
         self::assertNull($this->section(false)->section($import));
 
@@ -330,6 +331,31 @@ final class MatchCarryOverTest extends KernelTestCase
         $html = $twig->render($section->template, $section->context);
         self::assertStringContainsString('2 decisions restored, 0 dropped, 0 ambiguous.', $html);
         self::assertStringContainsString('/tools/encounter-review/'.$this->hospitalOf($ivena)->getId(), $html);
+    }
+
+    public function testTheEdVisitImportPageShowsTheReplacementReport(): void
+    {
+        $hospital = $this->encounterHospital();
+        $ed = $this->encounterImport($hospital, 'ED');
+        // As VisitReplacement writes it after a reprocess: 2 visits replaced, 1 link offered again, 1 decision dropped,
+        // 1 visit ambiguous.
+        $this->connection()->executeStatement(
+            "INSERT INTO encounter_match_carry_over (import_id, hospital_id, days, prepared_at, restored_at, restored, dropped, ambiguous, replaced_visits)
+             VALUES (?, ?, '[]', '2026-11-20 08:00:00', '2026-11-20 08:00:00', 1, 1, 1, 2)",
+            [$ed->getId(), $hospital->getId()],
+        );
+        $import = $this->encounterEntityManager()->find(Import::class, $ed->getId());
+        self::assertInstanceOf(Import::class, $import);
+
+        $section = $this->section(true)->section($import);
+        self::assertNotNull($section);
+        self::assertTrue($section->context['ed_visit']);
+        $twig = self::getContainer()->get('twig');
+        self::assertInstanceOf(\Twig\Environment::class, $twig);
+        self::assertStringContainsString(
+            '2 visits with changed times kept their case: 1 confirmed link offered again for review, 1 decision dropped. 1 visit was ambiguous and got a new case.',
+            $twig->render($section->template, $section->context),
+        );
     }
 
     /**
@@ -443,7 +469,7 @@ final class MatchCarryOverTest extends KernelTestCase
     }
 
     /**
-     * @return array{restoredAt: ?\DateTimeImmutable, restored: int, dropped: int, ambiguous: int, validationRestored: int, validationDropped: int, validationAmbiguous: int}|null
+     * @return array{restoredAt: ?\DateTimeImmutable, restored: int, dropped: int, ambiguous: int, validationRestored: int, validationDropped: int, validationAmbiguous: int, replacedVisits: int}|null
      */
     private function report(Import $ivena): ?array
     {

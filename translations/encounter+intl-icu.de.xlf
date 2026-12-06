@@ -4517,6 +4517,18 @@
         <source>encounter.carry_over.validation_counts</source>
         <target>Abgleichsvalidierung: {restored, plural, one {# Stichprobeneintrag wiederhergestellt} other {# Stichprobeneinträge wiederhergestellt}}, {dropped} verworfen, {ambiguous} mehrdeutig.</target>
       </trans-unit>
+      <trans-unit id="Enc6C525B14" resname="encounter.review.status.previously_confirmed">
+        <source>encounter.review.status.previously_confirmed</source>
+        <target>zuvor bestätigt</target>
+      </trans-unit>
+      <trans-unit id="Enc7ABE4B23" resname="encounter.review.status.previously_confirmed_help">
+        <source>encounter.review.status.previously_confirmed_help</source>
+        <target>Diese Verknüpfung war bestätigt, bevor sich die Zeiten des Besuchs bei einer erneuten Verarbeitung seines Notaufnahme-Imports geändert haben. Sie wird erneut zur Prüfung angeboten; bis dahin verknüpft der Abgleich keine der beiden Seiten anders.</target>
+      </trans-unit>
+      <trans-unit id="EncA673C523" resname="encounter.carry_over.ed_visit_counts">
+        <source>encounter.carry_over.ed_visit_counts</source>
+        <target>{replaced, plural, one {# Besuch mit geänderten Zeiten hat seinen Fall behalten} other {# Besuche mit geänderten Zeiten haben ihren Fall behalten}}: {restored, plural, one {# bestätigte Verknüpfung} other {# bestätigte Verknüpfungen}} erneut zur Prüfung angeboten, {dropped, plural, one {# Entscheidung} other {# Entscheidungen}} verworfen. {ambiguous, plural, one {# Besuch war nicht eindeutig und hat einen neuen Fall erhalten.} other {# Besuche waren nicht eindeutig und haben einen neuen Fall erhalten.}}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

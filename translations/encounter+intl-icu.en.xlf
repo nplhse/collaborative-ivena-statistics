@@ -4517,6 +4517,18 @@
         <source>encounter.carry_over.validation_counts</source>
         <target>Match validation: {restored, plural, one {# sample item restored} other {# sample items restored}}, {dropped} dropped, {ambiguous} ambiguous.</target>
       </trans-unit>
+      <trans-unit id="Enc6C525B14" resname="encounter.review.status.previously_confirmed">
+        <source>encounter.review.status.previously_confirmed</source>
+        <target>previously confirmed</target>
+      </trans-unit>
+      <trans-unit id="Enc7ABE4B23" resname="encounter.review.status.previously_confirmed_help">
+        <source>encounter.review.status.previously_confirmed_help</source>
+        <target>This link was confirmed before the visit's times changed on a reprocess of its ED import. It is offered again for review; until then the matcher links neither side elsewhere.</target>
+      </trans-unit>
+      <trans-unit id="EncA673C523" resname="encounter.carry_over.ed_visit_counts">
+        <source>encounter.carry_over.ed_visit_counts</source>
+        <target>{replaced, plural, one {# visit with changed times kept its case} other {# visits with changed times kept their case}}: {restored, plural, one {# confirmed link} other {# confirmed links}} offered again for review, {dropped, plural, one {# decision} other {# decisions}} dropped. {ambiguous, plural, one {# visit was ambiguous and got a new case.} other {# visits were ambiguous and got a new case.}}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

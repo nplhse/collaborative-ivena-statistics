@@ -102,7 +102,7 @@ interface MatchReviewReaderInterface
      *
      * @param list<int> $encounterIds
      *
-     * @return list<array{id: int, allocation_id: int, encounter_id: int, status: MatchStatus, conflict: bool, score: ?float, points: ?int, pass: ?int, contributions: array<string, int>, decided_by: ?string, decided_at: ?\DateTimeImmutable}>
+     * @return list<array{id: int, allocation_id: int, encounter_id: int, status: MatchStatus, conflict: bool, previously_confirmed: bool, score: ?float, points: ?int, pass: ?int, contributions: array<string, int>, decided_by: ?string, decided_at: ?\DateTimeImmutable}>
      */
     public function rowsTouching(int $allocationId, array $encounterIds): array;
 }

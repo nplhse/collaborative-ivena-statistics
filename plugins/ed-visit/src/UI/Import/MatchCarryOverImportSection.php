@@ -15,7 +15,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * Shows on an allocation import how many match decisions its last reprocess carried over, dropped or found
- * ambiguous, or that they wait for the next successful run (ADR 050, #2108). Only for people who may review the
+ * ambiguous, or that they wait for the next successful run, and on an `ed_visit` import how many visits with changed
+ * times kept their encounter and what became of their decisions (ADR 050, #2108). Only for people who may review the
  * hospital's matches: the counts are part of the match review.
  *
  * @psalm-suppress UnusedClass Tagged via ImportDetailSectionProviderInterface.
@@ -33,7 +34,7 @@ final readonly class MatchCarryOverImportSection implements ImportDetailSectionP
     {
         $hospital = $import->getHospital();
         $importId = $import->getId();
-        if (ImportType::ALLOCATION !== $import->getType() || !$hospital instanceof Hospital || null === $importId
+        if (!\in_array($import->getType(), [ImportType::ALLOCATION, ImportType::ENCOUNTER], true) || !$hospital instanceof Hospital || null === $importId
             || !$this->authorization->isGranted(EncounterAttribute::REVIEW, $hospital)) {
             return null;
         }
@@ -45,6 +46,7 @@ final readonly class MatchCarryOverImportSection implements ImportDetailSectionP
 
         return new ImportDetailSection('@EdVisit/import/_match_carry_over.html.twig', [
             'carry_over' => $report,
+            'ed_visit' => ImportType::ENCOUNTER === $import->getType(),
             'hospital_id' => $hospital->getId(),
         ]);
     }

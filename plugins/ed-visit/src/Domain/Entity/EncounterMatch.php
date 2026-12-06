@@ -115,6 +115,14 @@ class EncounterMatch
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     private bool $plausibilityDecisive;
 
+    /**
+     * A proposal that was a confirmed link of a visit whose fingerprint changed on a reprocess (ADR 050): kept by
+     * matcher runs and reserving both sides until a person decides; `decided_by`/`decided_at` keep the earlier
+     * confirmation as provenance.
+     */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $previouslyConfirmed = false;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $decidedBy = null;
@@ -191,6 +199,7 @@ class EncounterMatch
         }
 
         $this->status = $decision;
+        $this->previouslyConfirmed = false;
         $this->decidedBy = $decidedBy;
         $this->decidedAt = $decidedAt;
     }
@@ -208,6 +217,25 @@ class EncounterMatch
         $this->status = $decision;
         $this->decidedBy = $decidedBy;
         $this->decidedAt = $decidedAt;
+    }
+
+    /**
+     * Turns a confirmed link into a proposal marked "previously confirmed" (ADR 050): the visit's time anchor changed,
+     * so the confirmation is offered again instead of staying effective. Who confirmed it and when stay as provenance.
+     */
+    public function reopenAsPreviouslyConfirmed(): void
+    {
+        if (MatchStatus::Confirmed !== $this->status) {
+            throw new \LogicException('Only a confirmed link is reopened.');
+        }
+
+        $this->status = MatchStatus::Proposed;
+        $this->previouslyConfirmed = true;
+    }
+
+    public function isPreviouslyConfirmed(): bool
+    {
+        return $this->previouslyConfirmed;
     }
 
     public function getId(): ?int
