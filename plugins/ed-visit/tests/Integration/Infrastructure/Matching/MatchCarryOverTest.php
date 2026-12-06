@@ -284,6 +284,24 @@ final class MatchCarryOverTest extends KernelTestCase
         self::assertSame($decider, $this->match($a1, $v1)->getDecidedBy()?->getId());
     }
 
+    public function testAHospitalWithoutEncounterDataKeepsNothingWhenDuplicatesGo(): void
+    {
+        $hospital = $this->encounterHospital();
+        $older = $this->encounterImport($hospital, 'IVENA older', ImportType::ALLOCATION);
+        $newer = $this->encounterImport($hospital, 'IVENA newer', ImportType::ALLOCATION);
+        $this->connection()->executeStatement("UPDATE import SET created_at = CASE WHEN id = ? THEN '2026-11-15 10:00:00'::timestamp ELSE '2026-11-01 10:00:00'::timestamp END WHERE id IN (?, ?)", [$newer->getId(), $newer->getId(), $older->getId()]);
+        $this->allocationAt($hospital, $older, '10:00');
+        $this->writeAgain(array_map(static fn (array $row): array => ['import_id' => $newer->getId()] + $row, $this->allocationRows($older)));
+
+        $service = self::getContainer()->get(ImportAllocationDeduplicationService::class);
+        self::assertInstanceOf(ImportAllocationDeduplicationService::class, $service);
+        $import = $this->encounterEntityManager()->find(Import::class, $newer->getId());
+        self::assertInstanceOf(Import::class, $import);
+
+        self::assertSame(1, $service->deduplicateForImport($import)->deletedFromOtherImports);
+        self::assertNull($this->report($newer), 'No ED visits, so no decisions to keep.');
+    }
+
     public function testAnUploadWithoutDuplicatesKeepsNoCarryOver(): void
     {
         ['ivena' => $ivena] = $this->arrange();

@@ -61,10 +61,6 @@ final readonly class MatchDecisionSnapshot implements ImportRerunParticipantInte
         }
 
         $days = $this->triggers->arrivalDaysOf($allocationIds);
-        if ([] === $days) {
-            return;
-        }
-
         $now = $this->clock->now();
         $this->store->expire($now->modify(sprintf('-%d days', $this->retentionDays)), $now);
         $this->store->keep($importId, $affected['hospitalId'], $days, $now, $allocationIds);
