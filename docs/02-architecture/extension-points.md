@@ -325,13 +325,16 @@ rolled-back transaction closes it.
 
 **Interface:** `ImportRerunParticipantInterface` (`src/Import/Application/Contracts/`)
 
-**Consumer:** `ImportPreviousRunCleanupService::cleanup()`, i.e. the cleanup before a run replaces the data of an
-earlier run or attempt of the same import: reprocess, batch requeue, redelivery and the resume of a failed run.
-Deletion does not call it.
+**Consumers:** `ImportPreviousRunCleanupService::cleanup()` calls `beforeRerun(int $importId)`, i.e. the cleanup before
+a run replaces the data of an earlier run or attempt of the same import: reprocess, batch requeue, redelivery and the
+resume of a failed run. `ImportAllocationDeduplicationService` calls `beforeDuplicatesRemoved(int $importId, array
+$allocationIds)` with the allocations the deduplication after a run is about to delete (mostly rows of older imports
+that the new import replaces), in the deleting transaction. Deletion calls neither.
 
 **Implementations:** `MatchDecisionSnapshot` (ED visit plugin): keeps the manual match decisions and the match
-validation items of an allocation import's allocations under their carry-over key (`AllocationIdentityKey`);
-`RestoreMatchDecisionsListener` writes them for the new allocations on `ImportCompleted`
+validation items of an allocation import's allocations, or of the duplicates about to be deleted, under their
+carry-over key (`AllocationIdentityKey`); `RestoreMatchDecisionsListener` writes them for the new or kept allocations
+on `ImportCompleted`
 ([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
 
 Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)

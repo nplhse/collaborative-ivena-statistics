@@ -8,6 +8,7 @@ use App\Allocation\Application\Identity\AllocationIdentityKey;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Import\Application\Event\ImportCompleted;
 use App\Import\Application\Event\ImportFailed;
+use App\Import\Application\Service\ImportAllocationDeduplicationService;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Application\Service\ImportPreviousRunCleanupService;
 use App\Import\Domain\Entity\Import;
@@ -249,6 +250,72 @@ final class MatchCarryOverTest extends KernelTestCase
         $this->deletionService()->delete($import);
 
         self::assertSame([4], array_map(static fn (string $row): int => (int) $row, $this->validationRows($sample['id'])));
+    }
+
+    /**
+     * E6: a newer export contains the same three allocations. The deduplication after its import keeps the newer rows
+     * and deletes A1–A3 of the older import; their decisions move to the kept rows with the same key.
+     */
+    public function testTheDeduplicationMovesTheDecisionsToTheKeptAllocations(): void
+    {
+        ['ivena' => $ivena, 'visits' => [$v1, $v2, $v3], 'decider' => $decider] = $this->arrange();
+        $hospital = $this->hospitalOf($ivena);
+        $newer = $this->encounterImport($hospital, 'IVENA newer', ImportType::ALLOCATION);
+        // The deduplication keeps the rows of the newest import (import.created_at), which the factory sets at random.
+        $this->connection()->executeStatement("UPDATE import SET created_at = CASE WHEN id = ? THEN '2026-11-15 10:00:00'::timestamp ELSE '2026-11-01 10:00:00'::timestamp END WHERE id IN (?, ?)", [$newer->getId(), $newer->getId(), $ivena->getId()]);
+        $this->writeAgain(array_map(static fn (array $row): array => ['import_id' => $newer->getId()] + $row, $this->allocationRows($ivena)));
+
+        $service = self::getContainer()->get(ImportAllocationDeduplicationService::class);
+        self::assertInstanceOf(ImportAllocationDeduplicationService::class, $service);
+        $import = $this->encounterEntityManager()->find(Import::class, $newer->getId());
+        self::assertInstanceOf(Import::class, $import);
+        $result = $service->deduplicateForImport($import);
+        $this->dispatch(new ImportCompleted((int) $newer->getId()));
+
+        self::assertSame(3, $result->deletedFromOtherImports, 'A1–A3 of the older import are the duplicates.');
+        self::assertSame([], $this->allocationIds($ivena));
+        self::assertSame(['restored' => 2, 'dropped' => 0, 'ambiguous' => 0], $this->counts($newer));
+        [$a1, $a2, $a3] = $this->allocationIds($newer);
+        self::assertSame([
+            sprintf('%d-%d confirmed 0.9697', $a1, $v1),
+            sprintf('%d-%d rejected 0.9697', $a2, $v2),
+            sprintf('%d-%d auto_accepted 0.9697', $a3, $v3),
+        ], $this->matchRows($hospital));
+        self::assertSame($decider, $this->match($a1, $v1)->getDecidedBy()?->getId());
+    }
+
+    public function testAHospitalWithoutEncounterDataKeepsNothingWhenDuplicatesGo(): void
+    {
+        $hospital = $this->encounterHospital();
+        $older = $this->encounterImport($hospital, 'IVENA older', ImportType::ALLOCATION);
+        $newer = $this->encounterImport($hospital, 'IVENA newer', ImportType::ALLOCATION);
+        $this->connection()->executeStatement("UPDATE import SET created_at = CASE WHEN id = ? THEN '2026-11-15 10:00:00'::timestamp ELSE '2026-11-01 10:00:00'::timestamp END WHERE id IN (?, ?)", [$newer->getId(), $newer->getId(), $older->getId()]);
+        $this->allocationAt($hospital, $older, '10:00');
+        $this->writeAgain(array_map(static fn (array $row): array => ['import_id' => $newer->getId()] + $row, $this->allocationRows($older)));
+
+        $service = self::getContainer()->get(ImportAllocationDeduplicationService::class);
+        self::assertInstanceOf(ImportAllocationDeduplicationService::class, $service);
+        $import = $this->encounterEntityManager()->find(Import::class, $newer->getId());
+        self::assertInstanceOf(Import::class, $import);
+
+        self::assertSame(1, $service->deduplicateForImport($import)->deletedFromOtherImports);
+        self::assertNull($this->report($newer), 'No ED visits, so no decisions to keep.');
+    }
+
+    public function testAnUploadWithoutDuplicatesKeepsNoCarryOver(): void
+    {
+        ['ivena' => $ivena] = $this->arrange();
+        $hospital = $this->hospitalOf($ivena);
+        $other = $this->encounterImport($hospital, 'IVENA other', ImportType::ALLOCATION);
+        $this->allocationAt($hospital, $other, '18:00');
+
+        $service = self::getContainer()->get(ImportAllocationDeduplicationService::class);
+        self::assertInstanceOf(ImportAllocationDeduplicationService::class, $service);
+        $import = $this->encounterEntityManager()->find(Import::class, $other->getId());
+        self::assertInstanceOf(Import::class, $import);
+        $service->deduplicateForImport($import);
+
+        self::assertNull($this->report($other));
     }
 
     public function testAFailedRunKeepsTheDecisionsForTheNextSuccessfulRun(): void

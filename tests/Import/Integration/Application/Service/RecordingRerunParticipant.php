@@ -30,4 +30,18 @@ final class RecordingRerunParticipant implements ImportRerunParticipantInterface
             throw new \RuntimeException('snapshot failed');
         }
     }
+
+    /** @var list<array{import: int, allocations: list<int>, existing: int, insideTransaction: bool}> */
+    public array $duplicateCalls = [];
+
+    #[\Override]
+    public function beforeDuplicatesRemoved(int $importId, array $allocationIds): void
+    {
+        $this->duplicateCalls[] = [
+            'import' => $importId,
+            'allocations' => $allocationIds,
+            'existing' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM allocation WHERE id = ANY(CAST(? AS INT[]))', ['{'.implode(',', $allocationIds).'}']),
+            'insideTransaction' => $this->connection->isTransactionActive(),
+        ];
+    }
 }
