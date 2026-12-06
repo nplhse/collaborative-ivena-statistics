@@ -71,7 +71,8 @@ final class ProjectionDrawerFilterApplier
                 ->setParameter('drawerIsWorkAccident', $filter->isWorkAccident);
         }
 
-        if (null !== $filter->isInfectious) {
+        // A concrete infection wins over the infectious flag, as in StatisticsDrawerFilter::toQueryParams() (#2043).
+        if (null !== $filter->isInfectious && null === $filter->infection) {
             $qb->andWhere($filter->isInfectious ? 'p.infectionId IS NOT NULL' : 'p.infectionId IS NULL');
         }
 
