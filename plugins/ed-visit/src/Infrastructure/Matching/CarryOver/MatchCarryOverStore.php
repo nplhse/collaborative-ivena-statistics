@@ -27,13 +27,15 @@ final readonly class MatchCarryOverStore
     }
 
     /**
-     * Keeps the manual decisions of the import's allocations. A carry-over of the import that is still pending (an
-     * earlier attempt failed) is added to: an entry is only replaced by a decision on the same key and encounter
-     * that exists now. A restored carry-over starts again.
+     * Keeps the manual decisions of the import's allocations, or of the given allocations (of other imports, which
+     * the deduplication after this import is about to delete, E6), in the carry-over of the import. A carry-over that
+     * is still pending (an earlier attempt failed, or a rerun and a deduplication in one run) is added to: an entry is
+     * only replaced by a decision on the same key and encounter that exists now. A restored carry-over starts again.
      *
-     * @param list<string> $days arrival days of the import's allocations
+     * @param list<string>   $days          arrival days of the allocations
+     * @param list<int>|null $allocationIds the allocations to keep the decisions of; null for those of the import
      */
-    public function keep(int $importId, int $hospitalId, array $days, \DateTimeImmutable $now): void
+    public function keep(int $importId, int $hospitalId, array $days, \DateTimeImmutable $now, ?array $allocationIds = null): void
     {
         $carryOverId = (int) $this->connection->fetchOne(
             <<<'SQL'
@@ -63,8 +65,11 @@ SQL,
 
         $fingerprint = AllocationIdentityKey::eventFingerprintSql('a');
         $decisions = self::DECISIONS;
-        $parameters = ['carry_over' => $carryOverId, 'import' => $importId];
-        $types = ['carry_over' => Types::INTEGER, 'import' => Types::INTEGER];
+        [$scope, $source, $sourceType] = null === $allocationIds
+            ? ['a.import_id = :source', $importId, Types::INTEGER]
+            : ['a.id = ANY(CAST(:source AS INT[]))', '{'.implode(',', array_map(intval(...), $allocationIds)).'}', Types::STRING];
+        $parameters = ['carry_over' => $carryOverId, 'source' => $source];
+        $types = ['carry_over' => Types::INTEGER, 'source' => $sourceType];
 
         $this->connection->executeStatement(
             <<<SQL
@@ -72,7 +77,7 @@ DELETE FROM encounter_match_carry_over_item i
 USING encounter_match m
 JOIN allocation a ON a.id = m.allocation_id
 WHERE i.carry_over_id = :carry_over
-  AND a.import_id = :import
+  AND {$scope}
   AND m.status IN ({$decisions})
   AND i.encounter_id = m.encounter_id
   AND i.event_fingerprint = {$fingerprint}
@@ -95,33 +100,35 @@ SELECT
     m.plausibility_level, m.plausibility_decisive, m.decided_by_id, COALESCE(m.decided_at, m.created_at), m.created_at
 FROM encounter_match m
 JOIN allocation a ON a.id = m.allocation_id
-WHERE a.import_id = :import
+WHERE {$scope}
   AND m.status IN ({$decisions})
 SQL,
             $parameters,
             $types,
         );
 
-        $this->keepValidationItems($carryOverId, $importId);
+        $this->keepValidationItems($scope, $parameters, $types);
     }
 
     /**
      * Keeps the match validation items of the import's allocations (with or without verdict), which the rerun would
      * remove by cascade. An entry of a pending carry-over is replaced by the item now in the same sample and position.
      */
-    private function keepValidationItems(int $carryOverId, int $importId): void
+    /**
+     * @param array<string, int|string> $parameters carry_over and source
+     * @param array<string, string>     $types
+     */
+    private function keepValidationItems(string $scope, array $parameters, array $types): void
     {
         $fingerprint = AllocationIdentityKey::eventFingerprintSql('a');
-        $parameters = ['carry_over' => $carryOverId, 'import' => $importId];
-        $types = ['carry_over' => Types::INTEGER, 'import' => Types::INTEGER];
 
         $this->connection->executeStatement(
-            <<<'SQL'
+            <<<SQL
 DELETE FROM encounter_match_carry_over_validation_item k
 USING encounter_validation_item v
 JOIN allocation a ON a.id = v.allocation_id
 WHERE k.carry_over_id = :carry_over
-  AND a.import_id = :import
+  AND {$scope}
   AND k.sample_id = v.sample_id
   AND k.position = v.position
 SQL,
@@ -142,7 +149,7 @@ SELECT
     v.plausibility_decisive, v.verdict, v.replacement_encounter_id, v.decided_by_id, v.decided_at
 FROM encounter_validation_item v
 JOIN allocation a ON a.id = v.allocation_id
-WHERE a.import_id = :import
+WHERE {$scope}
 SQL,
             $parameters,
             $types,

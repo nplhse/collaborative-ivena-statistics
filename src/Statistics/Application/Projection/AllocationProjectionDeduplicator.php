@@ -59,12 +59,17 @@ final readonly class AllocationProjectionDeduplicator
         return $this->executeScoped($progress, null, null);
     }
 
+    /**
+     * @param (\Closure(non-empty-list<int>): void)|null $beforeDelete called with the allocation ids to delete, in the
+     *                                                                 deleting transaction before anything is deleted
+     */
     public function executeForHospital(
         int $hospitalId,
         int $triggeringImportId,
         ?DeduplicationProgressCallback $progress = null,
+        ?\Closure $beforeDelete = null,
     ): DeduplicationResult {
-        return $this->executeScoped($progress, $hospitalId, $triggeringImportId);
+        return $this->executeScoped($progress, $hospitalId, $triggeringImportId, $beforeDelete);
     }
 
     private function analyzeScoped(?DeduplicationProgressCallback $progress, ?int $hospitalId): DeduplicationReport
@@ -115,10 +120,14 @@ final readonly class AllocationProjectionDeduplicator
         return $report;
     }
 
+    /**
+     * @param (\Closure(non-empty-list<int>): void)|null $beforeDelete
+     */
     private function executeScoped(
         ?DeduplicationProgressCallback $progress,
         ?int $hospitalId,
         ?int $triggeringImportId,
+        ?\Closure $beforeDelete = null,
     ): DeduplicationResult {
         $report = $this->analyzeScoped($progress, $hospitalId);
 
@@ -137,6 +146,10 @@ final readonly class AllocationProjectionDeduplicator
             $this->connection->beginTransaction();
 
             try {
+                if ($beforeDelete instanceof \Closure && [] !== $duplicateIds) {
+                    $beforeDelete($duplicateIds);
+                }
+
                 foreach (array_chunk($duplicateIds, self::BATCH_SIZE) as $batch) {
                     ++$batchIndex;
                     $this->notify(
