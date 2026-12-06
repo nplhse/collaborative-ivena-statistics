@@ -4,6 +4,9 @@
 
 Amended by [ADR 037](037-encounter-case-hub-and-schema-plugins.md): matching belongs to the `ed_visit` schema.
 
+Amended by [ADR 050](050-carry-over-of-match-decisions-on-reprocess.md): reprocessing, requeueing and the
+deduplication carry manual decisions and validation verdicts over to the new allocations; deletion is unchanged.
+
 ## Context
 
 Without a shared identifier (the ORBIS MTS export has no IVENA case number), an ED visit can only be
@@ -80,6 +83,8 @@ confirmation in the pilot.
 - Deleting, reprocessing or requeueing an allocation import removes the links and manual decisions of
   its allocations (as ADR 029 does for the visits of an encounter import). A reprocessed import gets new
   allocations; the next run links them again automatically, manual decisions must be made again.
+  *Amended by ADR 050:* reprocessing and requeueing restore manual decisions and validation verdicts to the
+  new allocation with the same carry-over key before the next run; only deletion still loses them.
 
 ### Review
 
@@ -201,8 +206,9 @@ manual decisions stay, open proposals are recomputed by the next run over their 
 - Until calibration, the score is a ranking, not a probability
 - Wrong IVENA times or ages reduce linkage; such allocations remain unlinked
 - Greedy reservation in pass 1 can miss a better global assignment; only a person can swap
-- Reprocessing or requeueing an allocation import loses the manual decisions on its allocations; they
-  have to be made again
+- ~~Reprocessing or requeueing an allocation import loses the manual decisions on its allocations; they
+  have to be made again~~ Superseded by ADR 050: they are carried over where the carry-over key is unchanged;
+  decisions of allocations whose key changed are dropped and counted
 
 ## Alternatives
 
