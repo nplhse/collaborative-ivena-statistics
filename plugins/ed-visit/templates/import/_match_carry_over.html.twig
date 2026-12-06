@@ -1,7 +1,11 @@
-{# Match decisions carried over by the last reprocess of an allocation import (ADR 050, #2108). #}
+{# Match decisions carried over by the last reprocess of an allocation or ed_visit import (ADR 050, #2108). #}
 {% set d = 'encounter' %}
 <twig:Card title="{{ 'encounter.carry_over.title'|trans({}, d) }}" data-test="match-carry-over">
-    {% if carry_over.restoredAt is null %}
+    {% if ed_visit|default(false) %}
+        <p class="mb-2" data-test="match-carry-over-ed-visit">
+            {{ 'encounter.carry_over.ed_visit_counts'|trans({replaced: carry_over.replacedVisits, restored: carry_over.restored, dropped: carry_over.dropped, ambiguous: carry_over.ambiguous}, d) }}
+        </p>
+    {% elseif carry_over.restoredAt is null %}
         <p class="mb-2" data-test="match-carry-over-pending">{{ 'encounter.carry_over.pending'|trans({}, d) }}</p>
     {% else %}
         <p class="mb-2" data-test="match-carry-over-counts">

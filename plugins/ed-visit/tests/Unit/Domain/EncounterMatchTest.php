@@ -79,6 +79,29 @@ final class EncounterMatchTest extends TestCase
         $this->match(MatchStatus::Proposed)->carryOverDecision(MatchStatus::Proposed, null, new \DateTimeImmutable());
     }
 
+    public function testAConfirmedLinkIsReopenedAsPreviouslyConfirmedProposalUntilDecided(): void
+    {
+        $match = $this->match(MatchStatus::Proposed);
+        $user = new User();
+        $match->decide(MatchStatus::Confirmed, $user, new \DateTimeImmutable('2026-11-12 09:30'));
+
+        $match->reopenAsPreviouslyConfirmed();
+
+        self::assertSame(MatchStatus::Proposed, $match->getStatus());
+        self::assertTrue($match->isPreviouslyConfirmed());
+        self::assertSame($user, $match->getDecidedBy(), 'The earlier confirmation stays as provenance.');
+
+        $match->decide(MatchStatus::Rejected, $user, new \DateTimeImmutable('2026-11-20 10:00'));
+        self::assertFalse($match->isPreviouslyConfirmed(), 'A new decision ends the mark.');
+    }
+
+    public function testOnlyAConfirmedLinkIsReopened(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        $this->match(MatchStatus::AutoAccepted)->reopenAsPreviouslyConfirmed();
+    }
+
     public function testAPairDoesNotStartAsDecision(): void
     {
         $this->expectException(\InvalidArgumentException::class);

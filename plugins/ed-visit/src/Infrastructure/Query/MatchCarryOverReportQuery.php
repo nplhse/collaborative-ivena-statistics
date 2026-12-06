@@ -20,12 +20,12 @@ final readonly class MatchCarryOverReportQuery
     /**
      * The report, or null when the import has none.
      *
-     * @return array{restoredAt: ?\DateTimeImmutable, restored: int, dropped: int, ambiguous: int, validationRestored: int, validationDropped: int, validationAmbiguous: int}|null
+     * @return array{restoredAt: ?\DateTimeImmutable, restored: int, dropped: int, ambiguous: int, validationRestored: int, validationDropped: int, validationAmbiguous: int, replacedVisits: int}|null
      */
     public function forImport(int $importId): ?array
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT restored_at, restored, dropped, ambiguous, validation_restored, validation_dropped, validation_ambiguous FROM encounter_match_carry_over WHERE import_id = :import',
+            'SELECT restored_at, restored, dropped, ambiguous, validation_restored, validation_dropped, validation_ambiguous, replaced_visits FROM encounter_match_carry_over WHERE import_id = :import',
             ['import' => $importId],
             ['import' => Types::INTEGER],
         );
@@ -41,6 +41,7 @@ final readonly class MatchCarryOverReportQuery
             'validationRestored' => (int) $row['validation_restored'],
             'validationDropped' => (int) $row['validation_dropped'],
             'validationAmbiguous' => (int) $row['validation_ambiguous'],
+            'replacedVisits' => (int) $row['replaced_visits'],
         ];
     }
 }

@@ -23,6 +23,9 @@
         {% if row.swap %}
             <twig:Badge variant="purple" data-test="encounter-review-swap-badge">{{ 'encounter.review.kind.swap_badge'|trans({}, 'encounter') }}</twig:Badge>
         {% endif %}
+        {% if row.previously_confirmed|default(false) %}
+            <twig:Badge variant="green" title="{{ 'encounter.review.status.previously_confirmed_help'|trans({}, 'encounter') }}" data-test="encounter-review-previously-confirmed">{{ 'encounter.review.status.previously_confirmed'|trans({}, 'encounter') }}</twig:Badge>
+        {% endif %}
         {% if row.open_conflict %}
             <twig:Badge variant="orange" data-test="encounter-review-conflict">{{ 'encounter.review.status.conflict'|trans({}, 'encounter') }}</twig:Badge>
         {% endif %}

@@ -12,7 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * The carry-over of match decisions for one allocation import (ADR 050, #2108): while pending, the decisions
  * kept before its rerun (MatchCarryOverItem) wait for its next successful run; after the restore, the report
- * of that restore.
+ * of that restore. For an `ed_visit` import, the report of its last reprocess: replaced visits, confirmed links
+ * offered again as proposals (`restored`), dropped decisions and ambiguous visits (written at once, never pending).
  *
  * One row per import. A rerun before the restore adds to the pending items; a rerun after it starts a new
  * carry-over in the same row. Goes with its import (deletion keeps today's behaviour) and with its hospital.
@@ -63,6 +64,9 @@ class MatchCarryOver
         private int $validationDropped = 0,
         #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
         private int $validationAmbiguous = 0,
+        /** `ed_visit` import: visits whose fingerprint changed that took over their old encounter (E5). */
+        #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
+        private int $replacedVisits = 0,
     ) {
     }
 }
