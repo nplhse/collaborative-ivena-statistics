@@ -302,6 +302,10 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         self::assertSelectorTextContains('#hospital-participating-since', '17.03.2025');
         self::assertSelectorNotExists('#hospital_participant_edit_isParticipating');
         self::assertSelectorExists('#hospital-submission-reminder-hint a[href="/settings/notifications"]');
+        self::assertSame(
+            ['/hospitals/'.$hospitalId.'/edit', '/hospitals/'.$hospitalId.'/edit/participation', '/hospitals/'.$hospitalId.'/edit/address'],
+            \array_slice($crawler->filter('.list-group a')->each(static fn (Crawler $link): ?string => $link->attr('href')), 0, 3),
+        );
 
         $form = $crawler->selectButton('Save changes')->form();
         $switch = $form['hospital_participation_edit[isParticipating]'];
