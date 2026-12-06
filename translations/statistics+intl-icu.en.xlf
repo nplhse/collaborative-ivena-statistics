@@ -4805,6 +4805,10 @@
         <source>stats.analysis_explorer.description.breakdown_total</source>
         <target>Allocation counts grouped by {dimension}.</target>
       </trans-unit>
+      <trans-unit id="statsAex167" resname="stats.analysis_explorer.description.hospitals_breakdown_total">
+        <source>stats.analysis_explorer.description.hospitals_breakdown_total</source>
+        <target>Hospitals grouped by {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAex97" resname="stats.analysis_explorer.dimension.age_group">
         <source>stats.analysis_explorer.dimension.age_group</source>
         <target>Age group</target>
