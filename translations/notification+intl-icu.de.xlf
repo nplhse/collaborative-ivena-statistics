@@ -251,11 +251,11 @@
       </trans-unit>
       <trans-unit id="NtfE5BBDA0A" resname="notification.redacted.message">
         <source>notification.redacted.message</source>
-        <target>Sie haben keinen Zugriff mehr auf die Klinik, um die es in dieser Benachrichtigung ging.</target>
+        <target>Sie haben keinen Zugriff mehr auf das Krankenhaus, um das es in dieser Benachrichtigung ging.</target>
       </trans-unit>
       <trans-unit id="NtfCF01A719" resname="notification.redacted.title">
         <source>notification.redacted.title</source>
-        <target>Benachrichtigung zu einer Klinik</target>
+        <target>Benachrichtigung zu einem Krankenhaus</target>
       </trans-unit>
       <trans-unit id="NtfB8613ED5" resname="notification.title">
         <source>notification.title</source>
