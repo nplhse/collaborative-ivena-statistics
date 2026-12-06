@@ -329,9 +329,9 @@ rolled-back transaction closes it.
 earlier run or attempt of the same import: reprocess, batch requeue, redelivery and the resume of a failed run.
 Deletion does not call it.
 
-**Implementations:** `MatchDecisionSnapshot` (ED visit plugin): keeps the manual match decisions of an allocation
-import's allocations under their carry-over key (`AllocationIdentityKey`); `RestoreMatchDecisionsListener` writes
-them for the new allocations on `ImportCompleted`
+**Implementations:** `MatchDecisionSnapshot` (ED visit plugin): keeps the manual match decisions and the match
+validation items of an allocation import's allocations under their carry-over key (`AllocationIdentityKey`);
+`RestoreMatchDecisionsListener` writes them for the new allocations on `ImportCompleted`
 ([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
 
 Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)
@@ -351,7 +351,7 @@ when the import is not its concern.
 **Consumer:** `ImportDetailViewFactory` (import detail page, imports of every type)
 
 **Implementations:** `MatchCarryOverImportSection` (ED visit plugin): on an allocation import, the match decisions its
-last reprocess restored, dropped or found ambiguous, for people with `EncounterAttribute::REVIEW` on the hospital
+last reprocess restored, dropped or found ambiguous (link decisions and validation items), for people with `EncounterAttribute::REVIEW` on the hospital
 ([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
 
 Lets a context show something about an import it did not create, without a dependency from `Import` on that

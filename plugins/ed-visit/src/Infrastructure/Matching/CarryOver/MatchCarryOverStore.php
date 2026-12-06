@@ -10,9 +10,10 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 
 /**
- * SQL of the carry-over of match decisions (ADR 050, #2108): keeps the manual decisions of an allocation import
- * before its rerun removes them (`encounter_match_carry_over`, `encounter_match_carry_over_item`), finds the new
- * allocations with the same carry-over key (AllocationIdentityKey) and stores the report of the restore.
+ * SQL of the carry-over of match decisions and validation items (ADR 050, #2108): keeps the manual decisions and
+ * the match validation items of an allocation import before its rerun removes them (`encounter_match_carry_over`,
+ * `encounter_match_carry_over_item`, `encounter_match_carry_over_validation_item`), finds the new allocations with
+ * the same carry-over key (AllocationIdentityKey) and stores the report of the restore.
  */
 final readonly class MatchCarryOverStore
 {
@@ -50,7 +51,10 @@ ON CONFLICT (import_id) DO UPDATE SET
     restored_at = NULL,
     restored = 0,
     dropped = 0,
-    ambiguous = 0
+    ambiguous = 0,
+    validation_restored = 0,
+    validation_dropped = 0,
+    validation_ambiguous = 0
 RETURNING id
 SQL,
             ['import' => $importId, 'hospital' => $hospitalId, 'days' => json_encode($days, \JSON_THROW_ON_ERROR), 'now' => $now],
@@ -93,6 +97,52 @@ FROM encounter_match m
 JOIN allocation a ON a.id = m.allocation_id
 WHERE a.import_id = :import
   AND m.status IN ({$decisions})
+SQL,
+            $parameters,
+            $types,
+        );
+
+        $this->keepValidationItems($carryOverId, $importId);
+    }
+
+    /**
+     * Keeps the match validation items of the import's allocations (with or without verdict), which the rerun would
+     * remove by cascade. An entry of a pending carry-over is replaced by the item now in the same sample and position.
+     */
+    private function keepValidationItems(int $carryOverId, int $importId): void
+    {
+        $fingerprint = AllocationIdentityKey::eventFingerprintSql('a');
+        $parameters = ['carry_over' => $carryOverId, 'import' => $importId];
+        $types = ['carry_over' => Types::INTEGER, 'import' => Types::INTEGER];
+
+        $this->connection->executeStatement(
+            <<<'SQL'
+DELETE FROM encounter_match_carry_over_validation_item k
+USING encounter_validation_item v
+JOIN allocation a ON a.id = v.allocation_id
+WHERE k.carry_over_id = :carry_over
+  AND a.import_id = :import
+  AND k.sample_id = v.sample_id
+  AND k.position = v.position
+SQL,
+            $parameters,
+            $types,
+        );
+
+        $this->connection->executeStatement(
+            <<<SQL
+INSERT INTO encounter_match_carry_over_validation_item (
+    carry_over_id, case_id_hash, event_fingerprint, source_item_id, source_allocation_id, sample_id, position, stratum,
+    band, encounter_id, sampled_status, score, points, pass, matcher_version, plausibility_snapshot_id,
+    plausibility_decisive, verdict, replacement_encounter_id, decided_by_id, decided_at
+)
+SELECT
+    :carry_over, a.case_id_hash, {$fingerprint}, v.id, a.id, v.sample_id, v.position, v.stratum,
+    v.band, v.encounter_id, v.sampled_status, v.score, v.points, v.pass, v.matcher_version, v.plausibility_snapshot_id,
+    v.plausibility_decisive, v.verdict, v.replacement_encounter_id, v.decided_by_id, v.decided_at
+FROM encounter_validation_item v
+JOIN allocation a ON a.id = v.allocation_id
+WHERE a.import_id = :import
 SQL,
             $parameters,
             $types,
@@ -148,15 +198,38 @@ SQL,
     }
 
     /**
+     * @return list<CarryOverValidationItem>
+     */
+    public function validationItems(int $carryOverId): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+SELECT id, source_item_id, source_allocation_id, sample_id, position, stratum, band, encounter_id, sampled_status, score,
+       points, pass, matcher_version, plausibility_snapshot_id, plausibility_decisive, verdict, replacement_encounter_id,
+       decided_by_id, decided_at
+FROM encounter_match_carry_over_validation_item
+WHERE carry_over_id = :carry_over
+ORDER BY id
+SQL,
+            ['carry_over' => $carryOverId],
+            ['carry_over' => Types::INTEGER],
+        );
+
+        return array_map(CarryOverValidationItem::fromRow(...), $rows);
+    }
+
+    /**
      * The allocations of the hospital with the carry-over key of each item, among the given arrival days (the key
      * contains the arrival time, so a matching allocation arrives on one of the days of the removed ones).
      *
      * @param list<string> $days
+     * @param bool         $validation the validation items instead of the link decisions
      *
      * @return array<int, list<int>> allocation ids by item id; items without allocation are missing
      */
-    public function targets(int $carryOverId, int $hospitalId, array $days): array
+    public function targets(int $carryOverId, int $hospitalId, array $days, bool $validation = false): array
     {
+        $table = $validation ? 'encounter_match_carry_over_validation_item' : 'encounter_match_carry_over_item';
         if ([] === $days) {
             return [];
         }
@@ -166,7 +239,7 @@ SQL,
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
 SELECT i.id AS item_id, a.id AS allocation_id
-FROM encounter_match_carry_over_item i
+FROM {$table} i
 JOIN allocation a
   ON a.hospital_id = :hospital
  AND a.arrival_at >= CAST(:from AS date)
@@ -193,15 +266,32 @@ SQL,
      */
     public function finish(int $carryOverId, CarryOverResult $result, \DateTimeImmutable $now): void
     {
+        foreach (['encounter_match_carry_over_item', 'encounter_match_carry_over_validation_item'] as $table) {
+            $this->connection->executeStatement(
+                sprintf('DELETE FROM %s WHERE carry_over_id = :carry_over', $table),
+                ['carry_over' => $carryOverId],
+                ['carry_over' => Types::INTEGER],
+            );
+        }
         $this->connection->executeStatement(
-            'DELETE FROM encounter_match_carry_over_item WHERE carry_over_id = :carry_over',
-            ['carry_over' => $carryOverId],
-            ['carry_over' => Types::INTEGER],
-        );
-        $this->connection->executeStatement(
-            'UPDATE encounter_match_carry_over SET restored_at = :now, restored = :restored, dropped = :dropped, ambiguous = :ambiguous WHERE id = :carry_over',
-            ['now' => $now, 'restored' => $result->restored, 'dropped' => $result->dropped, 'ambiguous' => $result->ambiguous, 'carry_over' => $carryOverId],
-            ['now' => Types::DATETIME_IMMUTABLE, 'restored' => Types::INTEGER, 'dropped' => Types::INTEGER, 'ambiguous' => Types::INTEGER, 'carry_over' => Types::INTEGER],
+            <<<'SQL'
+UPDATE encounter_match_carry_over
+SET restored_at = :now, restored = :restored, dropped = :dropped, ambiguous = :ambiguous,
+    validation_restored = :validation_restored, validation_dropped = :validation_dropped,
+    validation_ambiguous = :validation_ambiguous
+WHERE id = :carry_over
+SQL,
+            [
+                'now' => $now,
+                'restored' => $result->restored,
+                'dropped' => $result->dropped,
+                'ambiguous' => $result->ambiguous,
+                'validation_restored' => $result->validationRestored,
+                'validation_dropped' => $result->validationDropped,
+                'validation_ambiguous' => $result->validationAmbiguous,
+                'carry_over' => $carryOverId,
+            ],
+            ['now' => Types::DATETIME_IMMUTABLE, 'carry_over' => Types::INTEGER],
         );
     }
 
@@ -216,14 +306,19 @@ UPDATE encounter_match_carry_over c
 SET restored_at = :now,
     restored = 0,
     dropped = (SELECT COUNT(*) FROM encounter_match_carry_over_item i WHERE i.carry_over_id = c.id),
-    ambiguous = 0
+    ambiguous = 0,
+    validation_restored = 0,
+    validation_dropped = (SELECT COUNT(*) FROM encounter_match_carry_over_validation_item v WHERE v.carry_over_id = c.id),
+    validation_ambiguous = 0
 WHERE c.restored_at IS NULL AND c.prepared_at < :cutoff
 SQL,
             ['now' => $now, 'cutoff' => $cutoff],
             ['now' => Types::DATETIME_IMMUTABLE, 'cutoff' => Types::DATETIME_IMMUTABLE],
         );
-        $this->connection->executeStatement(
-            'DELETE FROM encounter_match_carry_over_item i USING encounter_match_carry_over c WHERE i.carry_over_id = c.id AND c.restored_at IS NOT NULL',
-        );
+        foreach (['encounter_match_carry_over_item', 'encounter_match_carry_over_validation_item'] as $table) {
+            $this->connection->executeStatement(
+                sprintf('DELETE FROM %s i USING encounter_match_carry_over c WHERE i.carry_over_id = c.id AND c.restored_at IS NOT NULL', $table),
+            );
+        }
     }
 }

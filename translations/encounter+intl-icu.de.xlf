@@ -4513,6 +4513,10 @@
         <source>encounter.carry_over.open_review</source>
         <target>Abgleichsprüfung öffnen</target>
       </trans-unit>
+      <trans-unit id="Enc0C884AD3" resname="encounter.carry_over.validation_counts">
+        <source>encounter.carry_over.validation_counts</source>
+        <target>Abgleichsvalidierung: {restored, plural, one {# Stichprobeneintrag wiederhergestellt} other {# Stichprobeneinträge wiederhergestellt}}, {dropped} verworfen, {ambiguous} mehrdeutig.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

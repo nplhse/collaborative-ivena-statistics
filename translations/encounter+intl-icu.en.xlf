@@ -4513,6 +4513,10 @@
         <source>encounter.carry_over.open_review</source>
         <target>Open ED match review</target>
       </trans-unit>
+      <trans-unit id="Enc0C884AD3" resname="encounter.carry_over.validation_counts">
+        <source>encounter.carry_over.validation_counts</source>
+        <target>Match validation: {restored, plural, one {# sample item restored} other {# sample items restored}}, {dropped} dropped, {ambiguous} ambiguous.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
