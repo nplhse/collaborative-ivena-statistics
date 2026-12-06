@@ -297,7 +297,7 @@ The export of the own hospital's allocations does not apply extension filters.
 **Interface:** `ImportDataRemoverInterface` (`src/Import/Application/Contracts/`)
 
 **Consumer:** `ImportRelatedDataCleanupService::removeRows()`, used by import deletion and by the cleanup
-before a reprocess or a redelivered run
+before a reprocess or a redelivered run (there after the [rerun participants](#import-rerun-participants))
 
 **Implementations:** `EncounterImportDataRemover` (the records every encounter schema handler created for the
 import, their pending assignments and decisions, #1047, #1274, #1307; encounters with other records stay, #1300;
@@ -318,6 +318,26 @@ page and the administration show it as a flash message, a bulk deletion counts t
 (`import.bulk_delete.refused`), and the deletion after an encounter key change skips it
 (`encounter.key_change.import_refused`). Callers reset the entity manager after a refusal, because the
 rolled-back transaction closes it.
+
+## Import rerun participants
+
+**Tag:** `import.rerun_participant`
+
+**Interface:** `ImportRerunParticipantInterface` (`src/Import/Application/Contracts/`)
+
+**Consumer:** `ImportPreviousRunCleanupService::cleanup()`, i.e. the cleanup before a run replaces the data of an
+earlier run or attempt of the same import: reprocess, batch requeue, redelivery and the resume of a failed run.
+Deletion does not call it.
+
+**Implementations:** none yet; the ED visit plugin keeps the match decisions of the import's allocations here
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+
+Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)
+remove it, without a dependency from `Import` on that context. `beforeRerun(int $importId)` runs for every import
+type in the same transaction as the removers and before them, so the import's rows still exist. A participant that
+throws stops the cleanup: nothing is removed, and the exception reaches the run. Restoring is up to the participant, for example in a
+listener on `ImportCompleted`; Import keeps nothing for it. A participant checks the import type itself and returns
+when the import is not its concern.
 
 ## Import workflow dispatchers
 
