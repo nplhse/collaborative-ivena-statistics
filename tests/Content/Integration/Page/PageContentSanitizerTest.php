@@ -11,7 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Proves the `page_richtext` sanitizer configuration (config/packages/framework.yaml) behind the page content; which
- * blocks and fields are sanitized is covered by {@see \App\Tests\Content\Unit\Page\PageContentSanitizerTest}.
+ * blocks and fields are sanitized is covered by {@see \App\Tests\Content\Unit\Application\Page\PageContentSanitizerTest}.
  */
 final class PageContentSanitizerTest extends KernelTestCase
 {
