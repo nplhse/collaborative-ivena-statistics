@@ -89,6 +89,10 @@ that tells a caller which values exist.
 
 - Text and enum values fall back to their defaults (`period`, `scope`, `cohort`, drawer filters, `comparison_*`, report
   type, Insights compare selection, isochrone `dimension`).
+- Contradicting drawer values: a concrete `infection` wins over the infectious flag. `StatisticsDrawerFilterFactory`
+  derives the presence from `infection` when it is set, `StatisticsDrawerFilter::toQueryParams()` drops the flag, and
+  `ProjectionDrawerFilterApplier` / `ProjectionDrawerFilterSql` ignore `isInfectious` next to an `infection`, so the
+  cases with that infection are counted instead of none (#2043).
 - Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
   `closedCount`, `assignmentLimit`, `usePageScope`); an invalid number counts as missing, never as "400 Bad Request".
 - A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages

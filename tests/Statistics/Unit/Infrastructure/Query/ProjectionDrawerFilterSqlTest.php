@@ -85,6 +85,19 @@ final class ProjectionDrawerFilterSqlTest extends TestCase
         self::assertSame([], $unknownAge);
     }
 
+    /**
+     * #2043: "not infectious" and infection 12 together would match nothing; the concrete infection wins.
+     */
+    public function testConcreteInfectionWinsOverInfectiousFlag(): void
+    {
+        [$conditions, $params] = new ProjectionDrawerFilterSql()->apply(
+            new StatisticsDrawerFilter(isInfectious: false, infection: 12),
+        );
+
+        self::assertSame(['infection_id = :drawer_infection_id'], $conditions);
+        self::assertSame(['drawer_infection_id' => 12], $params);
+    }
+
     public function testAppliesDepartmentWasClosedPredicate(): void
     {
         [$closed] = new ProjectionDrawerFilterSql()->apply(
