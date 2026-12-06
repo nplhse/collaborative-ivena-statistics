@@ -12,7 +12,9 @@ use App\Engagement\Application\MonthlyReminderSender;
 use App\Engagement\UI\Console\Input\MonthlyReminderPreviewInput;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Mail\LocalMailCatcher;
+use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\Clock\DatePoint;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\MapInput;
 use Symfony\Component\Console\Command\Command;
@@ -36,6 +38,7 @@ final readonly class MonthlyReminderPreviewCommand
         private TranslatorInterface $translator,
         private LocalMailCatcher $mailCatcher,
         #[Autowire(param: 'app.mailer_dsn')] private string $mailerDsn,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -47,6 +50,18 @@ final readonly class MonthlyReminderPreviewCommand
             $io->error('Option --hospital-id is required.');
 
             return Command::INVALID;
+        }
+
+        $referenceDate = null;
+        if (null !== $input->date) {
+            try {
+                // Relative values ("-1 month", "yesterday") count from the app clock, not the wall clock (#2181).
+                $referenceDate = new DatePoint($input->date, reference: $this->clock->now());
+            } catch (\Exception) {
+                $io->error(sprintf('Could not read --date "%s" as a date.', $input->date));
+
+                return Command::INVALID;
+            }
         }
 
         $hospital = $this->hospitalRepository->findById($input->hospitalId);
@@ -69,7 +84,6 @@ final readonly class MonthlyReminderPreviewCommand
             }
         }
 
-        $referenceDate = $input->date;
         $owner = $hospital->getOwner();
         $ownerLocale = $this->localeResolver->resolveForUser($owner);
 

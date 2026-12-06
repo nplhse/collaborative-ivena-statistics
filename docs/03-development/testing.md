@@ -209,6 +209,8 @@ Absolute values stay fine: `new \DateTimeImmutable('2026-05-01 00:00:00')`, `new
 
 Parsing with `createFromFormat()` always starts the format with `!`: `\DateTimeImmutable::createFromFormat('!Y-m-d', $value)`. Without it, every field the format does not mention comes from the current time, so `'Y-m-d'` returns the date with the time of day the code runs at.
 
+Input strings need the same care, because PHPStan only sees constant strings (#2181). A date from a console option, a query parameter, a cursor or a form either accepts only absolute values with a strict format (`createFromFormat('!Y-m-d', $value)`, then compare `format()` with the input), or reads relative values from the clock: `new DatePoint($value, reference: $this->clock->now())` (`Symfony\Component\Clock\DatePoint`). `new \DateTimeImmutable($input)` would turn "-2 days" or "today" into the wall-clock date. Values the application stored itself (database columns, manifests) are absolute and stay fine; a cursor or link parameter comes back through the request and counts as input.
+
 PHPStan checks PHP only; in templates `'now'|date` reads the system time unnoticed.
 
 PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function` and `wallClock.createFromFormat`; there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.

@@ -41,6 +41,7 @@ final class ProfileActivityCursorTest extends TestCase
             'type' => 'post_published',
             'stableId' => ProfileActivityCursor::padId(8),
         ])];
+        yield 'relative date' => [self::encode(['v' => 2, 'occurredAt' => 'now', 'id' => 8, 'joined' => false])];
     }
 
     #[DataProvider('invalidCursors')]
