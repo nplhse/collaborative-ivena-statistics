@@ -20,8 +20,8 @@ final class MonthlyReminderPeriodResolverTest extends TestCase
         self::assertSame(2025, $result['uploadYear']);
         self::assertSame(12, $result['uploadMonth']);
         self::assertCount(12, $result['chartMonthKeys']);
-        self::assertSame('2026-01', $result['chartMonthKeys'][11]);
-        self::assertSame('2025-02', $result['chartMonthKeys'][0]);
+        self::assertSame('2025-12', $result['chartMonthKeys'][11]);
+        self::assertSame('2025-01', $result['chartMonthKeys'][0]);
     }
 
     public function testResolveOnFirstOfMonthSeparatesUploadAndInsightsByOneMonth(): void
@@ -33,6 +33,22 @@ final class MonthlyReminderPeriodResolverTest extends TestCase
         self::assertSame(5, $result['reportingMonth']);
         self::assertSame(2026, $result['uploadYear']);
         self::assertSame(6, $result['uploadMonth']);
+    }
+
+    /**
+     * The reminder of 01.07.2026 asks for the June upload, so the window is July 2025 – June 2026 (#1936).
+     */
+    public function testTheTwelveMonthsEndWithTheUploadMonth(): void
+    {
+        $resolver = new MonthlyReminderPeriodResolver(new MockClock());
+
+        $result = $resolver->resolve(new \DateTimeImmutable('2026-07-01 08:00:00', new \DateTimeZone('Europe/Berlin')));
+
+        self::assertSame(
+            ['2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'],
+            $result['chartMonthKeys'],
+        );
+        self::assertSame('2025-07-01 00:00:00', $result['chartStart']->format('Y-m-d H:i:s'));
     }
 
     public function testResolveWithoutReferenceDateUsesTheBerlinDateOfTheClock(): void
