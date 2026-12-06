@@ -320,7 +320,7 @@ showed no cases.
 age-group value excludes them, from numerator and denominator alike. They only count when no age
 group is selected. There is no "unknown" option. The drawer and the Explorer show this as a hint
 under the age-group field. Today the import rejects rows without an age (`AllocationRowDTO`, range
-1–99), but `allocation_stats_projection.age` is nullable, so the rule is part of the filter
+0–99), but `allocation_stats_projection.age` is nullable, so the rule is part of the filter
 definition and covered by tests.
 
 **Age distributions (#1795).** The same rule holds for every age-group distribution: the Overview
