@@ -162,6 +162,28 @@ The page (`owned_list.html.twig` with `_my_hospitals_summary.html.twig` and `_my
 - **Empty states**: no hospital (the existing empty state), a hospital without allocations (upload as primary
   action; a hint when imports failed or are still running), no data in the summary period ("No data yet").
 
+### Submission rhythm
+
+Owners and administrators (`HospitalVoter::EDIT`) choose how often the hospital submits its data on the edit page
+*Participation* (`/hospitals/{id}/edit/participation`, between general data and address in the edit sidebar, `Hospital::$submissionRhythm`, #2101,
+[ADR 050](../../02-architecture/decisions/050-chosen-submission-rhythm.md)): *monthly*, *quarterly*, *yearly* or
+*not chosen* (the default, also after the migration). The page also holds the participation switch with the date
+since when the hospital takes part (`participatingSince`); the general page keeps the master data. The rhythm can be
+cleared again. Changes are audited like the other hospital fields (intent `hospital.participant.updated`, section
+`participation`; in the admin `hospital.admin.updated`). The hospital page names the rhythm only for those who may
+change it. Below the rhythm, the owner sees that the data submission reminder goes to them and a link to the
+notification settings, where they switch it on or off.
+
+While no rhythm is chosen, the page suggests one from the usual upload cycle the
+[upload cycle check](../import/import-pipeline.md#upload-cycle-check) derives (`SubmissionRhythm::suggestedForCycle()`):
+up to 45 days monthly, up to 182 days quarterly, above that yearly. Nothing is preselected. Hospitals with fewer than
+`minimum_imports` uploads in the window, or that do not participate, get no suggestion.
+
+Without a chosen rhythm the reminder stays monthly and the upload cycle is derived from the upload history
+([upload cycle check](../import/import-pipeline.md#upload-cycle-check)). The admin hospital list shows the rhythm
+in its own column, with a grey *Not chosen* badge for participating hospitals; the detail page adds what that means.
+The list can be filtered by rhythm, *not chosen* included (`NullableChoiceFilter`), and by participation.
+
 ### Queries and cache
 
 `MyHospitalsScopeResolver` reads the hospitals with their state and dispatch area (shown on every card) and the

@@ -3649,6 +3649,14 @@
         <source>admin_notification.email.user_registered.note</source>
         <target>Damit die Person Daten importieren und alle Auswertungen nutzen kann, braucht sie die Teilnehmerrolle.</target>
       </trans-unit>
+      <trans-unit id="admCrudHospitalFieldSubmissionRhythmDe" resname="admin.hospital.field.submission_rhythm">
+        <source>admin.hospital.field.submission_rhythm</source>
+        <target>Voraussichtlicher Import-Rhythmus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalSubmissionRhythmNotChosenHintDe" resname="admin.hospital.submission_rhythm.not_chosen_hint">
+        <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
+        <target>Kein Rhythmus gewählt: Die Erinnerung kommt monatlich, und der Zyklus wird aus den bisherigen Importen abgeleitet.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

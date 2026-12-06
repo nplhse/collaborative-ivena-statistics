@@ -215,6 +215,18 @@
                                     <span class="text-secondary">-</span>
                                 {% endif %}
                             </div>
+                            {# Only for those who may change it (owner, administrators): ADR 050. #}
+                            {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::EDIT'), hospital) %}
+                                <div id="hospital-submission-rhythm" class="mb-2">
+                                    <twig:ux:icon name="tabler:calendar-time" width="1.5em" height="1.5em"  />
+                                    {{ 'hospital.submission_rhythm.label'|trans({}, 'allocation') }}
+                                    {% if hospital.submissionRhythm %}
+                                        <strong>{{ ('hospital.submission_rhythm.' ~ hospital.submissionRhythm.value)|trans({}, 'allocation') }}</strong>
+                                    {% else %}
+                                        <span class="text-secondary">{{ 'hospital.submission_rhythm.not_chosen'|trans({}, 'allocation') }}</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                     </twig:Card>
                 </div>
             </div>

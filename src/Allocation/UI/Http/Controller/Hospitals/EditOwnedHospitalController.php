@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Allocation\UI\Http\Controller\Hospitals;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Security\Voter\HospitalVoter;
 use App\Allocation\UI\Form\HospitalParticipantAddressEditType;
 use App\Allocation\UI\Form\HospitalParticipantEditType;
+use App\Allocation\UI\Form\HospitalParticipationEditType;
+use App\Import\Application\Cycle\ImportCycleAssessment;
+use App\Import\Application\Cycle\ImportCycleMonitor;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +28,7 @@ final class EditOwnedHospitalController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly AuditContext $auditContext,
+        private readonly ImportCycleMonitor $importCycles,
     ) {
     }
 
@@ -47,6 +52,41 @@ final class EditOwnedHospitalController extends AbstractController
             HospitalParticipantAddressEditType::class,
             'address'
         );
+    }
+
+    #[Route('/hospitals/{id}/edit/participation', name: 'app_hospitals_edit_participation', methods: ['GET', 'POST'])]
+    public function editParticipation(Request $request, Hospital $hospital): Response
+    {
+        return $this->handleEdit(
+            $request,
+            $hospital,
+            HospitalParticipationEditType::class,
+            'participation'
+        );
+    }
+
+    /**
+     * Usual upload cycle derived from the hospital's history and the rhythm that fits it, as a hint while no rhythm
+     * is chosen (ADR 050); null once a rhythm is chosen or without enough uploads for a usual cycle.
+     *
+     * @return array{observedCycleDays: int, rhythm: SubmissionRhythm}|null
+     */
+    private function rhythmSuggestion(Hospital $hospital): ?array
+    {
+        $hospitalId = $hospital->getId();
+        if (null === $hospitalId || $hospital->getSubmissionRhythm() instanceof SubmissionRhythm) {
+            return null;
+        }
+
+        $assessment = $this->importCycles->assessment($hospitalId);
+        if (!$assessment instanceof ImportCycleAssessment) {
+            return null;
+        }
+
+        return [
+            'observedCycleDays' => $assessment->expectedCycleDays,
+            'rhythm' => SubmissionRhythm::suggestedForCycle($assessment->expectedCycleDays),
+        ];
     }
 
     /**
@@ -78,6 +118,7 @@ final class EditOwnedHospitalController extends AbstractController
             'hospital' => $hospital,
             'form' => $form,
             'activeSection' => $section,
+            'rhythmSuggestion' => 'participation' === $section ? $this->rhythmSuggestion($hospital) : null,
         ]);
     }
 }

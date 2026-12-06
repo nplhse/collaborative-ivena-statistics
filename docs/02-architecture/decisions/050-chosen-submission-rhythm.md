@@ -34,6 +34,12 @@ Option 3 (maintainer decisions R1–R6 on #2101).
    nothing, so every existing hospital starts as *not chosen*. Whoever may edit the hospital (`HospitalVoter::EDIT`: its
    owner on the edit page under *My hospitals*, administrators in the admin hospital view) may set or clear it. Changes
    are audited like the other hospital fields (`Hospital` is `#[Audit\Audited]`).
+   The owner sets it on the page *Participation* of the hospital's edit pages, together with the participation
+   switch and the date since when the hospital takes part: both describe the commitment to the project, not master
+   data. While no rhythm is chosen, the page suggests one from the observed upload cycle (`ImportCyclePolicy`):
+   up to 45 days monthly, up to 182 days quarterly, above that yearly (the monthly *delayed* and the quarterly *late*
+   deadline of decision 3). The suggestion is a hint only; nothing is preselected or stored without the owner's
+   choice, and a hospital with too few uploads for a usual cycle gets none.
 2. **Not chosen means today.** Without a chosen rhythm the reminder stays monthly, the upload cycle is still derived by
    `ImportCyclePolicy`, and data freshness keeps the monthly rule. Nothing changes for a hospital until its rhythm is set.
 3. **Fixed deadlines per rhythm** replace the derived cycle in the assessment. The values are days since the last

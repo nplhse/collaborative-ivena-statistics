@@ -3649,6 +3649,14 @@
         <source>admin_notification.email.user_registered.note</source>
         <target>To import data and use all statistics, the person needs the participant role.</target>
       </trans-unit>
+      <trans-unit id="admCrudHospitalFieldSubmissionRhythm" resname="admin.hospital.field.submission_rhythm">
+        <source>admin.hospital.field.submission_rhythm</source>
+        <target>Expected import rhythm</target>
+      </trans-unit>
+      <trans-unit id="admHospitalSubmissionRhythmNotChosenHint" resname="admin.hospital.submission_rhythm.not_chosen_hint">
+        <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
+        <target>No rhythm chosen: the reminder is monthly and the cycle is derived from previous imports.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

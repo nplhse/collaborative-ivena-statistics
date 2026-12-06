@@ -7,6 +7,7 @@ namespace App\Allocation\Domain\Entity;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Shared\Domain\Traits\Blamable;
 use App\Shared\Domain\Traits\HasRequiredPublicId;
@@ -71,6 +72,10 @@ class Hospital implements \Stringable
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $participatingSince = null;
+
+    /** Null: not chosen, the reminder stays monthly and the upload cycle is derived from the history (ADR 050). */
+    #[ORM\Column(length: 16, nullable: true, enumType: SubmissionRhythm::class)]
+    private ?SubmissionRhythm $submissionRhythm = null;
 
     #[ORM\Column()]
     private \DateTimeImmutable $createdAt;
@@ -233,6 +238,18 @@ class Hospital implements \Stringable
     public function setLongitude(?float $longitude): static
     {
         $this->longitude = $longitude;
+
+        return $this;
+    }
+
+    public function getSubmissionRhythm(): ?SubmissionRhythm
+    {
+        return $this->submissionRhythm;
+    }
+
+    public function setSubmissionRhythm(?SubmissionRhythm $submissionRhythm): static
+    {
+        $this->submissionRhythm = $submissionRhythm;
 
         return $this;
     }

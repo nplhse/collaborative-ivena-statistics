@@ -8,14 +8,17 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -184,6 +187,125 @@ final class HospitalCrudControllerTest extends WebTestCase
             [HospitalLocation::MIXED, HospitalTier::EXTENDED, HospitalSize::LARGE],
             [$stored->getLocation(), $stored->getTier(), $stored->getSize()],
         );
+    }
+
+    /**
+     * The rhythm column names a chosen rhythm; a participating hospital without one gets a grey "Not chosen" badge
+     * (ADR 050), a hospital that does not participate a dash.
+     */
+    public function testHospitalIndexShowsTheSubmissionRhythm(): void
+    {
+        $client = $this->createAdminClient();
+        HospitalFactory::createOne(['name' => 'Klinikum Quarterly', 'isParticipating' => true, 'submissionRhythm' => SubmissionRhythm::Quarterly]);
+        HospitalFactory::createOne(['name' => 'Klinikum Not Chosen', 'isParticipating' => true]);
+        HospitalFactory::createOne(['name' => 'Klinikum Not Participating', 'isParticipating' => false]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Klinikum Not Chosen' => 'Not chosen', 'Klinikum Not Participating' => '—', 'Klinikum Quarterly' => 'Quarterly'], $this->columnByHospital($crawler, 'Expected import rhythm'));
+        self::assertCount(1, $crawler->filter('td span.badge.badge-secondary:contains("Not chosen")'));
+    }
+
+    public function testHospitalDetailExplainsAMissingSubmissionRhythm(): void
+    {
+        $client = $this->createAdminClient();
+        $hospital = HospitalFactory::createOne(['isParticipating' => true]);
+
+        $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'No rhythm chosen: the reminder is monthly and the cycle is derived from previous imports.');
+    }
+
+    public function testEditFormStoresAndClearsTheSubmissionRhythmWithAnAuditEntry(): void
+    {
+        $client = $this->createAdminClient();
+        $hospital = HospitalFactory::createOne();
+        $hospitalId = (int) $hospital->getId();
+
+        foreach (['yearly' => SubmissionRhythm::Yearly, '' => null] as $value => $expected) {
+            $form = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospitalId.'/edit')
+                ->selectButton('Save changes')->form();
+            $form['Hospital[submissionRhythm]'] = (string) $value;
+            $client->submit($form);
+
+            self::assertResponseRedirects();
+            $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+            $entityManager->clear();
+            self::assertSame($expected, $entityManager->find(Hospital::class, $hospitalId)?->getSubmissionRhythm());
+        }
+
+        $changes = array_map(
+            static fn (AuditEntry $entry): mixed => $entry->getChanges()['submissionRhythm'] ?? null,
+            self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEntry::class)->findBy(
+                ['entityClass' => Hospital::class, 'entityId' => (string) $hospitalId, 'intent' => 'hospital.admin.updated'],
+                ['id' => 'ASC'],
+            ),
+        );
+        self::assertSame([['old' => null, 'new' => 'yearly'], ['old' => 'yearly', 'new' => null]], $changes);
+    }
+
+    /**
+     * "Not chosen" selects NULL next to the stored values; "is not" keeps the others, NULL included only when
+     * "Not chosen" is not selected.
+     *
+     * @param list<string> $values
+     * @param list<string> $expected
+     */
+    #[DataProvider('submissionRhythmFilterProvider')]
+    public function testHospitalIndexFiltersBySubmissionRhythm(string $comparison, array $values, array $expected): void
+    {
+        $client = $this->createAdminClient();
+        HospitalFactory::createOne(['name' => 'Klinikum Monthly', 'submissionRhythm' => SubmissionRhythm::Monthly]);
+        HospitalFactory::createOne(['name' => 'Klinikum Quarterly', 'submissionRhythm' => SubmissionRhythm::Quarterly]);
+        HospitalFactory::createOne(['name' => 'Klinikum Yearly', 'submissionRhythm' => SubmissionRhythm::Yearly]);
+        HospitalFactory::createOne(['name' => 'Klinikum Not Chosen']);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital', [
+            'filters' => ['submissionRhythm' => ['comparison' => $comparison, 'value' => $values]],
+        ]);
+
+        self::assertResponseIsSuccessful();
+        $names = array_keys($this->columnByHospital($crawler, 'Expected import rhythm'));
+        sort($names);
+        self::assertSame($expected, $names);
+    }
+
+    /**
+     * @return array<string, array{string, list<string>, list<string>}>
+     */
+    public static function submissionRhythmFilterProvider(): array
+    {
+        return [
+            'not chosen' => ['=', ['__none__'], ['Klinikum Not Chosen']],
+            'quarterly or not chosen' => ['=', ['quarterly', '__none__'], ['Klinikum Not Chosen', 'Klinikum Quarterly']],
+            'not yearly' => ['!=', ['yearly'], ['Klinikum Monthly', 'Klinikum Not Chosen', 'Klinikum Quarterly']],
+            'neither monthly nor not chosen' => ['!=', ['monthly', '__none__'], ['Klinikum Quarterly', 'Klinikum Yearly']],
+        ];
+    }
+
+    /**
+     * Cell text of one index column for every hospital whose name starts with "Klinikum ".
+     *
+     * @return array<string, string>
+     */
+    private function columnByHospital(Crawler $crawler, string $header): array
+    {
+        $headers = $crawler->filter('table thead th')->each(static fn (Crawler $node): string => trim($node->text()));
+        $column = array_search($header, $headers, true);
+        self::assertIsInt($column, $header.' column missing');
+
+        $cells = [];
+        $crawler->filter('table tbody tr')->each(static function (Crawler $row) use (&$cells, $column): void {
+            $name = trim($row->filter('td')->eq(1)->text());
+            if (str_starts_with($name, 'Klinikum ')) {
+                $cells[$name] = trim($row->filter('td')->eq($column)->text());
+            }
+        });
+        ksort($cells);
+
+        return $cells;
     }
 
     private function createAdminClient(string $locale = 'en'): KernelBrowser
