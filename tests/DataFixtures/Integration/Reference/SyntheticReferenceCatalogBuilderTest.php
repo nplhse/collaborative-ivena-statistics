@@ -10,6 +10,7 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageR
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageWriter;
 use App\Allocation\Infrastructure\Faker\Provider\HesseDistrictPolygons;
 use App\DataFixtures\Reference\SyntheticReferenceCatalogBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class SyntheticReferenceCatalogBuilderTest extends KernelTestCase
@@ -56,10 +57,12 @@ final class SyntheticReferenceCatalogBuilderTest extends KernelTestCase
 
     public function testTheSameSeedGivesTheSameBytes(): void
     {
-        $first = $this->writer()->encode($this->builder()->build(7, 30));
+        self::assertSame($this->writer()->encode($this->builder()->build(7, 30)), $this->writer()->encode($this->builder()->build(7, 30)));
+    }
 
-        self::assertSame($first, $this->writer()->encode($this->builder()->build(7, 30)));
-        self::assertNotSame($first, $this->writer()->encode($this->builder()->build(8, 30)));
+    public function testAnotherSeedGivesOtherBytes(): void
+    {
+        self::assertNotSame($this->writer()->encode($this->builder()->build(7, 30)), $this->writer()->encode($this->builder()->build(8, 30)));
     }
 
     public function testIdsAreStableAcrossSeeds(): void
@@ -92,32 +95,41 @@ final class SyntheticReferenceCatalogBuilderTest extends KernelTestCase
         self::assertCount(24, $covered);
     }
 
-    public function testNoLabelOfTheBuiltCatalogIsACuratedLabel(): void
+    #[DataProvider('seeds')]
+    public function testNoLabelOfTheBuiltCatalogIsACuratedLabel(int $seed): void
     {
         $curated = array_flip(array_values(array_filter(
             array_map(trim(...), (array) file(self::CURATED_HASHES)),
             static fn (string $line): bool => '' !== $line && !str_starts_with($line, '#'),
         )));
 
-        foreach ([SyntheticReferenceCatalogBuilder::DEFAULT_SEED, 1, 2] as $seed) {
-            $package = $this->builder()->build($seed);
-            $labels = [];
-            foreach ([...$package->indicationsNormalized, ...$package->indicationsRaw, ...$package->indicationGroups] as $entry) {
-                $labels[] = $entry->name;
-            }
-            foreach ([...$package->departments, ...$package->specialities] as $entry) {
-                self::assertInstanceOf(AliasedEntry::class, $entry);
-                $labels[] = $entry->name;
-                foreach ($entry->aliases as $alias) {
-                    $labels[] = $alias->name;
-                }
-            }
-
-            foreach ($labels as $label) {
-                $hash = hash('sha256', mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $label))));
-                self::assertArrayNotHasKey($hash, $curated, sprintf('seed %d: "%s" is a curated label', $seed, $label));
+        $package = $this->builder()->build($seed);
+        $labels = [];
+        foreach ([...$package->indicationsNormalized, ...$package->indicationsRaw, ...$package->indicationGroups] as $entry) {
+            $labels[] = $entry->name;
+        }
+        foreach ([...$package->departments, ...$package->specialities] as $entry) {
+            self::assertInstanceOf(AliasedEntry::class, $entry);
+            $labels[] = $entry->name;
+            foreach ($entry->aliases as $alias) {
+                $labels[] = $alias->name;
             }
         }
+
+        foreach ($labels as $label) {
+            $hash = hash('sha256', mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $label))));
+            self::assertArrayNotHasKey($hash, $curated, \sprintf('"%s" is a curated label', $label));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function seeds(): iterable
+    {
+        yield 'the default seed' => [SyntheticReferenceCatalogBuilder::DEFAULT_SEED];
+        yield 'seed 1' => [1];
+        yield 'seed 2' => [2];
     }
 
     private function builder(): SyntheticReferenceCatalogBuilder

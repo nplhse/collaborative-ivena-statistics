@@ -10,61 +10,100 @@ use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
 use App\Allocation\Infrastructure\Query\DispatchAreaShapeStatusQuery;
 use App\DataFixtures\Reference\SyntheticReferenceCatalogBuilder;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+/**
+ * The group `reference` loads the synthetic catalog; the class loads it once.
+ */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class ReferenceFixtureLoadTest extends KernelTestCase
 {
     use LoadsFixtureGroups;
 
-    #[Test]
-    public function referenceGroupLoadsTheSyntheticCatalog(): void
+    /** @var array<string, int> rows per catalog type in the synthetic package */
+    private static array $packageCounts = [];
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::loadFixtureGroupsForTheClass(['reference']);
+
+        self::bootKernel();
+        /** @var ReferenceCatalogPackageWriter $writer */
+        $writer = self::getContainer()->get(ReferenceCatalogPackageWriter::class);
+        self::$packageCounts = new SyntheticReferenceCatalogBuilder($writer)->build()->meta->counts;
+        self::ensureKernelShutdown();
+    }
+
+    #[\Override]
+    protected function setUp(): void
     {
         self::bootKernel();
+    }
 
-        self::loadFixtureGroups(['reference'], true);
-
-        $container = self::getContainer();
+    #[Test]
+    #[DataProvider('catalogTypes')]
+    public function everyCatalogTypeHasTheRowsOfThePackage(ReferenceCatalogType $type): void
+    {
         /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var Connection $connection */
-        $connection = $container->get(Connection::class);
-        /** @var ReferenceCatalogPackageWriter $writer */
-        $writer = $container->get(ReferenceCatalogPackageWriter::class);
-        $package = new SyntheticReferenceCatalogBuilder($writer)->build();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
-        foreach (ReferenceCatalogType::importOrder() as $type) {
-            $table = $entityManager->getClassMetadata($type->entityClass())->getTableName();
-            self::assertSame($package->meta->counts[$type->value], (int) $connection->fetchOne(sprintf('SELECT COUNT(*) FROM %s', $table)), $type->value);
-        }
+        self::assertSame(self::$packageCounts[$type->value], $this->rowCount($entityManager->getClassMetadata($type->entityClass())->getTableName()));
+    }
 
-        self::assertSame(24, (int) $connection->fetchOne('SELECT COUNT(*) FROM dispatch_area'));
-        self::assertSame(208, (int) $connection->fetchOne('SELECT COUNT(*) FROM indication_normalized'));
-        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM hospital WHERE latitude IS NULL OR is_participating = true OR owner_id IS NOT NULL'));
-        self::assertGreaterThan(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM department_alias'));
+    #[Test]
+    public function theCatalogHas24DispatchAreasAnd208Indications(): void
+    {
+        self::assertSame(24, $this->rowCount('dispatch_area'));
+        self::assertSame(208, $this->rowCount('indication_normalized'));
+    }
 
-        $unlinked = (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM indication_normalized n
-             LEFT JOIN indication_raw r ON r.normalized_id = n.id
-             WHERE r.id IS NULL',
-        );
-        self::assertSame(0, $unlinked, 'Every normalized indication must have a linked raw row.');
+    #[Test]
+    public function everyHospitalHasCoordinatesAndNoneTakesPartYet(): void
+    {
+        self::assertSame(0, $this->rowCount('hospital WHERE latitude IS NULL OR is_participating = true OR owner_id IS NOT NULL'));
+    }
 
-        $geometries = $connection->fetchAllAssociative('SELECT geometry, geometry_provider, geometry_attribution FROM district_geometry');
+    #[Test]
+    public function departmentsHaveAliases(): void
+    {
+        self::assertGreaterThan(0, $this->rowCount('department_alias'));
+    }
+
+    #[Test]
+    public function everyNormalizedIndicationHasALinkedRawRow(): void
+    {
+        self::assertSame(0, $this->rowCount('indication_normalized n LEFT JOIN indication_raw r ON r.normalized_id = n.id WHERE r.id IS NULL'));
+    }
+
+    #[Test]
+    public function everyDistrictHasAUsableDemoGeometry(): void
+    {
+        $geometries = $this->connection()->fetchAllAssociative('SELECT geometry, geometry_provider, geometry_attribution FROM district_geometry');
+
         self::assertCount(26, $geometries);
         foreach ($geometries as $row) {
             self::assertSame('demo', $row['geometry_provider']);
             self::assertSame('© BKG (2023) dl-de/by-2-0 (Daten verändert)', $row['geometry_attribution']);
             self::assertTrue(DistrictGeometryValidator::isUsable((array) json_decode((string) $row['geometry'], true, 512, \JSON_THROW_ON_ERROR)));
         }
+    }
 
+    #[Test]
+    public function everyDispatchAreaHasAShape(): void
+    {
         /** @var DispatchAreaShapeStatusQuery $shapeStatus */
-        $shapeStatus = $container->get(DispatchAreaShapeStatusQuery::class);
+        $shapeStatus = self::getContainer()->get(DispatchAreaShapeStatusQuery::class);
+
         $statuses = $shapeStatus->all();
+
         self::assertCount(24, $statuses);
         foreach ($statuses as $status) {
             self::assertTrue($status->hasShape(), $status->name);
@@ -77,7 +116,6 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
     #[Test]
     public function twoLoadsInOneProcessGiveTheSameCatalog(): void
     {
-        self::bootKernel();
         $first = $this->loadAndDescribe();
         self::ensureKernelShutdown();
         self::bootKernel();
@@ -96,8 +134,7 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
     {
         self::loadFixtureGroups(['participation']);
 
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
+        $connection = $this->connection();
 
         // Public ids are name-based (ADR 020); database ids change after every purge.
         return [
@@ -111,5 +148,31 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
             ),
             'aliases' => $connection->fetchAllAssociative('SELECT name FROM department_alias ORDER BY name'),
         ];
+    }
+
+    /**
+     * @return iterable<string, array{ReferenceCatalogType}>
+     */
+    public static function catalogTypes(): iterable
+    {
+        foreach (ReferenceCatalogType::importOrder() as $type) {
+            yield $type->value => [$type];
+        }
+    }
+
+    /**
+     * Rows of a table, or of a FROM clause with joins and a condition.
+     */
+    private function rowCount(string $from): int
+    {
+        return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM '.$from);
+    }
+
+    private function connection(): Connection
+    {
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+
+        return $connection;
     }
 }

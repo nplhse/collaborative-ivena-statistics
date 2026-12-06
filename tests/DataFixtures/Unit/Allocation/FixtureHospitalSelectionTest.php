@@ -47,21 +47,32 @@ final class FixtureHospitalSelectionTest extends TestCase
         self::assertSame($active[0], $this->selection()->demoHospital($volume, $active));
     }
 
-    public function testTheDemoHospitalIsOneOfTheActiveOnesAndRepeatsWithTheSeed(): void
+    public function testTheDemoHospitalIsOneOfTheActiveOnes(): void
     {
-        $volume = $this->volume(['Large' => 2, 'Medium' => 2, 'Small' => 2]);
-        $active = $this->selection()->active($volume, $this->participating);
+        $active = $this->selection()->active($this->medium(), $this->participating);
 
-        $demo = $this->selection()->demoHospital($volume, $active);
+        self::assertContains($this->selection()->demoHospital($this->medium(), $active), $active);
+    }
 
-        self::assertContains($demo, $active);
-        self::assertSame($demo, $this->selection()->demoHospital($volume, array_reverse($active)), 'independent of the order');
+    public function testTheDemoHospitalDoesNotDependOnTheOrderOfTheActiveOnes(): void
+    {
+        $active = $this->selection()->active($this->medium(), $this->participating);
 
-        $others = [];
-        foreach (range(1, 20) as $seed) {
-            $others[] = $this->selection()->demoHospital($this->volume(['Large' => 2, 'Medium' => 2, 'Small' => 2], $seed), $active)->getName();
-        }
-        self::assertGreaterThan(1, \count(array_unique($others)), 'other seeds choose other hospitals');
+        self::assertSame($this->selection()->demoHospital($this->medium(), $active), $this->selection()->demoHospital($this->medium(), array_reverse($active)));
+    }
+
+    public function testOtherSeedsChooseOtherDemoHospitals(): void
+    {
+        $active = $this->selection()->active($this->medium(), $this->participating);
+
+        $demos = array_map(fn (int $seed): ?string => $this->selection()->demoHospital($this->medium($seed), $active)->getName(), range(1, 20));
+
+        self::assertGreaterThan(1, \count(array_unique($demos)));
+    }
+
+    private function medium(int $seed = 740): FixtureVolume
+    {
+        return $this->volume(['Large' => 2, 'Medium' => 2, 'Small' => 2], $seed);
     }
 
     /**
