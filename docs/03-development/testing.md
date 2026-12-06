@@ -211,9 +211,11 @@ Parsing with `createFromFormat()` always starts the format with `!`: `\DateTimeI
 
 Input strings need the same care, because PHPStan only sees constant strings (#2181). A date from a console option, a query parameter, a cursor or a form either accepts only absolute values with a strict format (`createFromFormat('!Y-m-d', $value)`, then compare `format()` with the input), or reads relative values from the clock: `new DatePoint($value, reference: $this->clock->now())` (`Symfony\Component\Clock\DatePoint`). `new \DateTimeImmutable($input)` would turn "-2 days" or "today" into the wall-clock date. Values the application stored itself (database columns, manifests) are absolute and stay fine; a cursor or link parameter comes back through the request and counts as input.
 
+Console input is declared as a string and parsed that way too, never as a typed `#[Option]` or `#[Argument]` of type `\DateTime*` (also not in a `#[MapInput]` class). Symfony resolves typed dates against the clock only inside the framework's `Application`; a command run without it, as in every `CommandTester` test, reads "yesterday" from the system time and ignores `mockTime()` (#2191).
+
 PHPStan checks PHP only; in templates `'now'|date` reads the system time unnoticed.
 
-PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function` and `wallClock.createFromFormat`; there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
+PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function`, `wallClock.createFromFormat` and `wallClock.consoleDateInput`; there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
 
 ## Static analysis and linting
 
