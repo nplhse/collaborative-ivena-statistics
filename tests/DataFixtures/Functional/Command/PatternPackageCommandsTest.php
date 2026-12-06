@@ -9,6 +9,7 @@ use App\DataFixtures\Pattern\Package\PatternPackage;
 use App\DataFixtures\Pattern\Package\PatternPackageWriter;
 use App\DataFixtures\Pattern\Package\SegmentPattern;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -19,7 +20,11 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 /**
  * `app:patterns:write-defaults` and `app:patterns:validate` against the synthetic reference catalog.
  */
+/**
+ * `app:patterns:write-defaults` and `app:patterns:validate` against the synthetic catalog, which the class loads once.
+ */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class PatternPackageCommandsTest extends KernelTestCase
 {
     use LoadsFixtureGroups;
@@ -27,8 +32,15 @@ final class PatternPackageCommandsTest extends KernelTestCase
     private string $directory;
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::loadFixtureGroupsForTheClass(['reference']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
+        self::bootKernel();
         $this->directory = sys_get_temp_dir().'/pattern-packages-'.bin2hex(random_bytes(4));
     }
 
@@ -39,29 +51,57 @@ final class PatternPackageCommandsTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testTheWrittenDefaultsPassTheCatalogCheck(): void
+    public function testTheDefaultsAreWrittenToAFile(): void
     {
-        $application = new Application(self::bootKernel());
-        self::loadFixtureGroups(['reference'], true);
         $file = $this->directory.'/defaults.json';
 
-        $write = new CommandTester($application->find('app:patterns:write-defaults'));
-        self::assertSame(Command::SUCCESS, $write->execute(['--output' => $file]));
+        self::assertSame(Command::SUCCESS, $this->command('app:patterns:write-defaults')->execute(['--output' => $file]));
         self::assertFileExists($file);
+    }
 
-        $validate = new CommandTester($application->find('app:patterns:validate'));
-        self::assertSame(Command::SUCCESS, $validate->execute(['file' => $file]), $validate->getDisplay());
+    public function testAnExistingFileIsKeptWithoutForce(): void
+    {
+        $file = $this->writeDefaults();
+
+        self::assertSame(Command::FAILURE, $this->command('app:patterns:write-defaults')->execute(['--output' => $file]));
+    }
+
+    public function testTheWrittenDefaultsPassTheCatalogCheck(): void
+    {
+        $validate = $this->command('app:patterns:validate');
+
+        self::assertSame(Command::SUCCESS, $validate->execute(['file' => $this->writeDefaults()]), $validate->getDisplay());
         self::assertStringContainsString('is a valid pattern package.', $validate->getDisplay());
-
-        self::assertSame(Command::FAILURE, $write->execute(['--output' => $file]), 'an existing file is kept without --force');
     }
 
     public function testAValueOutsideTheCatalogFailsTheCatalogCheck(): void
     {
-        $application = new Application(self::bootKernel());
-        self::loadFixtureGroups(['reference'], true);
-        $file = $this->directory.'/unknown-occasion.json';
+        $validate = $this->command('app:patterns:validate');
 
+        self::assertSame(Command::FAILURE, $validate->execute(['file' => $this->writeWithAnUnknownOccasion()]));
+        self::assertStringContainsString('cannot serve it', $validate->getDisplay());
+        self::assertStringContainsString('Mondfahrt', $validate->getDisplay());
+    }
+
+    public function testWithoutTheCatalogCheckOnlyTheFormatIsChecked(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->command('app:patterns:validate')->execute(['file' => $this->writeWithAnUnknownOccasion(), '--no-catalog' => true]));
+    }
+
+    private function writeDefaults(): string
+    {
+        $file = $this->directory.'/defaults.json';
+        $this->command('app:patterns:write-defaults')->execute(['--output' => $file]);
+
+        return $file;
+    }
+
+    /**
+     * The defaults with the occasion "Mondfahrt" in place of "Verkehrsunfall" in the segment `rural-basic`.
+     */
+    private function writeWithAnUnknownOccasion(): string
+    {
+        $file = $this->directory.'/unknown-occasion.json';
         $defaults = DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00'));
         $segments = $defaults->segments;
         $rural = $segments['rural-basic'];
@@ -74,11 +114,11 @@ final class PatternPackageCommandsTest extends KernelTestCase
         $writer = self::getContainer()->get(PatternPackageWriter::class);
         $writer->write($file, $writer->seal(new PatternPackage($defaults->meta, $segments, $defaults->indicationGroups, $defaults->fallbackGroup)));
 
-        $validate = new CommandTester($application->find('app:patterns:validate'));
-        self::assertSame(Command::FAILURE, $validate->execute(['file' => $file]));
-        self::assertStringContainsString('cannot serve it', $validate->getDisplay());
-        self::assertStringContainsString('Mondfahrt', $validate->getDisplay());
+        return $file;
+    }
 
-        self::assertSame(Command::SUCCESS, $validate->execute(['file' => $file, '--no-catalog' => true]), 'the format itself is valid');
+    private function command(string $name): CommandTester
+    {
+        return new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find($name));
     }
 }
