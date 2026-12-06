@@ -160,7 +160,8 @@ Some IVENA exports leave fields empty (#127). The allocation mapper and `Allocat
   department is optional for MCI cases.
 - **Arrival before the allocation time** (the allocation was entered after the patient arrived, #1980): the row is
   imported with both times as recorded, at any distance. Its transport time counts as missing in the statistics
-  ([Transport time](../statistics/statistics-filter-and-scope.md#transport-time-1787)). MCI rows still reject it.
+  ([Transport time](../statistics/statistics-filter-and-scope.md#transport-time-1787)). MCI rows are imported the same
+  way; MCI cases have no transport time statistics.
 - **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
   PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
 

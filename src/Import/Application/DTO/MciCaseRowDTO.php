@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace App\Import\Application\DTO;
 
-use App\Import\Domain\Validation\Constraints\ArrivalNotBeforeCreation;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[ArrivalNotBeforeCreation(
-    createdAtField: 'createdAt',
-    arrivalAtField: 'arrivalAt',
-    format: 'd.m.Y H:i',
-    message: 'arrivalAt cannot be before createdAt'
-)]
+/**
+ * An arrival before the allocation time is accepted, like for allocation rows (#1980).
+ */
 final class MciCaseRowDTO
 {
     #[Assert\NotBlank]
