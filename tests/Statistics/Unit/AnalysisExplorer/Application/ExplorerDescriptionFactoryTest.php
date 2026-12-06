@@ -39,7 +39,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
         $factory = $this->factory([
             'stats.analysis_explorer.description.breakdown_total' => 'Allocation counts grouped by {dimension}.',
             'stats.analysis_explorer.description.hospitals_breakdown_total' => 'Hospitals grouped by {dimension}.',
-            'stats.analysis_explorer.dimension.hospital_tier' => 'care tier',
+            'stats.analysis_explorer.dimension.hospital_tier' => 'Care tier',
+            'stats.analysis_explorer.dimension_inline.hospital_tier' => 'care tier',
         ]);
 
         self::assertSame(
