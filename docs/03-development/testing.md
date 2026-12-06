@@ -145,7 +145,7 @@ Prefer the lightest double that matches what the test asserts. PHPUnit’s `crea
 |------|--------|---------|
 | Unused constructor dependency | Dummy | `createStub()` (no method setup) or a null object |
 | Control collaborator **input**; assert SUT output | Stub | `createStub()` + `method()->willReturn(…)` |
-| Verify a **side effect** after the act | Spy | `createMock()` + `willReturnCallback` recording into an array, then `assert*` |
+| Verify a **side effect** after the act | Spy | `createStub()` + `willReturnCallback` recording into an array, then `assert*` (on PHPUnit 12 a `createMock()` without `expects()` raises a "No expectations were configured" notice) |
 | Exact call count / `never()` is the spec | Mock | `createMock()` + `expects(…)` |
 | Stateful collaborator across several calls | Fake | Hand-written class under `tests/*/Doubles/` (see Import) |
 
