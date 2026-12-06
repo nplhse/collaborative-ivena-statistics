@@ -13,12 +13,16 @@ final readonly class KpiDayAggregationQuery
 {
     private const string TIMEZONE = 'Europe/Berlin';
 
-    /** @var list<string> */
-    private const array FINAL_STATUSES = [
+    /**
+     * Imports that count: finished ones. Cancelled imports do not count, neither as imports nor with their rows
+     * (#1912); pending and running imports are not final yet.
+     *
+     * @var list<string>
+     */
+    private const array COUNTED_STATUSES = [
         ImportStatus::COMPLETED->value,
         ImportStatus::PARTIAL->value,
         ImportStatus::FAILED->value,
-        ImportStatus::CANCELLED->value,
     ];
 
     public function __construct(
@@ -51,7 +55,7 @@ final readonly class KpiDayAggregationQuery
             FROM import i
             WHERE i.created_at >= :from
               AND i.created_at < :to
-              AND i.status IN (:final_statuses)
+              AND i.status IN (:counted_statuses)
             GROUP BY i.hospital_id
             SQL;
 
@@ -61,14 +65,14 @@ final readonly class KpiDayAggregationQuery
             'completed' => ImportStatus::COMPLETED->value,
             'partial' => ImportStatus::PARTIAL->value,
             'failed' => ImportStatus::FAILED->value,
-            'final_statuses' => self::FINAL_STATUSES,
+            'counted_statuses' => self::COUNTED_STATUSES,
         ], [
             'from' => ParameterType::STRING,
             'to' => ParameterType::STRING,
             'completed' => ParameterType::STRING,
             'partial' => ParameterType::STRING,
             'failed' => ParameterType::STRING,
-            'final_statuses' => ArrayParameterType::STRING,
+            'counted_statuses' => ArrayParameterType::STRING,
         ]);
 
         $result = [];
@@ -110,7 +114,7 @@ final readonly class KpiDayAggregationQuery
             FROM import i
             WHERE i.created_at >= :from
               AND i.created_at < :to
-              AND i.status IN (:final_statuses)
+              AND i.status IN (:counted_statuses)
             SQL;
 
         $row = $this->connection->fetchAssociative($sql, [
@@ -119,14 +123,14 @@ final readonly class KpiDayAggregationQuery
             'completed' => ImportStatus::COMPLETED->value,
             'partial' => ImportStatus::PARTIAL->value,
             'failed' => ImportStatus::FAILED->value,
-            'final_statuses' => self::FINAL_STATUSES,
+            'counted_statuses' => self::COUNTED_STATUSES,
         ], [
             'from' => ParameterType::STRING,
             'to' => ParameterType::STRING,
             'completed' => ParameterType::STRING,
             'partial' => ParameterType::STRING,
             'failed' => ParameterType::STRING,
-            'final_statuses' => ArrayParameterType::STRING,
+            'counted_statuses' => ArrayParameterType::STRING,
         ]);
 
         if (false === $row || 0 === $this->toInt($row['imports_count'] ?? 0)) {
