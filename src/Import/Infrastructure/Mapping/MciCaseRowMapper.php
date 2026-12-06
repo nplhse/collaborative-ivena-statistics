@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Mapping;
 
 use App\Import\Application\Contracts\MciCaseRowToDtoMapperInterface;
 use App\Import\Application\DTO\MciCaseRowDTO;
+use App\Import\Application\Mapping\DepartmentFromSpecialityFallback;
 use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
 
 /**
@@ -74,7 +75,10 @@ final readonly class MciCaseRowMapper implements MciCaseRowToDtoMapperInterface
 
         // Optional relations via name
         $dto->speciality = self::getStringOrNull($row, 'fachgebiet');
-        $dto->department = self::getStringOrNull($row, 'fachbereich');
+        // #2035: like allocation rows (#127), a missing department falls back to the most general department of the
+        // speciality, where there is one.
+        $dto->department = self::getStringOrNull($row, 'fachbereich')
+            ?? DepartmentFromSpecialityFallback::departmentFor($dto->speciality);
         $dto->departmentWasClosed = self::normalizeBoolean(self::getStringOrNull($row, 'fachbereich_war_abgemeldet'));
 
         $dto->occasion = self::getStringOrNull($row, 'anlass');
