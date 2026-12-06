@@ -2463,7 +2463,7 @@
       </trans-unit>
       <trans-unit id="admHospitalFieldUploadCycleDe" resname="admin.hospital.field.upload_cycle">
         <source>admin.hospital.field.upload_cycle</source>
-        <target>Upload-Zyklus</target>
+        <target>Import-Zyklus</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleOnTrackDe" resname="admin.hospital.upload_cycle.on_track">
         <source>admin.hospital.upload_cycle.on_track</source>
@@ -2479,15 +2479,15 @@
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleNoCycleDe" resname="admin.hospital.upload_cycle.no_cycle">
         <source>admin.hospital.upload_cycle.no_cycle</source>
-        <target>Kein Rhythmus</target>
+        <target>Kein regelmäßiger Zyklus</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleHintDe" resname="admin.hospital.upload_cycle.hint">
         <source>admin.hospital.upload_cycle.hint</source>
-        <target>Letzter Upload vor {days, plural, one {# Tag} other {# Tagen}}, üblich alle {cycle, plural, one {# Tag} other {# Tage}}</target>
+        <target>Letzter Import vor {days, plural, one {# Tag} other {# Tagen}}, üblich alle {cycle, plural, one {# Tag} other {# Tage}}</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleNoCycleHintDe" resname="admin.hospital.upload_cycle.no_cycle_hint">
         <source>admin.hospital.upload_cycle.no_cycle_hint</source>
-        <target>Zu wenige Uploads in den letzten Monaten für einen üblichen Zyklus</target>
+        <target>Zu wenige Importe in den letzten Monaten für einen üblichen Zyklus</target>
       </trans-unit>
       <trans-unit id="admCrudHospitalFieldLatitudeDe" resname="admin.hospital.field.latitude">
         <source>admin.hospital.field.latitude</source>
@@ -3656,6 +3656,38 @@
       <trans-unit id="admHospitalSubmissionRhythmNotChosenHintDe" resname="admin.hospital.submission_rhythm.not_chosen_hint">
         <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
         <target>Kein Rhythmus gewählt: Die Erinnerung kommt monatlich, und der Zyklus wird aus den bisherigen Importen abgeleitet.</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosenDe" resname="admin.hospital.upload_cycle.hint_chosen">
+        <source>admin.hospital.upload_cycle.hint_chosen</source>
+        <target>Letzter Import vor {days, plural, one {# Tag} other {# Tagen}}. Gewählt: {rhythm}, beobachtet: etwa alle {observed, plural, one {# Tag} other {# Tage}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosenNoObservedDe" resname="admin.hospital.upload_cycle.hint_chosen_no_observed">
+        <source>admin.hospital.upload_cycle.hint_chosen_no_observed</source>
+        <target>Letzter Import vor {days, plural, one {# Tag} other {# Tagen}}. Gewählt: {rhythm}, kein regelmäßiger Zyklus beobachtet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImportDe" resname="admin.hospital.upload_cycle.no_import_hint">
+        <source>admin.hospital.upload_cycle.no_import_hint</source>
+        <target>Rhythmus gewählt, aber noch kein abgeschlossener Import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFilterUploadCycleDe" resname="admin.hospital.filter.upload_cycle">
+        <source>admin.hospital.filter.upload_cycle</source>
+        <target>Status Import-Zyklus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImportLabelDe" resname="admin.hospital.upload_cycle.no_import">
+        <source>admin.hospital.upload_cycle.no_import</source>
+        <target>Noch kein Import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusDelayedDe" resname="admin.hospital.upload_cycle.status.delayed">
+        <source>admin.hospital.upload_cycle.status.delayed</source>
+        <target>Verzögert</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusLateDe" resname="admin.hospital.upload_cycle.status.late">
+        <source>admin.hospital.upload_cycle.status.late</source>
+        <target>Verspätet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusNoneDe" resname="admin.hospital.upload_cycle.status.none">
+        <source>admin.hospital.upload_cycle.status.none</source>
+        <target>Kein regelmäßiger Zyklus oder noch kein Import</target>
       </trans-unit>
     </body>
   </file>

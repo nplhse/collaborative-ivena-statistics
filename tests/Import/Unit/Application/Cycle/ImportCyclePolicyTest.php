@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Unit\Application\Cycle;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Import\Application\Cycle\ImportCycleAssessment;
 use App\Import\Application\Cycle\ImportCyclePolicy;
 use App\Import\Application\Cycle\ImportCycleStatus;
@@ -12,7 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * #770 with the default settings: cycle = median gap (at least 7 days), delayed after 1.5 cycles (rounded down),
- * late after 3 cycles (at least 30 days), judged from 4 imports on.
+ * late after 3 cycles (at least 30 days), judged from 4 imports on. A chosen rhythm (#2101, ADR 050) has fixed
+ * deadlines in days since the last import: monthly 45/90, quarterly 120/182, yearly 425/545.
  */
 final class ImportCyclePolicyTest extends TestCase
 {
@@ -139,6 +141,67 @@ final class ImportCyclePolicyTest extends TestCase
         self::assertSame(20, $assessment->overdueAfterDays);
         self::assertSame(21, $assessment->daysSinceLastImport);
         self::assertTrue($assessment->isOverdue());
+    }
+
+    /**
+     * Last import at 09:00, checked at 12:00 of the given day; the day count is the number of whole days between.
+     *
+     * @return iterable<string, array{SubmissionRhythm, string, string, int, ImportCycleStatus}>
+     */
+    public static function chosenRhythmBoundaries(): iterable
+    {
+        // Monthly, last import 1 October 2026: 31 days of October + 14 = 45 on 15 November, 90 on 30 December.
+        yield 'monthly, 45 days' => [SubmissionRhythm::Monthly, '2026-10-01', '2026-11-15', 45, ImportCycleStatus::OnTrack];
+        yield 'monthly, 46 days' => [SubmissionRhythm::Monthly, '2026-10-01', '2026-11-16', 46, ImportCycleStatus::Delayed];
+        yield 'monthly, 90 days' => [SubmissionRhythm::Monthly, '2026-10-01', '2026-12-30', 90, ImportCycleStatus::Delayed];
+        yield 'monthly, 91 days' => [SubmissionRhythm::Monthly, '2026-10-01', '2026-12-31', 91, ImportCycleStatus::Late];
+        // Quarterly, last import 15 January 2026: 31 + 28 + 31 + 30 = 120 on 15 May, 182 on 16 July.
+        yield 'quarterly, 120 days' => [SubmissionRhythm::Quarterly, '2026-01-15', '2026-05-15', 120, ImportCycleStatus::OnTrack];
+        yield 'quarterly, 121 days' => [SubmissionRhythm::Quarterly, '2026-01-15', '2026-05-16', 121, ImportCycleStatus::Delayed];
+        yield 'quarterly, 182 days' => [SubmissionRhythm::Quarterly, '2026-01-15', '2026-07-16', 182, ImportCycleStatus::Delayed];
+        yield 'quarterly, 183 days' => [SubmissionRhythm::Quarterly, '2026-01-15', '2026-07-17', 183, ImportCycleStatus::Late];
+        // Yearly, last import 10 January 2025: 365 on 10 January 2026, + 31 + 28 + 1 = 425 on 11 March 2026,
+        // + 180 (to 9 July) = 545.
+        yield 'yearly, 425 days' => [SubmissionRhythm::Yearly, '2025-01-10', '2026-03-11', 425, ImportCycleStatus::OnTrack];
+        yield 'yearly, 426 days' => [SubmissionRhythm::Yearly, '2025-01-10', '2026-03-12', 426, ImportCycleStatus::Delayed];
+        yield 'yearly, 545 days' => [SubmissionRhythm::Yearly, '2025-01-10', '2026-07-09', 545, ImportCycleStatus::Delayed];
+        yield 'yearly, 546 days' => [SubmissionRhythm::Yearly, '2025-01-10', '2026-07-10', 546, ImportCycleStatus::Late];
+    }
+
+    #[DataProvider('chosenRhythmBoundaries')]
+    public function testAChosenRhythmHasFixedDeadlines(SubmissionRhythm $rhythm, string $lastImport, string $now, int $days, ImportCycleStatus $expected): void
+    {
+        $assessment = new ImportCyclePolicy()->assessChosen(3, $rhythm, new \DateTimeImmutable($lastImport.' 09:00'), new \DateTimeImmutable($now.' 12:00'), null);
+
+        self::assertSame($days, $assessment->daysSinceLastImport);
+        self::assertSame($expected, $assessment->status());
+        self::assertSame($rhythm, $assessment->chosenRhythm);
+    }
+
+    public function testAChosenRhythmNamesItsExpectedCycleAndKeepsTheObservedOne(): void
+    {
+        $assessment = new ImportCyclePolicy()->assessChosen(3, SubmissionRhythm::Quarterly, new \DateTimeImmutable('2026-10-01 09:00'), new \DateTimeImmutable('2026-10-02 12:00'), 31);
+
+        self::assertSame([91, 120, 182, 31], [$assessment->expectedCycleDays, $assessment->delayedAfterDays, $assessment->overdueAfterDays, $assessment->observedCycleDays]);
+    }
+
+    public function testTheRhythmDeadlinesComeFromTheSettings(): void
+    {
+        $policy = new ImportCyclePolicy(rhythmDeadlines: ['yearly' => ['expected_days' => 360, 'delayed_after_days' => 400, 'overdue_after_days' => 500]]);
+
+        $assessment = $policy->assessChosen(3, SubmissionRhythm::Yearly, new \DateTimeImmutable('2025-01-10 09:00'), new \DateTimeImmutable('2026-05-26 12:00'), null);
+
+        // 10 January 2025 to 26 May 2026: 365 + 31 + 28 + 31 + 30 + 16 = 501 days, more than 500.
+        self::assertSame(501, $assessment->daysSinceLastImport);
+        self::assertSame(ImportCycleStatus::Late, $assessment->status());
+    }
+
+    public function testTheObservedCycleIsTheRoundedMedianGap(): void
+    {
+        $policy = new ImportCyclePolicy();
+
+        self::assertSame(31, $policy->observedCycleDays($this->dates('2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01')));
+        self::assertNull($policy->observedCycleDays($this->dates('2026-07-01', '2026-08-01', '2026-09-01')));
     }
 
     /**

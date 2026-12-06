@@ -220,21 +220,42 @@ cycle from its own history and reports the hospitals whose next allocation uploa
 - Hospitals that do not participate, or that have fewer than `minimum_imports` uploads in the window, are not judged.
   A hospital that stopped uploading more than `history_months` ago therefore drops out of the check.
 
+**Chosen import rhythm** (#2101, [ADR 050](../../02-architecture/decisions/050-chosen-submission-rhythm.md)): a
+hospital whose owner or an administrator chose a rhythm (`Hospital::$submissionRhythm`, on the edit page
+*Participation*) is judged by the rhythm's fixed deadlines instead, in days since its last completed or partial
+allocation import, looked up without the window (`ImportCycleReaderInterface::chosenRhythms()`):
+
+| Rhythm | Expected cycle | Delayed after | Late (overdue) after |
+|---|---|---|---|
+| monthly | 30 | 45 | 90 |
+| quarterly | 91 | 120 | 182 |
+| yearly | 365 | 425 | 545 |
+
+It is judged from its first such import on; `minimum_imports` and `history_months` only apply to the derived cycle.
+Without any import it has no assessment. The derived cycle is still computed from the window as the *observed* cycle
+(`ImportCycleAssessment::$observedCycleDays`) and shown in the badge tooltip; it does not change the status. Without a
+chosen rhythm everything above applies unchanged.
+
 Each overdue hospital is logged as `import.cycle_overdue` (warning, `import` channel) with `hospital_id`,
-`days_since_last_import` and `expected_cycle_days` only; a Sentry log alert turns it into a notification
+`days_since_last_import` and `expected_cycle_days` (with a chosen rhythm its expected cycle) only; a Sentry log alert turns it into a notification
 ([observability-sentry.md](../../05-operations/observability-sentry.md#alert-rules-sentry-ui)). The job run records
 `hospitals_checked` and `hospitals_overdue`.
 
-The admin hospital list and detail page show the upload cycle as a badge (`ImportCycleMonitor`, `ImportCyclePolicy`,
-`ImportCycleStatus`); the tooltip names the days since the last upload and the usual cycle:
+The admin hospital list and detail page show the import cycle as a badge (`ImportCycleMonitor`, `ImportCyclePolicy`,
+`ImportCycleStatus`); the tooltip names the days since the last import and the usual cycle, or, with a chosen
+rhythm, the rhythm and the observed cycle ("Chosen: quarterly, observed: about every 31 days"):
 
 | Badge | Colour | When |
 |-------|--------|------|
 | On track | green | Last upload at most `delay_factor` cycles ago (rounded down) |
 | Delayed (n days) | yellow | More than `delay_factor` cycles, up to the overdue limit; admin list only, nothing is logged |
 | Late (n days) | red | Overdue as above; the same hospitals the job logs as `import.cycle_overdue` |
-| No regular cycle | grey | Participating, but fewer than `minimum_imports` uploads in the window |
+| No regular cycle | grey | Participating, no chosen rhythm and fewer than `minimum_imports` uploads in the window |
+| No import yet | grey | Participating with a chosen rhythm, but no completed or partial allocation import |
 | — | – | Not participating |
+
+The list can be filtered by this status (`ImportCycleStatusFilter`: on track, delayed, late, or no assessment, which
+keeps participating hospitals without a badge status) and by the chosen rhythm.
 
 Settings under `app.import.cycle` (bundle defaults, override in `config/packages/app.yaml`):
 
@@ -246,6 +267,7 @@ Settings under `app.import.cycle` (bundle defaults, override in `config/packages
 | `minimum_days` | `30` | Never overdue before this many days |
 | `minimum_imports` | `4` | Fewer uploads in the window: not judged |
 | `history_months` | `12` | Window the cycle is derived from |
+| `rhythms.<rhythm>.expected_days` / `delayed_after_days` / `overdue_after_days` | see the table above | Fixed deadlines for a chosen rhythm (`monthly`, `quarterly`, `yearly`); `delayed_after_days` must not exceed `overdue_after_days` |
 
 Example: uploads on 1 July, 1 August, 1 September and 1 October have gaps of 31, 31 and 30 days. The usual cycle is
 31 days: the badge shows "On track" up to 46 days after 1 October (1.5 × 31 = 46.5), "Delayed" from 47 days on

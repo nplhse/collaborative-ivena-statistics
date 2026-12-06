@@ -10,7 +10,6 @@ use App\Allocation\Infrastructure\Security\Voter\HospitalVoter;
 use App\Allocation\UI\Form\HospitalParticipantAddressEditType;
 use App\Allocation\UI\Form\HospitalParticipantEditType;
 use App\Allocation\UI\Form\HospitalParticipationEditType;
-use App\Import\Application\Cycle\ImportCycleAssessment;
 use App\Import\Application\Cycle\ImportCycleMonitor;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use Doctrine\ORM\EntityManagerInterface;
@@ -78,14 +77,14 @@ final class EditOwnedHospitalController extends AbstractController
             return null;
         }
 
-        $assessment = $this->importCycles->assessment($hospitalId);
-        if (!$assessment instanceof ImportCycleAssessment) {
+        $observed = $this->importCycles->assessment($hospitalId)?->observedCycleDays;
+        if (null === $observed) {
             return null;
         }
 
         return [
-            'observedCycleDays' => $assessment->expectedCycleDays,
-            'rhythm' => SubmissionRhythm::suggestedForCycle($assessment->expectedCycleDays),
+            'observedCycleDays' => $observed,
+            'rhythm' => SubmissionRhythm::suggestedForCycle($observed),
         ];
     }
 

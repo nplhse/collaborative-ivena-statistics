@@ -82,6 +82,7 @@ final class AppConfiguration implements ConfigurationInterface
                                 ->integerNode('minimum_days')->info('An upload is never overdue before this many days.')->defaultValue(30)->min(1)->end()
                                 ->integerNode('minimum_imports')->info('Hospitals with fewer completed imports in the history window are not judged.')->defaultValue(4)->min(2)->end()
                                 ->integerNode('history_months')->info('Months of import history the usual cycle is derived from.')->defaultValue(12)->min(1)->end()
+                                ->append($this->rhythmDeadlinesNode())
                             ->end()
                         ->end()
                     ->end()
@@ -468,5 +469,35 @@ final class AppConfiguration implements ConfigurationInterface
     private static function isVersion(mixed $value): bool
     {
         return is_string($value) && 1 === preg_match('/^\d+\.\d+\.\d+$/', $value);
+    }
+
+    /**
+     * Fixed deadlines per chosen submission rhythm (#2101, ADR 050), in days since the last completed allocation
+     * import; they replace the derived cycle for hospitals that chose a rhythm.
+     */
+    private function rhythmDeadlinesNode(): ArrayNodeDefinition
+    {
+        $node = new TreeBuilder('rhythms')->getRootNode();
+        $node
+            ->info('Deadlines in days since the last completed allocation import for hospitals with a chosen submission rhythm (ADR 050).')
+            ->addDefaultsIfNotSet();
+        $children = $node->children();
+        foreach (['monthly' => [30, 45, 90], 'quarterly' => [91, 120, 182], 'yearly' => [365, 425, 545]] as $rhythm => [$expected, $delayed, $overdue]) {
+            $children
+                ->arrayNode($rhythm)
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('expected_days')->info('Expected cycle, shown in the admin tooltip.')->defaultValue($expected)->min(1)->end()
+                        ->integerNode('delayed_after_days')->info('Delayed after this many days.')->defaultValue($delayed)->min(1)->end()
+                        ->integerNode('overdue_after_days')->info('Late (overdue) after this many days.')->defaultValue($overdue)->min(1)->end()
+                    ->end()
+                    ->validate()
+                        ->ifTrue(static fn (array $deadlines): bool => $deadlines['delayed_after_days'] > $deadlines['overdue_after_days'])
+                        ->thenInvalid('delayed_after_days must not be larger than overdue_after_days.')
+                    ->end()
+                ->end();
+        }
+
+        return $node;
     }
 }

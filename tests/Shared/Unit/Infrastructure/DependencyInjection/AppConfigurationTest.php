@@ -135,6 +135,25 @@ final class AppConfigurationTest extends TestCase
         new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig() + ['messenger_monitoring' => ['health' => ['backlog_warning_minutes' => 120, 'backlog_critical_minutes' => 60]]]]);
     }
 
+    public function testImportRhythmDeadlinesDefaultToTheAdrValues(): void
+    {
+        $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
+
+        // ADR 050: expected cycle, delayed after, late after (days since the last import).
+        self::assertSame([
+            'monthly' => ['expected_days' => 30, 'delayed_after_days' => 45, 'overdue_after_days' => 90],
+            'quarterly' => ['expected_days' => 91, 'delayed_after_days' => 120, 'overdue_after_days' => 182],
+            'yearly' => ['expected_days' => 365, 'delayed_after_days' => 425, 'overdue_after_days' => 545],
+        ], $processed['import']['cycle']['rhythms']);
+    }
+
+    public function testImportRhythmMayNotBeDelayedAfterItIsLate(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig() + ['import' => ['cycle' => ['rhythms' => ['quarterly' => ['delayed_after_days' => 200]]]]]]);
+    }
+
     public function testStorageDefaultsAreApplied(): void
     {
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
