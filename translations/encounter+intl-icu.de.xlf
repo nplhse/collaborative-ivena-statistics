@@ -4489,6 +4489,30 @@
         <source>encounter.allocation_list.column.triage_indicator</source>
         <target>MTS-Indikator</target>
       </trans-unit>
+      <trans-unit id="Enc0B8200D7" resname="encounter.carry_over.title">
+        <source>encounter.carry_over.title</source>
+        <target>Abgleichsentscheidungen nach erneuter Verarbeitung</target>
+      </trans-unit>
+      <trans-unit id="EncC27B42B7" resname="encounter.carry_over.pending">
+        <source>encounter.carry_over.pending</source>
+        <target>Die manuellen Abgleichsentscheidungen dieses Imports wurden vor dem letzten Lauf gesichert und werden nach dem nächsten erfolgreichen Lauf wiederhergestellt.</target>
+      </trans-unit>
+      <trans-unit id="Enc7AC05DE4" resname="encounter.carry_over.counts">
+        <source>encounter.carry_over.counts</source>
+        <target>{restored, plural, one {# Entscheidung wiederhergestellt} other {# Entscheidungen wiederhergestellt}}, {dropped} verworfen, {ambiguous} mehrdeutig.</target>
+      </trans-unit>
+      <trans-unit id="Enc87289C5C" resname="encounter.carry_over.restored_at">
+        <source>encounter.carry_over.restored_at</source>
+        <target>Wiederhergestellt am {date}.</target>
+      </trans-unit>
+      <trans-unit id="EncD37A53D9" resname="encounter.carry_over.help">
+        <source>encounter.carry_over.help</source>
+        <target>Bestätigte und abgelehnte Verknüpfungen des früheren Laufs wurden auf die Zuweisungen mit gleichem IVENA-Fall und gleichen Ereignisdaten übertragen. Verworfen: Die Daten haben sich geändert, der Besuch fehlt oder eine Seite war schon anders verknüpft. Mehrdeutig: mehrere Zuweisungen oder konkurrierende Verknüpfungen. Diese Entscheidungen sind in der Abgleichsprüfung erneut zu treffen.</target>
+      </trans-unit>
+      <trans-unit id="Enc9E9C7EFE" resname="encounter.carry_over.open_review">
+        <source>encounter.carry_over.open_review</source>
+        <target>Abgleichsprüfung öffnen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
