@@ -20,6 +20,7 @@ use App\Tests\Support\Notification\NotificationPreferenceTestState;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
@@ -72,6 +73,33 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('<!DOCTYPE html>', $tester->getDisplay());
+    }
+
+    /**
+     * "-1 month" counts from the mocked 01.07.2026, not from the wall clock: reference date 01.06.2026, so the
+     * preview reports April 2026 and asks for the May upload (#2181).
+     */
+    public function testARelativeDateCountsFromTheAppClock(): void
+    {
+        $hospital = $this->createHospital($this->createOwner());
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => '-1 month']);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('April 2026', $tester->getDisplay());
+        self::assertStringContainsString('May 2026', $tester->getDisplay());
+    }
+
+    public function testAnUnreadableDateIsRejected(): void
+    {
+        $hospital = $this->createHospital($this->createOwner());
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => 'not a date']);
+
+        self::assertSame(Command::INVALID, $exitCode);
+        self::assertStringContainsString('Could not read --date', $tester->getDisplay());
     }
 
     public function testPreviewRendersGermanTemplateForGermanOwner(): void
@@ -198,6 +226,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
             $container->get(TranslatorInterface::class),
             $mailCatcher,
             $mailerDsn,
+            $container->get(ClockInterface::class),
         );
     }
 
