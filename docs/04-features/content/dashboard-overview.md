@@ -62,7 +62,9 @@ The column can later support “new participating hospitals per month” and a c
 
 User, hospital, and import counts run **live** on each dashboard request (small tables).
 
-Allocation counts are the expensive path. They are stored in `cache.app` under `dashboard.allocation_counts` with a **1 hour TTL**. A cache miss runs the two projection counts once; later requests in that hour do not touch `allocation_stats_projection`. There is no scheduler job and no dedicated cache pool.
+The "last 30 days" window starts at now − 30 days, rounded down to the full hour in Europe/Berlin (#1829). All four deltas use the same start, so the cached allocation delta never lags behind the other three.
+
+Allocation counts are the expensive path. They are stored in `cache.app` under `dashboard.allocation_counts.<window start as Unix timestamp>` with a **1 hour TTL**. A cache miss runs the two projection counts once; later requests with the same window start do not touch `allocation_stats_projection`. When the window start moves to the next hour, the key changes and the counts are computed again. There is no scheduler job and no dedicated cache pool.
 
 A delta of `0` is omitted from the card. Positive deltas keep the compact `+ N last 30 days` form.
 
