@@ -5885,6 +5885,10 @@
         <source>stats.reports.transport_time_profile.chart.axis</source>
         <target>Transportzeit</target>
       </trans-unit>
+      <trans-unit id="statsTtp62" resname="stats.reports.transport_time_profile.chart.no_cases">
+        <source>stats.reports.transport_time_profile.chart.no_cases</source>
+        <target>Keine Fälle</target>
+      </trans-unit>
       <trans-unit id="statsTtp14" resname="stats.reports.transport_time_profile.print">
         <source>stats.reports.transport_time_profile.print</source>
         <target>Drucken</target>
