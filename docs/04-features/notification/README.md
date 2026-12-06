@@ -1,6 +1,6 @@
 # Notifications
 
-Personal notifications for users: a persistent in-app inbox, toasts for active sessions and, later, email. The architecture is decided in [ADR 016](../../02-architecture/decisions/016-notification-system.md); this page describes what exists today and how to use it.
+Personal notifications for users: a persistent in-app inbox, toasts for active sessions and email. The architecture is decided in [ADR 016](../../02-architecture/decisions/016-notification-system.md); this page describes what exists today and how to use it.
 
 ## Status
 
@@ -215,7 +215,7 @@ Users choose how they want to be notified on **Settings → Notifications** (`/s
 
 Resolution when publishing, per channel: type override → category override → definition default; overrides of non-configurable types are ignored, mandatory channels are always added, and toast is dropped without in-app (`NotificationChannelResolver`). The publisher reads the overrides through `NotificationPreferenceStoreInterface` (`DbalNotificationPreferenceStore`).
 
-Email can already be chosen for types that offer it; it is delivered once email delivery (step 6) is available.
+Email can be chosen for types that offer it; it is delivered as described in [Email delivery](#email-delivery).
 
 ## Trying it locally
 
