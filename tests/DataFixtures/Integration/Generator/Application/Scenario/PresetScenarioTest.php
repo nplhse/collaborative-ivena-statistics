@@ -8,13 +8,11 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\DataFixtures\FixtureVolume;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\Scenario\PresetScenarioPlanner;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
@@ -23,7 +21,19 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class PresetScenarioTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
+    use LoadsFixtureGroups;
+
     private const string UNTIL = '2026-02-28';
+
+    /** The day after {@see self::UNTIL}: the generated period ends yesterday. */
+    private const string NOW = '2026-03-01 10:00:00';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+    }
 
     public function testScenarioCountsFollowThePeriod(): void
     {
@@ -39,11 +49,10 @@ final class PresetScenarioTest extends KernelTestCase
 
     public function testTheMediumPresetSpreadsAnMciOverSeveralHospitals(): void
     {
-        $_ENV['FIXTURES_UNTIL'] = $_SERVER['FIXTURES_UNTIL'] = self::UNTIL;
         $_ENV['FIXTURES_PROFILE'] = $_SERVER['FIXTURES_PROFILE'] = 'medium';
         try {
             self::bootKernel();
-            $this->load();
+            $this->loadFixtureGroups(['allocations']);
 
             $mci = $this->connection()->fetchAssociative(
                 "SELECT COUNT(DISTINCT m.hospital_id) AS hospitals, COUNT(DISTINCT m.mci_id) AS ids, COUNT(*) AS patients
@@ -78,7 +87,7 @@ final class PresetScenarioTest extends KernelTestCase
             self::assertEquals($planner->plan($volume, $hospitals, $first, $last), $planner->plan($volume, array_reverse($hospitals), $first, $last));
             self::assertNotEquals($planner->plan($volume, $hospitals, $first, $last), $planner->plan($volume->withSeed(741), $hospitals, $first, $last));
         } finally {
-            unset($_ENV['FIXTURES_UNTIL'], $_SERVER['FIXTURES_UNTIL'], $_ENV['FIXTURES_PROFILE'], $_SERVER['FIXTURES_PROFILE']);
+            unset($_ENV['FIXTURES_PROFILE'], $_SERVER['FIXTURES_PROFILE']);
         }
     }
 
@@ -96,19 +105,6 @@ final class PresetScenarioTest extends KernelTestCase
 
             return $hospital;
         }, $ids);
-    }
-
-    private function load(): void
-    {
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-
-        new ORMExecutor($this->entityManager(), $purgerFactory->createForEntityManager('default', $this->entityManager(), []))->execute($loader->getFixtures(['allocations']), false);
-        $this->entityManager()->clear();
     }
 
     private function entityManager(): EntityManagerInterface

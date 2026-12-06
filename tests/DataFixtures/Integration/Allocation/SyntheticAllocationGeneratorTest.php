@@ -9,46 +9,46 @@ use App\DataFixtures\Allocation\SyntheticAllocationGenerator;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\HospitalProfileResolver;
 use App\Statistics\ClosureAnalytics\Infrastructure\Projection\ClosureAnalysisRebuilder;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
 final class SyntheticAllocationGeneratorTest extends KernelTestCase
 {
+    use LoadsFixtureGroups;
     use ClockSensitiveTrait;
 
     private const string UNTIL = '2026-09-30';
 
+    /** The day after {@see self::UNTIL}: the generated period ends yesterday. */
+    private const string NOW = '2026-10-01 10:00:00';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+    }
+
     public function testTwoRunsGiveTheSameDataByContent(): void
     {
         // A fixed last day, so the result does not depend on the calendar day of the test run.
-        $_ENV['FIXTURES_UNTIL'] = $_SERVER['FIXTURES_UNTIL'] = self::UNTIL;
-        try {
-            self::bootKernel();
-            $this->load();
-            $first = $this->describe();
+        self::bootKernel();
+        $this->loadFixtureGroups(['allocations']);
+        $first = $this->describe();
 
-            // Run the generator again on the same catalog and participation. A fresh kernel, like a new
-            // `make reset`: the lookup cache of the sampler must not carry anything over.
-            $this->deleteGeneratedRows();
-            self::ensureKernelShutdown();
-            self::bootKernel();
-            /** @var ContainerInterface $container */
-            $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-            /** @var SyntheticAllocationGenerator $generator */
-            $generator = $container->get(SyntheticAllocationGenerator::class);
-            $generator->generate();
-            $second = $this->describe();
-        } finally {
-            unset($_ENV['FIXTURES_UNTIL'], $_SERVER['FIXTURES_UNTIL']);
-        }
+        // Run the generator again on the same catalog and participation. A fresh kernel, like a new
+        // `make reset`: the lookup cache of the sampler must not carry anything over.
+        $this->deleteGeneratedRows();
+        self::ensureKernelShutdown();
+        self::bootKernel();
+        /** @var SyntheticAllocationGenerator $generator */
+        $generator = self::getContainer()->get(SyntheticAllocationGenerator::class);
+        $generator->generate();
+        $second = $this->describe();
 
         self::assertNotSame([], $first['allocations']);
         $last = max(array_map(static fn (array $row): string => (string) $row['last'], $first['summary']));
@@ -64,7 +64,7 @@ final class SyntheticAllocationGeneratorTest extends KernelTestCase
         // "yesterday" from the database clock would expect one day too many here (#917).
         self::mockTime(new \DateTimeImmutable('2026-10-29 00:30:00', new \DateTimeZone('Europe/Berlin')));
         self::bootKernel();
-        $this->load();
+        $this->loadFixtureGroups(['allocations']);
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);
@@ -235,20 +235,5 @@ final class SyntheticAllocationGeneratorTest extends KernelTestCase
         foreach (['mci_case', 'allocation_stats_projection', 'allocation', 'closure_interval', 'import'] as $table) {
             $connection->executeStatement(sprintf('DELETE FROM %s', $table));
         }
-    }
-
-    private function load(): void
-    {
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['allocations']), false);
-        $entityManager->clear();
     }
 }
