@@ -3101,6 +3101,18 @@
         <source>hospital.submission_rhythm.yearly</source>
         <target>Jährlich</target>
       </trans-unit>
+      <trans-unit id="hospEditParticipationDe" resname="hospital.edit.participation">
+        <source>hospital.edit.participation</source>
+        <target>Teilnahme</target>
+      </trans-unit>
+      <trans-unit id="hospParticipationIntroDe" resname="hospital.participation.intro">
+        <source>hospital.participation.intro</source>
+        <target>Bestätigen Sie hier, dass dieses Krankenhaus am Projekt teilnimmt und wie oft es seine Daten liefert.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmSuggestionDe" resname="hospital.submission_rhythm.suggestion">
+        <source>hospital.submission_rhythm.suggestion</source>
+        <target>Ihre Uploads der letzten Monate kamen etwa alle {days, plural, one {# Tag} other {# Tage}}. Passend wäre: {rhythm}.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

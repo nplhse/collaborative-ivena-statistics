@@ -12,6 +12,9 @@
                             <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeSection == 'address' ? 'active' }}" href="{{ path('app_hospitals_edit_address', {id: hospital.id}) }}">
                                 {{ 'label.hospital.address_information'|trans({}, 'messages') }}
                             </a>
+                            <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeSection == 'participation' ? 'active' }}" href="{{ path('app_hospitals_edit_participation', {id: hospital.id}) }}">
+                                {{ 'hospital.edit.participation'|trans({}, 'allocation') }}
+                            </a>
                         </div>
 
                         {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_ACCESS_GRANTS'), hospital) %}

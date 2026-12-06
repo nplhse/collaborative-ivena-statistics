@@ -23,6 +23,30 @@
                         <div class="col-md-3">{{ form_row(form.address.state) }}</div>
                         <div class="col-md-3">{{ form_row(form.address.country) }}</div>
                     </div>
+                {% elseif activeSection == 'participation' %}
+                    <h4 id="participation" class="subheader mb-3">{{ 'hospital.edit.participation'|trans({}, 'allocation') }}</h4>
+                    <p class="text-secondary">{{ 'hospital.participation.intro'|trans({}, 'allocation') }}</p>
+                    <div class="mb-4">
+                        {{ form_row(form.isParticipating) }}
+                        {% if hospital.participatingSince %}
+                            <div id="hospital-participating-since" class="form-hint">
+                                {{ 'label.participating_since'|trans({}, 'messages') }} {{ hospital.participatingSince|date('d.m.Y') }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            {{ form_row(form.submissionRhythm) }}
+                            {% if rhythmSuggestion %}
+                                <div id="hospital-submission-rhythm-suggestion" class="alert alert-info mt-2 mb-0" role="status">
+                                    {{ 'hospital.submission_rhythm.suggestion'|trans({
+                                        days: rhythmSuggestion.observedCycleDays,
+                                        rhythm: ('hospital.submission_rhythm.' ~ rhythmSuggestion.rhythm.value)|trans({}, 'allocation'),
+                                    }, 'allocation') }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
                 {% else %}
                     <h4 id="general-information" class="subheader mb-3">{{ 'label.hospital.general_information'|trans({}, 'messages') }}</h4>
                     <div class="row g-3 mb-4">
@@ -33,8 +57,6 @@
                         <div class="col-md-6">{{ form_row(form.state) }}</div>
                         <div class="col-md-4">{{ form_row(form.size) }}</div>
                         <div class="col-md-4">{{ form_row(form.beds) }}</div>
-                        <div class="col-md-4 d-flex align-items-end">{{ form_row(form.isParticipating) }}</div>
-                        <div class="col-md-6">{{ form_row(form.submissionRhythm) }}</div>
                     </div>
                 {% endif %}
             </div>

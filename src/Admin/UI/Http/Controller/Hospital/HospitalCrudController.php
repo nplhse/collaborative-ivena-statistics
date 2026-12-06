@@ -234,7 +234,7 @@ final class HospitalCrudController extends AbstractCrudController
             ->onlyOnForms()
             ->setRequired(false)
             ->setFormTypeOption('placeholder', new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation'))
-            ->setHelp(new TranslatableMessage('hospital.submission_rhythm.help', domain: 'allocation'));
+            ->setHelp(new TranslatableMessage('admin.hospital.submission_rhythm.help', domain: 'admin'));
         yield TextField::new('submissionRhythmLabel', new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'))
             ->hideOnForm()
             ->setVirtual(true)

@@ -9,11 +9,17 @@ use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
+use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -22,6 +28,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class ParticipantHospitalsControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
+    use ClockSensitiveTrait;
     use Factories;
 
     public function testHospitalsIndexRedirectsWhenNotAuthenticated(): void
@@ -76,7 +83,7 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
     }
 
     /**
-     * Who may edit is decided by HospitalVoter (HospitalVoterTest); both edit pages ask it.
+     * Who may edit is decided by HospitalVoter (HospitalVoterTest); every edit page asks it.
      *
      * @param list<string> $roles
      */
@@ -104,6 +111,8 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
             'another participant, address' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit/address', 'status' => 403],
             'an administrator, general data' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit', 'status' => 200],
             'an administrator, address' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit/address', 'status' => 200],
+            'another participant, participation' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit/participation', 'status' => 403],
+            'an administrator, participation' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit/participation', 'status' => 200],
         ];
     }
 
@@ -139,7 +148,6 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
             'hospital_participant_edit[tier]' => 'Basic',
             'hospital_participant_edit[size]' => 'Small',
             'hospital_participant_edit[beds]' => '123',
-            'hospital_participant_edit[isParticipating]' => '1',
         ]);
 
         $client->submit($form);
@@ -194,7 +202,7 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
     }
 
     /**
-     * The owner chooses the submission rhythm on the general edit page and can clear it again; both changes are
+     * The owner chooses the submission rhythm on the participation page and can clear it again; both changes are
      * audited (ADR 050). A new hospital starts without a rhythm.
      */
     public function testOwnerChoosesAndClearsTheSubmissionRhythm(): void
@@ -213,20 +221,20 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         self::assertNull($this->findHospital($hospitalId)->getSubmissionRhythm());
 
         $client->loginUser($owner);
-        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit');
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit/participation');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('label[for="hospital_participant_edit_submissionRhythm"]', 'Submission rhythm');
-        self::assertSelectorTextContains('#hospital_participant_edit_submissionRhythm option[value=""]', 'Not chosen');
+        self::assertSelectorTextContains('label[for="hospital_participation_edit_submissionRhythm"]', 'Submission rhythm');
+        self::assertSelectorTextContains('#hospital_participation_edit_submissionRhythm option[value=""]', 'Not chosen');
 
         $client->submit($crawler->selectButton('Save changes')->form([
-            'hospital_participant_edit[submissionRhythm]' => 'quarterly',
+            'hospital_participation_edit[submissionRhythm]' => 'quarterly',
         ]));
         self::assertResponseRedirects('/explore/hospital/'.$hospital->getPublicIdString());
         self::assertSame(SubmissionRhythm::Quarterly, $this->findHospital($hospitalId)->getSubmissionRhythm());
 
-        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit');
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit/participation');
         $client->submit($crawler->selectButton('Save changes')->form([
-            'hospital_participant_edit[submissionRhythm]' => '',
+            'hospital_participation_edit[submissionRhythm]' => '',
         ]));
         self::assertResponseRedirects();
         self::assertNull($this->findHospital($hospitalId)->getSubmissionRhythm());
@@ -266,6 +274,104 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/explore/hospital/'.$hospital->getPublicIdString());
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('#hospital-submission-rhythm');
+    }
+
+    /**
+     * The participation page shows since when the hospital takes part, and moving the participation switch there
+     * keeps it editable.
+     */
+    public function testParticipationPageShowsTheStartAndSavesTheSwitch(): void
+    {
+        self::mockTime('2026-12-06 10:00:00');
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+            'isParticipating' => true,
+            'participatingSince' => new \DateTimeImmutable('2025-03-17 09:30'),
+        ]);
+        $hospitalId = (int) $hospital->getId();
+
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit/participation');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#hospital-participating-since', '17.03.2025');
+        self::assertSelectorNotExists('#hospital_participant_edit_isParticipating');
+
+        $form = $crawler->selectButton('Save changes')->form();
+        $switch = $form['hospital_participation_edit[isParticipating]'];
+        self::assertInstanceOf(ChoiceFormField::class, $switch);
+        $switch->untick();
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertFalse($this->findHospital($hospitalId)->isParticipating());
+    }
+
+    /**
+     * Uploads on 1 July, 1 August, 1 September and 1 October: gaps of 31, 31 and 30 days, usual cycle 31 days, which
+     * suggests monthly (up to 45 days). Uploads every 91/92 days suggest quarterly (up to 182 days). Nothing is
+     * preselected, and the hint is gone once a rhythm is chosen.
+     *
+     * @param list<string> $uploads
+     */
+    #[DataProvider('rhythmSuggestionProvider')]
+    public function testParticipationPageSuggestsARhythmFromTheUploads(array $uploads, ?SubmissionRhythm $chosen, ?string $expected): void
+    {
+        self::mockTime('2026-11-01 10:00:00');
+        $client = self::createClient();
+
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne([
+            'owner' => $owner,
+            'createdBy' => UserFactory::createOne(),
+            'state' => StateFactory::createOne(),
+            'dispatchArea' => DispatchAreaFactory::createOne(),
+            'isParticipating' => true,
+            'submissionRhythm' => $chosen,
+        ]);
+        foreach ($uploads as $day) {
+            ImportFactory::createOne([
+                'hospital' => $hospital,
+                'createdAt' => new \DateTimeImmutable($day.' 09:00'),
+                'status' => ImportStatus::COMPLETED,
+                'type' => ImportType::ALLOCATION,
+            ]);
+        }
+
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/participation');
+
+        self::assertResponseIsSuccessful();
+        if (null === $expected) {
+            self::assertSelectorNotExists('#hospital-submission-rhythm-suggestion');
+        } else {
+            self::assertSelectorTextSame('#hospital-submission-rhythm-suggestion', $expected);
+        }
+
+        self::assertSame(
+            $chosen instanceof SubmissionRhythm ? [$chosen->value] : [],
+            $crawler->filter('#hospital_participation_edit_submissionRhythm option[selected]')->each(static fn (Crawler $option): ?string => $option->attr('value')),
+        );
+    }
+
+    /**
+     * @return array<string, array{list<string>, SubmissionRhythm|null, string|null}>
+     */
+    public static function rhythmSuggestionProvider(): array
+    {
+        $monthly = ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'];
+
+        return [
+            'monthly uploads' => [$monthly, null, 'Your uploads of the last months came about every 31 days. A fitting rhythm would be: Monthly.'],
+            'quarterly uploads' => [['2025-12-01', '2026-03-02', '2026-06-01', '2026-08-31'], null, 'Your uploads of the last months came about every 91 days. A fitting rhythm would be: Quarterly.'],
+            'too few uploads' => [['2026-09-01', '2026-10-01'], null, null],
+            'rhythm already chosen' => [$monthly, SubmissionRhythm::Quarterly, null],
+        ];
     }
 
     private function findHospital(int $id): Hospital

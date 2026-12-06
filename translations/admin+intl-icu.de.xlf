@@ -3657,6 +3657,10 @@
         <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
         <target>Kein Rhythmus gewählt: Die Erinnerung kommt monatlich, und der Upload-Zyklus wird aus der Upload-Historie abgeleitet.</target>
       </trans-unit>
+      <trans-unit id="admHospitalSubmissionRhythmHelpDe" resname="admin.hospital.submission_rhythm.help">
+        <source>admin.hospital.submission_rhythm.help</source>
+        <target>Wie oft das Krankenhaus seinen IVENA-Export liefert. Die Erinnerung an die Datenlieferung und die Fristen für verspätete und überfällige Uploads richten sich nach diesem Rhythmus. Ohne Auswahl kommt die Erinnerung monatlich, und die Fristen richten sich nach der Upload-Historie.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
