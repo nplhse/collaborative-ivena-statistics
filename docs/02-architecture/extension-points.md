@@ -304,7 +304,7 @@ import, their pending assignments and decisions, #1047, #1274, #1307; encounters
 for an encounter import, the encounters left without records go with their assignment, #1644),
 `EncounterMatchDataRemover` (links, proposals and decisions of the import's allocations or
 visits, then a matcher rerun for the freed hospital-days, #1053; priority 10, so it runs while the visits
-still exist)
+still exist; before a rerun of an allocation import it queues no rerun, the restore of ADR 050 does)
 
 Lets a context that stores rows per import remove them together with the import's own rows, in the same
 transaction, without a dependency from `Import` on that context. `key()` names the count in the cleanup
@@ -329,7 +329,9 @@ rolled-back transaction closes it.
 earlier run or attempt of the same import: reprocess, batch requeue, redelivery and the resume of a failed run.
 Deletion does not call it.
 
-**Implementations:** none yet; the ED visit plugin keeps the match decisions of the import's allocations here
+**Implementations:** `MatchDecisionSnapshot` (ED visit plugin): keeps the manual match decisions of an allocation
+import's allocations under their carry-over key (`AllocationIdentityKey`); `RestoreMatchDecisionsListener` writes
+them for the new allocations on `ImportCompleted`
 ([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
 
 Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)
@@ -338,6 +340,24 @@ type in the same transaction as the removers and before them, so the import's ro
 throws stops the cleanup: nothing is removed, and the exception reaches the run. Restoring is up to the participant, for example in a
 listener on `ImportCompleted`; Import keeps nothing for it. A participant checks the import type itself and returns
 when the import is not its concern.
+
+## Import detail sections
+
+**Tag:** `import.detail_section`
+
+**Interface:** `ImportDetailSectionProviderInterface` (`src/Import/Application/Contracts/`), returns an
+`ImportDetailSection` (template and context) or null
+
+**Consumer:** `ImportDetailViewFactory` (import detail page, imports of every type)
+
+**Implementations:** `MatchCarryOverImportSection` (ED visit plugin): on an allocation import, the match decisions its
+last reprocess restored, dropped or found ambiguous, for people with `EncounterAttribute::REVIEW` on the hospital
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+
+Lets a context show something about an import it did not create, without a dependency from `Import` on that
+context. The page only checks that the user may view the import; the provider returns null when its section is
+empty or the current user may not see it. Sections appear below the type section, in provider order. The section of
+the import's own type (encounter imports) stays with [import type extensions](#import-type-extensions).
 
 ## Import workflow dispatchers
 
@@ -569,7 +589,9 @@ the migrations is all a deployment needs:
   preparation tool (`DataPrep`, [contributions](#encounter-data-preparation-contributions)). Besides that (ADR 037 amendment, #1300): the `Encounter` entity, `EncounterAttribute`,
   the enums `AnchorSource`, `CaseStatus`, `EncounterGrantAction`, `EncounterInsertOutcome` and `Sex`,
   `EncounterAccessGrantRepositoryInterface`, `DepartmentCatalogInterface`, `EncountersImported`; the entities and
-  enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`; and the
+  enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`,
+  `ImportRerunParticipantInterface`, `ImportDetailSectionProviderInterface` with `ImportDetailSection`,
+  `AllocationIdentityKey` (ADR 050); and the
   extension points for navigation, tools, DataTable and audit (Shared), Explore and My Hospitals (Allocation),
   `HospitalLookupInterface`, the [Statistics page API](#statistics-pages), and for synthetic data (dev, test and
   demo only) a fixture API: `FixtureHospitals`, `PatternAllocationFixture`, `FixtureVolumeResolver`,
