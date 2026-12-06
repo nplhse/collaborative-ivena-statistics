@@ -168,7 +168,7 @@ Reference fixture coverage lives under `tests/DataFixtures/`, split into `Unit/`
 
 Generator, pattern and structure tests: [synthetic-data-generator.md](synthetic-data-generator.md#tests).
 
-A test that needs a fixture group loads it with the trait `LoadsFixtureGroups` (`tests/Support/DataFixtures/`), as `doctrine:fixtures:load --group=…` would, inside the test transaction. It fixes the period with the clock (`mockTime()`, the generated period then ends yesterday), not with `FIXTURES_UNTIL`.
+A test that needs a fixture group loads it with the trait `LoadsFixtureGroups` (`tests/Support/DataFixtures/`), as `doctrine:fixtures:load --group=…` would, inside the test transaction. It fixes the period with the clock (`mockTime()`, the generated period then ends yesterday), not with `FIXTURES_UNTIL`. Load only what the test needs: `participation` to generate new data, `allocations` only when the test needs the data of a full load. The generator tests share their queries (hospitals without data, imports of a month, KPIs per upload day) through the trait `GeneratedDataQueries` in `tests/DataFixtures/Support/`.
 
 Provider tests live in `tests/Allocation/Unit/Infrastructure/Faker/`.
 
