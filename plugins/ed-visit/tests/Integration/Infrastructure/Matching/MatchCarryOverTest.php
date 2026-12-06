@@ -18,7 +18,11 @@ use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
+use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationItem;
+use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationSample;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
+use Cois\Plugin\EdVisit\Domain\Enum\ValidationStratum;
+use Cois\Plugin\EdVisit\Domain\Enum\ValidationVerdict;
 use Cois\Plugin\EdVisit\Infrastructure\Matching\CarryOver\MatchDecisionRestorer;
 use Cois\Plugin\EdVisit\Infrastructure\Query\MatchCarryOverReportQuery;
 use Cois\Plugin\EdVisit\UI\Import\MatchCarryOverImportSection;
@@ -192,6 +196,61 @@ final class MatchCarryOverTest extends KernelTestCase
         self::assertTrue($this->encounterEntityManager()->isOpen(), 'Later listeners get an open entity manager.');
     }
 
+    /**
+     * Validation sample of the fixture plus A4 16:00 without visit and an allocation B of another import:
+     *
+     * | Position | Item | Verdict |
+     * |---|---|---|
+     * | 1 | automatic A3–V3 | correct |
+     * | 2 | unlinked allocation A4 | no partner |
+     * | 3 | automatic A2–V2, drawn before the plausibility flag was recorded (null) | none yet |
+     * | 4 | automatic B–V1 (another import) | wrong |
+     */
+    public function testAnUnchangedReprocessRestoresTheValidationItemsInTheirSampleAndPosition(): void
+    {
+        ['ivena' => $ivena, 'visits' => [$v1, $v2, $v3], 'decider' => $decider] = $this->arrange();
+        $sample = $this->arrangeSample($ivena, $v1, $v2, $v3, $decider);
+
+        $this->rerun($ivena);
+
+        self::assertSame([3, 0, 0], $this->validationCounts($ivena));
+        [, $a2, $a3, $a4] = $this->allocationIds($ivena);
+        self::assertSame([
+            sprintf('1 automatic %d-%d correct %d 2026-11-13 10:00:00 decisive=0', $a3, $v3, $decider),
+            sprintf('2 unlinked_allocation %d- no_partner %d 2026-11-13 10:05:00 decisive=-', $a4, $decider),
+            sprintf('3 automatic %d-%d - - - decisive=-', $a2, $v2),
+            sprintf('4 automatic %d-%d wrong %d 2026-11-13 10:10:00 decisive=0', $sample['other'], $v1, $decider),
+        ], $this->validationRows($sample['id']));
+        self::assertSame(3, (int) $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM audit_log WHERE intent = ? AND entity_class = ? AND action = ?',
+            [MatchDecisionRestorer::INTENT_CARRIED_OVER, MatchValidationItem::class, 'create'],
+        ));
+    }
+
+    public function testAValidationItemWhoseAllocationChangedIsDropped(): void
+    {
+        ['ivena' => $ivena, 'visits' => [$v1, $v2, $v3], 'decider' => $decider] = $this->arrange();
+        $sample = $this->arrangeSample($ivena, $v1, $v2, $v3, $decider);
+
+        // A4's age changes 70 → 71: its item at position 2 is dropped, the others come back.
+        $this->rerun($ivena, static fn (array $row): array => '16:00' === substr((string) $row['arrival_at'], 11, 5) ? ['age' => 71] + $row : $row);
+
+        self::assertSame([2, 1, 0], $this->validationCounts($ivena));
+        self::assertSame([1, 3, 4], array_map(static fn (string $row): int => (int) $row, $this->validationRows($sample['id'])));
+    }
+
+    public function testDeletingTheImportRemovesItsValidationItemsAsBefore(): void
+    {
+        ['ivena' => $ivena, 'visits' => [$v1, $v2, $v3], 'decider' => $decider] = $this->arrange();
+        $sample = $this->arrangeSample($ivena, $v1, $v2, $v3, $decider);
+
+        $import = $this->encounterEntityManager()->find(Import::class, $ivena->getId());
+        self::assertInstanceOf(Import::class, $import);
+        $this->deletionService()->delete($import);
+
+        self::assertSame([4], array_map(static fn (string $row): int => (int) $row, $this->validationRows($sample['id'])));
+    }
+
     public function testAFailedRunKeepsTheDecisionsForTheNextSuccessfulRun(): void
     {
         ['ivena' => $ivena, 'visits' => [$v1]] = $this->arrange();
@@ -255,7 +314,15 @@ final class MatchCarryOverTest extends KernelTestCase
         $section = $this->section(true)->section($import);
         self::assertNotNull($section);
         self::assertSame('@EdVisit/import/_match_carry_over.html.twig', $section->template);
-        self::assertEquals(['restoredAt' => new \DateTimeImmutable('2026-11-20 08:00:00'), 'restored' => 2, 'dropped' => 0, 'ambiguous' => 0], $section->context['carry_over']);
+        self::assertEquals([
+            'restoredAt' => new \DateTimeImmutable('2026-11-20 08:00:00'),
+            'restored' => 2,
+            'dropped' => 0,
+            'ambiguous' => 0,
+            'validationRestored' => 0,
+            'validationDropped' => 0,
+            'validationAmbiguous' => 0,
+        ], $section->context['carry_over']);
         self::assertNull($this->section(false)->section($import));
 
         $twig = self::getContainer()->get('twig');
@@ -376,7 +443,7 @@ final class MatchCarryOverTest extends KernelTestCase
     }
 
     /**
-     * @return array{restoredAt: ?\DateTimeImmutable, restored: int, dropped: int, ambiguous: int}|null
+     * @return array{restoredAt: ?\DateTimeImmutable, restored: int, dropped: int, ambiguous: int, validationRestored: int, validationDropped: int, validationAmbiguous: int}|null
      */
     private function report(Import $ivena): ?array
     {
@@ -396,6 +463,79 @@ final class MatchCarryOverTest extends KernelTestCase
         $this->encounterEntityManager()->flush();
         EffectiveAssignments::syncFromMatches($this->connection());
         $this->encounterEntityManager()->clear();
+    }
+
+    /**
+     * @return array{id: int, other: int}
+     */
+    private function arrangeSample(Import $ivena, int $v1, int $v2, int $v3, int $decider): array
+    {
+        $hospital = $this->hospitalOf($ivena);
+        $a4 = $this->allocationAt($hospital, $ivena, '16:00');
+        $other = $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA other', ImportType::ALLOCATION), '08:00');
+        [, $a2, $a3] = $this->allocationIds($ivena);
+        $em = $this->encounterEntityManager();
+        $user = $em->find(User::class, $decider);
+        self::assertInstanceOf(User::class, $user);
+        $hospitalReference = $em->getReference(\App\Allocation\Domain\Entity\Hospital::class, (int) $hospital->getId());
+        self::assertNotNull($hospitalReference);
+        $sample = new MatchValidationSample($hospitalReference, new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-10-31'), 20, 1, '1.2.0', [0.5, 0.7, 0.9, 0.99], [], $user, new \DateTimeImmutable('2026-11-13 09:00:00'));
+        $em->persist($sample);
+        $allocation = static fn (int $id): Allocation => $em->getReference(Allocation::class, $id) ?? throw new \LogicException();
+        $encounter = static fn (int $id): \App\Encounter\Domain\Entity\Encounter => $em->getReference(\App\Encounter\Domain\Entity\Encounter::class, $id) ?? throw new \LogicException();
+
+        $items = [
+            new MatchValidationItem($sample, 1, ValidationStratum::Automatic, $allocation($a3), $encounter($v3), '0.90–0.99', MatchStatus::AutoAccepted, 0.9697, 9, 1, '1.2.0'),
+            new MatchValidationItem($sample, 2, ValidationStratum::UnlinkedAllocation, $allocation((int) $a4->getId()), null),
+            new MatchValidationItem($sample, 3, ValidationStratum::Automatic, $allocation($a2), $encounter($v2), '0.90–0.99', MatchStatus::AutoAccepted, 0.9697, 9, 1, '1.2.0'),
+            new MatchValidationItem($sample, 4, ValidationStratum::Automatic, $allocation((int) $other->getId()), $encounter($v1), '0.90–0.99', MatchStatus::AutoAccepted, 0.9697, 9, 1, '1.2.0'),
+        ];
+        $items[0]->record(ValidationVerdict::Correct, $user, new \DateTimeImmutable('2026-11-13 10:00:00'));
+        $items[1]->record(ValidationVerdict::NoPartner, $user, new \DateTimeImmutable('2026-11-13 10:05:00'));
+        $items[2]->carryOver(null, null, null, null, null);
+        $items[3]->record(ValidationVerdict::Wrong, $user, new \DateTimeImmutable('2026-11-13 10:10:00'));
+        foreach ($items as $item) {
+            $em->persist($item);
+        }
+        $em->flush();
+        $id = (int) $sample->getId();
+        $em->clear();
+
+        return ['id' => $id, 'other' => (int) $other->getId()];
+    }
+
+    /**
+     * @return list<string> "position stratum allocation-encounter verdict decider decided_at decisive=…" by position
+     */
+    private function validationRows(int $sampleId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT position, stratum, allocation_id, encounter_id, verdict, decided_by_id, decided_at, plausibility_decisive FROM encounter_validation_item WHERE sample_id = ? ORDER BY position',
+            [$sampleId],
+        );
+
+        return array_map(static fn (array $row): string => sprintf(
+            '%d %s %s-%s %s %s %s decisive=%s',
+            $row['position'],
+            $row['stratum'],
+            $row['allocation_id'] ?? '',
+            $row['encounter_id'] ?? '',
+            $row['verdict'] ?? '-',
+            $row['decided_by_id'] ?? '-',
+            $row['decided_at'] ?? '-',
+            null === $row['plausibility_decisive'] ? '-' : (int) $row['plausibility_decisive'],
+        ), $rows);
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int} restored, dropped, ambiguous validation items
+     */
+    private function validationCounts(Import $ivena): array
+    {
+        $report = $this->report($ivena);
+        self::assertNotNull($report);
+
+        return [$report['validationRestored'], $report['validationDropped'], $report['validationAmbiguous']];
     }
 
     private function insertDecision(int $allocationId, int $encounterId, MatchStatus $decision): void

@@ -22,7 +22,8 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Writes the decisions kept before a rerun of an allocation import for its new allocations (ADR 050, #2108).
+ * Writes the decisions kept before a rerun of an allocation import for its new allocations (ADR 050, #2108); the
+ * kept match validation items follow in the same transaction and audit intent (ValidationItemRestorer).
  *
  * An item is restored for the one allocation of the hospital with its carry-over key, with its original
  * `decided_by`, `decided_at`, score, contributions, pass and matcher version (not rescored). It is
@@ -54,6 +55,7 @@ final readonly class MatchDecisionRestorer
         private EncounterHospitalLockInterface $hospitalLock,
         private AuditContext $auditContext,
         private ClockInterface $clock,
+        private ValidationItemRestorer $validationItems,
         #[Autowire(param: 'app.encounter.matching.carry_over_retention_days')]
         private int $retentionDays,
     ) {
@@ -75,16 +77,24 @@ final readonly class MatchDecisionRestorer
             $this->hospitalLock->lock($pending['hospitalId']);
             $now = $this->clock->now();
             $items = $this->store->items($pending['id']);
+            $validationItems = $this->store->validationItems($pending['id']);
 
             $expired = $pending['preparedAt'] < $now->modify(sprintf('-%d days', $this->retentionDays));
             $outcomes = $expired
                 ? array_fill_keys(array_map(static fn (CarryOverItem $item): int => $item->id, $items), [self::DROPPED, null])
                 : $this->classify($pending['hospitalId'], $items, $this->store->targets($pending['id'], $pending['hospitalId'], $pending['days']));
+            $validationOutcomes = $expired
+                ? array_fill_keys(array_map(static fn (CarryOverValidationItem $item): int => $item->id, $validationItems), [ValidationItemRestorer::DROPPED, null])
+                : $this->validationItems->classify($pending['hospitalId'], $validationItems, $this->store->targets($pending['id'], $pending['hospitalId'], $pending['days'], validation: true));
 
+            $count = static fn (array $outcomes, string $kind): int => \count(array_filter($outcomes, static fn (array $outcome): bool => $kind === $outcome[0]));
             $result = new CarryOverResult(
-                restored: \count(array_filter($outcomes, static fn (array $outcome): bool => self::RESTORED === $outcome[0])),
-                dropped: \count(array_filter($outcomes, static fn (array $outcome): bool => self::DROPPED === $outcome[0])),
-                ambiguous: \count(array_filter($outcomes, static fn (array $outcome): bool => self::AMBIGUOUS === $outcome[0])),
+                restored: $count($outcomes, self::RESTORED),
+                dropped: $count($outcomes, self::DROPPED),
+                ambiguous: $count($outcomes, self::AMBIGUOUS),
+                validationRestored: $count($validationOutcomes, ValidationItemRestorer::RESTORED),
+                validationDropped: $count($validationOutcomes, ValidationItemRestorer::DROPPED),
+                validationAmbiguous: $count($validationOutcomes, ValidationItemRestorer::AMBIGUOUS),
             );
 
             $this->auditContext->beginIntent(self::INTENT_CARRIED_OVER, [
@@ -93,6 +103,9 @@ final readonly class MatchDecisionRestorer
                 'restored' => $result->restored,
                 'dropped' => $result->dropped,
                 'ambiguous' => $result->ambiguous,
+                'validation_restored' => $result->validationRestored,
+                'validation_dropped' => $result->validationDropped,
+                'validation_ambiguous' => $result->validationAmbiguous,
                 'expired' => $expired,
                 'items' => array_map(static fn (CarryOverItem $item): array => [
                     'previous_allocation_id' => $item->sourceAllocationId,
@@ -101,9 +114,19 @@ final readonly class MatchDecisionRestorer
                     'status' => $item->status->value,
                     'outcome' => $outcomes[$item->id][0],
                 ], $items),
+                'validation_items' => array_map(static fn (CarryOverValidationItem $item): array => [
+                    'previous_item_id' => $item->sourceItemId,
+                    'previous_allocation_id' => $item->sourceAllocationId,
+                    'allocation_id' => $validationOutcomes[$item->id][1],
+                    'sample_id' => $item->sampleId,
+                    'position' => $item->position,
+                    'verdict' => $item->verdict?->value,
+                    'outcome' => $validationOutcomes[$item->id][0],
+                ], $validationItems),
             ]);
             try {
                 $this->write($pending['hospitalId'], $items, $outcomes);
+                $this->validationItems->write($validationItems, $validationOutcomes);
             } finally {
                 $this->auditContext->endIntent();
             }

@@ -7,6 +7,11 @@
         <p class="mb-2" data-test="match-carry-over-counts">
             {{ 'encounter.carry_over.counts'|trans({restored: carry_over.restored, dropped: carry_over.dropped, ambiguous: carry_over.ambiguous}, d) }}
         </p>
+        {% if carry_over.validationRestored + carry_over.validationDropped + carry_over.validationAmbiguous > 0 %}
+            <p class="mb-2" data-test="match-carry-over-validation">
+                {{ 'encounter.carry_over.validation_counts'|trans({restored: carry_over.validationRestored, dropped: carry_over.validationDropped, ambiguous: carry_over.validationAmbiguous}, d) }}
+            </p>
+        {% endif %}
         <p class="text-secondary small mb-2">
             {{ 'encounter.carry_over.restored_at'|trans({date: carry_over.restoredAt|date('d.m.Y H:i')}, d) }}
             {{ 'encounter.carry_over.help'|trans({}, d) }}

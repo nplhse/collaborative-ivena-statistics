@@ -59,6 +59,9 @@ final readonly class RestoreMatchDecisionsListener
             'restored' => $result->restored,
             'dropped' => $result->dropped,
             'ambiguous' => $result->ambiguous,
+            'validation_restored' => $result->validationRestored,
+            'validation_dropped' => $result->validationDropped,
+            'validation_ambiguous' => $result->validationAmbiguous,
         ]);
 
         if ([] !== $restore['days']) {

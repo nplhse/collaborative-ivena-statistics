@@ -56,6 +56,13 @@ class MatchCarryOver
         private int $dropped = 0,
         #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
         private int $ambiguous = 0,
+        /** Match validation items (with or without verdict), counted apart from the link decisions. */
+        #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
+        private int $validationRestored = 0,
+        #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
+        private int $validationDropped = 0,
+        #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
+        private int $validationAmbiguous = 0,
     ) {
     }
 }
