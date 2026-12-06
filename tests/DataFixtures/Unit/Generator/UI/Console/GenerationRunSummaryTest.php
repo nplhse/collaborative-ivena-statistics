@@ -52,14 +52,22 @@ final class GenerationRunSummaryTest extends TestCase
         self::assertStringContainsString('no worker? 3 message(s) wait for 2:05 min: start make demo-consume', $text);
     }
 
-    public function testTheFinalStageAndAFinishedRun(): void
+    public function testTheFinalStageShowsItsStepAndAnUnknownWorker(): void
     {
         $finishing = $this->runView(GenerationRunStatus::Running, GenerationRunStage::Finishing, [$this->hospital('Klinikum A', GenerationRunHospitalStatus::Completed)], finishStep: 'daily KPIs');
-        self::assertStringContainsString('Final stage           daily KPIs', $this->text($finishing, new WorkerState(known: false)));
-        self::assertStringContainsString('Worker                unknown', $this->text($finishing, new WorkerState(known: false)));
 
+        $text = $this->text($finishing, new WorkerState(known: false));
+
+        self::assertStringContainsString('Final stage           daily KPIs', $text);
+        self::assertStringContainsString('Worker                unknown', $text);
+    }
+
+    public function testAFinishedRunShowsItsDurationAndNoWorker(): void
+    {
         $done = $this->runView(GenerationRunStatus::Completed, GenerationRunStage::Done, [$this->hospital('Klinikum A', GenerationRunHospitalStatus::Completed)], finishedAt: '2026-10-29 10:02:30');
+
         $text = $this->text($done, WorkerState::unknown());
+
         self::assertStringContainsString('Run                   completed, took 2:30 min', $text);
         self::assertStringContainsString('████████████████████ 1/1 done', $text);
         self::assertStringNotContainsString('Worker', $text, 'a finished run needs no worker');

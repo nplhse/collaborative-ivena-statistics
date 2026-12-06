@@ -31,16 +31,28 @@ final class PresetScenarioPlannerTest extends TestCase
         self::assertNotEquals($this->plan($this->volume(740), $this->hospitals()), $this->plan($this->volume(741), $this->hospitals()));
     }
 
-    public function testAFluWaveTakesEveryHospitalAndAnMciTwoToFour(): void
+    public function testAFluWaveTakesEveryHospital(): void
     {
-        $byName = [];
-        foreach ($this->plan($this->volume(740), $this->hospitals()) as $scenario) {
-            $byName[$scenario->definition->name] = $scenario->hospitalIds;
-        }
+        self::assertSame([1, 2, 3, 4, 5, 6], $this->sorted($this->hospitalsOf('flu-wave')));
+    }
 
-        self::assertSame([1, 2, 3, 4, 5, 6], $this->sorted($byName['flu-wave']));
-        self::assertGreaterThanOrEqual(2, \count($byName['mci']));
-        self::assertLessThanOrEqual(4, \count($byName['mci']));
+    public function testAMassCasualtyIncidentTakesTwoToFourHospitals(): void
+    {
+        $count = \count($this->hospitalsOf('mci'));
+
+        self::assertGreaterThanOrEqual(2, $count);
+        self::assertLessThanOrEqual(4, $count);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function hospitalsOf(string $scenario): array
+    {
+        $placed = array_values(array_filter($this->plan($this->volume(740), $this->hospitals()), static fn (PresetScenario $preset): bool => $scenario === $preset->definition->name));
+        self::assertCount(1, $placed);
+
+        return $placed[0]->hospitalIds;
     }
 
     /**

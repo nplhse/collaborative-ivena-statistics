@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\DataFixtures\Unit\Generator;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -44,11 +45,20 @@ final class NoGlobalRandomnessTest extends TestCase
         self::assertSame([], $found, 'Use a stream from RandomStreams instead.');
     }
 
-    public function testThePatternFindsTheForbiddenCalls(): void
+    #[DataProvider('lines')]
+    public function testThePatternFindsTheForbiddenCalls(string $line, int $matches): void
     {
-        self::assertSame(1, preg_match(self::FORBIDDEN, '$x = mt_rand(0, 3);'));
-        self::assertSame(1, preg_match(self::FORBIDDEN, 'return random_int(1, 2);'));
-        self::assertSame(0, preg_match(self::FORBIDDEN, '$random->getInt(0, 3);'));
-        self::assertSame(0, preg_match(self::FORBIDDEN, 'private function shuffleRows(): void'));
+        self::assertSame($matches, preg_match(self::FORBIDDEN, $line));
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function lines(): iterable
+    {
+        yield 'mt_rand' => ['$x = mt_rand(0, 3);', 1];
+        yield 'random_int' => ['return random_int(1, 2);', 1];
+        yield 'a randomizer' => ['$random->getInt(0, 3);', 0];
+        yield 'a method name' => ['private function shuffleRows(): void', 0];
     }
 }

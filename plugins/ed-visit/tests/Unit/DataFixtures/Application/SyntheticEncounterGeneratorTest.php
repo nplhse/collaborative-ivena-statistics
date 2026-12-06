@@ -12,6 +12,7 @@ use Cois\Plugin\EdVisit\DataFixtures\Application\GeneratedEncounters;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterGenerator;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisitKind;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -58,64 +59,83 @@ final class SyntheticEncounterGeneratorTest extends TestCase
         self::assertSame(0.85, \count($linked) / 100);
     }
 
-    public function testLinkedVisitsCarryTheAllocationsFeaturesWithNoise(): void
+    public function testALinkedVisitCarriesTheAgeOfItsAllocationWithUpToFiveYearsNoise(): void
     {
-        $allocations = [];
-        foreach ($this->allocations() as $allocation) {
-            $allocations[$allocation->id] = $allocation;
-        }
-
-        $offsets = [];
-        foreach ($this->generate()->visits as $visit) {
-            if (null === $visit->allocationId) {
-                continue;
-            }
-
-            $allocation = $allocations[$visit->allocationId];
+        foreach ($this->linkedVisits() as [$visit, $allocation]) {
             self::assertSame($allocation->age + $visit->ageDifference, (int) $visit->cells['age']);
             self::assertLessThanOrEqual(5, abs($visit->ageDifference));
-            self::assertSame($allocation->gender, $visit->cells['sex']);
-            self::assertSame($allocation->isWithPhysician ? 'physician_vehicle' : null, 'physician_vehicle' === $visit->cells['arrival_mode'] ? 'physician_vehicle' : null);
-            if (!$allocation->isWithPhysician) {
-                self::assertContains($visit->cells['arrival_mode'], ['ambulance', 'patient_transport']);
-            }
-            self::assertSame($allocation->isWorkAccident ? '1' : '', $visit->cells['work_accident']);
-            if ('admitted' === $visit->cells['disposition']) {
-                self::assertSame($allocation->departmentName, $visit->cells['admitting_department']);
-            }
-
-            $admission = $visit->edAdmissionAt();
-            if (null === $admission) {
-                continue; // first assessment contact only
-            }
-
-            $offset = (int) (($admission->getTimestamp() - $allocation->arrivalAt->getTimestamp()) / 60);
-            $offsets[] = $offset;
-            if ($visit->timeOutlier) {
-                self::assertTrue(($offset >= -60 && $offset <= -21) || ($offset >= 46 && $offset <= 120), (string) $offset);
-            } else {
-                self::assertGreaterThanOrEqual(-5, $offset);
-                self::assertLessThanOrEqual(15, $offset);
-            }
         }
-
-        // ED admission mostly a few minutes after the IVENA arrival.
-        $afterArrival = \count(array_filter($offsets, static fn (int $offset): bool => $offset >= 0 && $offset <= 15));
-        self::assertGreaterThan(0.75 * \count($offsets), $afterArrival);
     }
 
-    public function testArrivalModesFollowTheDocumentedMapping(): void
+    public function testALinkedVisitCarriesTheSexAndWorkAccidentOfItsAllocation(): void
     {
-        $modes = [];
-        foreach ($this->generate()->visits as $visit) {
-            $modes[$visit->kind->value][$visit->cells['arrival_mode']] = true;
+        foreach ($this->linkedVisits() as [$visit, $allocation]) {
+            self::assertSame($allocation->gender, $visit->cells['sex']);
+            self::assertSame($allocation->isWorkAccident ? '1' : '', $visit->cells['work_accident']);
         }
+    }
 
-        self::assertSame(['ambulance', 'patient_transport', 'physician_vehicle'], $this->sortedKeys($modes['linked']));
-        self::assertEmpty(array_diff($this->sortedKeys($modes['ems_without_allocation']), ['ambulance', 'patient_transport', 'physician_vehicle']));
-        self::assertSame(['self'], $this->sortedKeys($modes['self_presenter']));
-        self::assertSame(['self'], $this->sortedKeys($modes['repeat_visit']));
-        self::assertEmpty(array_diff($this->sortedKeys($modes['unknown_route']), ['', 'other']));
+    /**
+     * With a physician the patient comes in a physician vehicle, otherwise by ambulance or patient transport.
+     */
+    public function testALinkedVisitArrivesAsItsAllocationSays(): void
+    {
+        foreach ($this->linkedVisits() as [$visit, $allocation]) {
+            self::assertContains($visit->cells['arrival_mode'], $allocation->isWithPhysician ? ['physician_vehicle'] : ['ambulance', 'patient_transport']);
+        }
+    }
+
+    public function testAnAdmittedPatientGoesToTheDepartmentOfTheAllocation(): void
+    {
+        $admitted = array_filter($this->linkedVisits(), static fn (array $pair): bool => 'admitted' === $pair[0]->cells['disposition']);
+
+        self::assertNotSame([], $admitted);
+        foreach ($admitted as [$visit, $allocation]) {
+            self::assertSame($allocation->departmentName, $visit->cells['admitting_department']);
+        }
+    }
+
+    public function testTheEdAdmissionIsFiveMinutesBeforeToFifteenMinutesAfterTheIvenaArrival(): void
+    {
+        foreach ($this->admissionOffsets(outliers: false) as $offset) {
+            self::assertGreaterThanOrEqual(-5, $offset);
+            self::assertLessThanOrEqual(15, $offset);
+        }
+    }
+
+    public function testATimeOutlierIsAdmittedFarFromTheIvenaArrival(): void
+    {
+        $offsets = $this->admissionOffsets(outliers: true);
+
+        self::assertNotSame([], $offsets);
+        foreach ($offsets as $offset) {
+            self::assertTrue(($offset >= -60 && $offset <= -21) || ($offset >= 46 && $offset <= 120), (string) $offset);
+        }
+    }
+
+    public function testTheEdAdmissionIsMostlyAFewMinutesAfterTheIvenaArrival(): void
+    {
+        $offsets = [...$this->admissionOffsets(outliers: false), ...$this->admissionOffsets(outliers: true)];
+
+        self::assertGreaterThan(0.75 * \count($offsets), \count(array_filter($offsets, static fn (int $offset): bool => $offset >= 0 && $offset <= 15)));
+    }
+
+    /**
+     * @param list<string> $modes
+     */
+    #[DataProvider('arrivalModes')]
+    public function testArrivalModesFollowTheDocumentedMapping(string $kind, array $modes, bool $all): void
+    {
+        $used = [];
+        foreach ($this->generate()->visits as $visit) {
+            if ($kind === $visit->kind->value) {
+                $used[$visit->cells['arrival_mode']] = true;
+            }
+        }
+        $used = $this->sortedKeys($used);
+
+        self::assertSame([], array_values(array_diff($used, $modes)));
+        self::assertTrue(!$all || $used === $modes, 'every mode occurs');
     }
 
     public function testRepeatVisitsShareTheCaseNumberOfAnEarlierVisitHoursLater(): void
@@ -135,37 +155,54 @@ final class SyntheticEncounterGeneratorTest extends TestCase
         }
     }
 
-    public function testRowsWithoutAdmissionAndLateAssessmentsKeepAnAnchor(): void
+    public function testEveryVisitHasAFirstAssessmentContact(): void
     {
-        foreach ($this->generate()->visits as $visit) {
-            self::assertNotSame('', $visit->cells['first_assessment_contact_at']);
-            if ($visit->lateAssessment) {
-                $before = $visit->cellsAsExported(false);
-                self::assertSame('', $before['first_assessment_contact_at']);
-                self::assertSame('', $before['mts_category']);
-                self::assertNotSame('', $before['ed_admission_at']);
-                $minutes = ($visit->firstAssessmentContactAt()?->getTimestamp() - $visit->edAdmissionAt()?->getTimestamp()) / 60;
-                self::assertGreaterThanOrEqual(1, $minutes);
-                self::assertLessThanOrEqual(15, $minutes, 'The later fingerprint stays within the suspected-duplicate window.');
-            }
+        self::assertSame([], array_filter($this->generate()->visits, static fn (SyntheticVisit $visit): bool => '' === $visit->cells['first_assessment_contact_at']));
+    }
+
+    /**
+     * Before the assessment is documented, a late visit is exported with its admission only.
+     */
+    public function testALateAssessmentIsExportedFirstWithoutAssessmentAndTriage(): void
+    {
+        foreach ($this->lateAssessments() as $visit) {
+            $before = $visit->cellsAsExported(false);
+
+            self::assertSame('', $before['first_assessment_contact_at']);
+            self::assertSame('', $before['mts_category']);
+            self::assertNotSame('', $before['ed_admission_at']);
+        }
+    }
+
+    public function testALateAssessmentStaysWithinTheSuspectedDuplicateWindow(): void
+    {
+        foreach ($this->lateAssessments() as $visit) {
+            $minutes = ($visit->firstAssessmentContactAt()?->getTimestamp() - $visit->edAdmissionAt()?->getTimestamp()) / 60;
+
+            self::assertGreaterThanOrEqual(1, $minutes);
+            self::assertLessThanOrEqual(15, $minutes);
         }
     }
 
     public function testSameSeedGivesTheSameVisitsWhateverTheOrderOfAllocations(): void
     {
-        $allocations = $this->allocations();
-        $reversed = array_reverse($allocations);
-
-        self::assertSame($this->fingerprint($this->generate($allocations)), $this->fingerprint($this->generate($reversed)));
-        self::assertNotSame($this->fingerprint($this->generate($allocations)), $this->fingerprint($this->generate($allocations, seed: 741)));
+        self::assertSame($this->fingerprint($this->generate()), $this->fingerprint($this->generate(array_reverse($this->allocations()))));
     }
 
-    public function testCustomSharesAndNoAllocations(): void
+    public function testAnotherSeedGivesOtherVisits(): void
     {
-        $generated = $this->generate([], shares: new EncounterShares(selfPresenters: 2.0));
-        self::assertSame([], $generated->visits, 'Other groups are sized by the linked visits.');
+        self::assertNotSame($this->fingerprint($this->generate()), $this->fingerprint($this->generate(seed: 741)));
+    }
 
+    public function testWithoutAllocationsThereAreNoVisits(): void
+    {
+        self::assertSame([], $this->generate([], shares: new EncounterShares(selfPresenters: 2.0))->visits, 'Other groups are sized by the linked visits.');
+    }
+
+    public function testCustomSharesSizeTheGroups(): void
+    {
         $generated = $this->generate(shares: new EncounterShares(linked: 1.0, emsWithoutAllocation: 0.0, selfPresenters: 0.0, unknownRoute: 0.0, repeatVisits: 0.0, timeOutliers: 0.0, ageNoise: 0.0, missingAdmission: 0.0, lateAssessment: 0.0));
+
         self::assertSame(['linked' => 100, 'ems_without_allocation' => 0, 'self_presenter' => 0, 'unknown_route' => 0, 'repeat_visit' => 0], $generated->countsByKind());
         self::assertSame(0, $generated->count(static fn (SyntheticVisit $visit): bool => 0 !== $visit->ageDifference || $visit->timeOutlier));
     }
@@ -174,6 +211,58 @@ final class SyntheticEncounterGeneratorTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         new EncounterShares(linked: 1.2);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, bool}>
+     */
+    public static function arrivalModes(): iterable
+    {
+        yield 'linked: every EMS mode' => ['linked', ['ambulance', 'patient_transport', 'physician_vehicle'], true];
+        yield 'EMS without allocation' => ['ems_without_allocation', ['ambulance', 'patient_transport', 'physician_vehicle'], false];
+        yield 'self-presenters' => ['self_presenter', ['self'], true];
+        yield 'repeat visits' => ['repeat_visit', ['self'], true];
+        yield 'unknown route' => ['unknown_route', ['', 'other'], false];
+    }
+
+    /**
+     * @return list<array{SyntheticVisit, AllocationSnapshot}>
+     */
+    private function linkedVisits(): array
+    {
+        $allocations = array_column(array_map(static fn (AllocationSnapshot $allocation): array => ['id' => $allocation->id, 'allocation' => $allocation], $this->allocations()), 'allocation', 'id');
+        $linked = array_filter($this->generate()->visits, static fn (SyntheticVisit $visit): bool => null !== $visit->allocationId);
+
+        return array_values(array_map(static fn (SyntheticVisit $visit): array => [$visit, $allocations[$visit->allocationId]], $linked));
+    }
+
+    /**
+     * Minutes from the IVENA arrival to the ED admission of linked visits that have one.
+     *
+     * @return list<int>
+     */
+    private function admissionOffsets(bool $outliers): array
+    {
+        $offsets = [];
+        foreach ($this->linkedVisits() as [$visit, $allocation]) {
+            $admission = $visit->edAdmissionAt();
+            if (null !== $admission && $outliers === $visit->timeOutlier) {
+                $offsets[] = (int) (($admission->getTimestamp() - $allocation->arrivalAt->getTimestamp()) / 60);
+            }
+        }
+
+        return $offsets;
+    }
+
+    /**
+     * @return list<SyntheticVisit>
+     */
+    private function lateAssessments(): array
+    {
+        $late = array_values(array_filter($this->generate()->visits, static fn (SyntheticVisit $visit): bool => $visit->lateAssessment));
+        self::assertNotSame([], $late);
+
+        return $late;
     }
 
     /**
