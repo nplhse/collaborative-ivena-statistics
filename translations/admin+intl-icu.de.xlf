@@ -135,7 +135,7 @@
       </trans-unit>
       <trans-unit id="menuDataHospitalsDe" resname="menu.data.hospitals">
         <source>menu.data.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="menuDataIndicationsNormalizedDe" resname="menu.data.indications_normalized">
         <source>menu.data.indications_normalized</source>
@@ -1611,7 +1611,7 @@
       </trans-unit>
       <trans-unit id="admJobRunMetricHospitalsDe" resname="admin.job_run.metric.hospitals">
         <source>admin.job_run.metric.hospitals</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="admJobRunMetricQueuedDe" resname="admin.job_run.metric.queued">
         <source>admin.job_run.metric.queued</source>
@@ -2519,11 +2519,11 @@
       </trans-unit>
       <trans-unit id="admCrudHospitalEntitySingularDe" resname="admin.hospital.entity.singular">
         <source>admin.hospital.entity.singular</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="admCrudHospitalEntityPluralDe" resname="admin.hospital.entity.plural">
         <source>admin.hospital.entity.plural</source>
-        <target>Kliniken</target>
+        <target>Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="admCrudHospitalAccessGrantEntitySingularDe" resname="admin.hospital_access_grant.entity.singular">
         <source>admin.hospital_access_grant.entity.singular</source>
@@ -2699,7 +2699,7 @@
       </trans-unit>
       <trans-unit id="admCrudUserFieldOwnedHospitalsDe" resname="admin.user.field.owned_hospitals">
         <source>admin.user.field.owned_hospitals</source>
-        <target>Eigene Kliniken</target>
+        <target>Eigene Krankenhäuser</target>
       </trans-unit>
       <trans-unit id="admCrudUserFieldPasswordHelpDe" resname="admin.user.field.password_help">
         <source>admin.user.field.password_help</source>
@@ -3159,7 +3159,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFieldHospital" resname="admin.hospital_assignment_request.field.hospital">
         <source>admin.hospital_assignment_request.field.hospital</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFieldReason" resname="admin.hospital_assignment_request.field.reason">
         <source>admin.hospital_assignment_request.field.reason</source>
@@ -3195,7 +3195,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFieldRequesterHospitals" resname="admin.hospital_assignment_request.field.requester_hospitals">
         <source>admin.hospital_assignment_request.field.requester_hospitals</source>
-        <target>Bisherige Kliniken der antragstellenden Person</target>
+        <target>Bisherige Krankenhäuser der antragstellenden Person</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFieldOwner" resname="admin.hospital_assignment_request.field.owner">
         <source>admin.hospital_assignment_request.field.owner</source>
@@ -3231,7 +3231,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestSectionRequest" resname="admin.hospital_assignment_request.section.request">
         <source>admin.hospital_assignment_request.section.request</source>
-        <target>Antrag und Klinik</target>
+        <target>Antrag und Krankenhaus</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestLabelOwner" resname="admin.hospital_assignment_request.label.owner">
         <source>admin.hospital_assignment_request.label.owner</source>
@@ -3251,7 +3251,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestDecisionResolve" resname="admin.hospital_assignment_request.decision.resolve">
         <source>admin.hospital_assignment_request.decision.resolve</source>
-        <target>Klinik zuordnen</target>
+        <target>Krankenhaus zuordnen</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestDecisionGrant" resname="admin.hospital_assignment_request.decision.grant">
         <source>admin.hospital_assignment_request.decision.grant</source>
@@ -3267,11 +3267,11 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormHospital" resname="admin.hospital_assignment_request.form.hospital">
         <source>admin.hospital_assignment_request.form.hospital</source>
-        <target>Klinik</target>
+        <target>Krankenhaus</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormHospitalPlaceholder" resname="admin.hospital_assignment_request.form.hospital_placeholder">
         <source>admin.hospital_assignment_request.form.hospital_placeholder</source>
-        <target>Gemeinte Klinik auswählen</target>
+        <target>Gemeintes Krankenhaus auswählen</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormPermissions" resname="admin.hospital_assignment_request.form.permissions">
         <source>admin.hospital_assignment_request.form.permissions</source>
@@ -3287,7 +3287,7 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormConfirmTransfer" resname="admin.hospital_assignment_request.form.confirm_transfer">
         <source>admin.hospital_assignment_request.form.confirm_transfer</source>
-        <target>Ich bestätige, dass die Verantwortung für diese Klinik übertragen wird.</target>
+        <target>Ich bestätige, dass die Verantwortung für dieses Krankenhaus übertragen wird.</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestFormMessage" resname="admin.hospital_assignment_request.form.message">
         <source>admin.hospital_assignment_request.form.message</source>
@@ -3307,15 +3307,15 @@
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestPreviousOwnerAccessRemoveAccess" resname="admin.hospital_assignment_request.previous_owner_access.remove_access">
         <source>admin.hospital_assignment_request.previous_owner_access.remove_access</source>
-        <target>Verliert den Zugang zur Klinik</target>
+        <target>Verliert den Zugang zum Krankenhaus</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestTransferWarning" resname="admin.hospital_assignment_request.transfer_warning">
         <source>admin.hospital_assignment_request.transfer_warning</source>
-        <target>Für diese Klinik ist {current} verantwortlich. Bei Annahme als verantwortliche Person wird stattdessen {new} verantwortlich.</target>
+        <target>Für dieses Krankenhaus ist {current} verantwortlich. Bei Annahme als verantwortliche Person wird stattdessen {new} verantwortlich.</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestActionResolve" resname="admin.hospital_assignment_request.action.resolve">
         <source>admin.hospital_assignment_request.action.resolve</source>
-        <target>Klinik zuordnen</target>
+        <target>Krankenhaus zuordnen</target>
       </trans-unit>
       <trans-unit id="admHarDeAdminHospitalAssignmentRequestActionApproveGrant" resname="admin.hospital_assignment_request.action.approve_grant">
         <source>admin.hospital_assignment_request.action.approve_grant</source>
@@ -3331,7 +3331,7 @@
       </trans-unit>
       <trans-unit id="admHarDeFlashAdminHospitalAssignmentRequestHospitalResolved" resname="flash.admin.hospital_assignment_request.hospital_resolved">
         <source>flash.admin.hospital_assignment_request.hospital_resolved</source>
-        <target>Der Antrag ist der Klinik zugeordnet.</target>
+        <target>Der Antrag ist dem Krankenhaus zugeordnet.</target>
       </trans-unit>
       <trans-unit id="admHarDeFlashAdminHospitalAssignmentRequestApproved" resname="flash.admin.hospital_assignment_request.approved">
         <source>flash.admin.hospital_assignment_request.approved</source>

@@ -651,7 +651,7 @@
       </trans-unit>
       <trans-unit id="70f70caeff" resname="admin.hospital_assignment_requested.email.note">
         <source>admin.hospital_assignment_requested.email.note</source>
-        <target>Angegebener Grund: {reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Klinikleitung} data_submission {Datenlieferung} other {sonstiger Grund}}. Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
+        <target>Angegebener Grund: {reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Krankenhausleitung} data_submission {Datenlieferung} other {sonstiger Grund}}. Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
       </trans-unit>
       <trans-unit id="c8c5dab9f3" resname="admin.hospital_assignment_requested.email.action">
         <source>admin.hospital_assignment_requested.email.action</source>
@@ -663,7 +663,7 @@
       </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedMessage" resname="admin.hospital_assignment_requested.message">
         <source>admin.hospital_assignment_requested.message</source>
-        <target>{username} beantragt die Zuordnung zu {hospitalName} ({reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Klinikleitung} data_submission {Datenlieferung} other {sonstiger Grund}}). Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
+        <target>{username} beantragt die Zuordnung zu {hospitalName} ({reason, select, ed_leadership {Leitung der Notaufnahme} hospital_management {Krankenhausleitung} data_submission {Datenlieferung} other {sonstiger Grund}}). Prüfen Sie den Antrag, um ihn anzunehmen oder abzulehnen.</target>
       </trans-unit>
       <trans-unit id="NtfHarDeAdminHospitalAssignmentRequestedLabel" resname="admin.hospital_assignment_requested.label">
         <source>admin.hospital_assignment_requested.label</source>

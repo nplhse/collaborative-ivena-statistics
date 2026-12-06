@@ -157,7 +157,7 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains(
             '[data-testid="stats-analysis-explorer-category-badge-hospitals"]',
-            'Kliniken',
+            'Krankenhäuser',
         );
     }
 

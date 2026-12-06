@@ -634,7 +634,7 @@ export function volumeRatioSeries(volume) {
             data: volume.areaRatio ?? [],
         },
         {
-            name: volume.hospitalRatioLabel ?? 'Gesamte Klinik',
+            name: volume.hospitalRatioLabel ?? 'Gesamtes Krankenhaus',
             data: volume.hospitalRatio ?? [],
         },
     ];

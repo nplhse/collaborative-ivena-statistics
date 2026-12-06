@@ -94,7 +94,7 @@ final class AdminCrudTranslationTest extends WebTestCase
         yield 'indication group' => ['indication-group', static fn (): object => IndicationGroupFactory::createOne(), 'Indikationsgruppen', 'Indikationsgruppe'];
         yield 'allocation' => ['allocation', static fn (): object => self::withReferenceData(static fn (): object => AllocationFactory::createOne()), 'Zuweisungen', 'Zuweisung'];
         yield 'mci case' => ['mci-case', static fn (): object => self::withReferenceData(static fn (): object => MciCaseFactory::createOne()), 'MANV-Fälle', 'MANV-Fall'];
-        yield 'hospital' => ['hospital', static fn (): object => HospitalFactory::createOne(), 'Kliniken', 'Klinik'];
+        yield 'hospital' => ['hospital', static fn (): object => HospitalFactory::createOne(), 'Krankenhäuser', 'Krankenhaus'];
         yield 'hospital access grant' => ['hospital-access-grant', static fn (): object => HospitalAccessGrantFactory::createOne(), 'Zugriffsberechtigungen', 'Zugriffsberechtigung'];
         yield 'import' => ['import', static fn (): object => self::withReferenceData(static fn (): object => ImportFactory::createOne()), 'Importe', 'Import'];
         yield 'import reject' => ['import-reject', self::importReject(...), 'Abgelehnte Importzeilen', 'Abgelehnte Importzeile'];

@@ -31,11 +31,11 @@
       </trans-unit>
       <trans-unit id="OnbStpDe02" resname="onboarding.steps.request_clinic_access.description">
         <source>onboarding.steps.request_clinic_access.description</source>
-        <target>Bitten Sie das Team, Ihr Konto der richtigen Klinik zuzuordnen.</target>
+        <target>Bitten Sie das Team, Ihr Konto dem richtigen Krankenhaus zuzuordnen.</target>
       </trans-unit>
       <trans-unit id="OnbStpDe01" resname="onboarding.steps.request_clinic_access.title">
         <source>onboarding.steps.request_clinic_access.title</source>
-        <target>Zugang zur eigenen Klinik anfragen</target>
+        <target>Zugang zum eigenen Krankenhaus anfragen</target>
       </trans-unit>
       <trans-unit id="OnbStpDe10" resname="onboarding.steps.start_first_import.action">
         <source>onboarding.steps.start_first_import.action</source>
@@ -43,7 +43,7 @@
       </trans-unit>
       <trans-unit id="OnbStpDe09" resname="onboarding.steps.start_first_import.description">
         <source>onboarding.steps.start_first_import.description</source>
-        <target>Laden Sie Zuweisungsdaten für Ihre Klinik hoch, um mit der Analyse zu beginnen.</target>
+        <target>Laden Sie Zuweisungsdaten für Ihr Krankenhaus hoch, um mit der Analyse zu beginnen.</target>
       </trans-unit>
       <trans-unit id="OnbStpDe08" resname="onboarding.steps.start_first_import.title">
         <source>onboarding.steps.start_first_import.title</source>
@@ -51,15 +51,15 @@
       </trans-unit>
       <trans-unit id="OnbStpDe07" resname="onboarding.steps.verify_own_clinic.action">
         <source>onboarding.steps.verify_own_clinic.action</source>
-        <target>Meine Kliniken öffnen</target>
+        <target>Meine Krankenhäuser öffnen</target>
       </trans-unit>
       <trans-unit id="OnbStpDe06" resname="onboarding.steps.verify_own_clinic.description">
         <source>onboarding.steps.verify_own_clinic.description</source>
-        <target>Prüfen Sie, ob die hinterlegten Angaben für Kliniken und Einstellungen korrekt sind.</target>
+        <target>Prüfen Sie, ob die hinterlegten Angaben für Krankenhäuser und Einstellungen korrekt sind.</target>
       </trans-unit>
       <trans-unit id="OnbStpDe05" resname="onboarding.steps.verify_own_clinic.title">
         <source>onboarding.steps.verify_own_clinic.title</source>
-        <target>Eigene Kliniken prüfen</target>
+        <target>Eigene Krankenhäuser prüfen</target>
       </trans-unit>
       <trans-unit id="OnbStpDe13" resname="onboarding.steps.view_explore_data.action">
         <source>onboarding.steps.view_explore_data.action</source>

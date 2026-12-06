@@ -172,7 +172,7 @@ When a prefix could belong to two domains, choose the domain of the **controller
    "ein:e Administrator:in", "Administrator:innen". Do not write "die Administration" for them; that word is
    only the name of the area (for example the notification category). Other roles are not gendered yet.
 7. German texts name the owner of a hospital (the hospital's `owner`) neutrally (#1764): in running text
-   "die verantwortliche Person" with the hospital word of the text, adapted grammatically ("die verantwortliche
+   "die verantwortliche Person", adapted grammatically ("die verantwortliche
    Person des Krankenhauses", "der bisherigen verantwortlichen Person"); in short labels, badges and filter
    names "Verantwortlich" ("Alle Verantwortlichen" for the plural). The ownership itself is "die Verantwortung für
    das Krankenhaus" ("Verantwortung übertragen", #2182). Do not write "Inhaber", "Eigentümer", "Eigentümerschaft",
@@ -185,6 +185,11 @@ When a prefix could belong to two domains, choose the domain of the **controller
    infinitive instead ("Bitte erneut versuchen."). `make lint-trans-address` (part of `make lint`) fails on
    informal pronouns in `*.de.xlf`; informal imperatives without a pronoun are not detected, so check them
    in review.
+9. German texts say "Krankenhaus" / "Krankenhäuser", as the main navigation does ("Meine Krankenhäuser"), also in
+   compounds ("Zielkrankenhaus", "Krankenhauszuordnung", "Krankenhausleitung", "krankenhausweit"), in the admin area
+   and in the data preparation tool (#1991, #2183). Do not write "Klinik" / "Kliniken" for a hospital. Exceptions: the
+   research area keeps "Kliniken" on purpose, and names and imported data stay as they are ("Klinikum Musterstadt",
+   IVENA catalogue texts, column names of exports). "klinisch" is a different word and stays.
 
 ## Usage examples
 
