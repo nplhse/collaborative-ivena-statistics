@@ -39,14 +39,37 @@ final class InterchangeableCatalogTest extends KernelTestCase
     /** The generated period ends yesterday, on 2026-09-30. */
     private const string NOW = '2026-10-01 10:00:00';
 
-    private string $directory = '';
+    /** Holds the packages and the mapping file the tests share; written once for the class. */
+    private static string $directory = '';
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        self::$directory = sys_get_temp_dir().'/ivena-875-'.bin2hex(random_bytes(4));
+        self::bootKernel();
+        /** @var ReferenceCatalogPackageWriter $writer */
+        $writer = self::getContainer()->get(ReferenceCatalogPackageWriter::class);
+        /** @var SyntheticReferenceCatalogBuilder $builder */
+        $builder = self::getContainer()->get(SyntheticReferenceCatalogBuilder::class);
+        foreach ([false, true] as $reversed) {
+            $writer->write(self::package($reversed), new AlternativeCatalog($writer)->from($builder->build(), $reversed));
+        }
+        new Filesystem()->dumpFile(self::mapping(), AlternativeCatalog::mappingJson());
+        self::ensureKernelShutdown();
+    }
+
+    #[\Override]
+    public static function tearDownAfterClass(): void
+    {
+        new Filesystem()->remove(self::$directory);
+        parent::tearDownAfterClass();
+    }
 
     #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
-        $this->directory = sys_get_temp_dir().'/ivena-875-'.bin2hex(random_bytes(4));
-        new Filesystem()->mkdir($this->directory);
     }
 
     #[\Override]
@@ -55,13 +78,12 @@ final class InterchangeableCatalogTest extends KernelTestCase
         foreach (['FIXTURES_REFERENCE_PACKAGE', 'FIXTURES_CATALOG_MAPPING'] as $name) {
             unset($_ENV[$name], $_SERVER[$name]);
         }
-        new Filesystem()->remove($this->directory);
         parent::tearDown();
     }
 
     public function testTheComposedCatalogKeepsTheSyntheticHospitalsAndTakesTheOtherCatalog(): void
     {
-        $this->bootWith($this->writePackage(false));
+        $this->bootWith(self::package(false));
         $this->loadFixtureGroups(['reference']);
 
         $connection = $this->connection();
@@ -81,7 +103,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheCheckListsEveryNameTheCatalogLacks(): void
     {
-        $this->bootWith($this->writePackage(false));
+        $this->bootWith(self::package(false));
         $this->loadFixtureGroups(['reference']);
 
         $report = $this->compatibility()->check();
@@ -98,19 +120,25 @@ final class InterchangeableCatalogTest extends KernelTestCase
             $this->names($report, CatalogCompatibility::SPECIALITY_OF_DEPARTMENT, CatalogMatch::MISSING),
         );
         self::assertSame([], $this->names($report, CatalogCompatibility::INDICATION, CatalogMatch::MISSING));
-
-        // The old name is an alias of the renamed department, so it resolves like in the import.
-        $pulmology = $this->catalog()->match(CatalogLookupType::Department, 'Pulmologie');
-        self::assertSame(['Pneumologie', 'alias'], [$pulmology->catalogName, $pulmology->via]);
-
         self::assertCount(1, $report->warnings());
         self::assertStringContainsString('indication "322": 2 normalized indications have this code', $report->warnings()[0]);
         self::assertCount(9, $report->errors(), '3 departments, 1 speciality, 1 assignment, 4 specialities of departments');
     }
 
+    public function testTheOldNameOfARenamedDepartmentResolvesThroughItsAlias(): void
+    {
+        $this->bootWith(self::package(false));
+        $this->loadFixtureGroups(['reference']);
+
+        $pulmology = $this->catalog()->match(CatalogLookupType::Department, 'Pulmologie');
+
+        // The old name is an alias of the renamed department, so it resolves like in the import.
+        self::assertSame(['Pneumologie', 'alias'], [$pulmology->catalogName, $pulmology->via]);
+    }
+
     public function testWithTheMappingEveryNameResolves(): void
     {
-        $this->bootWith($this->writePackage(false));
+        $this->bootWith(self::package(false));
         $this->loadFixtureGroups(['reference']);
         $this->catalog()->useMapping(AlternativeCatalog::mapping());
 
@@ -134,7 +162,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testAPinnedIndicationAndUnknownMappingEntries(): void
     {
-        $this->bootWith($this->writePackage(false));
+        $this->bootWith(self::package(false));
         $this->loadFixtureGroups(['reference']);
         $this->catalog()->useMapping(new CatalogMapping(
             names: AlternativeCatalog::mapping()->names + ['infection' => ['Pest' => 'MRSA']],
@@ -153,46 +181,52 @@ final class InterchangeableCatalogTest extends KernelTestCase
         ], $report->errors());
     }
 
-    public function testTheCheckCommandNamesTheProblemsAndAcceptsAMappingFile(): void
+    public function testTheCheckCommandNamesTheProblemsAndTheirFix(): void
     {
-        $this->bootWith($this->writePackage(false));
+        $this->bootWith(self::package(false));
         $this->loadFixtureGroups(['reference']);
-        $mapping = $this->directory.'/mapping.json';
-        new Filesystem()->dumpFile($mapping, AlternativeCatalog::mappingJson());
 
         $without = $this->checkCommand([]);
-        self::assertSame(Command::FAILURE, $without->getStatusCode());
-        $display = preg_replace('/\s+/', ' ', $without->getDisplay());
-        self::assertStringContainsString('department "stroke-unit" is missing', (string) $display);
-        self::assertStringContainsString('names.department', (string) $display, 'the fix is named');
 
-        $with = $this->checkCommand(['--mapping' => $mapping]);
+        self::assertSame(Command::FAILURE, $without->getStatusCode());
+        $display = (string) preg_replace('/\s+/', ' ', $without->getDisplay());
+        self::assertStringContainsString('department "stroke-unit" is missing', $display);
+        self::assertStringContainsString('names.department', $display, 'the fix is named');
+    }
+
+    public function testTheCheckCommandAcceptsAMappingFile(): void
+    {
+        $this->bootWith(self::package(false));
+        $this->loadFixtureGroups(['reference']);
+
+        $with = $this->checkCommand(['--mapping' => self::mapping()]);
+
         self::assertSame(Command::SUCCESS, $with->getStatusCode(), $with->getDisplay());
         self::assertStringContainsString('322', $with->getDisplay(), 'the ambiguous code is a warning');
     }
 
     public function testAnAliasThatLeadsToTwoDepartmentsIsAmbiguous(): void
     {
-        self::bootKernel();
-        $this->loadFixtureGroups(['reference']);
-        // An alias of Gastroenterologie that spells Kardiologie: the import could not tell them apart either.
-        $connection = $this->connection();
-        $connection->executeStatement(
-            "INSERT INTO department_alias (id, department_id, name, normalized_name, classification, source)
-             SELECT nextval('department_alias_id_seq'), id, 'KARDIOLOGIE', 'kardiologie', 'faulty_catalog', 'test' FROM department WHERE name = 'Gastroenterologie'",
-        );
+        $this->loadReferenceWithAnAmbiguousAlias();
 
         $match = $this->catalog()->match(CatalogLookupType::Department, 'Kardiologie');
 
         self::assertSame(CatalogMatch::AMBIGUOUS, $match->status);
         self::assertSame(['Gastroenterologie', 'Kardiologie'], $match->candidates);
+    }
+
+    public function testAnAmbiguousAliasFailsTheCompatibilityCheck(): void
+    {
+        $this->loadReferenceWithAnAmbiguousAlias();
+
         $this->expectException(CatalogMismatchException::class);
+
         $this->compatibility()->assertCompatible();
     }
 
     public function testTheFixtureStopsBeforeTheFirstRowWhenTheCatalogDoesNotFit(): void
     {
-        $this->bootWith($this->writePackage(false));
+        $this->bootWith(self::package(false));
 
         try {
             $this->loadFixtureGroups(['allocations']);
@@ -208,17 +242,14 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheGeneratorWritesTheMappedCatalogWhateverTheDatabaseIds(): void
     {
-        $mapping = $this->directory.'/mapping.json';
-        new Filesystem()->dumpFile($mapping, AlternativeCatalog::mappingJson());
-
-        $this->bootWith($this->writePackage(false), $mapping);
+        $this->bootWith(self::package(false), self::mapping());
         $this->loadFixtureGroups(['allocations']);
         $first = $this->describe();
         $this->assertWrittenWithTheAlternativeCatalog();
 
         // The same catalog inserted in reverse order: other database ids, same data.
         self::ensureKernelShutdown();
-        $this->bootWith($this->writePackage(true), $mapping);
+        $this->bootWith(self::package(true), self::mapping());
         $this->loadFixtureGroups(['allocations']);
         $second = $this->describe();
 
@@ -295,18 +326,28 @@ final class InterchangeableCatalogTest extends KernelTestCase
         ];
     }
 
-    private function writePackage(bool $reversed): string
+    private static function package(bool $reversed): string
+    {
+        return \sprintf('%s/catalog-%s.json', self::$directory, $reversed ? 'reversed' : 'ordered');
+    }
+
+    private static function mapping(): string
+    {
+        return self::$directory.'/mapping.json';
+    }
+
+    /**
+     * The synthetic catalog with an alias of Gastroenterologie that spells Kardiologie: the import could not tell
+     * them apart either.
+     */
+    private function loadReferenceWithAnAmbiguousAlias(): void
     {
         self::bootKernel();
-        /** @var ReferenceCatalogPackageWriter $writer */
-        $writer = self::getContainer()->get(ReferenceCatalogPackageWriter::class);
-        /** @var SyntheticReferenceCatalogBuilder $builder */
-        $builder = self::getContainer()->get(SyntheticReferenceCatalogBuilder::class);
-        $path = sprintf('%s/catalog-%s.json', $this->directory, $reversed ? 'reversed' : 'ordered');
-        $writer->write($path, new AlternativeCatalog($writer)->from($builder->build(), $reversed));
-        self::ensureKernelShutdown();
-
-        return $path;
+        $this->loadFixtureGroups(['reference']);
+        $this->connection()->executeStatement(
+            "INSERT INTO department_alias (id, department_id, name, normalized_name, classification, source)
+             SELECT nextval('department_alias_id_seq'), id, 'KARDIOLOGIE', 'kardiologie', 'faulty_catalog', 'test' FROM department WHERE name = 'Gastroenterologie'",
+        );
     }
 
     private function bootWith(string $package, string $mapping = ''): void

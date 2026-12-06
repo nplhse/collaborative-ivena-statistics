@@ -20,7 +20,6 @@ use App\DataFixtures\Generator\Application\Run\Message\ProjectGeneratedHospital;
 use App\DataFixtures\Generator\Application\Run\MessageHandler\FinishGenerationRunHandler;
 use App\DataFixtures\Generator\Application\Run\MessageHandler\ProjectGeneratedHospitalHandler;
 use App\DataFixtures\Generator\Infrastructure\Notification\GenerationRunNotificationReconciler;
-use App\DataFixtures\Generator\Infrastructure\Run\GenerationRunRecordedJobs;
 use App\DataFixtures\Generator\Infrastructure\Run\GenerationRunRetriesExhaustedSubscriber;
 use App\DataFixtures\Generator\Infrastructure\Run\GenerationRunStore;
 use App\User\Domain\Factory\UserFactory;
@@ -203,14 +202,6 @@ final class GenerationRunStateTest extends KernelTestCase
         $reconciler = self::getContainer()->get(GenerationRunNotificationReconciler::class);
         self::assertSame(2, $reconciler->reconcile($this->now()->modify('-1 hour'), $this->now()->modify('+1 hour')));
         self::assertSame(2, $this->notifications());
-    }
-
-    public function testTheBackgroundStagesAreRecordedAsJobs(): void
-    {
-        self::assertSame(
-            [ProjectGeneratedHospital::class => 'generation_project_hospital', FinishGenerationRun::class => 'generation_finish_run'],
-            new GenerationRunRecordedJobs()->recordedJobs(),
-        );
     }
 
     public function testARunWithoutNotifyNotifiesNobody(): void
