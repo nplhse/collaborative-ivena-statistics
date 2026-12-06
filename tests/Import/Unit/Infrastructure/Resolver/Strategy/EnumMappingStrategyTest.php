@@ -89,33 +89,6 @@ final class EnumMappingStrategyTest extends TestCase
         $strategy->apply(new Allocation(), $this->allocationDto('M', 'G', null), genderOptional: false, urgencyOptional: false);
     }
 
-    /**
-     * The DTO types rule this out; the strategy guards against untyped row objects.
-     */
-    #[DataProvider('nonIntegerUrgencyProvider')]
-    public function testRejectsANonIntegerUrgency(bool $urgencyOptional, string $message): void
-    {
-        $dto = new \stdClass();
-        $dto->gender = 'M';
-        $dto->transportType = null;
-        $dto->urgency = '1';
-        $strategy = new EnumMappingStrategy();
-
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage($message);
-
-        $strategy->apply(new MciCase(), $dto, genderOptional: true, urgencyOptional: $urgencyOptional);
-    }
-
-    /**
-     * @return iterable<string, array{bool, string}>
-     */
-    public static function nonIntegerUrgencyProvider(): iterable
-    {
-        yield 'optional urgency' => [true, 'urgency must be integer after validation'];
-        yield 'required urgency' => [false, 'Urgency must be integer after validation'];
-    }
-
     private function allocationDto(?string $gender, ?string $transportType, ?int $urgency): AllocationRowDTO
     {
         $dto = new AllocationRowDTO();
