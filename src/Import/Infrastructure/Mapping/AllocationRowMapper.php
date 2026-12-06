@@ -11,15 +11,15 @@ use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
 
 /**
  * Maps a normalized associative CSV row (snake_case keys produced by
- * SplCsvRowReader::rowsAssoc()) nto an AllocationRowDTO. This class performs tolerant,
+ * SplCsvRowReader::rowsAssoc()) into an AllocationRowDTO. This class performs tolerant,
  * explicit normalization:
  *
  * - String extraction with trimming
  * - Date + time concatenation to "d.m.Y H:i"
- * - Gender normalization: only "M" or "W" are kept; any other value becomes "X"
+ * - Gender normalization: "M" stays "M", "W" becomes "F"; any other value becomes "X"
  * - Boolean-like normalization for several flags (suffix "+/-", yes/no, 1/0, true/false)
- * - Transport type normalization: only "BODEN" or "LUFT" are returned; known ambulance
- *   codes are mapped to "BODEN"; anything unrecognized becomes null
+ * - Transport type normalization: "Boden" becomes "G" (ground), "Luft" becomes "A" (air); known
+ *   ambulance codes are mapped to "G"; anything unrecognized becomes null
  * - A missing department falls back to the most general department of the speciality
  *   ({@see DepartmentFromSpecialityFallback})
  *
