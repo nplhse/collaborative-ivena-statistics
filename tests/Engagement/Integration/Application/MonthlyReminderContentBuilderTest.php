@@ -21,6 +21,7 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
@@ -60,6 +61,38 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
         self::assertSame('No import yet', $content->lastImportLabel);
         self::assertTrue($content->lastImportStale);
         self::assertSame('Longest gap: 12 months (August 2025 – July 2026)', $content->longestSubmissionGapLabel);
+    }
+
+    /**
+     * Successful imports in the given months, none in the others. The gap ends with its last missing month, not
+     * with the success that closes it (#2138).
+     *
+     * @param list<string> $successMonths
+     */
+    #[DataProvider('submissionGapProvider')]
+    public function testLongestGapEndsWithItsLastMissingMonth(array $successMonths, string $expected): void
+    {
+        $hospital = $this->createHospital();
+        $this->createSuccessfulImports($hospital, $successMonths);
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertSame($expected, $content->longestSubmissionGapLabel);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string}>
+     */
+    public static function submissionGapProvider(): iterable
+    {
+        yield 'gap in the middle: January to March missing' => [
+            ['2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-04', '2026-05', '2026-06'],
+            'Longest gap: 3 months (January 2026 – March 2026)',
+        ];
+        yield 'gap at the start: August to October missing' => [
+            ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'],
+            'Longest gap: 3 months (August 2025 – October 2025)',
+        ];
     }
 
     /**
@@ -169,6 +202,21 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
             'createdAt' => new \DateTimeImmutable('2026-05-10'),
             'status' => ImportStatus::COMPLETED,
         ]);
+    }
+
+    /**
+     * @param list<string> $months `Y-m`
+     */
+    private function createSuccessfulImports(Hospital $hospital, array $months): void
+    {
+        foreach ($months as $month) {
+            ImportFactory::createOne([
+                'hospital' => $hospital,
+                'createdBy' => $hospital->getOwner(),
+                'createdAt' => new \DateTimeImmutable($month.'-15'),
+                'status' => ImportStatus::COMPLETED,
+            ]);
+        }
     }
 
     /**
