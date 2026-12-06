@@ -280,7 +280,9 @@ arrival is not before the creation; 0 minutes is valid. A negative duration coun
   rows, also when the negative duration would round to 0. Time buckets, isochrone bands and Case Flow geographic
   segments count these rows as `unknown`.
 
-Case counts are not affected: an allocation without a valid transport time still counts as a case.
+Case counts are not affected: an allocation without a valid transport time still counts as a case. Allocations
+whose arrival lies before the allocation time (entered in IVENA after the patient arrived) are imported with both
+times as recorded since #1980, so they are such cases: they count in every case number, but not in the transport time.
 
 ## Age group filter
 
@@ -320,7 +322,7 @@ showed no cases.
 age-group value excludes them, from numerator and denominator alike. They only count when no age
 group is selected. There is no "unknown" option. The drawer and the Explorer show this as a hint
 under the age-group field. Today the import rejects rows without an age (`AllocationRowDTO`, range
-1–99), but `allocation_stats_projection.age` is nullable, so the rule is part of the filter
+0–99), but `allocation_stats_projection.age` is nullable, so the rule is part of the filter
 definition and covered by tests.
 
 **Age distributions (#1795).** The same rule holds for every age-group distribution: the Overview

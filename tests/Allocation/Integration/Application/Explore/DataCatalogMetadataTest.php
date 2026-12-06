@@ -151,15 +151,15 @@ final class DataCatalogMetadataTest extends KernelTestCase
     }
 
     /**
-     * Allocations and MCI cases follow IVENA's 1–99; encounters keep the age as the source documents it (#1981).
+     * Allocations and MCI cases accept 0–99 like the import (0 = infants, #127, #2107); encounters keep the age as the source documents it (#1981).
      *
      * @return array<string, array{path: string, nullable: bool, min: int, max: int}>
      */
     public static function ageProvider(): array
     {
         return [
-            'allocation' => ['path' => 'allocation.age', 'nullable' => false, 'min' => 1, 'max' => 99],
-            'mci case' => ['path' => 'mci_case.age', 'nullable' => true, 'min' => 1, 'max' => 99],
+            'allocation' => ['path' => 'allocation.age', 'nullable' => false, 'min' => 0, 'max' => 99],
+            'mci case' => ['path' => 'mci_case.age', 'nullable' => true, 'min' => 0, 'max' => 99],
             'encounter' => ['path' => 'encounter.age', 'nullable' => false, 'min' => 0, 'max' => 130],
         ];
     }
