@@ -261,6 +261,8 @@ final class MatchCarryOverTest extends KernelTestCase
         ['ivena' => $ivena, 'visits' => [$v1, $v2, $v3], 'decider' => $decider] = $this->arrange();
         $hospital = $this->hospitalOf($ivena);
         $newer = $this->encounterImport($hospital, 'IVENA newer', ImportType::ALLOCATION);
+        // The deduplication keeps the rows of the newest import (import.created_at), which the factory sets at random.
+        $this->connection()->executeStatement("UPDATE import SET created_at = CASE WHEN id = ? THEN '2026-11-15 10:00:00'::timestamp ELSE '2026-11-01 10:00:00'::timestamp END WHERE id IN (?, ?)", [$newer->getId(), $newer->getId(), $ivena->getId()]);
         $this->writeAgain(array_map(static fn (array $row): array => ['import_id' => $newer->getId()] + $row, $this->allocationRows($ivena)));
 
         $service = self::getContainer()->get(ImportAllocationDeduplicationService::class);
