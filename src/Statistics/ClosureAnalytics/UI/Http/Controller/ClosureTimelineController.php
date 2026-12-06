@@ -181,12 +181,8 @@ final class ClosureTimelineController extends AbstractController
      * `timeline_from` as the links write it (`Y-m-d`, Berlin midnight); anything else, also a relative value such
      * as "today" that would read the wall clock, is ignored (#2181).
      */
-    private function timelineFrom(mixed $value): ?\DateTimeImmutable
+    private function timelineFrom(string $value): ?\DateTimeImmutable
     {
-        if (!\is_string($value)) {
-            return null;
-        }
-
         $from = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('Europe/Berlin'));
 
         return false !== $from && $from->format('Y-m-d') === $value ? $from : null;
