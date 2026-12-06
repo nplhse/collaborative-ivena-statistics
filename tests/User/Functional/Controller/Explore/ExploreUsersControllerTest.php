@@ -293,8 +293,8 @@ final class ExploreUsersControllerTest extends WebTestCase
     {
         yield 'user only' => [[UserRole::USER], ['user-badge-user']];
         yield 'participant and board member' => [[UserRole::USER, UserRole::PARTICIPANT, UserRole::BOARD_MEMBER], ['user-badge-participant', 'user-badge-board-member']];
-        // an administrator is shown as such, not only as participant
-        yield 'administrator' => [[UserRole::USER, UserRole::ADMIN], ['user-badge-admin']];
+        // an administrator is shown as such and, through the role hierarchy, as participant (#1821)
+        yield 'administrator' => [[UserRole::USER, UserRole::ADMIN], ['user-badge-admin', 'user-badge-participant']];
     }
 
     /**
