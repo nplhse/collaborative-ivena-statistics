@@ -6,6 +6,7 @@ namespace App\Tests\Statistics\Unit\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
@@ -28,6 +29,25 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
                 null,
                 ChartPresentationType::Bar,
+            ),
+        );
+    }
+
+    public function testDescriptionForHospitalsSpeaksOfHospitals(): void
+    {
+        $factory = $this->factory([
+            'stats.analysis_explorer.description.breakdown_total' => 'Allocation counts grouped by {dimension}.',
+            'stats.analysis_explorer.description.hospitals_breakdown_total' => 'Hospitals grouped by {dimension}.',
+            'stats.analysis_explorer.dimension.hospital_tier' => 'care tier',
+        ]);
+
+        self::assertSame(
+            'Hospitals grouped by care tier.',
+            $factory->descriptionForAxes(
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                null,
+                ChartPresentationType::Bar,
+                AnalysisDataSourceKey::Hospitals,
             ),
         );
     }

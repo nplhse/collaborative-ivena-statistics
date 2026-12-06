@@ -849,6 +849,10 @@
         <source>stats.analysis_explorer.description.breakdown_total</source>
         <target>Zuweisungszahlen gruppiert nach {dimension}.</target>
       </trans-unit>
+      <trans-unit id="statsAex167" resname="stats.analysis_explorer.description.hospitals_breakdown_total">
+        <source>stats.analysis_explorer.description.hospitals_breakdown_total</source>
+        <target>Krankenhäuser gruppiert nach {dimension}.</target>
+      </trans-unit>
       <trans-unit id="statsAex86" resname="stats.analysis_explorer.description.gender_over_time">
         <source>stats.analysis_explorer.description.gender_over_time</source>
         <target>{grain} Zuweisungszahlen aufgeteilt nach Geschlecht.</target>
