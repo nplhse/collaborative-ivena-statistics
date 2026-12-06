@@ -156,6 +156,9 @@ Some IVENA exports leave fields empty (#127). The allocation mapper and `Allocat
   Hals-Nasen-Ohrenheilkunde → Hals-Nasen-Ohrenheilkunde, Psychiatrie und Psychotherapie → Psychiatrie. Surgery and
   gynaecology/obstetrics are left out on purpose, because their sub-specialities differ too much; such rows stay
   rejected. In department statistics these cases count towards the general department.
+- **Arrival before the allocation time** (the allocation was entered after the patient arrived, #1980): the row is
+  imported with both times as recorded, at any distance. Its transport time counts as missing in the statistics
+  ([Transport time](../statistics/statistics-filter-and-scope.md#transport-time-1787)). MCI rows still reject it.
 - **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
   PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
 

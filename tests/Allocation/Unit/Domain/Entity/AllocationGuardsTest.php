@@ -39,15 +39,17 @@ final class AllocationGuardsTest extends TestCase
         self::assertSame(99, $a->getAge());
     }
 
-    public function testArrivalBeforeCreatedAtThrows(): void
+    /**
+     * #1980: the arrival is kept as recorded; the transport time of such an allocation counts as missing (#1787).
+     */
+    public function testArrivalBeforeCreatedAtIsKept(): void
     {
         $alloc = new Allocation();
         $alloc->setCreatedAt(new \DateTimeImmutable('2025-01-01 10:00:00'));
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/arrival.*before.*created/i');
-
         $alloc->setArrivalAt(new \DateTimeImmutable('2025-01-01 09:59:59'));
+
+        self::assertSame('2025-01-01 09:59:59', $alloc->getArrivalAt()?->format('Y-m-d H:i:s'));
     }
 
     public function testArrivalEqualOrAfterCreatedAtIsAllowed(): void
