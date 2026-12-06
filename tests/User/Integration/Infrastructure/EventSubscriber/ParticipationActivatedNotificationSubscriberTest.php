@@ -11,12 +11,14 @@ use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\EventSubscriber\ParticipationActivatedNotificationSubscriber;
 use Doctrine\DBAL\Connection;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mime\Address;
 
 final class ParticipationActivatedNotificationSubscriberTest extends DatabaseKernelTestCase
 {
+    use ClockSensitiveTrait;
+
     public function testActivationPutsOneEntryIntoTheInbox(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
@@ -45,23 +47,21 @@ final class ParticipationActivatedNotificationSubscriberTest extends DatabaseKer
     }
 
     /**
-     * The deduplication key holds the time of the activation to the second: the same event handled twice at one instant
-     * (for example a retried message) is one notification, an activation three days later is a new one.
+     * The deduplication key holds the id of the activation (#1819): the same event handled twice (for example a
+     * retried message) is one notification, a second activation at the same instant is a new one.
      */
-    public function testRepeatedActivationAtTheSameInstantIsOneNotificationALaterOneIsAnother(): void
+    public function testTheSameActivationTwiceIsOneNotificationASecondActivationAtTheSameInstantIsAnother(): void
     {
         $user = UserFactory::createOne();
-        $clock = new MockClock('2026-10-22 10:00:00');
+        self::mockTime('2026-10-22 10:00:00');
         $subscriber = new ParticipationActivatedNotificationSubscriber(
             self::getContainer()->get(NotificationPublisherInterface::class),
-            $clock,
         );
         $event = new UserBecameParticipant((int) $user->getId());
 
         $subscriber->onUserBecameParticipant($event);
         $subscriber->onUserBecameParticipant($event);
-        $clock->modify('+3 days');
-        $subscriber->onUserBecameParticipant($event);
+        $subscriber->onUserBecameParticipant(new UserBecameParticipant((int) $user->getId()));
 
         self::assertSame(2, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM notification WHERE recipient_id = ?', [$user->getId()]));
     }
