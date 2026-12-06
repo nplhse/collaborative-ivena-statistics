@@ -35,7 +35,7 @@ final class HospitalParticipationEditType extends AbstractType
                 'required' => false,
                 'placeholder' => new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation'),
                 'choices' => SubmissionRhythm::cases(),
-                'choice_label' => static fn (SubmissionRhythm $rhythm): TranslatableMessage => new TranslatableMessage('hospital.submission_rhythm.'.$rhythm->value, domain: 'allocation'),
+                'choice_label' => static fn (SubmissionRhythm $rhythm): TranslatableMessage => new TranslatableMessage('hospital.submission_rhythm.choice.'.$rhythm->value, domain: 'allocation'),
                 'choice_value' => static fn (?SubmissionRhythm $rhythm): ?string => $rhythm?->value,
             ]);
     }

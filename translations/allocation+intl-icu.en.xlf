@@ -3079,11 +3079,11 @@
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmLabel" resname="hospital.submission_rhythm.label">
         <source>hospital.submission_rhythm.label</source>
-        <target>Submission rhythm</target>
+        <target>Expected import rhythm</target>
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmHelp" resname="hospital.submission_rhythm.help">
         <source>hospital.submission_rhythm.help</source>
-        <target>The reminder and the deadlines for late uploads follow this rhythm. Without a choice: monthly reminder, deadlines from your previous uploads.</target>
+        <target>How often you expect to import data. The reminder and the deadlines follow this rhythm. Without a choice: monthly reminder, deadlines from your previous imports.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmNotChosen" resname="hospital.submission_rhythm.not_chosen">
         <source>hospital.submission_rhythm.not_chosen</source>
@@ -3107,11 +3107,11 @@
       </trans-unit>
       <trans-unit id="hospParticipationIntro" resname="hospital.participation.intro">
         <source>hospital.participation.intro</source>
-        <target>Participation in the project and how often you submit data.</target>
+        <target>Participation in the project and how often you import data.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmSuggestion" resname="hospital.submission_rhythm.suggestion">
         <source>hospital.submission_rhythm.suggestion</source>
-        <target>Your uploads recently came about every {days, plural, one {# day} other {# days}}, a fitting rhythm would be {rhythm}.</target>
+        <target>Your imports recently came about every {days, plural, one {# day} other {# days}}, a fitting rhythm would be {rhythm}.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionReminderHint" resname="hospital.submission_rhythm.reminder_hint">
         <source>hospital.submission_rhythm.reminder_hint</source>
@@ -3120,6 +3120,18 @@
       <trans-unit id="hospSubmissionReminderSettings" resname="hospital.submission_rhythm.reminder_settings">
         <source>hospital.submission_rhythm.reminder_settings</source>
         <target>notification settings</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceMonthly" resname="hospital.submission_rhythm.choice.monthly">
+        <source>hospital.submission_rhythm.choice.monthly</source>
+        <target>Monthly (every month)</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceQuarterly" resname="hospital.submission_rhythm.choice.quarterly">
+        <source>hospital.submission_rhythm.choice.quarterly</source>
+        <target>Quarterly (every 3 months)</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceYearly" resname="hospital.submission_rhythm.choice.yearly">
+        <source>hospital.submission_rhythm.choice.yearly</source>
+        <target>Yearly (once a year)</target>
       </trans-unit>
     </body>
   </file>

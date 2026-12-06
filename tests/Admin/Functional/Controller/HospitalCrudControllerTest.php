@@ -203,7 +203,7 @@ final class HospitalCrudControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/admin/hospital');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Klinikum Not Chosen' => 'Not chosen', 'Klinikum Not Participating' => '—', 'Klinikum Quarterly' => 'Quarterly'], $this->columnByHospital($crawler, 'Submission rhythm'));
+        self::assertSame(['Klinikum Not Chosen' => 'Not chosen', 'Klinikum Not Participating' => '—', 'Klinikum Quarterly' => 'Quarterly'], $this->columnByHospital($crawler, 'Expected import rhythm'));
         self::assertCount(1, $crawler->filter('td span.badge.badge-secondary:contains("Not chosen")'));
     }
 
@@ -215,7 +215,7 @@ final class HospitalCrudControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'No rhythm chosen: the reminder is monthly and the upload cycle is derived from the upload history.');
+        self::assertSelectorTextContains('body', 'No rhythm chosen: the reminder is monthly and the cycle is derived from previous imports.');
     }
 
     public function testEditFormStoresAndClearsTheSubmissionRhythmWithAnAuditEntry(): void
@@ -267,7 +267,7 @@ final class HospitalCrudControllerTest extends WebTestCase
         ]);
 
         self::assertResponseIsSuccessful();
-        $names = array_keys($this->columnByHospital($crawler, 'Submission rhythm'));
+        $names = array_keys($this->columnByHospital($crawler, 'Expected import rhythm'));
         sort($names);
         self::assertSame($expected, $names);
     }

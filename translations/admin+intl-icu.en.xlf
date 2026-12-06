@@ -3651,11 +3651,11 @@
       </trans-unit>
       <trans-unit id="admCrudHospitalFieldSubmissionRhythm" resname="admin.hospital.field.submission_rhythm">
         <source>admin.hospital.field.submission_rhythm</source>
-        <target>Submission rhythm</target>
+        <target>Expected import rhythm</target>
       </trans-unit>
       <trans-unit id="admHospitalSubmissionRhythmNotChosenHint" resname="admin.hospital.submission_rhythm.not_chosen_hint">
         <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
-        <target>No rhythm chosen: the reminder is monthly and the upload cycle is derived from the upload history.</target>
+        <target>No rhythm chosen: the reminder is monthly and the cycle is derived from previous imports.</target>
       </trans-unit>
     </body>
   </file>

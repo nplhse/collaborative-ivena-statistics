@@ -223,8 +223,12 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         $client->loginUser($owner);
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospitalId.'/edit/participation');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('label[for="hospital_participation_edit_submissionRhythm"]', 'Submission rhythm');
+        self::assertSelectorTextContains('label[for="hospital_participation_edit_submissionRhythm"]', 'Expected import rhythm');
         self::assertSelectorTextContains('#hospital_participation_edit_submissionRhythm option[value=""]', 'Not chosen');
+        self::assertSame(
+            ['Not chosen', 'Monthly (every month)', 'Quarterly (every 3 months)', 'Yearly (once a year)'],
+            $crawler->filter('#hospital_participation_edit_submissionRhythm option')->each(static fn (Crawler $option): string => trim($option->text())),
+        );
 
         $client->submit($crawler->selectButton('Save changes')->form([
             'hospital_participation_edit[submissionRhythm]' => 'quarterly',
@@ -392,8 +396,8 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         $monthly = ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'];
 
         return [
-            'monthly uploads' => [$monthly, null, 'Your uploads recently came about every 31 days, a fitting rhythm would be monthly.'],
-            'quarterly uploads' => [['2025-12-01', '2026-03-02', '2026-06-01', '2026-08-31'], null, 'Your uploads recently came about every 91 days, a fitting rhythm would be quarterly.'],
+            'monthly uploads' => [$monthly, null, 'Your imports recently came about every 31 days, a fitting rhythm would be monthly.'],
+            'quarterly uploads' => [['2025-12-01', '2026-03-02', '2026-06-01', '2026-08-31'], null, 'Your imports recently came about every 91 days, a fitting rhythm would be quarterly.'],
             'too few uploads' => [['2026-09-01', '2026-10-01'], null, null],
             'rhythm already chosen' => [$monthly, SubmissionRhythm::Quarterly, null],
         ];

@@ -230,7 +230,7 @@ final class HospitalCrudController extends AbstractCrudController
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.participation', domain: 'admin'));
         yield BooleanField::new('isParticipating', new TranslatableMessage('label.is_participating', domain: 'messages'));
-        yield TranslatedEnumChoices::field('submissionRhythm', new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'), SubmissionRhythm::class, $this->submissionRhythmKey(...), 'allocation')
+        yield TranslatedEnumChoices::field('submissionRhythm', new TranslatableMessage('admin.hospital.field.submission_rhythm', domain: 'admin'), SubmissionRhythm::class, static fn (SubmissionRhythm $rhythm): string => 'hospital.submission_rhythm.choice.'.$rhythm->value, 'allocation')
             ->onlyOnForms()
             ->setRequired(false)
             ->setFormTypeOption('placeholder', new TranslatableMessage('hospital.submission_rhythm.not_chosen', domain: 'allocation'));
