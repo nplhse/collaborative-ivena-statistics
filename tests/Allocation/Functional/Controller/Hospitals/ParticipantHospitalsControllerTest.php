@@ -392,8 +392,8 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
         $monthly = ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'];
 
         return [
-            'monthly uploads' => [$monthly, null, 'Your uploads of the last months came about every 31 days. A fitting rhythm would be: Monthly.'],
-            'quarterly uploads' => [['2025-12-01', '2026-03-02', '2026-06-01', '2026-08-31'], null, 'Your uploads of the last months came about every 91 days. A fitting rhythm would be: Quarterly.'],
+            'monthly uploads' => [$monthly, null, 'Your uploads recently came about every 31 days, a fitting rhythm would be monthly.'],
+            'quarterly uploads' => [['2025-12-01', '2026-03-02', '2026-06-01', '2026-08-31'], null, 'Your uploads recently came about every 91 days, a fitting rhythm would be quarterly.'],
             'too few uploads' => [['2026-09-01', '2026-10-01'], null, null],
             'rhythm already chosen' => [$monthly, SubmissionRhythm::Quarterly, null],
         ];

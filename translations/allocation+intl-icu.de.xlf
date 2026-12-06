@@ -3083,7 +3083,7 @@
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmHelpDe" resname="hospital.submission_rhythm.help">
         <source>hospital.submission_rhythm.help</source>
-        <target>Wie oft Sie den IVENA-Export dieses Krankenhauses liefern. Die Erinnerung an die Datenlieferung und die Fristen, nach denen ein Upload als verspätet oder überfällig gilt, richten sich nach diesem Rhythmus. Ohne Auswahl kommt die Erinnerung monatlich, und die Fristen richten sich nach Ihren bisherigen Uploads.</target>
+        <target>Danach richten sich die Erinnerung und die Fristen für verspätete Uploads. Ohne Auswahl: monatliche Erinnerung, Fristen nach Ihren bisherigen Uploads.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmNotChosenDe" resname="hospital.submission_rhythm.not_chosen">
         <source>hospital.submission_rhythm.not_chosen</source>
@@ -3107,19 +3107,19 @@
       </trans-unit>
       <trans-unit id="hospParticipationIntroDe" resname="hospital.participation.intro">
         <source>hospital.participation.intro</source>
-        <target>Bestätigen Sie hier, dass dieses Krankenhaus am Projekt teilnimmt und wie oft es seine Daten liefert.</target>
+        <target>Teilnahme am Projekt und wie oft Sie Daten liefern.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmSuggestionDe" resname="hospital.submission_rhythm.suggestion">
         <source>hospital.submission_rhythm.suggestion</source>
-        <target>Ihre Uploads der letzten Monate kamen etwa alle {days, plural, one {# Tag} other {# Tage}}. Passend wäre: {rhythm}.</target>
+        <target>Ihre Uploads kamen zuletzt etwa alle {days, plural, one {# Tag} other {# Tage}}, passend wäre {rhythm}.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionReminderHintDe" resname="hospital.submission_rhythm.reminder_hint">
         <source>hospital.submission_rhythm.reminder_hint</source>
-        <target>Als verantwortliche Person erhalten Sie eine Erinnerung an die Datenlieferung. Ob Sie sie per E-Mail, in der App oder gar nicht erhalten, legen Sie in Ihren Benachrichtigungseinstellungen fest.</target>
+        <target>Die Erinnerung stellen Sie in den {link} ein.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionReminderSettingsDe" resname="hospital.submission_rhythm.reminder_settings">
         <source>hospital.submission_rhythm.reminder_settings</source>
-        <target>Zu den Benachrichtigungseinstellungen</target>
+        <target>Benachrichtigungseinstellungen</target>
       </trans-unit>
     </body>
   </file>

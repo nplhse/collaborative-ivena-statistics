@@ -3083,7 +3083,7 @@
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmHelp" resname="hospital.submission_rhythm.help">
         <source>hospital.submission_rhythm.help</source>
-        <target>How often you submit the IVENA export of this hospital. The data submission reminder and the deadlines after which an upload counts as delayed or late follow this rhythm. Without a choice, the reminder comes monthly and the deadlines follow your previous uploads.</target>
+        <target>The reminder and the deadlines for late uploads follow this rhythm. Without a choice: monthly reminder, deadlines from your previous uploads.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmNotChosen" resname="hospital.submission_rhythm.not_chosen">
         <source>hospital.submission_rhythm.not_chosen</source>
@@ -3107,19 +3107,19 @@
       </trans-unit>
       <trans-unit id="hospParticipationIntro" resname="hospital.participation.intro">
         <source>hospital.participation.intro</source>
-        <target>Confirm that this hospital takes part in the project and how often it submits its data.</target>
+        <target>Participation in the project and how often you submit data.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionRhythmSuggestion" resname="hospital.submission_rhythm.suggestion">
         <source>hospital.submission_rhythm.suggestion</source>
-        <target>Your uploads of the last months came about every {days, plural, one {# day} other {# days}}. A fitting rhythm would be: {rhythm}.</target>
+        <target>Your uploads recently came about every {days, plural, one {# day} other {# days}}, a fitting rhythm would be {rhythm}.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionReminderHint" resname="hospital.submission_rhythm.reminder_hint">
         <source>hospital.submission_rhythm.reminder_hint</source>
-        <target>As the person responsible, you receive a data submission reminder. Whether you get it by email, in the app or not at all is set in your notification settings.</target>
+        <target>You set up the reminder in your {link}.</target>
       </trans-unit>
       <trans-unit id="hospSubmissionReminderSettings" resname="hospital.submission_rhythm.reminder_settings">
         <source>hospital.submission_rhythm.reminder_settings</source>
-        <target>Go to the notification settings</target>
+        <target>notification settings</target>
       </trans-unit>
     </body>
   </file>

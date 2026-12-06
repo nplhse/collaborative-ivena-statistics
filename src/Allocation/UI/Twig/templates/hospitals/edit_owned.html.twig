@@ -39,17 +39,15 @@
                             {{ form_row(form.submissionRhythm) }}
                             {% if rhythmSuggestion %}
                                 <div id="hospital-submission-rhythm-suggestion" class="alert alert-info mt-2 mb-0" role="status">
-                                    {{ 'hospital.submission_rhythm.suggestion'|trans({
-                                        days: rhythmSuggestion.observedCycleDays,
-                                        rhythm: ('hospital.submission_rhythm.' ~ rhythmSuggestion.rhythm.value)|trans({}, 'allocation'),
-                                    }, 'allocation') }}
+                                    {% set rhythmHtml = '<strong>' ~ (('hospital.submission_rhythm.' ~ rhythmSuggestion.rhythm.value)|trans({}, 'allocation')|lower|e) ~ '</strong>' %}
+                                    {{ 'hospital.submission_rhythm.suggestion'|trans({days: rhythmSuggestion.observedCycleDays, rhythm: rhythmHtml}, 'allocation')|raw }}
                                 </div>
                             {% endif %}
                             {# The reminder goes to the owner, who switches it on or off in the notification settings. #}
                             {% if hospital.owner is not null and hospital.owner == app.user %}
                                 <div id="hospital-submission-reminder-hint" class="form-hint mt-3">
-                                    {{ 'hospital.submission_rhythm.reminder_hint'|trans({}, 'allocation') }}
-                                    <a href="{{ path('app_settings_notifications') }}">{{ 'hospital.submission_rhythm.reminder_settings'|trans({}, 'allocation') }}</a>
+                                    {% set settingsLink = '<a href="' ~ path('app_settings_notifications')|e('html_attr') ~ '">' ~ ('hospital.submission_rhythm.reminder_settings'|trans({}, 'allocation')|e) ~ '</a>' %}
+                                    {{ 'hospital.submission_rhythm.reminder_hint'|trans({link: settingsLink}, 'allocation')|raw }}
                                 </div>
                             {% endif %}
                         </div>
