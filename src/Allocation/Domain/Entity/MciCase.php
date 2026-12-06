@@ -193,12 +193,11 @@ class MciCase
         return $this->arrivalAt;
     }
 
+    /**
+     * The arrival may lie before the allocation time, as for allocations (#1980).
+     */
     public function setArrivalAt(\DateTimeImmutable $arrivalAt): static
     {
-        if ($this->createdAt instanceof \DateTimeImmutable && $arrivalAt < $this->createdAt) {
-            throw new \InvalidArgumentException('arrivalAt cannot be before createdAt');
-        }
-
         $this->arrivalAt = $arrivalAt;
 
         return $this;

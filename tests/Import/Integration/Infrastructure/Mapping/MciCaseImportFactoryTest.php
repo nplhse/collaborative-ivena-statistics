@@ -97,6 +97,20 @@ final class MciCaseImportFactoryTest extends KernelTestCase
         self::assertSame('mci-title-1', $mciCase->getMciTitle());
     }
 
+    /**
+     * #1980: an MCI case entered after the patient arrived keeps both times as recorded.
+     */
+    public function testArrivalBeforeAllocationTimeKeepsBothTimes(): void
+    {
+        $dto = $this->makeDto();
+        $dto->createdAt = '07.01.2025 10:19';
+        $dto->arrivalAt = '07.01.2025 10:14';
+
+        $mciCase = $this->factory->fromDto($dto, $this->import);
+
+        self::assertSame(['2025-01-07 10:19', '2025-01-07 10:14'], [$mciCase->getCreatedAt()?->format('Y-m-d H:i'), $mciCase->getArrivalAt()?->format('Y-m-d H:i')]);
+    }
+
     public function testImportAndHospitalReferencesAreMarkedReadOnly(): void
     {
         $uow = self::getContainer()->get(EntityManagerInterface::class)->getUnitOfWork();
