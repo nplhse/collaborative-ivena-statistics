@@ -174,6 +174,20 @@ final class AllocationRowMapperTest extends TestCase
             'zuweisung_durch' => 'Berlin (Disponent)',
             'versorgungsbereich' => 'Leitstelle Waldeck-Frankenberg',
         ], 'Berlin'];
+        // #2109: the district Leitstelle names itself in Zuweisung durch; Versorgungsbereich only says "Leitstelle
+        // Offenbach", so rows that take the area from it go to the city.
+        yield 'district of Offenbach from zuweisung_durch' => [[
+            'zuweisung_durch' => 'Leitstelle Kreis Offenbach (Disponent)',
+            'versorgungsbereich' => 'Leitstelle Offenbach',
+        ], 'Kreis Offenbach'];
+        yield 'city of Offenbach from zuweisung_durch' => [[
+            'zuweisung_durch' => 'Leitstelle Offenbach (Disponent)',
+            'versorgungsbereich' => 'Leitstelle Offenbach',
+        ], 'Offenbach'];
+        yield 'Offenbach from versorgungsbereich goes to the city' => [[
+            'zuweisung_durch' => 'Koordinierungsstelle für Sekundärtransporte - HE (Einsatzbearbeiter KST Hessen)',
+            'versorgungsbereich' => 'Leitstelle Offenbach',
+        ], 'Offenbach'];
     }
 
     public function testMapsEnrAndFreitextToCaseIdAndNotes(): void

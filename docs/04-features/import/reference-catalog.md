@@ -151,7 +151,11 @@ php bin/console app:import:requeue-all --only-ids="$(cat var/export/reference-fr
 
 ## Dispatch-area names
 
-`DispatchAreaNameNormalizer` (code) trims, maps NBSP to space, collapses whitespace, strips a leading `_`, parenthetical suffixes, longest-first prefixes (`Kommunale Regionalleitstelle`, `Integrierte Leitstelle`, `Zentrale Leitstelle`, `Regionalleitstelle`, `Leitstelle`, `Landkreis`, `Kreis`) and a trailing `Kreis` / `Führungsstab`, and fixes known encoding typos. Lookup stays name-based. The maps join by dispatch area id, so a name no longer decides whether an area has a shape; an area needs assigned districts with boundaries ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)).
+`DispatchAreaNameNormalizer` (code) trims, maps NBSP to space, collapses whitespace, strips a leading `_`, parenthetical suffixes, longest-first prefixes (`Kommunale Regionalleitstelle`, `Integrierte Leitstelle`, `Zentrale Leitstelle`, `Regionalleitstelle`, `Leitstelle`, `Landkreis`, `Kreis`) and a trailing `Kreis` / `Führungsstab`, and fixes known encoding typos. One targeted exception keeps the district: the
+city and the district of Offenbach have separate Leitstellen, so a name that says `Kreis`/`Landkreis` Offenbach becomes
+**Kreis Offenbach**, and `Leitstelle Offenbach` stays **Offenbach** (#2109). `Versorgungsbereich` only ever names
+`Leitstelle Offenbach`, so rows that take their area from it go to the city. Kassel is one Leitstelle for city and
+district and stays one area. Lookup stays name-based. The maps join by dispatch area id, so a name no longer decides whether an area has a shape; an area needs assigned districts with boundaries ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)).
 
 Department and speciality aliases live in the `department_alias` and `speciality_alias` tables and travel with the package. The explore department page lists the known spellings.
 
