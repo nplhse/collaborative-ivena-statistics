@@ -2879,7 +2879,7 @@
       </trans-unit>
       <trans-unit id="harReasonDataSubmissionDe" resname="hospital_assignment_request.reason.data_submission">
         <source>hospital_assignment_request.reason.data_submission</source>
-        <target>Verantwortlich für die Datenlieferung</target>
+        <target>Zuständig für die Datenlieferung</target>
       </trans-unit>
       <trans-unit id="harReasonOtherDe" resname="hospital_assignment_request.reason.other">
         <source>hospital_assignment_request.reason.other</source>
