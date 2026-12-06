@@ -50,6 +50,10 @@ final class ReconcileNotificationsCommandTest extends TestCase
         yield 'explicit range' => [['--from' => '2026-10-19 08:00', '--to' => '2026-10-20 08:00'], '2026-10-19 08:00:00', '2026-10-20 08:00:00'];
         yield 'only an end: 24 hours before it' => [['--to' => '2026-10-20 08:00'], '2026-10-19 08:00:00', '2026-10-20 08:00:00'];
         yield 'only a start: up to now' => [['--from' => '2026-10-20 08:00'], '2026-10-20 08:00:00', '2026-10-22 12:00:00'];
+        yield 'relative start and end follow the clock' => [['--from' => '-1 day', '--to' => 'now'], '2026-10-21 12:00:00', '2026-10-22 12:00:00'];
+        yield 'relative start: up to now' => [['--from' => '-2 days'], '2026-10-20 12:00:00', '2026-10-22 12:00:00'];
+        yield 'yesterday starts at midnight of the clock date' => [['--from' => 'yesterday'], '2026-10-21 00:00:00', '2026-10-22 12:00:00'];
+        yield 'relative end: 24 hours before it' => [['--to' => '-1 day'], '2026-10-20 12:00:00', '2026-10-21 12:00:00'];
     }
 
     public function testReportsPublishedOutcomesAndResumedDeliveries(): void

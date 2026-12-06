@@ -125,7 +125,7 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 
 | Command | Purpose |
 |---|---|
-| `app:notification:reconcile` | Publish the notifications of business outcomes in a time range again (`--from`, `--to`; default: the last 24 hours) and dispatch deliveries that are still pending. Deduplication prevents duplicates. The range may not reach further back than the shortest deduplication period (7 days by default). The hourly scheduler job does the same for the default range. See [../04-features/notification/README.md](../04-features/notification/README.md#recovery). |
+| `app:notification:reconcile` | Publish the notifications of business outcomes in a time range again (`--from`, `--to` as absolute dates or relative to the application clock, e.g. `-2 days`; default: the last 24 hours) and dispatch deliveries that are still pending. Deduplication prevents duplicates. The range may not reach further back than the shortest deduplication period (7 days by default). The hourly scheduler job does the same for the default range. See [../04-features/notification/README.md](../04-features/notification/README.md#recovery). |
 
 ### Content
 
