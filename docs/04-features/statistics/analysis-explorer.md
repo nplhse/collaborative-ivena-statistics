@@ -177,7 +177,7 @@ Under the chart title, the explorer shows a short human-readable summary of the 
 | UI | `_chart_card.html.twig` subtitle (`data-testid="stats-analysis-explorer-summary"`); chart card has no duplicate analysis title |
 | Filters | Up to 2 inline in the summary; more are abbreviated with a tooltip of the full list (no separate filter badges in the page header) |
 
-This is separate from saved-view metadata (`savedViewDescription` / `ExplorerDescriptionFactory`), which describes the view under the page title, on the library card, and in the edit dialog.
+This is separate from saved-view metadata (`savedViewDescription` / `ExplorerDescriptionFactory`), which describes the view under the page title, on the library card, and in the edit dialog. Its generated text names dimensions mid-sentence with `stats.analysis_explorer.dimension_inline.<key>` (lowercase in English, the same as the heading in German), not with the heading labels `stats.analysis_explorer.dimension.<key>` (#2154). A new dimension needs both labels in EN and DE; `ExplorerInlineDimensionLabelTranslationTest` checks the inline ones.
 
 ### Export (Alpha)
 
