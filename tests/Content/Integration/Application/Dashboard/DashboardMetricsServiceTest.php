@@ -31,19 +31,23 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
     use ClockSensitiveTrait;
     use RefreshesStatisticsFunctionalDataTrait;
 
-    private const string CACHE_KEY = 'dashboard.allocation_counts';
+    /** Now (2026-05-15 10:00 in Berlin) − 30 days, already a full hour. */
+    private const string WINDOW_START = '2026-04-15 10:00:00 Europe/Berlin';
+
+    /** The window start one hour later, after the clock moves to 11:00. */
+    private const string NEXT_WINDOW_START = '2026-04-15 11:00:00 Europe/Berlin';
 
     #[\Override]
     protected function setUp(): void
     {
-        self::mockTime('2026-05-15 10:00:00');
-        self::getContainer()->get(CacheInterface::class)->delete(self::CACHE_KEY);
+        self::mockTime('2026-05-15 10:00:00 Europe/Berlin');
+        $this->deleteCachedCounts();
     }
 
     #[\Override]
     protected function tearDown(): void
     {
-        self::getContainer()->get(CacheInterface::class)->delete(self::CACHE_KEY);
+        $this->deleteCachedCounts();
         parent::tearDown();
     }
 
@@ -159,7 +163,7 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
 
     public function testAllocationCountsAreTakenFromTheCache(): void
     {
-        self::getContainer()->get(CacheInterface::class)->get(self::CACHE_KEY, static fn (): PlatformAllocationCounts => new PlatformAllocationCounts(9, 6));
+        self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): PlatformAllocationCounts => new PlatformAllocationCounts(9, 6));
 
         $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
 
@@ -176,7 +180,7 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
 
         self::assertEquals(
             new PlatformAllocationCounts(0, 0),
-            self::getContainer()->get(CacheInterface::class)->get(self::CACHE_KEY, static fn (): string => 'not cached'),
+            self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): string => 'not cached'),
         );
     }
 
@@ -230,9 +234,43 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
         self::assertSame(1, $hospitals->deltaLast30Days);
     }
 
+    public function testWindowStartIsRoundedDownToTheFullHourInBerlin(): void
+    {
+        self::mockTime('2026-05-15 10:59:00 Europe/Berlin');
+        UserFactory::createOne(['username' => 'at-window-start', 'createdAt' => new \DateTimeImmutable(self::WINDOW_START)]);
+        UserFactory::createOne(['username' => 'before-window-start', 'createdAt' => new \DateTimeImmutable('2026-04-15 09:59:59 Europe/Berlin')]);
+
+        $metrics = self::getContainer()->get(DashboardMetricsService::class)->get();
+
+        // Now − 30 days is 2026-04-15 10:59; the window starts at 10:00, so the user created at 10:00 counts.
+        $users = array_column($metrics->items, null, 'key')['users'];
+        self::assertSame(2, $users->value);
+        self::assertSame(1, $users->deltaLast30Days);
+        self::assertEquals(
+            new PlatformAllocationCounts(0, 0),
+            self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): string => 'not cached'),
+            'the allocation counts are cached under the rounded window start',
+        );
+    }
+
+    public function testCachedAllocationCountsFollowTheWindowStart(): void
+    {
+        self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): PlatformAllocationCounts => new PlatformAllocationCounts(9, 6));
+        $service = self::getContainer()->get(DashboardMetricsService::class);
+        self::mockTime('2026-05-15 10:59:59 Europe/Berlin');
+        $sameHour = array_column($service->get()->items, null, 'key')['allocations'];
+        self::mockTime('2026-05-15 11:00:00 Europe/Berlin');
+
+        $nextHour = array_column($service->get()->items, null, 'key')['allocations'];
+
+        self::assertSame(6, $sameHour->deltaLast30Days, 'within the same hour the cached counts are used');
+        self::assertSame(0, $nextHour->deltaLast30Days, 'a new window start computes the counts again; no allocation exists');
+        self::assertSame(0, $nextHour->value);
+    }
+
     public function testRejectsUnexpectedCachedAllocationPayload(): void
     {
-        self::getContainer()->get(CacheInterface::class)->get(self::CACHE_KEY, static function (ItemInterface $item): string {
+        self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static function (ItemInterface $item): string {
             $item->expiresAfter(3600);
 
             return 'invalid';
@@ -242,5 +280,17 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
         $this->expectExceptionMessage('unexpected type');
 
         self::getContainer()->get(DashboardMetricsService::class)->get();
+    }
+
+    private function cacheKey(string $windowStart): string
+    {
+        return 'dashboard.allocation_counts.'.new \DateTimeImmutable($windowStart)->getTimestamp();
+    }
+
+    private function deleteCachedCounts(): void
+    {
+        $cache = self::getContainer()->get(CacheInterface::class);
+        $cache->delete($this->cacheKey(self::WINDOW_START));
+        $cache->delete($this->cacheKey(self::NEXT_WINDOW_START));
     }
 }
