@@ -155,7 +155,9 @@ Some IVENA exports leave fields empty (#127). The allocation mapper and `Allocat
   Kinder- und Jugendmedizin → Kinderheilkunde, Urologie → Urologie, Neurochirurgie → Neurochirurgie,
   Hals-Nasen-Ohrenheilkunde → Hals-Nasen-Ohrenheilkunde, Psychiatrie und Psychotherapie → Psychiatrie. Surgery and
   gynaecology/obstetrics are left out on purpose, because their sub-specialities differ too much; such rows stay
-  rejected. In department statistics these cases count towards the general department.
+  rejected. In department statistics these cases count towards the general department. MCI rows use the same
+  fallback (#2035); an MCI row whose department cannot be derived is not rejected but keeps no department, because the
+  department is optional for MCI cases.
 - **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
   PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
 
