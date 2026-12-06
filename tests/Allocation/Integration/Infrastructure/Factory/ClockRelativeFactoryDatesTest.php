@@ -20,8 +20,8 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
- * The default dates of allocations and MCI cases count from the mocked clock, not from the real time (#2215): up to
- * ten years before it, the arrival 1–60 minutes after the creation.
+ * The default dates of allocations, MCI cases (#2215) and raw indications (#2216) count from the mocked clock, not
+ * from the real time: up to ten years before it, the arrival 1–60 minutes after the creation.
  */
 final class ClockRelativeFactoryDatesTest extends DatabaseKernelTestCase
 {
@@ -51,6 +51,17 @@ final class ClockRelativeFactoryDatesTest extends DatabaseKernelTestCase
     {
         foreach (AllocationFactory::createMany(20) as $allocation) {
             $this->assertWindow($allocation->getCreatedAt(), $allocation->getArrivalAt());
+        }
+    }
+
+    public function testIndicationRawDatesLieInTheTenYearsBeforeTheMockedClock(): void
+    {
+        $now = new \DateTimeImmutable(self::MOCKED_NOW);
+        foreach (IndicationRawFactory::createMany(20) as $raw) {
+            $createdAt = $raw->getCreatedAt();
+            self::assertNotNull($createdAt);
+            self::assertLessThanOrEqual($now, $createdAt);
+            self::assertGreaterThanOrEqual($now->modify('-3650 days'), $createdAt);
         }
     }
 
