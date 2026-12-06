@@ -305,7 +305,7 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'issue 122 trailing Kreis without dash' => ['Rheingau Taunus Kreis', 'Rheingau Taunus'];
         yield 'unchanged canonical name' => ['Rheingau Taunus', 'Rheingau Taunus'];
         yield 'leading Leitstelle prefix' => ['Leitstelle Nord', 'Nord'];
-        yield 'leading Kreis prefix' => ['Kreis Offenbach', 'Offenbach'];
+        yield 'leading Kreis prefix' => ['Kreis Groß-Gerau', 'Groß-Gerau'];
         yield 'parenthetical suffix' => ['Frankfurt (Main)', 'Frankfurt'];
         yield 'trailing dash Kreis suffix' => ['Main-Taunus - Kreis', 'Main-Taunus'];
         yield 'null' => [null, null];

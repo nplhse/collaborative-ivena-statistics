@@ -12,6 +12,35 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.3.3-beta → v0.4-beta
+
+Steps collected for the next release; the release branch completes this section.
+
+### Before the deploy: dispatch area Kreis Offenbach (#2109)
+
+The import keeps the district of Offenbach as its own dispatch area **Kreis Offenbach**; rows of `Leitstelle Kreis
+Offenbach` no longer fall into **Offenbach** (the city). Import resolves dispatch areas by name, so the area must exist
+before the deploy, or new rows of that Leitstelle are rejected (`ReferenceNotFound` for `dispatchArea`). In the admin
+under **Data**:
+
+1. **Dispatch Areas:** create **Kreis Offenbach** in the state Hessen. Keep the name exactly; **Offenbach** keeps its
+   name and stays the area of the city.
+2. **Districts:** assign district `06438` (Offenbach, Landkreis) to **Kreis Offenbach**; `06413` (Offenbach am Main)
+   stays with **Offenbach**. The boundary stays as it is, so the map shows both areas at once.
+3. **Hospitals:** give hospitals in the district (not in the city of Offenbach am Main) the dispatch area **Kreis
+   Offenbach**. Check the list with
+   `php bin/console dbal:run-sql "SELECT h.id, h.name, h.address_city FROM hospital h JOIN dispatch_area d ON d.id = h.dispatch_area_id WHERE d.name = 'Offenbach' ORDER BY h.name"`.
+
+Existing allocations and MCI cases keep the area **Offenbach** until their import is reprocessed: the raw
+`Zuweisung durch` is not stored, so only a reprocess of the stored source file assigns them again. Imports with rows in
+the area:
+
+```bash
+php bin/console dbal:run-sql "SELECT import_id, COUNT(*) FROM allocation a JOIN dispatch_area d ON d.id = a.dispatch_area_id WHERE d.name = 'Offenbach' GROUP BY import_id UNION ALL SELECT import_id, COUNT(*) FROM mci_case m JOIN dispatch_area d ON d.id = m.dispatch_area_id WHERE d.name = 'Offenbach' GROUP BY import_id ORDER BY 1"
+```
+
+Reprocess them after the deploy; the reprocess also refreshes the projection and views.
+
 ## v0.3.2-beta → v0.3.3-beta
 
 Storage hotfix (#2110): `closure_volume_hour` had become the largest table (3.5 GB of 7.4 GB on the production
