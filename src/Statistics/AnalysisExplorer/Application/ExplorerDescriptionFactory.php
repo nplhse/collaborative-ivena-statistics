@@ -60,7 +60,7 @@ final readonly class ExplorerDescriptionFactory
 
     private function dimensionLabel(AnalysisDimensionKey $dimensionKey): string
     {
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$dimensionKey->value, [], 'statistics');
+        return $this->translator->trans('stats.analysis_explorer.dimension_inline.'.$dimensionKey->value, [], 'statistics');
     }
 
     private function grainLabel(AnalysisDimensionGrain $grain): string

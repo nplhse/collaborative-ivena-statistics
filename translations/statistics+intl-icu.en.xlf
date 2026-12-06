@@ -7899,6 +7899,162 @@
         <source>stats.cell_suppression.note</source>
         <target>To protect individual hospitals, values from fewer than {min_cases} cases or fewer than {min_hospitals} hospitals are not shown. Where a single value could be worked out from the total, a second value is hidden as well.</target>
       </trans-unit>
+      <trans-unit id="statsAexInline1" resname="stats.analysis_explorer.dimension_inline.time">
+        <source>stats.analysis_explorer.dimension_inline.time</source>
+        <target>time</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline2" resname="stats.analysis_explorer.dimension_inline.gender">
+        <source>stats.analysis_explorer.dimension_inline.gender</source>
+        <target>gender</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline3" resname="stats.analysis_explorer.dimension_inline.urgency">
+        <source>stats.analysis_explorer.dimension_inline.urgency</source>
+        <target>urgency</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline4" resname="stats.analysis_explorer.dimension_inline.age_group">
+        <source>stats.analysis_explorer.dimension_inline.age_group</source>
+        <target>age group</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline5" resname="stats.analysis_explorer.dimension_inline.department">
+        <source>stats.analysis_explorer.dimension_inline.department</source>
+        <target>department</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline6" resname="stats.analysis_explorer.dimension_inline.hospital_cohort">
+        <source>stats.analysis_explorer.dimension_inline.hospital_cohort</source>
+        <target>hospital cohort (allocation)</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline7" resname="stats.analysis_explorer.dimension_inline.speciality">
+        <source>stats.analysis_explorer.dimension_inline.speciality</source>
+        <target>speciality</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline8" resname="stats.analysis_explorer.dimension_inline.occasion">
+        <source>stats.analysis_explorer.dimension_inline.occasion</source>
+        <target>occasion</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline9" resname="stats.analysis_explorer.dimension_inline.assignment">
+        <source>stats.analysis_explorer.dimension_inline.assignment</source>
+        <target>assignment type</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline10" resname="stats.analysis_explorer.dimension_inline.indication">
+        <source>stats.analysis_explorer.dimension_inline.indication</source>
+        <target>indication</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline11" resname="stats.analysis_explorer.dimension_inline.secondary_indication">
+        <source>stats.analysis_explorer.dimension_inline.secondary_indication</source>
+        <target>secondary indication</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline12" resname="stats.analysis_explorer.dimension_inline.infection">
+        <source>stats.analysis_explorer.dimension_inline.infection</source>
+        <target>infection</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline13" resname="stats.analysis_explorer.dimension_inline.weekday">
+        <source>stats.analysis_explorer.dimension_inline.weekday</source>
+        <target>weekday</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline14" resname="stats.analysis_explorer.dimension_inline.hour">
+        <source>stats.analysis_explorer.dimension_inline.hour</source>
+        <target>hour</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline15" resname="stats.analysis_explorer.dimension_inline.transport_type">
+        <source>stats.analysis_explorer.dimension_inline.transport_type</source>
+        <target>transport type</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline16" resname="stats.analysis_explorer.dimension_inline.transport_time_bucket">
+        <source>stats.analysis_explorer.dimension_inline.transport_time_bucket</source>
+        <target>transport time (intervals)</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline17" resname="stats.analysis_explorer.dimension_inline.day_time_bucket">
+        <source>stats.analysis_explorer.dimension_inline.day_time_bucket</source>
+        <target>day-time bucket</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline18" resname="stats.analysis_explorer.dimension_inline.shift_bucket">
+        <source>stats.analysis_explorer.dimension_inline.shift_bucket</source>
+        <target>shift bucket</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline19" resname="stats.analysis_explorer.dimension_inline.resus">
+        <source>stats.analysis_explorer.dimension_inline.resus</source>
+        <target>resuscitation room required</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline20" resname="stats.analysis_explorer.dimension_inline.cathlab">
+        <source>stats.analysis_explorer.dimension_inline.cathlab</source>
+        <target>cath lab required</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline21" resname="stats.analysis_explorer.dimension_inline.cpr">
+        <source>stats.analysis_explorer.dimension_inline.cpr</source>
+        <target>CPR performed</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline22" resname="stats.analysis_explorer.dimension_inline.ventilation">
+        <source>stats.analysis_explorer.dimension_inline.ventilation</source>
+        <target>ventilation</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline23" resname="stats.analysis_explorer.dimension_inline.shock">
+        <source>stats.analysis_explorer.dimension_inline.shock</source>
+        <target>shock</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline24" resname="stats.analysis_explorer.dimension_inline.workAccident">
+        <source>stats.analysis_explorer.dimension_inline.workAccident</source>
+        <target>work accident</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline25" resname="stats.analysis_explorer.dimension_inline.pregnancy">
+        <source>stats.analysis_explorer.dimension_inline.pregnancy</source>
+        <target>pregnancy</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline26" resname="stats.analysis_explorer.dimension_inline.with_physician">
+        <source>stats.analysis_explorer.dimension_inline.with_physician</source>
+        <target>physician escort</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline27" resname="stats.analysis_explorer.dimension_inline.clinical_resources">
+        <source>stats.analysis_explorer.dimension_inline.clinical_resources</source>
+        <target>clinical resources</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline28" resname="stats.analysis_explorer.dimension_inline.clinical_features">
+        <source>stats.analysis_explorer.dimension_inline.clinical_features</source>
+        <target>clinical features</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline29" resname="stats.analysis_explorer.dimension_inline.hospital">
+        <source>stats.analysis_explorer.dimension_inline.hospital</source>
+        <target>hospital</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline30" resname="stats.analysis_explorer.dimension_inline.state">
+        <source>stats.analysis_explorer.dimension_inline.state</source>
+        <target>state</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline31" resname="stats.analysis_explorer.dimension_inline.dispatchArea">
+        <source>stats.analysis_explorer.dimension_inline.dispatchArea</source>
+        <target>dispatch area</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline32" resname="stats.analysis_explorer.dimension_inline.hospital_tier">
+        <source>stats.analysis_explorer.dimension_inline.hospital_tier</source>
+        <target>care tier</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline33" resname="stats.analysis_explorer.dimension_inline.hospital_size">
+        <source>stats.analysis_explorer.dimension_inline.hospital_size</source>
+        <target>size</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline34" resname="stats.analysis_explorer.dimension_inline.hospital_location">
+        <source>stats.analysis_explorer.dimension_inline.hospital_location</source>
+        <target>location</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline35" resname="stats.analysis_explorer.dimension_inline.hospital_state">
+        <source>stats.analysis_explorer.dimension_inline.hospital_state</source>
+        <target>state</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline36" resname="stats.analysis_explorer.dimension_inline.hospital_dispatch_area">
+        <source>stats.analysis_explorer.dimension_inline.hospital_dispatch_area</source>
+        <target>dispatch area</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline37" resname="stats.analysis_explorer.dimension_inline.hospital_entity">
+        <source>stats.analysis_explorer.dimension_inline.hospital_entity</source>
+        <target>hospital</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline38" resname="stats.analysis_explorer.dimension_inline.hospital_master_cohort">
+        <source>stats.analysis_explorer.dimension_inline.hospital_master_cohort</source>
+        <target>hospital cohort</target>
+      </trans-unit>
+      <trans-unit id="statsAexInline39" resname="stats.analysis_explorer.dimension_inline.hospital_population_group">
+        <source>stats.analysis_explorer.dimension_inline.hospital_population_group</source>
+        <target>participation group</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
