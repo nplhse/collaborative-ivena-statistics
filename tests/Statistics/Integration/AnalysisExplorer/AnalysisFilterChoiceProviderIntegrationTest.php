@@ -58,7 +58,7 @@ final class AnalysisFilterChoiceProviderIntegrationTest extends KernelTestCase
         self::assertNotEmpty($urgencyChoices);
         self::assertNotEmpty($transportChoices);
         self::assertNotEmpty($genderChoices);
-        self::assertContainsOnly('string', $urgencyChoices);
+        self::assertContainsOnlyString($urgencyChoices);
         self::assertNotContains('U1', $urgencyChoices);
         self::assertContains('Emergency Care', $urgencyChoices);
     }

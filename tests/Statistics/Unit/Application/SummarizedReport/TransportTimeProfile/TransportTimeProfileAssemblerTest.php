@@ -184,6 +184,41 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertSame($specs['cases']['labels'], $specs['gender']['labels']);
     }
 
+    public function testChartBucketWithoutCasesHasNoShareAndANoCasesLabel(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $slice = $this->sliceWithUrgency([
+            'under_10' => ['1' => 25, '2' => 75],
+            'over_60' => ['1' => 10, '2' => 40],
+        ], [
+            'under_10' => 100,
+            'over_60' => 50,
+        ]);
+
+        $specs = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en');
+
+        // Buckets: under 10 (100 cases), five empty buckets, over 60 (50 cases). Emergency: 25/100 and 10/50.
+        $emergency = $specs['urgency']['series'][0];
+        self::assertSame([25.0, null, null, null, null, null, 20.0], $emergency['data']);
+        $noCases = 'stats.reports.transport_time_profile.chart.no_cases';
+        self::assertSame([null, $noCases, $noCases, $noCases, $noCases, $noCases, null], $emergency['suppressedLabels']);
+        // The slice has no gender counts: a bucket with cases has 0 % of the first gender, an empty bucket no share.
+        self::assertSame([0.0, null, null, null, null, null, 0.0], $specs['gender']['series'][0]['data']);
+        self::assertSame($emergency['suppressedLabels'], $specs['gender']['series'][0]['suppressedLabels']);
+    }
+
+    public function testChartWithoutEmptyBucketCarriesNoNoCasesLabels(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $volume = array_fill_keys(array_keys($this->bucketLabels()), 10);
+        $slice = $this->sliceWithUrgency(array_fill_keys(array_keys($this->bucketLabels()), ['1' => 5]), $volume);
+
+        $specs = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en');
+
+        self::assertSame([50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0], $specs['urgency']['series'][0]['data']);
+        self::assertArrayNotHasKey('suppressedLabels', $specs['urgency']['series'][0]);
+    }
+
     public function testMissingRankedBucketIsEmptyAndIndicationUsesEntityUrl(): void
     {
         $assembler = new TransportTimeProfileAssembler($this->translator());
