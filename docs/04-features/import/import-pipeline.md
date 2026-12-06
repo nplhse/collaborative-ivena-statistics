@@ -242,8 +242,9 @@ Each overdue hospital is logged as `import.cycle_overdue` (warning, `import` cha
 `hospitals_checked` and `hospitals_overdue`.
 
 The admin hospital list and detail page show the import cycle as a badge (`ImportCycleMonitor`, `ImportCyclePolicy`,
-`ImportCycleStatus`); the tooltip names the days since the last import and the usual cycle, or, with a chosen
-rhythm, the rhythm and the observed cycle ("Chosen: quarterly, observed: about every 31 days"):
+`ImportCycleStatus`). The list shows the status only (details as a tooltip); the detail page adds the days since the
+last import and the usual cycle as text, or, with a chosen rhythm, the rhythm and the observed cycle ("Chosen:
+quarterly, observed: about every 31 days"):
 
 | Badge | Colour | When |
 |-------|--------|------|

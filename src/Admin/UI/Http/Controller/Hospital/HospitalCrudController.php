@@ -259,7 +259,7 @@ final class HospitalCrudController extends AbstractCrudController
             ->setSortable(false)
             ->renderAsHtml()
             ->setValue('')
-            ->formatValue(fn (mixed $_, Hospital $hospital): string => $this->formatUploadCycleHtml($hospital));
+            ->formatValue(fn (mixed $_, Hospital $hospital): string => $this->formatUploadCycleHtml($hospital, Crud::PAGE_DETAIL === $pageName));
         yield DateTimeField::new('participatingSince', new TranslatableMessage('label.participating_since', domain: 'messages'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->hideOnIndex();
@@ -321,7 +321,7 @@ final class HospitalCrudController extends AbstractCrudController
      * Badge for the allocation import cycle of a participating hospital, judged by its chosen rhythm or its own
      * history (#770, ADR 050).
      */
-    private function formatUploadCycleHtml(Hospital $hospital): string
+    private function formatUploadCycleHtml(Hospital $hospital, bool $withDetails): string
     {
         $hospitalId = $hospital->getId();
         if (null === $hospitalId || !$hospital->isParticipating()) {
@@ -332,17 +332,17 @@ final class HospitalCrudController extends AbstractCrudController
         $assessment = $this->importCycles->assessment($hospitalId);
         if (!$assessment instanceof ImportCycleAssessment) {
             return $hospital->getSubmissionRhythm() instanceof SubmissionRhythm
-                ? $this->uploadCycleBadge('secondary', 'admin.hospital.upload_cycle.no_import', [], 'admin.hospital.upload_cycle.no_import_hint', [])
-                : $this->uploadCycleBadge('secondary', 'admin.hospital.upload_cycle.no_cycle', [], 'admin.hospital.upload_cycle.no_cycle_hint', []);
+                ? $this->uploadCycleBadge('secondary', 'admin.hospital.upload_cycle.no_import', [], 'admin.hospital.upload_cycle.no_import_hint', [], $withDetails)
+                : $this->uploadCycleBadge('secondary', 'admin.hospital.upload_cycle.no_cycle', [], 'admin.hospital.upload_cycle.no_cycle_hint', [], $withDetails);
         }
 
         $days = ['days' => $assessment->daysSinceLastImport];
         [$hintKey, $hint] = $this->uploadCycleHint($assessment);
 
         return match ($assessment->status()) {
-            ImportCycleStatus::OnTrack => $this->uploadCycleBadge('success', 'admin.hospital.upload_cycle.on_track', $days, $hintKey, $hint),
-            ImportCycleStatus::Delayed => $this->uploadCycleBadge('warning', 'admin.hospital.upload_cycle.delayed', $days, $hintKey, $hint),
-            ImportCycleStatus::Late => $this->uploadCycleBadge('danger', 'admin.hospital.upload_cycle.late', $days, $hintKey, $hint),
+            ImportCycleStatus::OnTrack => $this->uploadCycleBadge('success', 'admin.hospital.upload_cycle.on_track', $days, $hintKey, $hint, $withDetails),
+            ImportCycleStatus::Delayed => $this->uploadCycleBadge('warning', 'admin.hospital.upload_cycle.delayed', $days, $hintKey, $hint, $withDetails),
+            ImportCycleStatus::Late => $this->uploadCycleBadge('danger', 'admin.hospital.upload_cycle.late', $days, $hintKey, $hint, $withDetails),
         };
     }
 
@@ -373,14 +373,18 @@ final class HospitalCrudController extends AbstractCrudController
      * @param array<string, int>        $labelParameters
      * @param array<string, int|string> $hintParameters
      */
-    private function uploadCycleBadge(string $variant, string $label, array $labelParameters, string $hint, array $hintParameters): string
+    private function uploadCycleBadge(string $variant, string $label, array $labelParameters, string $hint, array $hintParameters, bool $withDetails): string
     {
-        return \sprintf(
+        $hintText = htmlspecialchars($this->translator->trans($hint, $hintParameters, 'admin'), \ENT_QUOTES);
+        $badge = \sprintf(
             '<span class="badge badge-%s" title="%s">%s</span>',
             $variant,
-            htmlspecialchars($this->translator->trans($hint, $hintParameters, 'admin'), \ENT_QUOTES),
+            $hintText,
             htmlspecialchars($this->translator->trans($label, $labelParameters, 'admin'), \ENT_QUOTES),
         );
+
+        // The list shows the status only; the detail page spells out days, cycle and rhythm.
+        return $withDetails ? \sprintf('%s <span class="text-muted small">%s</span>', $badge, $hintText) : $badge;
     }
 
     private function formatAccessGrantsHtml(Hospital $hospital): string

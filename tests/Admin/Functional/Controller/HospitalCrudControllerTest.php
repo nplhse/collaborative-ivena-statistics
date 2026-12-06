@@ -222,6 +222,23 @@ final class HospitalCrudControllerTest extends WebTestCase
     }
 
     /**
+     * The list shows the status only (checked above); the detail page adds the days, the chosen rhythm and the
+     * observed cycle as text.
+     */
+    public function testHospitalDetailSpellsOutTheImportCycle(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createAdminClient();
+        $this->hospitalWithUploads('Klinikum Quarterly', ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'], rhythm: SubmissionRhythm::Quarterly);
+        $hospital = HospitalFactory::repository()->findOneBy(['name' => 'Klinikum Quarterly']);
+
+        $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital?->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'On track Last import 59 days ago. Chosen: quarterly, observed: about every 31 days');
+    }
+
+    /**
      * Same hospitals as the upload cycle test, filtered by the computed status; "none" keeps participating
      * hospitals without an assessment only, never the ones that do not take part.
      *
