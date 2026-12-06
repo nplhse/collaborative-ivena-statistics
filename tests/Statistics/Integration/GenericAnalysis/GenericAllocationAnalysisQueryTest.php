@@ -40,9 +40,9 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
 
         self::assertSame(4, $result->grandTotal);
         self::assertSame(['count'], $result->metricKeys);
-        // Integer bucket values come back as floats (`normalizeBucketValue()` casts every non-string number).
+        // month and urgency_code are integer columns and stay integers (#2119).
         self::assertSame(
-            [[1.0, 1.0, 2], [1.0, 2.0, 1], [2.0, 1.0, 1]],
+            [[1, 1, 2], [1, 2, 1], [2, 1, 1]],
             array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->series, $row->countValue()], $result->rows),
         );
     }
@@ -60,11 +60,11 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
         ));
 
         self::assertCount(2, $result->rows);
-        self::assertSame(1.0, $result->rows[0]->bucket);
+        self::assertSame(1, $result->rows[0]->bucket);
         self::assertNull($result->rows[0]->series);
         self::assertSame(3, $result->rows[0]->metrics['count']);
         self::assertEqualsWithDelta(20.0, $result->rows[0]->metrics['mean_transport_time'], 0.001);
-        self::assertSame(2.0, $result->rows[1]->bucket);
+        self::assertSame(2, $result->rows[1]->bucket);
         self::assertEqualsWithDelta(15.0, $result->rows[1]->metrics['mean_transport_time'], 0.001);
     }
 

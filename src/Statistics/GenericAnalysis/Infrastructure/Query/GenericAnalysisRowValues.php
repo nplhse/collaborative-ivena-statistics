@@ -41,8 +41,9 @@ final class GenericAnalysisRowValues
             return $value ? 1 : 0;
         }
 
-        if (is_numeric($value) && !\is_string($value)) {
-            return (float) $value;
+        // pdo_pgsql delivers integer columns (month, urgency code, entity ids) as int; they stay int (#2119).
+        if (\is_int($value) || \is_float($value)) {
+            return $value;
         }
 
         if (\is_string($value) && is_numeric($value)) {

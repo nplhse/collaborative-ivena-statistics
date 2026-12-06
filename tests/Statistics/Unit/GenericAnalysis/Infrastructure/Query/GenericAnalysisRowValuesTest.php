@@ -33,8 +33,6 @@ final class GenericAnalysisRowValuesTest extends TestCase
     }
 
     /**
-     * Integers become floats here; #2119 asks whether that is intended.
-     *
      * @return iterable<string, array{mixed, int|string|float|null}>
      */
     public static function bucketValues(): iterable
@@ -42,7 +40,7 @@ final class GenericAnalysisRowValuesTest extends TestCase
         yield 'null' => [null, null];
         yield 'true' => [true, 1];
         yield 'false' => [false, 0];
-        yield 'integer' => [3, 3.0];
+        yield 'integer' => [3, 3];
         yield 'float' => [2.5, 2.5];
         yield 'integer string' => ['3', 3];
         yield 'decimal string' => ['12.5', 12.5];
