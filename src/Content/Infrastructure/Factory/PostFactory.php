@@ -38,7 +38,7 @@ final class PostFactory extends PersistentObjectFactory
         return [
             'category' => LazyValue::new(static fn (): object => PostCategoryFactory::new()->withoutAutorefresh()->randomOrCreate()),
             'content' => '<p>'.self::faker()->realText().'</p>',
-            'createdAt' => self::createdBefore($publishedAt),
+            'createdAt' => $this->createdBefore($publishedAt),
             'createdBy' => LazyValue::new(static fn (): object => UserFactory::new()->withoutAutorefresh()->randomOrCreate()),
             'publishedAt' => $publishedAt,
             'slug' => strtolower(new AsciiSlugger()->slug($title)->toString()),
@@ -52,7 +52,7 @@ final class PostFactory extends PersistentObjectFactory
      * Up to a year before $before, in whole seconds: counted from the (mocked) clock, so the same seed and mocked time
      * give the same dates; Faker's own date methods count from the real time (#2217, ADR 021).
      */
-    private static function createdBefore(\DateTimeImmutable $before): \DateTimeImmutable
+    private function createdBefore(\DateTimeImmutable $before): \DateTimeImmutable
     {
         return new \DateTimeImmutable('@'.($before->getTimestamp() - self::faker()->numberBetween(0, self::DATE_SPREAD_SECONDS)))
             ->setTimezone($before->getTimezone());

@@ -33,7 +33,7 @@ final class PostTagFactory extends PersistentObjectFactory
         $name = self::faker()->unique()->word();
 
         return [
-            'createdAt' => self::createdBefore(Clock::get()->now()),
+            'createdAt' => $this->createdBefore(Clock::get()->now()),
             'createdBy' => UserFactory::new()->withoutAutorefresh(),
             'name' => ucfirst($name),
             'slug' => strtolower(new AsciiSlugger()->slug($name)->toString()),
@@ -44,7 +44,7 @@ final class PostTagFactory extends PersistentObjectFactory
      * Up to a year before $before, in whole seconds: counted from the (mocked) clock, so the same seed and mocked time
      * give the same dates; Faker's own date methods count from the real time (#2217, ADR 021).
      */
-    private static function createdBefore(\DateTimeImmutable $before): \DateTimeImmutable
+    private function createdBefore(\DateTimeImmutable $before): \DateTimeImmutable
     {
         return new \DateTimeImmutable('@'.($before->getTimestamp() - self::faker()->numberBetween(0, self::DATE_SPREAD_SECONDS)))
             ->setTimezone($before->getTimezone());
