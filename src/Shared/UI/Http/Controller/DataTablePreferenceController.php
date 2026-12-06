@@ -29,14 +29,16 @@ final class DataTablePreferenceController extends AbstractController
     ): \Symfony\Component\HttpFoundation\RedirectResponse {
         $body = $request->request->all();
         $tableKey = \is_string($body['tableKey'] ?? null) ? $body['tableKey'] : '';
-        $schema = $registry->get($tableKey);
-        if (!$schema instanceof DataTablePreferenceSchema) {
-            throw $this->createNotFoundException();
-        }
 
+        // The token first (#1948): without a valid token the answer is always 403, so it reveals no table keys.
         $token = \is_string($body['_token'] ?? null) ? $body['_token'] : '';
         if (!$this->isCsrfTokenValid('data_table_preference_'.$tableKey, $token)) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $schema = $registry->get($tableKey);
+        if (!$schema instanceof DataTablePreferenceSchema) {
+            throw $this->createNotFoundException();
         }
 
         $action = \is_string($body['action'] ?? null) ? $body['action'] : 'save';
