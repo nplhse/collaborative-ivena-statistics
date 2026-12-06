@@ -44,7 +44,7 @@ final class SyntheticCatalogCsvImportTest extends KernelTestCase
 
     public function testEveryRowImportsAndResolvesAgainstTheSyntheticCatalog(): void
     {
-        $this->loadFixtureGroups(['reference'], true);
+        self::loadFixtureGroups(['reference'], true);
         $container = self::getContainer();
         /** @var EntityManagerInterface $em */
         $em = $container->get(EntityManagerInterface::class);

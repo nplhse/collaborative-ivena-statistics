@@ -26,7 +26,7 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
     {
         self::bootKernel();
 
-        $this->loadFixtureGroups(['reference'], true);
+        self::loadFixtureGroups(['reference'], true);
 
         $container = self::getContainer();
         /** @var EntityManagerInterface $entityManager */
@@ -94,7 +94,7 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
      */
     private function loadAndDescribe(): array
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);

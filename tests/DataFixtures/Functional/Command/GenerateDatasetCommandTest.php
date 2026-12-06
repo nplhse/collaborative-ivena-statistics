@@ -12,6 +12,7 @@ use App\DataFixtures\Generator\Application\Run\GenerationRunScope;
 use App\Tests\DataFixtures\Support\FailingDatasetProgress;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -26,6 +27,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * {@see \App\Tests\DataFixtures\Integration\Generator\Application\Dataset\DatasetGeneratorTest}.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class GenerateDatasetCommandTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -41,11 +43,17 @@ final class GenerateDatasetCommandTest extends KernelTestCase
     private const string OUTSIDE = 'outside';
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['participation']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        $this->loadFixtureGroups(['participation']);
     }
 
     /**

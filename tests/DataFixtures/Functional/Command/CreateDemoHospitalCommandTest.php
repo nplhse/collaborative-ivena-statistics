@@ -14,8 +14,9 @@ use App\Allocation\Infrastructure\Http\OpenRouteServiceGeocodeClient;
 use App\Allocation\Infrastructure\Http\OpenRouteServiceIsochroneClient;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
+use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
-use Doctrine\DBAL\Connection;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
@@ -36,10 +37,12 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * keeps the generated dataset small: one allocation a day.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class CreateDemoHospitalCommandTest extends KernelTestCase
 {
-    use LoadsFixtureGroups;
     use ClockSensitiveTrait;
+    use GeneratedDataQueries;
+    use LoadsFixtureGroups;
 
     private const string NOW = '2026-10-28 10:00:00';
 
@@ -47,6 +50,13 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     /** @var list<string> files the test wrote outside the database, removed after it */
     private array $files = [];
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['reference']);
+    }
 
     #[\Override]
     protected function setUp(): void
@@ -68,7 +78,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testTheInteractiveWizardCreatesAParticipantAHospitalAndItsDataset(): void
     {
-        $this->loadFixtureGroups(['reference']);
         $users = $this->countRows('"user"');
         $tester = $this->tester();
         $tester->setInputs([
@@ -131,7 +140,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testAnExistingHospitalKeepsItsMasterDataAndTheDemoParticipantGetsAccess(): void
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         $id = (int) $this->connection()->fetchOne('SELECT h.id FROM hospital h WHERE h.is_participating AND h.owner_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM import i WHERE i.hospital_id = h.id) ORDER BY h.id LIMIT 1');
         self::assertGreaterThan(0, $id);
         $masterData = $this->masterData($id);
@@ -168,7 +177,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testARefusedDatasetLeavesNoAccountAndNoHospital(): void
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         $id = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE is_participating AND owner_id IS NOT NULL ORDER BY id LIMIT 1');
         $hospital = $this->entityManager()->find(Hospital::class, $id);
         self::assertInstanceOf(Hospital::class, $hospital);
@@ -194,7 +203,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testAPreparedLocationGivesTheNewHospitalCoordinatesAndIsochronesOffline(): void
     {
-        $this->loadFixtureGroups(['reference']);
         /** @var PreparedLocationStoreInterface $locations */
         $locations = self::getContainer()->get(PreparedLocationStoreInterface::class);
         $locations->save(new PreparedLocation(
@@ -229,7 +237,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testMissingIsochronesAreFetchedOnlineWhenAKeyIsSet(): void
     {
-        $this->loadFixtureGroups(['reference']);
         $requests = 0;
         $client = new OpenRouteServiceIsochroneClient(new MockHttpClient(static function () use (&$requests): MockResponse {
             ++$requests;
@@ -267,7 +274,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
     #[DataProvider('wrongAnswers')]
     public function testWrongAnswersAreRefusedBeforeAnythingIsWritten(array $options, int $exitCode, string $message): void
     {
-        $this->loadFixtureGroups(['reference']);
         $users = $this->countRows('"user"');
         $hospitals = $this->countRows('hospital');
         $tester = $this->tester();
@@ -341,11 +347,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         return $row;
     }
 
-    private function rows(string $table, int $hospital): int
-    {
-        return (int) $this->connection()->fetchOne(\sprintf('SELECT COUNT(*) FROM %s WHERE hospital_id = :id', $table), ['id' => $hospital]);
-    }
-
     private function countRows(string $table): int
     {
         return (int) $this->connection()->fetchOne(\sprintf('SELECT COUNT(*) FROM %s', $table));
@@ -357,13 +358,5 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
         return $entityManager;
-    }
-
-    private function connection(): Connection
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        return $connection;
     }
 }

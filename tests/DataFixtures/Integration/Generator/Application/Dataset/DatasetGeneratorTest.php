@@ -20,6 +20,7 @@ use App\DataFixtures\Generator\Application\SyntheticImportMarker;
 use App\Tests\DataFixtures\Support\FailingDatasetProgress;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -36,6 +37,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * {@see \App\Tests\DataFixtures\Functional\Command\GenerateDatasetCommandTest}.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class DatasetGeneratorTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -46,6 +48,13 @@ final class DatasetGeneratorTest extends KernelTestCase
     private const string NOW = '2026-10-01 10:00:00';
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['allocations']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
@@ -54,7 +63,7 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testTheScopeAllTakesOnlyParticipatingHospitals(): void
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         $participating = $this->ids('SELECT id FROM hospital WHERE is_participating ORDER BY id');
         self::assertNotSame([], $participating);
         self::assertGreaterThan(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM hospital WHERE NOT is_participating'));
@@ -69,7 +78,7 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testAHospitalOutsideTheStudyOrWithoutOwnerIsBlocked(): void
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         $other = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE NOT is_participating ORDER BY id LIMIT 1');
         [$ownerless] = $this->hospitalsWithoutData(1);
         $this->connection()->executeStatement('UPDATE hospital SET owner_id = NULL WHERE id = :id', ['id' => $ownerless]);
@@ -84,8 +93,6 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testGeneratedDataInThePeriodIsRefusedByDefault(): void
     {
-        $this->loadFixtureGroups(['allocations']);
-
         $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$this->activeHospital()], DatasetPeriod::between('2026-07', '2026-08')));
 
         self::assertSame(['2026-07'], $plan->hospitals[0]->generate);
@@ -94,8 +101,6 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testFillOnCompleteMonthsHasNothingToGenerate(): void
     {
-        $this->loadFixtureGroups(['allocations']);
-
         $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$this->activeHospital()], DatasetPeriod::between('2026-08', '2026-09'), existing: ExistingData::Fill));
 
         self::assertSame(['2026-08', '2026-09'], $plan->hospitals[0]->keep);
@@ -105,7 +110,6 @@ final class DatasetGeneratorTest extends KernelTestCase
     #[DataProvider('existingDataModes')]
     public function testRealImportsAreNeverMixedWithGeneratedData(ExistingData $mode): void
     {
-        $this->loadFixtureGroups(['allocations']);
         $active = $this->activeHospital();
         $this->makeReal($active, '2026-09');
 
@@ -126,7 +130,6 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testARealFileLoadedIntoAFictionalHospitalStaysRealData(): void
     {
-        $this->loadFixtureGroups(['allocations']);
         $active = $this->activeHospital();
         $real = $this->makeReal($active, '2026-09');
         // The development override (#878) loads a real file into a fictional hospital.
@@ -139,7 +142,7 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testHospitalProfilesGiveDifferentDatasetsAndTheRunProjectsThem(): void
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         [$small, $large] = $this->hospitalsWithoutData(2);
         $plan = $this->datasets()->prepare(new DatasetRequest(
             GenerationRunScope::Selected,
@@ -179,7 +182,6 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testReplacingGeneratedDataGivesTheSameRowsAndKeepsRealAndOtherData(): void
     {
-        $this->loadFixtureGroups(['allocations']);
         $hospital = $this->activeHospital();
         $publicId = $this->publicId($hospital);
         $real = $this->makeReal($hospital, '2026-09');
@@ -217,7 +219,6 @@ final class DatasetGeneratorTest extends KernelTestCase
      */
     public function testClosureRebuildsWaitWhileAHospitalIsReplacedAndFollowAfterwards(): void
     {
-        $this->loadFixtureGroups(['allocations']);
         $hospital = $this->activeHospital();
         $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$hospital], DatasetPeriod::between('2026-08', '2026-09'), existing: ExistingData::Replace));
         self::assertSame(['2026-08', '2026-09'], $plan->hospitals[0]->replace);
@@ -262,7 +263,7 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testAFailedHospitalIsRolledBack(): void
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$hospital], DatasetPeriod::between('2026-06', '2026-07'), selections: [$hospital => new ProfileSelection(annualVolume: 365)]));
 
@@ -277,7 +278,7 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testFillKeepsCompleteMonthsAndProjectsThoseLeftUnprojected(): void
     {
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         // A month written by a run whose process stopped before its asynchronous stage: complete, not projected.
         $container = self::getContainer();

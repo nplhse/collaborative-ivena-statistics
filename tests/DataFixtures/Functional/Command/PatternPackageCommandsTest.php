@@ -42,7 +42,7 @@ final class PatternPackageCommandsTest extends KernelTestCase
     public function testTheWrittenDefaultsPassTheCatalogCheck(): void
     {
         $application = new Application(self::bootKernel());
-        $this->loadFixtureGroups(['reference'], true);
+        self::loadFixtureGroups(['reference'], true);
         $file = $this->directory.'/defaults.json';
 
         $write = new CommandTester($application->find('app:patterns:write-defaults'));
@@ -59,7 +59,7 @@ final class PatternPackageCommandsTest extends KernelTestCase
     public function testAValueOutsideTheCatalogFailsTheCatalogCheck(): void
     {
         $application = new Application(self::bootKernel());
-        $this->loadFixtureGroups(['reference'], true);
+        self::loadFixtureGroups(['reference'], true);
         $file = $this->directory.'/unknown-occasion.json';
 
         $defaults = DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00'));

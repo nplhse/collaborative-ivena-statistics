@@ -32,7 +32,7 @@ final class EdVisitFixturePurgeTest extends KernelTestCase
         $oldSnapshots = $this->curateThoraxTraumaAndAddSnapshots();
         $diagrams = $this->rows('encounter_mts_diagram');
 
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
 
         self::assertGreaterThan(0, $this->rows('hospital'), 'the fixtures were loaded after the purge');
         $this->assertCuratedThoraxTrauma();
@@ -51,12 +51,12 @@ final class EdVisitFixturePurgeTest extends KernelTestCase
         self::bootKernel();
         $this->curateThoraxTraumaAndAddSnapshots();
 
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
         $first = (int) $this->connection()->fetchOne('SELECT id FROM encounter_plausibility_snapshot');
         $cells = $this->rows('encounter_plausibility_cell');
         $codes = $this->rows('encounter_plausibility_snapshot_code');
 
-        $this->loadFixtureGroups(['participation']);
+        self::loadFixtureGroups(['participation']);
 
         self::assertSame(1, $this->rows('encounter_plausibility_snapshot'));
         $second = (int) $this->connection()->fetchOne("SELECT id FROM encounter_plausibility_snapshot WHERE status = 'draft' AND origin = 'seed'");

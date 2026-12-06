@@ -37,7 +37,7 @@ final class SyntheticAllocationGeneratorTest extends KernelTestCase
     {
         // A fixed last day, so the result does not depend on the calendar day of the test run.
         self::bootKernel();
-        $this->loadFixtureGroups(['allocations']);
+        self::loadFixtureGroups(['allocations']);
         $first = $this->describe();
 
         // Run the generator again on the same catalog and participation. A fresh kernel, like a new
@@ -64,7 +64,7 @@ final class SyntheticAllocationGeneratorTest extends KernelTestCase
         // "yesterday" from the database clock would expect one day too many here (#917).
         self::mockTime(new \DateTimeImmutable('2026-10-29 00:30:00', new \DateTimeZone('Europe/Berlin')));
         self::bootKernel();
-        $this->loadFixtureGroups(['allocations']);
+        self::loadFixtureGroups(['allocations']);
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);
