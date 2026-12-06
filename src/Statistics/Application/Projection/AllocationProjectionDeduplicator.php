@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Projection;
 
+use App\Allocation\Application\Identity\AllocationIdentityKey;
 use App\Statistics\Application\Projection\Dto\DeduplicationReport;
 use App\Statistics\Application\Projection\Dto\DeduplicationResult;
 use App\Statistics\Application\Projection\Dto\DeduplicationStrategySummary;
@@ -382,26 +383,12 @@ SQL;
     }
 
     /**
-     * Stable identity of the underlying IVENA case event (independent of import / surrogate id).
+     * Stable identity of the underlying IVENA case event (independent of import / surrogate id). Shared with
+     * the carry-over of match decisions (ADR 050), see AllocationIdentityKey.
      */
     private function eventFingerprintExpression(string $alias): string
     {
-        return <<<SQL
-md5(concat_ws(
-    '|',
-    {$alias}.hospital_id::text,
-    {$alias}.created_at::text,
-    {$alias}.arrival_at::text,
-    {$alias}.age::text,
-    {$alias}.gender::text,
-    {$alias}.urgency::text,
-    {$alias}.speciality_id::text,
-    {$alias}.department_id::text,
-    {$alias}.assignment_id::text,
-    {$alias}.dispatch_area_id::text,
-    {$alias}.indication_raw_id::text
-))
-SQL;
+        return AllocationIdentityKey::eventFingerprintSql($alias);
     }
 
     /**

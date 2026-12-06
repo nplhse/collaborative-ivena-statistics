@@ -61,6 +61,24 @@ final class EncounterMatchTest extends TestCase
         $this->match(MatchStatus::Proposed)->decide(MatchStatus::AutoAccepted, new User(), new \DateTimeImmutable());
     }
 
+    public function testACarriedOverDecisionKeepsItsAuthorAndTimeEvenWhenTheAuthorIsGone(): void
+    {
+        $match = $this->match(MatchStatus::Proposed);
+
+        $match->carryOverDecision(MatchStatus::Rejected, null, new \DateTimeImmutable('2026-11-12 09:30'));
+
+        self::assertSame(MatchStatus::Rejected, $match->getStatus());
+        self::assertNull($match->getDecidedBy());
+        self::assertEquals(new \DateTimeImmutable('2026-11-12 09:30'), $match->getDecidedAt());
+    }
+
+    public function testOnlyConfirmOrRejectIsCarriedOver(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->match(MatchStatus::Proposed)->carryOverDecision(MatchStatus::Proposed, null, new \DateTimeImmutable());
+    }
+
     public function testAPairDoesNotStartAsDecision(): void
     {
         $this->expectException(\InvalidArgumentException::class);
