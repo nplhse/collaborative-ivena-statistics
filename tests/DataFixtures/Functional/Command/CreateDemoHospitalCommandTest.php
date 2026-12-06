@@ -13,9 +13,7 @@ use App\Allocation\Infrastructure\Geo\HospitalIsochroneFileStore;
 use App\Allocation\Infrastructure\Http\OpenRouteServiceGeocodeClient;
 use App\Allocation\Infrastructure\Http\OpenRouteServiceIsochroneClient;
 use App\DataFixtures\Generator\Application\Demo\DemoHospitalSetup;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
@@ -36,6 +34,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class CreateDemoHospitalCommandTest extends KernelTestCase
 {
+    use LoadsFixtureGroups;
     use ClockSensitiveTrait;
 
     private const string SLUG = 'wizard-test-location';
@@ -45,7 +44,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         $_ENV['FIXTURES_UNTIL'] = $_SERVER['FIXTURES_UNTIL'] = '2026-09-30';
         self::bootKernel();
         self::mockTime(new \DateTimeImmutable('2026-10-28 10:00:00'));
-        $this->load();
+        $this->loadFixtureGroups(['allocations']);
     }
 
     protected function tearDown(): void
@@ -308,19 +307,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
         return $entityManager;
-    }
-
-    private function load(): void
-    {
-        $container = self::getContainer();
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-        $entityManager = $this->entityManager();
-
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['allocations']), false);
-        $entityManager->clear();
     }
 
     private function connection(): Connection

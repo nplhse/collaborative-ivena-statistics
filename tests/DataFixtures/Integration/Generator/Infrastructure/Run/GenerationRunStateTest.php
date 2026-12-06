@@ -28,6 +28,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Lock\LockFactory;
@@ -45,7 +46,14 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class GenerationRunStateTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-10-29 10:00:00'));
+    }
 
     public function testTheSynchronousStageHandsOnlyHospitalsWithDataToTheAsynchronousStage(): void
     {

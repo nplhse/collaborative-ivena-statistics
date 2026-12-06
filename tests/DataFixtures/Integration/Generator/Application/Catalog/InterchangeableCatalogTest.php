@@ -16,13 +16,11 @@ use App\DataFixtures\Generator\Application\Catalog\GeneratorCatalog;
 use App\DataFixtures\Generator\Application\Catalog\GeneratorKeys;
 use App\DataFixtures\Reference\SyntheticReferenceCatalogBuilder;
 use App\Tests\DataFixtures\Support\AlternativeCatalog;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
@@ -35,13 +33,18 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class InterchangeableCatalogTest extends KernelTestCase
 {
-    private const string UNTIL = '2026-09-30';
+    use ClockSensitiveTrait;
+    use LoadsFixtureGroups;
+
+    /** The generated period ends yesterday, on 2026-09-30. */
+    private const string NOW = '2026-10-01 10:00:00';
 
     private string $directory = '';
 
     #[\Override]
     protected function setUp(): void
     {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
         $this->directory = sys_get_temp_dir().'/ivena-875-'.bin2hex(random_bytes(4));
         new Filesystem()->mkdir($this->directory);
     }
@@ -49,7 +52,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     #[\Override]
     protected function tearDown(): void
     {
-        foreach (['FIXTURES_REFERENCE_PACKAGE', 'FIXTURES_CATALOG_MAPPING', 'FIXTURES_UNTIL'] as $name) {
+        foreach (['FIXTURES_REFERENCE_PACKAGE', 'FIXTURES_CATALOG_MAPPING'] as $name) {
             unset($_ENV[$name], $_SERVER[$name]);
         }
         new Filesystem()->remove($this->directory);
@@ -59,7 +62,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     public function testTheComposedCatalogKeepsTheSyntheticHospitalsAndTakesTheOtherCatalog(): void
     {
         $this->bootWith($this->writePackage(false));
-        $this->load(['reference']);
+        $this->loadFixtureGroups(['reference']);
 
         $connection = $this->connection();
         /** @var SyntheticReferenceCatalogBuilder $builder */
@@ -79,7 +82,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     public function testTheCheckListsEveryNameTheCatalogLacks(): void
     {
         $this->bootWith($this->writePackage(false));
-        $this->load(['reference']);
+        $this->loadFixtureGroups(['reference']);
 
         $report = $this->compatibility()->check();
 
@@ -108,7 +111,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     public function testWithTheMappingEveryNameResolves(): void
     {
         $this->bootWith($this->writePackage(false));
-        $this->load(['reference']);
+        $this->loadFixtureGroups(['reference']);
         $this->catalog()->useMapping(AlternativeCatalog::mapping());
 
         $report = $this->compatibility()->check();
@@ -132,7 +135,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     public function testAPinnedIndicationAndUnknownMappingEntries(): void
     {
         $this->bootWith($this->writePackage(false));
-        $this->load(['reference']);
+        $this->loadFixtureGroups(['reference']);
         $this->catalog()->useMapping(new CatalogMapping(
             names: AlternativeCatalog::mapping()->names + ['infection' => ['Pest' => 'MRSA']],
             specialityOfDepartment: AlternativeCatalog::SPECIALITY_OF_DEPARTMENT + ['Herzchirurgie' => 'Chirurgie'],
@@ -153,7 +156,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     public function testTheCheckCommandNamesTheProblemsAndAcceptsAMappingFile(): void
     {
         $this->bootWith($this->writePackage(false));
-        $this->load(['reference']);
+        $this->loadFixtureGroups(['reference']);
         $mapping = $this->directory.'/mapping.json';
         new Filesystem()->dumpFile($mapping, AlternativeCatalog::mappingJson());
 
@@ -171,7 +174,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     public function testAnAliasThatLeadsToTwoDepartmentsIsAmbiguous(): void
     {
         self::bootKernel();
-        $this->load(['reference']);
+        $this->loadFixtureGroups(['reference']);
         // An alias of Gastroenterologie that spells Kardiologie: the import could not tell them apart either.
         $connection = $this->connection();
         $connection->executeStatement(
@@ -192,7 +195,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
         $this->bootWith($this->writePackage(false));
 
         try {
-            $this->load(['allocations']);
+            $this->loadFixtureGroups(['allocations']);
             self::fail('The load must stop.');
         } catch (CatalogMismatchException $exception) {
             self::assertStringContainsString('department "stroke-unit" is missing', $exception->getMessage());
@@ -209,14 +212,14 @@ final class InterchangeableCatalogTest extends KernelTestCase
         new Filesystem()->dumpFile($mapping, AlternativeCatalog::mappingJson());
 
         $this->bootWith($this->writePackage(false), $mapping);
-        $this->load(['allocations']);
+        $this->loadFixtureGroups(['allocations']);
         $first = $this->describe();
         $this->assertWrittenWithTheAlternativeCatalog();
 
         // The same catalog inserted in reverse order: other database ids, same data.
         self::ensureKernelShutdown();
         $this->bootWith($this->writePackage(true), $mapping);
-        $this->load(['allocations']);
+        $this->loadFixtureGroups(['allocations']);
         $second = $this->describe();
 
         self::assertNotSame([], $first);
@@ -308,26 +311,10 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     private function bootWith(string $package, string $mapping = ''): void
     {
-        foreach (['FIXTURES_REFERENCE_PACKAGE' => $package, 'FIXTURES_CATALOG_MAPPING' => $mapping, 'FIXTURES_UNTIL' => self::UNTIL] as $name => $value) {
+        foreach (['FIXTURES_REFERENCE_PACKAGE' => $package, 'FIXTURES_CATALOG_MAPPING' => $mapping] as $name => $value) {
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
         self::bootKernel();
-    }
-
-    /**
-     * @param list<string> $groups
-     */
-    private function load(array $groups): void
-    {
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = self::getContainer()->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = self::getContainer()->get('doctrine.fixtures.purger.orm_purger_factory');
-
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures($groups), false);
-        $entityManager->clear();
     }
 
     /**

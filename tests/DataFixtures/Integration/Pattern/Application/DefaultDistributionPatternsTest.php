@@ -15,32 +15,19 @@ use App\DataFixtures\Pattern\Application\PatternCouplings;
 use App\DataFixtures\Pattern\Application\PatternSampler;
 use App\DataFixtures\Pattern\Dto\SampledAllocationAttributes;
 use App\DataFixtures\Structure\Application\DepartmentStructure;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
 final class DefaultDistributionPatternsTest extends KernelTestCase
 {
+    use LoadsFixtureGroups;
+
     public function testEveryPatternSamplesAgainstTheSyntheticCatalog(): void
     {
         self::bootKernel();
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['reference']), true);
-
-        /** @var PatternSampler $sampler */
-        $sampler = $container->get(PatternSampler::class);
+        $sampler = $this->loadReferenceCatalog();
         $patterns = new DefaultDistributionPatterns();
         $start = new \DateTimeImmutable('2026-01-01');
         $end = new \DateTimeImmutable('2026-03-31');
@@ -195,17 +182,9 @@ final class DefaultDistributionPatternsTest extends KernelTestCase
 
     private function loadReferenceCatalog(): PatternSampler
     {
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['reference']), true);
+        $this->loadFixtureGroups(['reference'], true);
         /** @var PatternSampler $sampler */
-        $sampler = $container->get(PatternSampler::class);
+        $sampler = self::getContainer()->get(PatternSampler::class);
 
         return $sampler;
     }
@@ -213,17 +192,7 @@ final class DefaultDistributionPatternsTest extends KernelTestCase
     public function testTheSameSeedGivesTheSameRows(): void
     {
         self::bootKernel();
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['reference']), true);
-        /** @var PatternSampler $sampler */
-        $sampler = $container->get(PatternSampler::class);
+        $sampler = $this->loadReferenceCatalog();
 
         $rows = static function (int $seed) use ($sampler): array {
             $random = new RandomStreams()->stream($seed, 'patterns', '2026-01', RandomStreams::ALLOCATIONS);
