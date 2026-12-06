@@ -9,6 +9,7 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Support\Import\TestImportStorage;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -82,7 +83,7 @@ final class RepairLostLineBreaksCommandTest extends KernelTestCase
     private function arrange(): array
     {
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $stored = 'var/imports/repair-line-breaks-'.bin2hex(random_bytes(4)).'.csv';
+        $stored = TestImportStorage::storedPath(self::getContainer(), 'repair-line-breaks-'.bin2hex(random_bytes(4)).'.csv');
         $this->sourceFile = Path::join($projectDir, $stored);
         @mkdir(\dirname($this->sourceFile), 0775, true);
         file_put_contents($this->sourceFile, implode("\n", [
@@ -96,7 +97,7 @@ final class RepairLostLineBreaksCommandTest extends KernelTestCase
 
         $hospital = HospitalFactory::createOne();
         $import = ImportFactory::createOne(['type' => ImportType::CLOSURE, 'hospital' => $hospital, 'filePath' => $stored]);
-        $other = ImportFactory::createOne(['type' => ImportType::CLOSURE, 'hospital' => $hospital, 'filePath' => 'var/imports/missing-line-breaks.csv']);
+        $other = ImportFactory::createOne(['type' => ImportType::CLOSURE, 'hospital' => $hospital, 'filePath' => TestImportStorage::storedPath(self::getContainer(), 'missing-line-breaks.csv')]);
         $speciality = (int) SpecialityFactory::createOne()->getId();
         $department = (int) DepartmentFactory::createOne()->getId();
 

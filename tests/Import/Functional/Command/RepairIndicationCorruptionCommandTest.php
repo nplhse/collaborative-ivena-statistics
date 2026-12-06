@@ -24,13 +24,13 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportReject;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\Filesystem\Path;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -76,7 +76,7 @@ final class RepairIndicationCorruptionCommandTest extends KernelTestCase
             'hospital' => $seed['hospital'],
             'createdBy' => $seed['user'],
             'name' => 'Missing Quote Import',
-            'filePath' => 'var/imports/missing-quote-repair.csv',
+            'filePath' => TestImportStorage::storedPath(self::getContainer(), 'missing-quote-repair.csv'),
             'createdAt' => new \DateTimeImmutable('2025-06-03 10:00:00'),
         ]);
 
@@ -212,14 +212,13 @@ final class RepairIndicationCorruptionCommandTest extends KernelTestCase
      */
     private function writeImportCsv(string $basename): array
     {
-        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $absolute = Path::join($projectDir, 'var', 'imports', 'repair-test-'.$basename);
+        $absolute = TestImportStorage::absolutePath(self::getContainer(), 'repair-test-'.$basename);
         @mkdir(\dirname($absolute), 0775, true);
         file_put_contents($absolute, "\"a\";\"b\"\n\"1\";\"2\"\n");
         $this->tempFiles[] = $absolute;
 
         return [
-            'stored' => 'var/imports/repair-test-'.$basename,
+            'stored' => TestImportStorage::storedPath(self::getContainer(), 'repair-test-'.$basename),
             'absolute' => $absolute,
         ];
     }

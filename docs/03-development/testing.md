@@ -78,6 +78,8 @@ make test-database                     # all other suites via ParaTest, as the C
 
 `make test` runs PHPUnit serially and stops at the first failure. `make test-unit` and `make test-database` run the same groups as the two CI jobs in parallel (`PROCESSES=4` by default) and do not stop early. `COVERAGE=1` writes the clover report to `var/coverage/logs/clover-unit.xml` / `clover-integration.xml` (needs PCOV or Xdebug), `JUNIT=1` writes `junit-unit.xml` / `junit-integration.xml`. Each ParaTest worker uses its own test database (`dbname_suffix` with `TEST_TOKEN`), and each git worktree its own set of them (`TEST_DATABASE_SUFFIX`, see [Work in a git worktree](development-workflow.md#work-in-a-git-worktree)).
 
+Files work the same way: the test environment keeps media, data extract exports, the maintenance flag and import files (with their rejects and pending uploads) under `var/cache/test`, one directory per ParaTest worker (`when@test` in `config/services.yaml`), never in the development storage under `var/` (#2228). A test that stores an import file builds the path with `App\Tests\Support\Import\TestImportStorage` instead of writing `var/imports/…`; `ImportFileStorage` only resolves paths below `app.imports_base_dir`.
+
 After a test run, slowest tests from the PHPUnit duration cache:
 
 ```bash

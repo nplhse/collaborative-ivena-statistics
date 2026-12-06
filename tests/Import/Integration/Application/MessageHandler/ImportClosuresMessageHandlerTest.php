@@ -30,6 +30,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -53,7 +54,6 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
     private const string HEADER = "Krankenhaus-Kurzname;Fachgebiet;Fachbereich;Behandlungsdringlichkeit;Datum (Schließungs-Beginn);Uhrzeit (Schließungs-Beginn);Schließungs-Dauer (Minuten);Datum (Schließungs-Ende);Uhrzeit (Schließungs-Ende);Grund;Eingetragen am;Geändert am;Typ\n";
     private const string VALID_ROW = "Closure Handler Hospital;Innere Medizin;Kardiologie;Notfallversorgung;01.01.2026;00:10:00;60;01.01.2026;01:10:00;Überlastung der Notaufnahme;01.01.2026 00:20:22;01.01.2026 00:20:22;Klinik\n";
     private const string UNKNOWN_DEPARTMENT_ROW = "Closure Handler Hospital;Innere Medizin;Unbekannt;Notfallversorgung;02.01.2026;08:00:00;30;02.01.2026;08:30:00;Überlastung der Notaufnahme;02.01.2026 08:05:00;02.01.2026 08:05:00;Klinik\n";
-    private const string MISSING_FILE = 'var/imports/_tests/closure-handler/never-written.csv';
 
     private EntityManagerInterface $em;
     private ImportRepository $imports;
@@ -124,7 +124,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
     public function testLegacyMessageWithMissingCsvMarksTheImportFailed(): void
     {
         $owner = $this->participant();
-        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, self::MISSING_FILE);
+        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->missingFile());
         $this->listenForOutcomes();
 
         $this->handler->__invoke(new ImportClosuresMessage($id));
@@ -234,7 +234,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
     public function testRunWithMissingCsvEndsAsFailedWithReasonCode(): void
     {
         $owner = $this->participant();
-        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, self::MISSING_FILE);
+        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->missingFile());
         $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
 
         $this->handler->__invoke($this->messageFor($id, $run));
@@ -248,7 +248,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
     public function testRunOfAnAllocationImportEndsAsFailedWithTypeMismatch(): void
     {
         $owner = $this->participant();
-        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::ALLOCATION, self::MISSING_FILE);
+        $id = $this->persistImport($owner, $this->hospitalOwnedBy($owner), ImportType::ALLOCATION, $this->missingFile());
         $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
 
         $this->handler->__invoke($this->messageFor($id, $run));
@@ -263,7 +263,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
     {
         $owner = $this->participant();
         $stranger = $this->participant();
-        $id = $this->persistImport($stranger, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, self::MISSING_FILE);
+        $id = $this->persistImport($stranger, $this->hospitalOwnedBy($owner), ImportType::CLOSURE, $this->missingFile());
         $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
 
         $this->handler->__invoke($this->messageFor($id, $run));
@@ -401,7 +401,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
     {
         $owner = $this->participant();
         $hospital = $this->hospitalOwnedBy($owner);
-        $import = $this->em->find(Import::class, $this->persistImport($owner, $hospital, ImportType::CLOSURE, 'var/imports/unused.csv'));
+        $import = $this->em->find(Import::class, $this->persistImport($owner, $hospital, ImportType::CLOSURE, TestImportStorage::storedPath(self::getContainer(), 'unused.csv')));
         self::assertInstanceOf(Import::class, $import);
         $reader = new class implements RowReaderInterface {
             public function rows(): iterable
@@ -516,6 +516,14 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         new Filesystem()->dumpFile($absolutePath, $content);
 
         return Path::makeRelative($absolutePath, $this->projectDir());
+    }
+
+    /**
+     * A stored path inside the imports base directory whose file was never written.
+     */
+    private function missingFile(): string
+    {
+        return TestImportStorage::storedPath(self::getContainer(), '_tests/closure-handler/never-written.csv');
     }
 
     private function projectDir(): string
