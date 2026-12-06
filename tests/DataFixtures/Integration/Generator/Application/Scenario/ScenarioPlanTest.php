@@ -9,6 +9,7 @@ use App\DataFixtures\Generator\Application\Scenario\ScenarioGenerator;
 use App\DataFixtures\Generator\Application\Scenario\ScenarioHospitalPlan;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -18,6 +19,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * data, so the participating hospitals are enough.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class ScenarioPlanTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -27,11 +29,17 @@ final class ScenarioPlanTest extends KernelTestCase
     private const string NOW = '2026-10-01 10:00:00';
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['participation']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        $this->loadFixtureGroups(['participation']);
     }
 
     public function testTheSameSeedGivesTheSamePlan(): void

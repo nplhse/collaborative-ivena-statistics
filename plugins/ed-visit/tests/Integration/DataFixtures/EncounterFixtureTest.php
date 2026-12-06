@@ -52,7 +52,7 @@ final class EncounterFixtureTest extends KernelTestCase
         $directory = sys_get_temp_dir().'/encounter-files-'.bin2hex(random_bytes(4));
         try {
             self::bootKernel();
-            $this->loadFixtureGroups(['encounters']);
+            self::loadFixtureGroups(['encounters']);
             $connection = $this->connection();
             $hospitalId = (int) $connection->fetchOne("SELECT h.id FROM hospital h JOIN \"user\" u ON u.id = h.owner_id WHERE u.username = 'foo'");
             $hospital = $this->entityManager()->find(Hospital::class, $hospitalId);

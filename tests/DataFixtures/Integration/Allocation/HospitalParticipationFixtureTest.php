@@ -20,7 +20,7 @@ final class HospitalParticipationFixtureTest extends KernelTestCase
     {
         self::bootKernel();
 
-        $this->loadFixtureGroups(['participation'], true);
+        self::loadFixtureGroups(['participation'], true);
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);

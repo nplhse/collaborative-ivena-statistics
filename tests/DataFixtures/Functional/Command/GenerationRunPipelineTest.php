@@ -7,6 +7,7 @@ namespace App\Tests\DataFixtures\Functional\Command;
 use App\DataFixtures\Generator\Application\SyntheticImportMarker;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -20,6 +21,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * checks the KPIs of all upload days loads the test preset `minimal`; the others need the participating hospitals.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class GenerationRunPipelineTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -32,6 +34,13 @@ final class GenerationRunPipelineTest extends KernelTestCase
     private const string MONTH = '2026-08';
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['participation']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
@@ -40,7 +49,6 @@ final class GenerationRunPipelineTest extends KernelTestCase
 
     public function testNotifyNeedsAsync(): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         $tester = $this->command('app:generate:imports');
 
@@ -51,7 +59,7 @@ final class GenerationRunPipelineTest extends KernelTestCase
 
     public function testATrackedRunProjectsTheHospitalAndNotifiesItsOwner(): void
     {
-        $this->loadFixtureGroups(['allocations']);
+        self::loadFixtureGroups(['allocations']);
         [$hospitalId, $publicId, $ownerId] = $this->hospitalWithoutTheMonth();
         $tester = $this->command('app:generate:imports');
 
@@ -89,7 +97,6 @@ final class GenerationRunPipelineTest extends KernelTestCase
 
     public function testShowDescribesTheLatestRun(): void
     {
-        $this->loadFixtureGroups(['participation']);
         $importId = $this->trackedRun();
         $show = $this->command('app:generate:run:show');
 
@@ -101,7 +108,6 @@ final class GenerationRunPipelineTest extends KernelTestCase
 
     public function testListNamesTheRun(): void
     {
-        $this->loadFixtureGroups(['participation']);
         $this->trackedRun();
         $list = $this->command('app:generate:run:list');
 
@@ -112,7 +118,6 @@ final class GenerationRunPipelineTest extends KernelTestCase
 
     public function testWithoutAsyncTheCommandStaysSynchronousAndTracksNothing(): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         $publicId = $this->publicId($hospital);
         $tester = $this->command('app:generate:imports');

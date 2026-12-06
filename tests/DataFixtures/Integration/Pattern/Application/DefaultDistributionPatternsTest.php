@@ -182,7 +182,7 @@ final class DefaultDistributionPatternsTest extends KernelTestCase
 
     private function loadReferenceCatalog(): PatternSampler
     {
-        $this->loadFixtureGroups(['reference'], true);
+        self::loadFixtureGroups(['reference'], true);
         /** @var PatternSampler $sampler */
         $sampler = self::getContainer()->get(PatternSampler::class);
 

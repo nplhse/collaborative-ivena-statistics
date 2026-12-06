@@ -41,7 +41,7 @@ final class PresetScenarioTest extends KernelTestCase
 
     public function testTheMediumPresetSpreadsAnMciOverSeveralHospitals(): void
     {
-        $this->loadFixtureGroups(['allocations']);
+        self::loadFixtureGroups(['allocations']);
 
         $mci = $this->connection()->fetchAssociative(
             "SELECT COUNT(DISTINCT m.hospital_id) AS hospitals, COUNT(DISTINCT m.mci_id) AS ids, COUNT(*) AS patients

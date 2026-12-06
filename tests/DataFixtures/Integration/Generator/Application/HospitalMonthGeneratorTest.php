@@ -11,6 +11,7 @@ use App\DataFixtures\Pattern\Application\DefaultPatternPackage;
 use App\DataFixtures\Pattern\Package\PatternPackageWriter;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -23,6 +24,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * tested in {@see \App\Tests\DataFixtures\Functional\Command\GenerateImportsCommandTest}.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class HospitalMonthGeneratorTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -38,6 +40,13 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
 
     /** Holds the pattern package of a test; removed after it. */
     private string $directory = '';
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['participation']);
+    }
 
     #[\Override]
     protected function setUp(): void
@@ -56,7 +65,7 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
 
     public function testAMonthAddedLaterEqualsTheMonthOfAFullLoad(): void
     {
-        $this->loadFixtureGroups(['allocations']);
+        self::loadFixtureGroups(['allocations']);
         [$hospitalId, $publicId] = $this->loadedHospital();
         $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH);
         $closureImportId = $this->importId(SyntheticImportMarker::CLOSURES, $publicId, self::MONTH);
@@ -75,7 +84,6 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
 
     public function testAMonthWithDataIsRefused(): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         $this->generator()->generate($this->volume(), $this->hospital($hospital), self::MONTH, new \DateTimeImmutable(self::LAST_DAY));
 
@@ -86,7 +94,6 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
 
     public function testAnExplicitAnnualVolumeSetsThePlannedCount(): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
 
         $plan = $this->generator()->plan($this->volume(), $this->hospital($hospital), self::MONTH, new \DateTimeImmutable(self::LAST_DAY), new ProfileSelection(annualVolume: 3650));
@@ -101,7 +108,6 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
     #[DataProvider('closureShares')]
     public function testTheClosureShareComesFromThePresetUnlessOneIsChosen(?ProfileSelection $selection, float $share): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
 
         self::assertSame($share, $this->generator()->profile($this->volume(), $this->hospital($hospital), $selection)->closureShare);
@@ -122,7 +128,7 @@ final class HospitalMonthGeneratorTest extends KernelTestCase
      */
     public function testAPackageOfTheDefaultsGivesTheSameRowsAndIsRecordedInTheMarker(): void
     {
-        $this->loadFixtureGroups(['allocations']);
+        self::loadFixtureGroups(['allocations']);
         [$hospitalId, $publicId] = $this->loadedHospital();
         $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH);
         $closureImportId = $this->importId(SyntheticImportMarker::CLOSURES, $publicId, self::MONTH);

@@ -10,6 +10,7 @@ use App\DataFixtures\Generator\Application\Scenario\ScenarioGenerator;
 use App\DataFixtures\Generator\Application\Scenario\ScenarioHospitalResult;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -20,6 +21,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * {@see \App\Tests\DataFixtures\Functional\Command\GenerateScenarioCommandTest}.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class ScenarioGeneratorTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -32,11 +34,17 @@ final class ScenarioGeneratorTest extends KernelTestCase
     private const string LAST_DAY = '2026-09-30';
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['allocations']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        $this->loadFixtureGroups(['allocations']);
     }
 
     public function testAScenarioAddsItsPlannedAllocationsInItsOwnImportAndLeavesTheBaseAlone(): void

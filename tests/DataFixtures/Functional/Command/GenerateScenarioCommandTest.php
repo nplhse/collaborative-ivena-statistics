@@ -8,6 +8,7 @@ use App\DataFixtures\Generator\Application\Scenario\ScenarioCatalog;
 use App\DataFixtures\Generator\Application\Scenario\ScenarioGenerator;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -20,6 +21,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * 2026-07-20 and an icy road on 2026-01-14 for the hospital with the most allocations.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class GenerateScenarioCommandTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -32,11 +34,17 @@ final class GenerateScenarioCommandTest extends KernelTestCase
     private const string LAST_DAY = '2026-09-30';
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['allocations']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        $this->loadFixtureGroups(['allocations']);
     }
 
     public function testRemovingAScenarioRestoresAllocationsProjectionAndKpis(): void

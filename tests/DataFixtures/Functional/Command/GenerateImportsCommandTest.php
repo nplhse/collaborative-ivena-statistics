@@ -9,6 +9,7 @@ use App\DataFixtures\Generator\Application\HospitalProfileResolver;
 use App\DataFixtures\Generator\Application\SyntheticImportMarker;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -23,6 +24,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * it runs through the pipeline.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class GenerateImportsCommandTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -38,6 +40,13 @@ final class GenerateImportsCommandTest extends KernelTestCase
 
     /** Holds the pattern package of a test; removed after it. */
     private string $directory = '';
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['participation']);
+    }
 
     #[\Override]
     protected function setUp(): void
@@ -56,7 +65,6 @@ final class GenerateImportsCommandTest extends KernelTestCase
 
     public function testAMonthWithDataIsRefusedAndTheTableShowsTheHospitalsStructure(): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         /** @var HospitalMonthGenerator $generator */
         $generator = self::getContainer()->get(HospitalMonthGenerator::class);
@@ -73,7 +81,6 @@ final class GenerateImportsCommandTest extends KernelTestCase
 
     public function testAMonthAfterTheLastDayIsRefused(): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         $tester = $this->tester();
 
@@ -84,7 +91,6 @@ final class GenerateImportsCommandTest extends KernelTestCase
 
     public function testAnUnknownHospitalWritesNothing(): void
     {
-        $this->loadFixtureGroups(['participation']);
         $tester = $this->tester();
 
         self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => ['00000000-0000-0000-0000-000000000000'], '--month' => self::MONTH]));
@@ -97,7 +103,6 @@ final class GenerateImportsCommandTest extends KernelTestCase
      */
     public function testAnInvalidPatternPackageWritesNothing(): void
     {
-        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         new Filesystem()->dumpFile($this->directory.'/broken.json', '{"meta": {"format": "ivena-distribution-patterns", "version": 1}}');
         $tester = $this->tester();
@@ -114,7 +119,7 @@ final class GenerateImportsCommandTest extends KernelTestCase
      */
     public function testAFreeMonthRunsThroughThePipeline(): void
     {
-        $this->loadFixtureGroups(['allocations']);
+        self::loadFixtureGroups(['allocations']);
         $publicId = (string) $this->connection()->fetchOne('SELECT h.public_id FROM import i JOIN hospital h ON h.id = i.hospital_id WHERE i.file_path LIKE \'synthetic/allocations/%\' ORDER BY i.file_path LIMIT 1');
         $this->assertKpisMatchTheUploads('after the full load');
         $this->deleteImport($this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH));

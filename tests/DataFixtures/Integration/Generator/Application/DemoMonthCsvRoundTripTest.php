@@ -18,6 +18,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use App\User\Domain\Entity\User;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -34,6 +35,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * The tests load only the participating hospitals and generate the months they need for one of them.
  */
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class DemoMonthCsvRoundTripTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
@@ -51,11 +53,17 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
     private string $directory = '';
 
     #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        self::loadFixtureGroupsForTheClass(['participation']);
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        $this->loadFixtureGroups(['participation']);
         $this->directory = (string) self::getContainer()->getParameter('app.imports_base_dir').'/_tests/demo-csv/'.bin2hex(random_bytes(4));
     }
 
