@@ -17,103 +17,143 @@ use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
 use App\DataFixtures\Generator\Application\ProfileSelection;
 use App\DataFixtures\Generator\Application\Run\GenerationRunScope;
 use App\DataFixtures\Generator\Application\SyntheticImportMarker;
+use App\Tests\DataFixtures\Support\FailingDatasetProgress;
+use App\Tests\DataFixtures\Support\GeneratedDataQueries;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Lock\LockFactory;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * The dataset engine (#877) on the test preset `minimal`: three active hospitals with data in August and
+ * The dataset engine (#877). Tests that plan new data load the participating hospitals (`participation`); tests
+ * about existing data load the test preset `minimal` (`allocations`): three active hospitals with data in August and
  * September 2026, further participating hospitals with an owner and no data. Background messages are handled at
- * once in tests, so a run is projected and finished when generate() returns.
+ * once in tests, so a run is projected and finished when generate() returns. The command is tested in
+ * {@see \App\Tests\DataFixtures\Functional\Command\GenerateDatasetCommandTest}.
  */
 #[ResetDatabase]
 final class DatasetGeneratorTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use GeneratedDataQueries;
     use LoadsFixtureGroups;
 
-    /** The generated period ends yesterday, on 2026-09-30. */
+    /** The generated period of `allocations` ends yesterday, on 2026-09-30. */
     private const string NOW = '2026-10-01 10:00:00';
 
+    #[\Override]
     protected function setUp(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        $this->loadFixtureGroups(['allocations']);
     }
 
-    protected function tearDown(): void
+    public function testTheScopeAllTakesOnlyParticipatingHospitals(): void
     {
-        parent::tearDown();
-    }
-
-    public function testTheScopeAllTakesOnlyParticipatingHospitalsAndBlocksWhatIsMissing(): void
-    {
+        $this->loadFixtureGroups(['participation']);
         $participating = $this->ids('SELECT id FROM hospital WHERE is_participating ORDER BY id');
-        $other = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE NOT is_participating ORDER BY id LIMIT 1');
         self::assertNotSame([], $participating);
-        self::assertGreaterThan(0, $other);
+        self::assertGreaterThan(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM hospital WHERE NOT is_participating'));
 
-        $all = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::AllParticipating, [], DatasetPeriod::between('2026-06', '2026-07')));
-        $planned = array_map(static fn (DatasetHospitalPlan $h): int => $h->hospitalId, $all->hospitals);
+        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::AllParticipating, [], DatasetPeriod::between('2026-06', '2026-07')));
+
+        $planned = array_map(static fn (DatasetHospitalPlan $h): int => $h->hospitalId, $plan->hospitals);
         sort($planned);
         self::assertSame($participating, $planned, 'only hospitals marked as participating');
-        self::assertTrue($all->isRunnable(), implode(' ', $all->runBlockers()));
+        self::assertTrue($plan->isRunnable(), implode(' ', $plan->runBlockers()));
+    }
 
-        $ownerless = $participating[0];
+    public function testAHospitalOutsideTheStudyOrWithoutOwnerIsBlocked(): void
+    {
+        $this->loadFixtureGroups(['participation']);
+        $other = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE NOT is_participating ORDER BY id LIMIT 1');
+        [$ownerless] = $this->hospitalsWithoutData(1);
         $this->connection()->executeStatement('UPDATE hospital SET owner_id = NULL WHERE id = :id', ['id' => $ownerless]);
-        $this->entityManager()->clear();
-        $selected = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::Selected, [$other, $ownerless], DatasetPeriod::between('2026-06', '2026-07')));
-        self::assertFalse($selected->isRunnable());
-        self::assertStringContainsString('does not take part', implode(' ', $selected->hospitals[0]->blockers));
-        self::assertStringContainsString('has no owner', implode(' ', $selected->hospitals[1]->blockers));
 
-        $active = $this->activeHospital();
-        $refused = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$active], DatasetPeriod::between('2026-07', '2026-08')));
-        self::assertSame(['2026-07'], $refused->hospitals[0]->generate);
-        self::assertStringContainsString('already has generated data in 2026-08; choose fill or replace', implode(' ', $refused->hospitals[0]->blockers), 'Refuse is the default');
+        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::Selected, [$other, $ownerless], DatasetPeriod::between('2026-06', '2026-07')));
 
-        $this->makeReal($active, '2026-09');
-        foreach (ExistingData::cases() as $mode) {
-            $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$active], DatasetPeriod::between('2026-08', '2026-09'), existing: $mode));
-            self::assertStringContainsString('real imports in 2026-09', implode(' ', $plan->hospitals[0]->blockers), $mode->value.' never mixes with real data');
-        }
-
-        // A real file loaded into a fictional hospital with the development override (#878) stays real data.
-        $this->connection()->executeStatement("UPDATE import SET hospital_override = true, hospital_override_source_label = 'Klinikum Weststadt' WHERE hospital_id = :id AND file_path LIKE 'imports/upload-%'", ['id' => $active]);
-        $this->entityManager()->clear();
-        $replace = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$active], DatasetPeriod::between('2026-08', '2026-09'), existing: ExistingData::Replace));
-        self::assertStringContainsString('real imports in 2026-09', implode(' ', $replace->hospitals[0]->blockers), 'an override import is never replaced by generated data');
-
+        self::assertFalse($plan->isRunnable());
+        self::assertStringContainsString('does not take part', implode(' ', $plan->hospitals[0]->blockers));
+        self::assertStringContainsString('has no owner', implode(' ', $plan->hospitals[1]->blockers));
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM generation_run'), 'prepare writes nothing');
+    }
+
+    public function testGeneratedDataInThePeriodIsRefusedByDefault(): void
+    {
+        $this->loadFixtureGroups(['allocations']);
+
+        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$this->activeHospital()], DatasetPeriod::between('2026-07', '2026-08')));
+
+        self::assertSame(['2026-07'], $plan->hospitals[0]->generate);
+        self::assertStringContainsString('already has generated data in 2026-08; choose fill or replace', implode(' ', $plan->hospitals[0]->blockers));
+    }
+
+    public function testFillOnCompleteMonthsHasNothingToGenerate(): void
+    {
+        $this->loadFixtureGroups(['allocations']);
+
+        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$this->activeHospital()], DatasetPeriod::between('2026-08', '2026-09'), existing: ExistingData::Fill));
+
+        self::assertSame(['2026-08', '2026-09'], $plan->hospitals[0]->keep);
+        self::assertStringContainsString('nothing to generate', implode(' ', $plan->runBlockers()));
+    }
+
+    #[DataProvider('existingDataModes')]
+    public function testRealImportsAreNeverMixedWithGeneratedData(ExistingData $mode): void
+    {
+        $this->loadFixtureGroups(['allocations']);
+        $active = $this->activeHospital();
+        $this->makeReal($active, '2026-09');
+
+        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$active], DatasetPeriod::between('2026-08', '2026-09'), existing: $mode));
+
+        self::assertStringContainsString('real imports in 2026-09', implode(' ', $plan->hospitals[0]->blockers));
+    }
+
+    /**
+     * @return iterable<string, array{ExistingData}>
+     */
+    public static function existingDataModes(): iterable
+    {
+        foreach (ExistingData::cases() as $mode) {
+            yield $mode->value => [$mode];
+        }
+    }
+
+    public function testARealFileLoadedIntoAFictionalHospitalStaysRealData(): void
+    {
+        $this->loadFixtureGroups(['allocations']);
+        $active = $this->activeHospital();
+        $real = $this->makeReal($active, '2026-09');
+        // The development override (#878) loads a real file into a fictional hospital.
+        $this->connection()->executeStatement("UPDATE import SET hospital_override = true, hospital_override_source_label = 'Klinikum Weststadt' WHERE id = :id", ['id' => $real]);
+
+        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$active], DatasetPeriod::between('2026-08', '2026-09'), existing: ExistingData::Replace));
+
+        self::assertStringContainsString('real imports in 2026-09', implode(' ', $plan->hospitals[0]->blockers), 'an override import is never replaced by generated data');
     }
 
     public function testHospitalProfilesGiveDifferentDatasetsAndTheRunProjectsThem(): void
     {
+        $this->loadFixtureGroups(['participation']);
         [$small, $large] = $this->hospitalsWithoutData(2);
-        $request = new DatasetRequest(
+        $plan = $this->datasets()->prepare(new DatasetRequest(
             GenerationRunScope::Selected,
             [$small, $large],
             DatasetPeriod::between('2026-06', '2026-07'),
             selections: [
-                // 3,650 a year are 10 a day, 36,500 are 100: June and July have 61 days.
-                $small => new ProfileSelection(cathlab: false, annualVolume: 3650),
-                $large => new ProfileSelection(annualVolume: 36500, closureShare: 0.1),
+                // 730 a year are 2 a day, 7,300 are 20: June and July have 61 days.
+                $small => new ProfileSelection(cathlab: false, annualVolume: 730),
+                $large => new ProfileSelection(annualVolume: 7300, closureShare: 0.1),
             ],
-        );
-        $plan = $this->datasets()->prepare($request);
+        ));
         self::assertTrue($plan->isRunnable(), implode(' ', $plan->runBlockers()));
 
-        $runId = $this->datasets()->start($plan);
-        $result = $this->datasets()->generate($runId);
+        $result = $this->datasets()->generate($this->datasets()->start($plan));
 
         self::assertSame([$small, $large], $result->handedOver);
         self::assertFalse($result->hasFailures());
@@ -121,12 +161,12 @@ final class DatasetGeneratorTest extends KernelTestCase
         self::assertNotNull($run);
         self::assertSame(['completed', 'done'], [$run->status->value, $run->stage->value]);
         self::assertSame(['2026-06', '2026-07'], [$run->fromMonth, $run->toMonth]);
-        self::assertSame(['annual_volume' => 3650, 'cathlab' => false], $this->sorted($run->settings['selections'][(string) $small] ?? []), 'the run records the profile');
+        self::assertSame(['annual_volume' => 730, 'cathlab' => false], $this->sorted($run->settings['selections'][(string) $small] ?? []), 'the run records the profile');
         self::assertSame(['refuse', '2026-07-31', 'dataset'], [$run->settings['existing'], $run->settings['last_day'], $run->settings['engine']]);
 
         $smallCount = $this->rows('allocation', $small);
         $largeCount = $this->rows('allocation', $large);
-        self::assertEqualsWithDelta(610, $smallCount, 150, 'about 10 a day');
+        self::assertEqualsWithDelta(122, $smallCount, 40, 'about 2 a day');
         self::assertEqualsWithDelta(10.0, $largeCount / $smallCount, 2.5, 'ten times the volume');
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM allocation WHERE hospital_id = :id AND requires_cathlab', ['id' => $small]), 'no cath lab, no cath lab cases');
         self::assertGreaterThan($this->rows('closure_interval', $small), $this->rows('closure_interval', $large), '10 % closed department-hours instead of 1 %');
@@ -135,18 +175,13 @@ final class DatasetGeneratorTest extends KernelTestCase
             self::assertSame($this->rows('allocation', $hospital), $this->rows('allocation_stats_projection', $hospital), 'every allocation is projected');
             self::assertSame(2, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM import WHERE hospital_id = :id AND file_path LIKE 'synthetic/allocations/%'", ['id' => $hospital]));
         }
-
-        $again = $this->datasets()->prepare($request);
-        self::assertFalse($again->isRunnable(), 'a repeated run refuses by default');
-        $fill = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::Selected, [$small, $large], DatasetPeriod::between('2026-06', '2026-07'), existing: ExistingData::Fill));
-        self::assertSame(['2026-06', '2026-07'], $fill->hospitals[0]->keep);
-        self::assertStringContainsString('nothing to generate', implode(' ', $fill->runBlockers()), 'fill on complete months writes nothing');
     }
 
     public function testReplacingGeneratedDataGivesTheSameRowsAndKeepsRealAndOtherData(): void
     {
+        $this->loadFixtureGroups(['allocations']);
         $hospital = $this->activeHospital();
-        $publicId = (string) $this->connection()->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $hospital]);
+        $publicId = $this->publicId($hospital);
         $real = $this->makeReal($hospital, '2026-09');
         $realRows = $this->connection()->fetchOne('SELECT md5(string_agg(id::text, \',\' ORDER BY id)) FROM allocation WHERE import_id = :id', ['id' => $real]);
         $before = $this->monthFingerprint($hospital, '2026-08');
@@ -182,6 +217,7 @@ final class DatasetGeneratorTest extends KernelTestCase
      */
     public function testClosureRebuildsWaitWhileAHospitalIsReplacedAndFollowAfterwards(): void
     {
+        $this->loadFixtureGroups(['allocations']);
         $hospital = $this->activeHospital();
         $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$hospital], DatasetPeriod::between('2026-08', '2026-09'), existing: ExistingData::Replace));
         self::assertSame(['2026-08', '2026-09'], $plan->hospitals[0]->replace);
@@ -224,51 +260,24 @@ final class DatasetGeneratorTest extends KernelTestCase
         self::assertGreaterThan(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM closure_analysis_source s JOIN closure_interval c ON c.id = s.closure_interval_id WHERE c.hospital_id = :id', ['id' => $hospital]), 'the closures of the new months are analysed');
     }
 
-    public function testAFailedHospitalIsRolledBackAndARetryCompletesItWithoutDuplicates(): void
+    public function testAFailedHospitalIsRolledBack(): void
     {
+        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
-        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$hospital], DatasetPeriod::between('2026-06', '2026-07'), selections: [$hospital => new ProfileSelection(annualVolume: 3650)]));
-        $runId = $this->datasets()->start($plan);
+        $plan = $this->datasets()->prepare(new DatasetRequest(GenerationRunScope::One, [$hospital], DatasetPeriod::between('2026-06', '2026-07'), selections: [$hospital => new ProfileSelection(annualVolume: 365)]));
 
-        $failing = new class implements DatasetProgress {
-            public function hospitalStarted(DatasetHospitalPlan $hospital): void
-            {
-            }
-
-            public function monthGenerated(DatasetHospitalPlan $hospital, string $month, GeneratedMonth $generated): void
-            {
-                throw new \RuntimeException('Simulated failure after '.$month);
-            }
-
-            public function hospitalFinished(DatasetHospitalPlan $hospital): void
-            {
-            }
-
-            public function hospitalFailed(DatasetHospitalPlan $hospital, string $message): void
-            {
-            }
-        };
-        $failed = $this->datasets()->generate($runId, $failing);
+        $failed = $this->datasets()->generate($this->datasets()->start($plan), new FailingDatasetProgress());
 
         self::assertTrue($failed->hasFailures());
         self::assertSame([], $failed->handedOver);
         self::assertSame(['failed', 'generation_failed', 0], [$failed->run?->hospitals[0]->status->value, $failed->run?->hospitals[0]->reasonCode, $failed->run?->hospitals[0]->months]);
         self::assertStringContainsString('after 2026-06', (string) $failed->run?->hospitals[0]->error);
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import WHERE hospital_id = :id', ['id' => $hospital]), 'the written month was rolled back');
-
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:generate:dataset'));
-        self::assertSame(Command::SUCCESS, $tester->execute(['--retry' => $runId]), $tester->getDisplay());
-
-        $retry = $this->connection()->fetchAssociative("SELECT id, status, settings->>'retry_of' AS retry_of, settings->>'existing' AS existing, settings->'selections' AS selections FROM generation_run WHERE id <> :run", ['run' => $runId]);
-        self::assertIsArray($retry);
-        self::assertSame(['completed', $runId, 'fill', '{"'.$hospital.'": {"annual_volume": 3650}}'], [$retry['status'], $retry['retry_of'], $retry['existing'], $retry['selections']]);
-        self::assertSame(2, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM import WHERE hospital_id = :id AND file_path LIKE 'synthetic/allocations/%'", ['id' => $hospital]));
-        self::assertSame($this->rows('allocation', $hospital), (int) $this->connection()->fetchOne("SELECT SUM(row_count) FROM import WHERE hospital_id = :id AND file_path LIKE 'synthetic/allocations/%'", ['id' => $hospital]), 'no duplicates');
-        self::assertSame(Command::FAILURE, $tester->execute(['--retry' => $runId]), 'the failed hospitals of a run are retried once: the second retry finds them complete');
     }
 
     public function testFillKeepsCompleteMonthsAndProjectsThoseLeftUnprojected(): void
     {
+        $this->loadFixtureGroups(['participation']);
         [$hospital] = $this->hospitalsWithoutData(1);
         // A month written by a run whose process stopped before its asynchronous stage: complete, not projected.
         $container = self::getContainer();
@@ -294,33 +303,6 @@ final class DatasetGeneratorTest extends KernelTestCase
         self::assertSame($this->rows('allocation', $hospital), $this->rows('allocation_stats_projection', $hospital), 'the kept month is projected as well');
     }
 
-    public function testTheCommandNeedsAScopeAndADryRunWritesNothing(): void
-    {
-        [$ready] = $this->hospitalsWithoutData(1);
-        $readyKey = (string) $this->connection()->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $ready]);
-        $outside = (string) $this->connection()->fetchOne('SELECT public_id FROM hospital WHERE NOT is_participating ORDER BY id LIMIT 1');
-        $imports = (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import');
-        $tester = new CommandTester(new Application(self::$kernel)->find('app:generate:dataset'));
-
-        self::assertSame(Command::INVALID, $tester->execute([]));
-        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => [$readyKey], '--all-participating' => true]));
-        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => [$readyKey, $outside], '--annual-volume' => 1000]), 'profile options take one hospital');
-
-        $options = ['--hospital' => [$readyKey, $outside], '--from' => '2026-06', '--to' => '2026-07', '--dry-run' => true];
-        self::assertSame(Command::FAILURE, $tester->execute($options));
-        self::assertStringContainsString('does not take part', $tester->getDisplay());
-        self::assertSame(Command::SUCCESS, $tester->execute([...$options, '--skip-blocked' => true]), $tester->getDisplay());
-        self::assertStringContainsString('Skipping 1 blocked hospital', $tester->getDisplay());
-        self::assertStringContainsString('2026-06 – 2026-07 (2)', $tester->getDisplay());
-
-        self::assertSame($imports, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM generation_run'));
-
-        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [$readyKey], '--from' => '2026-07', '--to' => '2026-07', '--annual-volume' => 3650]), $tester->getDisplay());
-        self::assertStringContainsString('completed', $tester->getDisplay());
-        self::assertSame(1, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM import WHERE hospital_id = :id AND file_path LIKE 'synthetic/allocations/%'", ['id' => $ready]));
-    }
-
     private function datasets(): DatasetGenerator
     {
         /** @var DatasetGenerator $datasets */
@@ -332,17 +314,6 @@ final class DatasetGeneratorTest extends KernelTestCase
     private function activeHospital(): int
     {
         return (int) $this->connection()->fetchOne("SELECT hospital_id FROM import WHERE file_path LIKE 'synthetic/allocations/%2026-08.csv' ORDER BY file_path LIMIT 1");
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function hospitalsWithoutData(int $count): array
-    {
-        $ids = $this->ids('SELECT h.id FROM hospital h WHERE h.is_participating AND h.owner_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM import i WHERE i.hospital_id = h.id) ORDER BY h.id LIMIT '.$count);
-        self::assertCount($count, $ids);
-
-        return $ids;
     }
 
     /**
@@ -380,21 +351,6 @@ final class DatasetGeneratorTest extends KernelTestCase
         );
     }
 
-    private function rows(string $table, int $hospital): int
-    {
-        return (int) $this->connection()->fetchOne(\sprintf('SELECT COUNT(*) FROM %s WHERE hospital_id = :id', $table), ['id' => $hospital]);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     *
-     * @return list<int>
-     */
-    private function ids(string $sql, array $params = []): array
-    {
-        return array_map(intval(...), $this->connection()->fetchFirstColumn($sql, $params));
-    }
-
     /**
      * @return array<mixed>
      */
@@ -412,21 +368,5 @@ final class DatasetGeneratorTest extends KernelTestCase
         $kpis = $this->connection()->fetchAllKeyValue('SELECT date, records_total FROM kpi_daily WHERE hospital_id IS NULL AND records_total > 0 ORDER BY date');
 
         self::assertEquals($uploads, $kpis, 'KPIs of the old and the new upload days are up to date');
-    }
-
-    private function entityManager(): EntityManagerInterface
-    {
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-
-        return $entityManager;
-    }
-
-    private function connection(): Connection
-    {
-        /** @var Connection $connection */
-        $connection = self::getContainer()->get(Connection::class);
-
-        return $connection;
     }
 }
