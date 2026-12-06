@@ -19,6 +19,7 @@ use App\Onboarding\Domain\Enum\OnboardingStepKey;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 
 final readonly class OnboardingStepCatalog
@@ -29,6 +30,7 @@ final readonly class OnboardingStepCatalog
         private ImportUploadTargets $uploadTargets,
         private UrlGeneratorInterface $urlGenerator,
         private HospitalAssignmentRequestRepository $assignmentRequests,
+        private RoleHierarchyInterface $roleHierarchy,
     ) {
     }
 
@@ -144,9 +146,13 @@ final readonly class OnboardingStepCatalog
         );
     }
 
-    private function isParticipant(User $user): bool
+    /**
+     * Follows the role hierarchy like `#[IsGranted('ROLE_PARTICIPANT')]`, so an administrator without a stored
+     * participant role gets onboarding too (#1911).
+     */
+    public function isParticipant(User $user): bool
     {
-        return \in_array(UserRole::PARTICIPANT, $user->getRoles(), true);
+        return \in_array(UserRole::PARTICIPANT, $this->roleHierarchy->getReachableRoleNames($user->getRoles()), true);
     }
 
     private function resolveRequestState(User $user): ClinicAccessState
