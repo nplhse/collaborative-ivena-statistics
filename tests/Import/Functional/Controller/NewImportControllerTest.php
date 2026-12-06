@@ -62,6 +62,9 @@ final class NewImportControllerTest extends WebTestCase
     /** Upload directory that a test made read-only; restored and removed after the test. */
     private ?string $readOnlyUploadBase = null;
 
+    /** @var list<string> tokens of the background uploads of this test; their pending files are removed afterwards */
+    private array $uploadTokens = [];
+
     #[\Override]
     protected function tearDown(): void
     {
@@ -69,6 +72,11 @@ final class NewImportControllerTest extends WebTestCase
         $storage = self::getContainer()->get(ImportFileStorage::class);
         foreach (self::getContainer()->get(EntityManagerInterface::class)->getRepository(Import::class)->findAll() as $import) {
             $storage->delete($import->getFilePath(), 'test.cleanup', (int) $import->getId());
+        }
+
+        // Background uploads that no import used stay pending until the hourly job; remove those of this test.
+        foreach ($this->uploadTokens as $token) {
+            new Filesystem()->remove(glob($this->pendingDir().'/*/'.$token.'.{upload,json}', \GLOB_BRACE) ?: []);
         }
 
         if (null !== $this->readOnlyUploadBase) {
@@ -639,6 +647,7 @@ final class NewImportControllerTest extends WebTestCase
 
         /** @var array{token: string} $answer */
         $answer = json_decode((string) $client->getResponse()->getContent(), true, 4, \JSON_THROW_ON_ERROR);
+        $this->uploadTokens[] = $answer['token'];
 
         return $answer['token'];
     }
