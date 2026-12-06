@@ -280,7 +280,9 @@ arrival is not before the creation; 0 minutes is valid. A negative duration coun
   rows, also when the negative duration would round to 0. Time buckets, isochrone bands and Case Flow geographic
   segments count these rows as `unknown`.
 
-Case counts are not affected: an allocation without a valid transport time still counts as a case.
+Case counts are not affected: an allocation without a valid transport time still counts as a case. Allocations
+whose arrival lies before the allocation time (entered in IVENA after the patient arrived) are imported with both
+times as recorded since #1980, so they are such cases: they count in every case number, but not in the transport time.
 
 ## Age group filter
 

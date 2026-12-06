@@ -212,12 +212,12 @@ class Allocation
         return $this->arrivalAt;
     }
 
+    /**
+     * The arrival may lie before the allocation time, e.g. when the allocation is entered after the patient arrived
+     * (#1980). Such an allocation has no valid transport time (#1787).
+     */
     public function setArrivalAt(\DateTimeImmutable $arrivalAt): static
     {
-        if ($this->createdAt instanceof \DateTimeImmutable && $arrivalAt < $this->createdAt) {
-            throw new \InvalidArgumentException('ArrivalAt cannot be before createdAt');
-        }
-
         $this->arrivalAt = $arrivalAt;
 
         return $this;
