@@ -150,8 +150,9 @@ final readonly class MonthlyReminderSender
                     'hospitalId' => $hospitalId,
                     'hospitalName' => (string) $hospital->getName(),
                     'referenceDate' => $referenceDate->format('Y-m-d'),
-                    // Noon avoids a different month after time zone conversion when the month name is rendered.
-                    'period' => $period['reportingMonthStart']->setTime(12, 0)->getTimestamp(),
+                    // The upload month, which the email asks for too (#2137). Noon avoids a different month after
+                    // time zone conversion when the month name is rendered.
+                    'period' => $period['reportingMonthStart']->modify('+1 month')->setTime(12, 0)->getTimestamp(),
                     'dispatchId' => $dispatch->getId(),
                     'attemptId' => $attemptId,
                 ],

@@ -24,6 +24,7 @@ use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Now is 01.07.2026 08:00 (Berlin, the kernel's time zone), so the reminder asks for the uploads of June (dispatch period 2026-06, reporting
@@ -258,6 +259,33 @@ final class MonthlyReminderSenderTest extends DatabaseKernelTestCase
         self::assertNotNull($dispatch->getAttemptId());
         self::assertSame($dispatch->getAttemptId(), $parameters['attemptId'], 'the notification names the send attempt');
         self::assertNull($email->getHeaders()->get('X-COIS-Monthly-Reminder-Dispatch-Id'), 'the email no longer carries the dispatch');
+    }
+
+    /**
+     * The inbox entry names the upload month (June), like the email, not the reporting month May (#2137).
+     */
+    #[DataProvider('provideInAppMessages')]
+    public function testInAppEntryAsksForTheUploadMonth(string $locale, string $message): void
+    {
+        $hospital = $this->createHospital($this->createWebOnlyOwner());
+
+        $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler);
+
+        $parameters = json_decode((string) $this->connection()->fetchOne(
+            'SELECT parameters FROM notification WHERE recipient_id = ?',
+            [$hospital->getOwner()?->getId()],
+        ), true);
+        self::assertIsArray($parameters);
+        self::assertSame($message, self::getContainer()->get(TranslatorInterface::class)->trans('engagement.monthly_reminder.message', $parameters, 'notification', $locale));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideInAppMessages(): iterable
+    {
+        yield 'English' => ['en', 'Please upload the allocations of June 2026.'];
+        yield 'German' => ['de', 'Bitte laden Sie die Zuweisungen für Juni 2026 hoch.'];
     }
 
     #[DataProvider('provideLocales')]
