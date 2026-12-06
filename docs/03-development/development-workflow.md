@@ -202,8 +202,9 @@ The reminder distinguishes two periods:
 
 - **Upload month** — the calendar month before the send date (the data users are asked to upload).
 - **Insights month** — one month before the upload month (the last complete reporting period used for KPIs and personalized statistics).
+- **Twelve-month window** — the twelve months ending with the upload month, used for the allocation chart, the submission status (months with a successful import) and the longest gap. The month of the send date is not part of it, because it cannot have a submission yet (#1936).
 
-Example: a reminder sent on 1 July requests a June upload but shows statistics for May. Personalized reminders include a compact Notzuweisungen card in the clinical profile that links to the Monthly Report for that insights month.
+Example: a reminder sent on 1 July 2026 requests a June upload, shows statistics for May, and its chart and submission status cover July 2025 – June 2026. Personalized reminders include a compact Notzuweisungen card in the clinical profile that links to the Monthly Report for that insights month.
 
 Dispatch history is stored in `monthly_reminder_dispatch` (keyed by upload month). The reminder is sent as a notification (ADR 016): owners choose email and/or web or switch it off on the notification settings page; reminders that admins send by hand follow the same setting. See [the notification README](../04-features/notification/README.md#monthly-reminder).
 

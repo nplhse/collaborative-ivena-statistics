@@ -18,6 +18,7 @@ final readonly class MonthlyReminderPeriodResolver
     /**
      * reporting* = last complete reporting month used for insights and KPIs.
      * upload* = month users are asked to upload (one month ahead of reporting).
+     * chart* = the twelve months ending with the upload month (chart, submission status, longest gap).
      *
      * @return array{
      *     referenceDate: \DateTimeImmutable,
@@ -44,11 +45,12 @@ final readonly class MonthlyReminderPeriodResolver
         $reportingMonth = (int) $reportingMonthStart->format('n');
         $reportingMonthEnd = $reportingMonthStart->modify('+1 month');
 
-        $chartStart = $currentMonthStart->modify('-11 months');
+        // Twelve months ending with the upload month; the current month cannot have a submission yet (#1936).
+        $chartStart = $uploadMonthStart->modify('-11 months');
         $chartMonthKeys = [];
         $chartLabels = [];
         $cursor = $chartStart;
-        while ($cursor <= $currentMonthStart) {
+        while ($cursor <= $uploadMonthStart) {
             $chartMonthKeys[] = $cursor->format('Y-m');
             $chartLabels[] = $cursor->format('M');
             $cursor = $cursor->modify('+1 month');
