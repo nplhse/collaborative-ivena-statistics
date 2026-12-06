@@ -65,6 +65,7 @@ Each ADR includes:
 | [047](047-inline-style-attributes-allowed-by-csp.md) | Inline style attributes stay allowed by the Content Security Policy | accepted |
 | [048](048-dedicated-key-for-persistent-hashes.md) | Dedicated key for persistent hashes | accepted |
 | [049](049-column-privileges-for-the-export-role.md) | Column privileges for the export role | accepted |
+| [050](050-chosen-submission-rhythm.md) | Chosen submission rhythm per hospital instead of the derived upload cycle | accepted |
 
 ## Template
 
