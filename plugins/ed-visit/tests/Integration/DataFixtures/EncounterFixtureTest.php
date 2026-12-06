@@ -8,20 +8,18 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Infrastructure\SyntheticEncounterLoader;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -35,15 +33,26 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class EncounterFixtureTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
+    use LoadsFixtureGroups;
+
     private const string UNTIL = '2026-09-30';
+
+    /** The day after {@see self::UNTIL}: the generated period ends yesterday. */
+    private const string NOW = '2026-10-01 10:00:00';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+    }
 
     public function testDemoHospitalGetsTheVisitsOfItsAllocationsForThreeMonths(): void
     {
-        $_ENV['FIXTURES_UNTIL'] = $_SERVER['FIXTURES_UNTIL'] = self::UNTIL;
         $directory = sys_get_temp_dir().'/encounter-files-'.bin2hex(random_bytes(4));
         try {
             self::bootKernel();
-            $this->load();
+            $this->loadFixtureGroups(['encounters']);
             $connection = $this->connection();
             $hospitalId = (int) $connection->fetchOne("SELECT h.id FROM hospital h JOIN \"user\" u ON u.id = h.owner_id WHERE u.username = 'foo'");
             $hospital = $this->entityManager()->find(Hospital::class, $hospitalId);
@@ -102,7 +111,6 @@ final class EncounterFixtureTest extends KernelTestCase
             self::assertCount((int) $imports[\count($months) - 1]['inserted'], $truth['visits']);
             self::assertSame(Command::INVALID, $tester->execute(['--hospital' => (string) $hospital->getPublicId(), '--month' => '2026-10', '--dir' => $directory]));
         } finally {
-            unset($_ENV['FIXTURES_UNTIL'], $_SERVER['FIXTURES_UNTIL']);
             new Filesystem()->remove($directory);
         }
     }
@@ -123,19 +131,6 @@ final class EncounterFixtureTest extends KernelTestCase
         self::assertInstanceOf(FixtureVolumeResolver::class, $resolver);
 
         return $resolver;
-    }
-
-    private function load(): void
-    {
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-
-        new ORMExecutor($this->entityManager(), $purgerFactory->createForEntityManager('default', $this->entityManager(), []))->execute($loader->getFixtures(['encounters']), false);
-        $this->entityManager()->clear();
     }
 
     private function entityManager(): EntityManagerInterface

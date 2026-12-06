@@ -14,17 +14,15 @@ use App\Import\Application\MessageHandler\ImportClosuresMessageHandler;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use App\User\Domain\Entity\User;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -35,17 +33,26 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class DemoMonthCsvRoundTripTest extends KernelTestCase
 {
-    private const string UNTIL = '2026-09-30';
+    use ClockSensitiveTrait;
+    use LoadsFixtureGroups;
+
+    /** The generated period ends yesterday, on 2026-09-30. */
+    private const string NOW = '2026-10-01 10:00:00';
 
     private const string MONTH = '2026-08';
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+    }
+
     public function testAnExportedMonthImportsToTheRowsTheGeneratorWrites(): void
     {
-        $_ENV['FIXTURES_UNTIL'] = $_SERVER['FIXTURES_UNTIL'] = self::UNTIL;
         $directory = sys_get_temp_dir().'/demo-csv-'.bin2hex(random_bytes(4));
         try {
             self::bootKernel();
-            $this->load();
+            $this->loadFixtureGroups(['allocations']);
             $connection = $this->connection();
             $hospitalId = (int) $connection->fetchOne('SELECT hospital_id FROM import WHERE file_path LIKE \'synthetic/allocations/%\' ORDER BY file_path LIMIT 1');
             $publicId = (string) $connection->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $hospitalId]);
@@ -117,7 +124,6 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
                 'the allocations keep the synthetic remark',
             );
         } finally {
-            unset($_ENV['FIXTURES_UNTIL'], $_SERVER['FIXTURES_UNTIL']);
             new Filesystem()->remove($directory);
         }
     }
@@ -198,19 +204,6 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
     private function importId(string $type, string $publicId): int
     {
         return (int) $this->connection()->fetchOne('SELECT id FROM import WHERE file_path LIKE :marker', ['marker' => SyntheticImportMarker::likeAnySeed($type, $publicId, self::MONTH)]);
-    }
-
-    private function load(): void
-    {
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-
-        new ORMExecutor($this->entityManager(), $purgerFactory->createForEntityManager('default', $this->entityManager(), []))->execute($loader->getFixtures(['allocations']), false);
-        $this->entityManager()->clear();
     }
 
     private function entityManager(): EntityManagerInterface

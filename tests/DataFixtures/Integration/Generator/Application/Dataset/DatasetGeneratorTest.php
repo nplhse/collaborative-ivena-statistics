@@ -17,14 +17,13 @@ use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
 use App\DataFixtures\Generator\Application\ProfileSelection;
 use App\DataFixtures\Generator\Application\Run\GenerationRunScope;
 use App\DataFixtures\Generator\Application\SyntheticImportMarker;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Lock\LockFactory;
@@ -38,18 +37,21 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class DatasetGeneratorTest extends KernelTestCase
 {
-    private const string UNTIL = '2026-09-30';
+    use ClockSensitiveTrait;
+    use LoadsFixtureGroups;
+
+    /** The generated period ends yesterday, on 2026-09-30. */
+    private const string NOW = '2026-10-01 10:00:00';
 
     protected function setUp(): void
     {
-        $_ENV['FIXTURES_UNTIL'] = $_SERVER['FIXTURES_UNTIL'] = self::UNTIL;
+        self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        $this->load();
+        $this->loadFixtureGroups(['allocations']);
     }
 
     protected function tearDown(): void
     {
-        unset($_ENV['FIXTURES_UNTIL'], $_SERVER['FIXTURES_UNTIL']);
         parent::tearDown();
     }
 
@@ -279,7 +281,7 @@ final class DatasetGeneratorTest extends KernelTestCase
         $entityManager = $container->get(EntityManagerInterface::class);
         $entity = $entityManager->find(Hospital::class, $hospital);
         self::assertNotNull($entity);
-        $kept = $generator->generate($volume, $entity, '2026-06', $volume->lastDay(new MockClock()));
+        $kept = $generator->generate($volume, $entity, '2026-06', $volume->lastDay(new MockClock(self::NOW)));
         $entityManager->clear();
         self::assertSame(0, $this->rows('allocation_stats_projection', $hospital));
 
@@ -418,20 +420,6 @@ final class DatasetGeneratorTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
         return $entityManager;
-    }
-
-    private function load(): void
-    {
-        $container = self::getContainer();
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['allocations']), false);
-        $entityManager->clear();
     }
 
     private function connection(): Connection

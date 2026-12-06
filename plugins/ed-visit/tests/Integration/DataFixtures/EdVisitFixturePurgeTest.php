@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Integration\DataFixtures;
 
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -25,6 +23,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class EdVisitFixturePurgeTest extends KernelTestCase
 {
+    use LoadsFixtureGroups;
+
     #[Test]
     public function fixtureLoadKeepsCuratedAreasAndRebuildsOneInactiveSeedDraft(): void
     {
@@ -32,7 +32,7 @@ final class EdVisitFixturePurgeTest extends KernelTestCase
         $oldSnapshots = $this->curateThoraxTraumaAndAddSnapshots();
         $diagrams = $this->rows('encounter_mts_diagram');
 
-        $this->load();
+        $this->loadFixtureGroups(['participation']);
 
         self::assertGreaterThan(0, $this->rows('hospital'), 'the fixtures were loaded after the purge');
         $this->assertCuratedThoraxTrauma();
@@ -51,12 +51,12 @@ final class EdVisitFixturePurgeTest extends KernelTestCase
         self::bootKernel();
         $this->curateThoraxTraumaAndAddSnapshots();
 
-        $this->load();
+        $this->loadFixtureGroups(['participation']);
         $first = (int) $this->connection()->fetchOne('SELECT id FROM encounter_plausibility_snapshot');
         $cells = $this->rows('encounter_plausibility_cell');
         $codes = $this->rows('encounter_plausibility_snapshot_code');
 
-        $this->load();
+        $this->loadFixtureGroups(['participation']);
 
         self::assertSame(1, $this->rows('encounter_plausibility_snapshot'));
         $second = (int) $this->connection()->fetchOne("SELECT id FROM encounter_plausibility_snapshot WHERE status = 'draft' AND origin = 'seed'");
@@ -141,20 +141,6 @@ final class EdVisitFixturePurgeTest extends KernelTestCase
             $sorted($connection->fetchAllNumeric('SELECT pzc, diagram_code, points FROM encounter_plausibility_cell WHERE snapshot_id = ? AND pzc IS NOT NULL', [$snapshotId])),
         );
         self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM encounter_plausibility_cell WHERE snapshot_id <> ?', [$snapshotId]));
-    }
-
-    private function load(): void
-    {
-        $container = self::getContainer();
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['participation']), false);
-        $entityManager->clear();
     }
 
     private function rows(string $table): int

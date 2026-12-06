@@ -8,15 +8,11 @@ use App\DataFixtures\Pattern\Application\DefaultPatternPackage;
 use App\DataFixtures\Pattern\Package\PatternPackage;
 use App\DataFixtures\Pattern\Package\PatternPackageWriter;
 use App\DataFixtures\Pattern\Package\SegmentPattern;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -26,6 +22,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class PatternPackageCommandsTest extends KernelTestCase
 {
+    use LoadsFixtureGroups;
+
     private string $directory;
 
     #[\Override]
@@ -44,7 +42,7 @@ final class PatternPackageCommandsTest extends KernelTestCase
     public function testTheWrittenDefaultsPassTheCatalogCheck(): void
     {
         $application = new Application(self::bootKernel());
-        $this->loadReferenceCatalog();
+        $this->loadFixtureGroups(['reference'], true);
         $file = $this->directory.'/defaults.json';
 
         $write = new CommandTester($application->find('app:patterns:write-defaults'));
@@ -61,7 +59,7 @@ final class PatternPackageCommandsTest extends KernelTestCase
     public function testAValueOutsideTheCatalogFailsTheCatalogCheck(): void
     {
         $application = new Application(self::bootKernel());
-        $this->loadReferenceCatalog();
+        $this->loadFixtureGroups(['reference'], true);
         $file = $this->directory.'/unknown-occasion.json';
 
         $defaults = DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00'));
@@ -82,18 +80,5 @@ final class PatternPackageCommandsTest extends KernelTestCase
         self::assertStringContainsString('Mondfahrt', $validate->getDisplay());
 
         self::assertSame(Command::SUCCESS, $validate->execute(['file' => $file, '--no-catalog' => true]), 'the format itself is valid');
-    }
-
-    private function loadReferenceCatalog(): void
-    {
-        /** @var ContainerInterface $container */
-        $container = self::getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-        new ORMExecutor($entityManager, $purgerFactory->createForEntityManager('default', $entityManager, []))->execute($loader->getFixtures(['reference']), true);
     }
 }

@@ -17,10 +17,8 @@ use App\Import\Infrastructure\Adapter\SplCsvRowReader;
 use App\Import\Infrastructure\Adapter\SplCsvStreamFactory;
 use App\Import\Infrastructure\Charset\EncodingDetector;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use App\User\Domain\Entity\User;
-use Doctrine\Bundle\FixturesBundle\Loader\SymfonyFixturesLoader;
-use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
-use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -40,18 +38,16 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class SyntheticCatalogCsvImportTest extends KernelTestCase
 {
+    use LoadsFixtureGroups;
+
     private const string TEMPLATE = 'tests/Import/Fixtures/synthetic_catalog_allocations.csv.tpl';
 
     public function testEveryRowImportsAndResolvesAgainstTheSyntheticCatalog(): void
     {
+        $this->loadFixtureGroups(['reference'], true);
         $container = self::getContainer();
         /** @var EntityManagerInterface $em */
         $em = $container->get(EntityManagerInterface::class);
-        /** @var SymfonyFixturesLoader $loader */
-        $loader = $container->get('doctrine.fixtures.loader');
-        /** @var ORMPurgerFactory $purgerFactory */
-        $purgerFactory = $container->get('doctrine.fixtures.purger.orm_purger_factory');
-        new ORMExecutor($em, $purgerFactory->createForEntityManager('default', $em, []))->execute($loader->getFixtures(['reference']), true);
         /** @var Connection $connection */
         $connection = $container->get(Connection::class);
         $hospitalId = $connection->fetchOne("SELECT h.id FROM hospital h JOIN dispatch_area d ON d.id = h.dispatch_area_id WHERE d.name = 'Kassel' ORDER BY h.public_id LIMIT 1");
