@@ -8,16 +8,18 @@ use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
 use App\DataFixtures\Pattern\Application\CoherenceRules;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CoherenceRulesTest extends TestCase
 {
-    public function testPregnancyNeedsAWomanAged15To49(): void
+    /**
+     * @param array<string, mixed> $case
+     */
+    #[DataProvider('pregnancies')]
+    public function testPregnancyNeedsAWomanAged15To49(array $case, bool $pregnant): void
     {
-        self::assertFalse($this->apply(['pregnant' => true, 'gender' => AllocationGender::MALE])['pregnant']);
-        self::assertFalse($this->apply(['pregnant' => true, 'age' => 80])['pregnant']);
-        self::assertFalse($this->apply(['pregnant' => true, 'age' => 12])['pregnant']);
-        self::assertTrue($this->apply(['pregnant' => true, 'age' => 30])['pregnant']);
+        self::assertSame($pregnant, $this->apply(['pregnant' => true, ...$case])['pregnant']);
     }
 
     public function testPaediatricsGetsChildren(): void
@@ -26,6 +28,10 @@ final class CoherenceRulesTest extends TestCase
 
         self::assertLessThan(18, $case['age']);
         self::assertGreaterThanOrEqual(1, $case['age']);
+    }
+
+    public function testOtherFieldsKeepTheAge(): void
+    {
         self::assertSame(70, $this->apply(['field' => 'Innere Medizin', 'age' => 70])['age']);
     }
 
@@ -47,6 +53,17 @@ final class CoherenceRulesTest extends TestCase
         $case = $this->case([]);
 
         self::assertSame($case, CoherenceRules::apply($case, new RandomStreams()->stream(1, 'h', '2026-01', RandomStreams::ALLOCATIONS)));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function pregnancies(): iterable
+    {
+        yield 'a man' => [['gender' => AllocationGender::MALE], false];
+        yield 'aged 80' => [['age' => 80], false];
+        yield 'aged 12' => [['age' => 12], false];
+        yield 'a woman aged 30' => [['age' => 30], true];
     }
 
     /**
