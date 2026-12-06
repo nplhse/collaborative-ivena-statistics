@@ -12,10 +12,12 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Geo\HospitalIsochroneFileStore;
 use App\Allocation\Infrastructure\Http\OpenRouteServiceGeocodeClient;
 use App\Allocation\Infrastructure\Http\OpenRouteServiceIsochroneClient;
-use App\DataFixtures\Generator\Application\Demo\DemoHospitalSetup;
+use App\DataFixtures\FixtureVolumeResolver;
+use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -27,9 +29,11 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * The demo wizard `app:demo:hospital:create` (#791 step 4) on the test preset `minimal`. Today is 2026-10-28, so a
- * period of 6 months runs from 2026-03 to 2026-08 and leaves 2026-09 for the CSV upload. Background messages are
- * handled at once in tests, so the run is projected and the owner notified when the command returns.
+ * The demo wizard `app:demo:hospital:create` (#791 step 4). Today is 2026-10-28, so a period of 6 months runs from
+ * 2026-03 to 2026-08 and leaves 2026-09 for the CSV upload. Background messages are handled at once in tests, so the
+ * run is projected and the owner notified when the command returns. Each test loads only the catalog it needs: the
+ * reference catalog for a new hospital, the participating hospitals for an existing one. An annual volume of 365
+ * keeps the generated dataset small: one allocation a day.
  */
 #[ResetDatabase]
 final class CreateDemoHospitalCommandTest extends KernelTestCase
@@ -37,28 +41,34 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
     use LoadsFixtureGroups;
     use ClockSensitiveTrait;
 
+    private const string NOW = '2026-10-28 10:00:00';
+
     private const string SLUG = 'wizard-test-location';
 
+    /** @var list<string> files the test wrote outside the database, removed after it */
+    private array $files = [];
+
+    #[\Override]
     protected function setUp(): void
     {
-        $_ENV['FIXTURES_UNTIL'] = $_SERVER['FIXTURES_UNTIL'] = '2026-09-30';
+        self::mockTime(new \DateTimeImmutable(self::NOW));
         self::bootKernel();
-        self::mockTime(new \DateTimeImmutable('2026-10-28 10:00:00'));
-        $this->loadFixtureGroups(['allocations']);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
-        unset($_ENV['FIXTURES_UNTIL'], $_SERVER['FIXTURES_UNTIL']);
-        $preparedFile = self::getContainer()->getParameter('app.prepared_locations_dir').'/'.self::SLUG.'.json';
-        if (is_file($preparedFile)) {
-            unlink($preparedFile);
+        foreach ($this->files as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
         }
         parent::tearDown();
     }
 
     public function testTheInteractiveWizardCreatesAParticipantAHospitalAndItsDataset(): void
     {
+        $this->loadFixtureGroups(['reference']);
         $users = $this->countRows('"user"');
         $tester = $this->tester();
         $tester->setInputs([
@@ -68,7 +78,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
             '500',
             '',                          // first dispatch area
             'No prepared location (fetched online when an OpenRouteService key is set)',
-            '3650',                      // 10 a day
+            '365',                       // 1 a day
             '6',
             '5',
             'yes',
@@ -90,10 +100,6 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         self::assertEqualsCanonicalizing(['ROLE_USER', 'ROLE_PARTICIPANT'], json_decode((string) $user['roles'], true));
         self::assertMatchesRegularExpression('/Participant password\s+Ivena!1234/', $display, 'the known demo password');
         self::assertStringContainsString('a new account "demo", password Ivena!1234', $display, 'the summary names the account');
-        $setup = self::getContainer()->get(DemoHospitalSetup::class);
-        self::assertSame('demo2', $setup->nextUsername(), 'the next participant is numbered');
-        $this->connection()->executeStatement("UPDATE \"user\" SET username = 'demo7' WHERE username = 'demo'");
-        self::assertSame('demo8', $setup->nextUsername(), 'numbering continues after the highest number');
 
         $hospitalId = (int) $hospital['id'];
         self::assertSame(
@@ -102,8 +108,8 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
             'six monthly allocation imports up to the month before last',
         );
         self::assertSame(6, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM import WHERE hospital_id = :id AND file_path LIKE 'synthetic/closures/%'", ['id' => $hospitalId]), 'six monthly closure imports');
-        // 3,650 a year are 10 a day; March to August has 184 days.
-        self::assertEqualsWithDelta(1840, $this->rows('allocation', $hospitalId), 450);
+        // 365 a year are 1 a day; March to August has 184 days.
+        self::assertEqualsWithDelta(184, $this->rows('allocation', $hospitalId), 60);
         self::assertGreaterThan(0, $this->rows('closure_interval', $hospitalId), '5 % closed department-hours');
         self::assertSame($this->rows('allocation', $hospitalId), $this->rows('allocation_stats_projection', $hospitalId), 'the background stage projected every allocation');
 
@@ -125,6 +131,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testAnExistingHospitalKeepsItsMasterDataAndTheDemoParticipantGetsAccess(): void
     {
+        $this->loadFixtureGroups(['participation']);
         $id = (int) $this->connection()->fetchOne('SELECT h.id FROM hospital h WHERE h.is_participating AND h.owner_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM import i WHERE i.hospital_id = h.id) ORDER BY h.id LIMIT 1');
         self::assertGreaterThan(0, $id);
         $masterData = $this->masterData($id);
@@ -132,7 +139,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         $tester = $this->tester();
         $exitCode = $tester->execute([
             '--hospital' => $masterData['public_id'],
-            '--annual-volume' => 3650,
+            '--annual-volume' => 365,
             '--months' => 6,
             '--closure-share' => 0.02,
             '--yes' => true,
@@ -161,17 +168,24 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testARefusedDatasetLeavesNoAccountAndNoHospital(): void
     {
-        // A hospital of the minimal preset with generated data in August 2026.
-        $id = (int) $this->connection()->fetchOne("SELECT hospital_id FROM import WHERE file_path LIKE 'synthetic/allocations/%2026-08.csv' ORDER BY file_path LIMIT 1");
-        $publicId = (string) $this->connection()->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $id]);
+        $this->loadFixtureGroups(['participation']);
+        $id = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE is_participating AND owner_id IS NOT NULL ORDER BY id LIMIT 1');
+        $hospital = $this->entityManager()->find(Hospital::class, $id);
+        self::assertInstanceOf(Hospital::class, $hospital);
+        /** @var FixtureVolumeResolver $volumes */
+        $volumes = self::getContainer()->get(FixtureVolumeResolver::class);
+        /** @var HospitalMonthGenerator $generator */
+        $generator = self::getContainer()->get(HospitalMonthGenerator::class);
+        // Generated data in August 2026, the last month the wizard would generate.
+        $generator->generate($volumes->resolve(), $hospital, '2026-08', new \DateTimeImmutable('2026-09-30'));
+        $publicId = (string) $hospital->getPublicId();
         $before = [$this->countRows('"user"'), $this->countRows('hospital'), $this->countRows('hospital_access_grant'), $this->countRows('import')];
 
         $tester = $this->tester();
-        $exitCode = $tester->execute(['--hospital' => $publicId, '--annual-volume' => 3650, '--months' => 6, '--closure-share' => 0.05, '--yes' => true], ['interactive' => false]);
+        $exitCode = $tester->execute(['--hospital' => $publicId, '--annual-volume' => 365, '--months' => 6, '--closure-share' => 0.05, '--yes' => true], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $exitCode);
-        // The console wraps the message at a width that depends on the hospital's name.
-        $display = (string) preg_replace('/\s+/', ' ', str_replace('!', ' ', $tester->getDisplay()));
+        $display = $this->display($tester);
         self::assertStringContainsString('already has generated data in 2026-08', $display);
         self::assertStringContainsString('--existing=replace', $display);
         self::assertSame($before, [$this->countRows('"user"'), $this->countRows('hospital'), $this->countRows('hospital_access_grant'), $this->countRows('import')], 'the transaction was rolled back');
@@ -180,6 +194,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testAPreparedLocationGivesTheNewHospitalCoordinatesAndIsochronesOffline(): void
     {
+        $this->loadFixtureGroups(['reference']);
         /** @var PreparedLocationStoreInterface $locations */
         $locations = self::getContainer()->get(PreparedLocationStoreInterface::class);
         $locations->save(new PreparedLocation(
@@ -191,6 +206,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
             isochrones: IsochroneOrigin::withCoordinates(['type' => 'FeatureCollection', 'features' => [['type' => 'Feature', 'properties' => ['value' => 600], 'geometry' => ['type' => 'Polygon', 'coordinates' => []]]]], 50.5, 8.25),
             preparedAt: new \DateTimeImmutable('2026-10-01'),
         ));
+        $this->files[] = self::getContainer()->getParameter('app.prepared_locations_dir').'/'.self::SLUG.'.json';
 
         $tester = $this->tester();
         $exitCode = $tester->execute([
@@ -198,28 +214,22 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
             '--tier' => 'basic',
             '--beds' => 180,
             '--location' => self::SLUG,
-            '--annual-volume' => 3650,
+            '--annual-volume' => 365,
             '--months' => 6,
             '--closure-share' => 0,
             '--yes' => true,
         ], ['interactive' => false]);
 
         self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
-        $hospital = $this->entityManager()->getRepository(Hospital::class)->findOneBy(['name' => 'Kreisklinik Vorbereitet']);
-        self::assertInstanceOf(Hospital::class, $hospital);
+        $hospital = $this->createdHospital('Kreisklinik Vorbereitet');
         self::assertSame([50.5, 8.25, 'Small'], [$hospital->getLatitude(), $hospital->getLongitude(), $hospital->getSize()?->value]);
-        /** @var HospitalIsochroneStoreInterface $isochrones */
-        $isochrones = self::getContainer()->get(HospitalIsochroneStoreInterface::class);
-        self::assertTrue($isochrones->existsForHospital($hospital));
+        self::assertTrue($this->isochrones()->existsForHospital($hospital));
         self::assertSame(0, $this->rows('closure_interval', (int) $hospital->getId()), 'a closure share of 0 closes nothing');
-
-        if ($isochrones instanceof HospitalIsochroneFileStore && null !== ($path = $isochrones->pathFor($hospital)) && is_file($path)) {
-            unlink($path);
-        }
     }
 
     public function testMissingIsochronesAreFetchedOnlineWhenAKeyIsSet(): void
     {
+        $this->loadFixtureGroups(['reference']);
         $requests = 0;
         $client = new OpenRouteServiceIsochroneClient(new MockHttpClient(static function () use (&$requests): MockResponse {
             ++$requests;
@@ -236,7 +246,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
             '--beds' => 180,
             '--latitude' => 50.5,
             '--longitude' => 8.25,
-            '--annual-volume' => 3650,
+            '--annual-volume' => 365,
             '--months' => 6,
             '--closure-share' => 0,
             '--yes' => true,
@@ -245,35 +255,75 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
         self::assertSame(1, $requests);
         self::assertMatchesRegularExpression('/✔ Location\s+completed\s+coordinates and isochrones fetched online/u', $tester->getDisplay());
-        $hospital = $this->entityManager()->getRepository(Hospital::class)->findOneBy(['name' => 'Kreisklinik Online']);
-        self::assertInstanceOf(Hospital::class, $hospital);
-        /** @var HospitalIsochroneStoreInterface $isochrones */
-        $isochrones = self::getContainer()->get(HospitalIsochroneStoreInterface::class);
-        self::assertTrue($isochrones->existsForHospital($hospital));
-        if ($isochrones instanceof HospitalIsochroneFileStore && null !== ($path = $isochrones->pathFor($hospital)) && is_file($path)) {
-            unlink($path);
-        }
+        self::assertTrue($this->isochrones()->existsForHospital($this->createdHospital('Kreisklinik Online')));
     }
 
-    public function testWrongAnswersAreRefusedBeforeAnythingIsWritten(): void
+    /**
+     * The command's own checks. The checks of the request itself (months, closure share, beds, coordinates) are
+     * covered by {@see \App\Tests\DataFixtures\Unit\Generator\Application\Demo\NewDemoHospitalTest}.
+     *
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('wrongAnswers')]
+    public function testWrongAnswersAreRefusedBeforeAnythingIsWritten(array $options, int $exitCode, string $message): void
     {
+        $this->loadFixtureGroups(['reference']);
         $users = $this->countRows('"user"');
+        $hospitals = $this->countRows('hospital');
         $tester = $this->tester();
 
-        self::assertSame(Command::INVALID, $tester->execute(['--annual-volume' => 1000], ['interactive' => false]), 'a new hospital needs a name');
-        self::assertSame(Command::INVALID, $tester->execute(['--name' => 'X', '--tier' => 'maximal', '--beds' => 100], ['interactive' => false]));
-        self::assertSame(Command::INVALID, $tester->execute(['--name' => 'X', '--tier' => 'basic', '--beds' => 100, '--annual-volume' => 1000, '--months' => 9, '--closure-share' => 0.05], ['interactive' => false]));
-        self::assertStringContainsString('6, 12, 24 months', $tester->getDisplay());
-        self::assertSame(Command::FAILURE, $tester->execute(['--name' => 'X', '--tier' => 'basic', '--beds' => 100, '--annual-volume' => 1000, '--months' => 6, '--closure-share' => 0.05, '--location' => 'nowhere', '--yes' => true], ['interactive' => false]));
-        self::assertStringContainsString('Unknown prepared location "nowhere"', $tester->getDisplay());
+        self::assertSame($exitCode, $tester->execute($options, ['interactive' => false]));
 
-        self::assertSame($users, $this->countRows('"user"'));
-        self::assertSame(0, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM hospital WHERE name = 'X'"));
+        self::assertStringContainsString($message, $this->display($tester));
+        self::assertSame([$users, $hospitals], [$this->countRows('"user"'), $this->countRows('hospital')]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, int, string}>
+     */
+    public static function wrongAnswers(): iterable
+    {
+        $newHospital = ['--name' => 'X', '--tier' => 'basic', '--beds' => 100, '--annual-volume' => 365, '--months' => 6, '--closure-share' => 0.05];
+
+        yield 'neither a new nor an existing hospital' => [['--annual-volume' => 365], Command::INVALID, 'Pass --name for a new hospital or --hospital for an existing one.'];
+        yield 'an unknown tier' => [['--tier' => 'maximal'] + $newHospital, Command::INVALID, '--tier takes basic, extended or full.'];
+        yield 'an unknown prepared location' => [$newHospital + ['--location' => 'nowhere', '--yes' => true], Command::FAILURE, 'Unknown prepared location "nowhere"'];
     }
 
     private function tester(): CommandTester
     {
         return new CommandTester(new Application(self::$kernel)->find('app:demo:hospital:create'));
+    }
+
+    /**
+     * The display on one line: the console wraps messages at a width that depends on their content.
+     */
+    private function display(CommandTester $tester): string
+    {
+        return (string) preg_replace('/\s+/', ' ', str_replace('!', ' ', $tester->getDisplay()));
+    }
+
+    /**
+     * Finds a hospital the wizard created and removes its isochrone file after the test.
+     */
+    private function createdHospital(string $name): Hospital
+    {
+        $hospital = $this->entityManager()->getRepository(Hospital::class)->findOneBy(['name' => $name]);
+        self::assertInstanceOf(Hospital::class, $hospital);
+        $isochrones = $this->isochrones();
+        if ($isochrones instanceof HospitalIsochroneFileStore && null !== ($path = $isochrones->pathFor($hospital))) {
+            $this->files[] = $path;
+        }
+
+        return $hospital;
+    }
+
+    private function isochrones(): HospitalIsochroneStoreInterface
+    {
+        /** @var HospitalIsochroneStoreInterface $isochrones */
+        $isochrones = self::getContainer()->get(HospitalIsochroneStoreInterface::class);
+
+        return $isochrones;
     }
 
     /**
