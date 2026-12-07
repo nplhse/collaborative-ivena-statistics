@@ -15,6 +15,10 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * Which hospitals the statistics pages offer (statistics permission). The menus and headings themselves are covered
+ * by StatisticsPageViewModelBuilderTest.
+ */
 final class StatisticsPageViewModelFactoryAccessTest extends DatabaseKernelTestCase
 {
     private StatisticsPageViewModelFactory $factory;
@@ -39,7 +43,7 @@ final class StatisticsPageViewModelFactoryAccessTest extends DatabaseKernelTestC
         self::assertFalse($this->hasMenuKey($model->scopePrimaryMenu, 'my_hospitals_group'));
     }
 
-    public function testParticipantSeesMyHospitalsLabel(): void
+    public function testParticipantWithOwnHospitalsGetsHospitalScopes(): void
     {
         $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         StateFactory::createOne();
@@ -55,44 +59,7 @@ final class StatisticsPageViewModelFactoryAccessTest extends DatabaseKernelTestC
         );
 
         self::assertTrue($this->hasMenuKey($model->scopePrimaryMenu, 'my_hospitals_group'));
-        self::assertSame('My hospitals', $this->menuLabel($model->scopePrimaryMenu, 'my_hospitals_group'));
-    }
-
-    public function testAdminSeesHospitalsLabel(): void
-    {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        HospitalFactory::createMany(2);
-
-        $model = $this->factory->create(
-            new Request(query: ['scope' => 'my_hospitals', 'period' => 'last_12_months']),
-            'app_stats_dashboard',
-            $user,
-            new StatisticsFilter(StatisticsFilterScope::MyHospitals, null, null, StatisticsFilterPeriod::Last12Months),
-        );
-
-        self::assertTrue($this->hasMenuKey($model->scopePrimaryMenu, 'my_hospitals_group'));
-        self::assertSame('Hospitals', $this->menuLabel($model->scopePrimaryMenu, 'my_hospitals_group'));
-    }
-
-    public function testDualRoleUserSeesHospitalsLabelAndAllHospitalsInSecondary(): void
-    {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN', 'ROLE_PARTICIPANT']]);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        HospitalFactory::createMany(3);
-
-        $model = $this->factory->create(
-            new Request(query: ['scope' => 'my_hospitals', 'period' => 'last_12_months']),
-            'app_stats_dashboard',
-            $user,
-            new StatisticsFilter(StatisticsFilterScope::MyHospitals, null, null, StatisticsFilterPeriod::Last12Months),
-        );
-
-        self::assertSame('Hospitals', $this->menuLabel($model->scopePrimaryMenu, 'my_hospitals_group'));
-        self::assertTrue($model->showScopeSecondaryPicker);
-        self::assertGreaterThanOrEqual(3, \count($model->scopeSecondaryMenu));
+        self::assertCount(2, $model->accessibleHospitals);
     }
 
     public function testUserWithoutParticipantHasNoMyHospitalsMenuEntryOnAnalysisLibraryRoute(): void
@@ -106,21 +73,6 @@ final class StatisticsPageViewModelFactoryAccessTest extends DatabaseKernelTestC
         );
 
         self::assertFalse($this->hasMenuKey($model->scopePrimaryMenu, 'my_hospitals_group'));
-    }
-
-    public function testShowsUnscopedHintForParticipantWithoutLinkedHospitalsOnMyHospitalsScope(): void
-    {
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-
-        $model = $this->factory->create(
-            new Request(query: ['scope' => 'my_hospitals', 'period' => 'last_12_months']),
-            'app_stats_dashboard',
-            $user,
-            new StatisticsFilter(StatisticsFilterScope::MyHospitals, null, null, StatisticsFilterPeriod::Last12Months),
-        );
-
-        self::assertTrue($model->showUnscopedHint);
-        self::assertSame('All assignments', $model->headingScope);
     }
 
     public function testParticipantSeesOnlyParticipatingHospitalsInAccessibleList(): void
@@ -172,19 +124,5 @@ final class StatisticsPageViewModelFactoryAccessTest extends DatabaseKernelTestC
     private function hasMenuKey(array $menu, string $key): bool
     {
         return array_any($menu, fn (array $item): bool => $item['key'] === $key);
-    }
-
-    /**
-     * @param list<array{key: string, label: string, url: string, active: bool}> $menu
-     */
-    private function menuLabel(array $menu, string $key): string
-    {
-        foreach ($menu as $item) {
-            if ($item['key'] === $key) {
-                return $item['label'];
-            }
-        }
-
-        throw new \RuntimeException(sprintf('Menu key "%s" not found.', $key));
     }
 }
