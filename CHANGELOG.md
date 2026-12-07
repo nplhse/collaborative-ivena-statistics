@@ -22,7 +22,7 @@ Existing installations: no extra steps, see the [upgrade guide](docs/05-operatio
 
 ### Dependencies
 
-- **deps:** Update spomky-labs/otphp to 11.5.2 for the security advisory of 2026-12-05
+- **deps:** Update spomky-labs/otphp to 11.5.2 for the security advisory of 2026-12-05 ([#2242](https://github.com/nplhse/collaborative-ivena-statistics/pull/2242))
 
 ## [0.3.3-beta] - 2026-12-02
 
