@@ -12,6 +12,25 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.3.3-beta → v0.3.4-beta
+
+Security hotfix: spomky-labs/otphp 11.5.2 for the advisory of 2026-12-05, and two npm security updates. No
+configuration changes, no migrations and no one-time commands.
+
+### Before the deploy
+
+**Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.3.4-beta`.
+- Sign in with an account that uses two-factor authentication, and open the two-factor setup page of an account
+  without it: the QR code is shown.
+
 ## v0.3.2-beta → v0.3.3-beta
 
 Storage hotfix (#2110): `closure_volume_hour` had become the largest table (3.5 GB of 7.4 GB on the production
