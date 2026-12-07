@@ -91,7 +91,7 @@ sections and swaps the period unit; the texts select their wording by `unit` (`m
 Allocation counts are read per month and summed per quarter or year; a quarter or year tile of the import history is
 green when any of its months had a successful import (by upload time, as the month tiles), amber when it only had a
 failed one. The last import is shown as stale after the rhythm's late deadline (`app.import.cycle.rhythms`: 90, 182
-or 545 days). Texts speak of the data import ("Erinnerung an den Datenimport"); the type key
+or 545 days). Texts speak of the data import ("Erinnerung an Datenimport"); the type key
 `engagement.monthly_reminder` stays. Notifications stored before #2101 got `periodUnit: month` by migration, so
 their in-app text still renders.
 

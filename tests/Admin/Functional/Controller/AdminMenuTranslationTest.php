@@ -52,7 +52,7 @@ final class AdminMenuTranslationTest extends WebTestCase
         'Explorer-Ansichten',
         'Inhalte',
         'Fehlgeschlagene Nachrichten',
-        'Import-Erinnerungen',
+        'Erinnerungen an Datenimport',
         'Überwachung',
         'Konfiguration',
     ];

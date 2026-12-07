@@ -71,7 +71,7 @@
       </trans-unit>
       <trans-unit id="De8202f3d1" resname="monthly_reminder.error.opted_out">
         <source>monthly_reminder.error.opted_out</source>
-        <target>Der Benutzer hat die Erinnerung an den Datenimport in seinen Benachrichtigungseinstellungen abgeschaltet (weder Web noch E-Mail).</target>
+        <target>Der Benutzer hat die Erinnerung an Datenimport in seinen Benachrichtigungseinstellungen abgeschaltet (weder Web noch E-Mail).</target>
       </trans-unit>
       <trans-unit id="De6f07bd39" resname="monthly_reminder.fallback.insight.platform.body">
         <source>monthly_reminder.fallback.insight.platform.body</source>
