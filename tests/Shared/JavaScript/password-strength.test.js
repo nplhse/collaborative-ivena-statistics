@@ -82,6 +82,18 @@ describe('password strength: meter', () => {
         );
     });
 
+    it('shows the own level of an acceptable password under a lower minimum strength', () => {
+        const lenient = { minLength: 8, minStrengthScore: 0, strengthLevelCount: 5 };
+
+        const { percent, label, barClass } = evaluatePassword('aaaaaaaa', lenient);
+
+        // level 0 of 5: (0 + 1) / 5; the minimum (0 + 1) / 5 does not raise it
+        assert.deepEqual(
+            { percent, label, barClass },
+            { percent: 20, label: 'acceptable', barClass: 'bg-success' },
+        );
+    });
+
     it('shows the level of a password that meets the rules from "medium" on', () => {
         const { percent, label, barClass } = evaluatePassword('Abcdefghij12!', policy);
 

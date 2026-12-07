@@ -107,15 +107,9 @@ export function evaluatePassword(password, policy) {
             return { ...result, percent, label: 'strength', barClass: 'bg-success' };
         }
 
-        // Accepted by the server: the bar shows at least the minimum level.
-        const minimum = Math.round(((policy.minStrengthScore + 1) / levelCount) * 100);
-
-        return {
-            ...result,
-            percent: Math.max(percent, minimum),
-            label: 'acceptable',
-            barClass: 'bg-success',
-        };
+        // Accepted by the server: `strength >= minStrengthScore` holds here, so the bar already shows at least the
+        // minimum level (#2268).
+        return { ...result, percent, label: 'acceptable', barClass: 'bg-success' };
     }
 
     let barClass = 'bg-success';
