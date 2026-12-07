@@ -23,6 +23,7 @@ use App\Storage\Domain\Enum\MeasurementMode;
 use App\Storage\Domain\Enum\StorageCategory;
 use App\Storage\Domain\Enum\StorageLocation;
 use App\Storage\Domain\ValueObject\StorageMeasurementItem;
+use App\Tests\Support\DateTime\ClockDurationClock;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
@@ -142,6 +143,15 @@ final class StorageAnalyzerTest extends TestCase
         self::assertSame(4000, $measurement->getUsedBytes());
     }
 
+    public function testRecordsHowLongTheMeasurementTook(): void
+    {
+        $analyzer = $this->analyzer(budget: 5000, scanSeconds: 1.5);
+
+        $measurement = $analyzer->analyze()->measurement;
+
+        self::assertSame(1500, $measurement->getDurationMs(), 'the file scan took 1.5 s');
+    }
+
     private function analyzer(
         int $budget,
         string $source = 'budget',
@@ -149,7 +159,9 @@ final class StorageAnalyzerTest extends TestCase
         bool $complete = true,
         bool $filesystem = true,
         ?BufferingLogger $logger = null,
+        float $scanSeconds = 0.0,
     ): StorageAnalyzer {
+        $clock = new MockClock(new \DateTimeImmutable('2026-10-25 23:30:00', new \DateTimeZone('UTC')));
         $settings = new StorageSettings(80, 90, 99, $budget, $source, 36);
         $scan = new FileScan(
             [
@@ -171,14 +183,16 @@ final class StorageAnalyzerTest extends TestCase
                     return StorageLayout::standalone('/app');
                 }
             },
-            new readonly class($scan) implements FileStorageScannerInterface {
-                public function __construct(private FileScan $scan)
+            new readonly class($scan, $clock, $scanSeconds) implements FileStorageScannerInterface {
+                public function __construct(private FileScan $scan, private MockClock $clock, private float $seconds)
                 {
                 }
 
                 #[\Override]
                 public function scan(StorageLayout $layout): FileScan
                 {
+                    $this->clock->sleep($this->seconds);
+
                     return $this->scan;
                 }
             },
@@ -210,7 +224,8 @@ final class StorageAnalyzerTest extends TestCase
             },
             new CapacityResolver($settings, [new BudgetCapacityProvider($settings), new FilesystemCapacityProvider()]),
             $settings,
-            new MockClock(new \DateTimeImmutable('2026-10-25 23:30:00', new \DateTimeZone('UTC'))),
+            $clock,
+            new ClockDurationClock($clock),
             $logger ?? new NullLogger(),
         );
     }

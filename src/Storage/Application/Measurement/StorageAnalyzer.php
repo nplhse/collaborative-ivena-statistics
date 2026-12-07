@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Storage\Application\Measurement;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Storage\Application\Capacity\CapacityResolver;
 use App\Storage\Application\Contract\DatabaseSizeReaderInterface;
 use App\Storage\Application\Contract\FileStorageScannerInterface;
@@ -37,6 +38,7 @@ final readonly class StorageAnalyzer
         private CapacityResolver $capacityResolver,
         private StorageSettings $settings,
         private ClockInterface $clock,
+        private DurationClockInterface $durationClock,
         private LoggerInterface $logger,
     ) {
     }
@@ -44,7 +46,7 @@ final readonly class StorageAnalyzer
     public function analyze(): StorageAnalysis
     {
         $startedAt = $this->clock->now();
-        $start = hrtime(true);
+        $started = $this->durationClock->start();
 
         $layout = $this->layoutDetector->detect();
         $scan = $this->scanner->scan($layout);
@@ -76,7 +78,7 @@ final readonly class StorageAnalyzer
         $measurement = new StorageMeasurement(
             measuredOn: $startedAt->setTimezone(new \DateTimeZone(self::TIMEZONE)),
             measuredAt: $startedAt,
-            durationMs: intdiv(hrtime(true) - $start, 1_000_000),
+            durationMs: $this->durationClock->elapsedMilliseconds($started),
             mode: $layout->mode,
             usedBytes: $usedBytes,
             databaseBytes: $databaseBytes,

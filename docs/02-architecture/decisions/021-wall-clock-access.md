@@ -30,7 +30,7 @@ Four project rules in `tests/PHPStan/Rules/` are registered in `phpstan.dist.neo
 
 - A string is **absolute** when it starts with `@` (Unix timestamp) or `date_parse()` finds year, month and day in it (`'2026-05-01'`, `'2026-05-01 +1 day'`, `'2026-05'`). Everything else (`'now'`, `'today'`, `'midnight'`, `'10:00'`, `'Monday'`, `'-30 days'`, an empty string) is relative and reported.
 - Only constant strings are checked. Expressions such as `$row['created_at']` or `$date.' 00:00:00'` almost always carry an absolute value from the database or the request; reporting them would cause many false positives.
-- `microtime()` and `hrtime()` stay allowed: they measure durations, not calendar time. `->modify('-1 day')` stays allowed: it is relative to a given value.
+- `microtime()` and `hrtime()` stay allowed: they measure durations, not calendar time (durations: see the amendment of December 2026 below). `->modify('-1 day')` stays allowed: it is relative to a given value.
 - Each error names the fix (`ClockInterface`, `Clock::get()->now()`). A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
 - `createFromFormat()` fills every field the format does not mention from the wall clock: `createFromFormat('Y-m-d', '2026-03-01')` returns the current time of day. Formats therefore always start with `!`, which resets those fields (`'!Y-m-d'` is always midnight). `|` at the end does the same and is accepted, but the code uses `!` throughout. Formats that are not constant are not checked (#821).
 
@@ -44,3 +44,45 @@ Occurrences that existed when the rule was introduced were listed in `phpstan-ba
 - Code that switches to the clock gets `DatePoint` from `now()`. It extends `DateTimeImmutable`, so Doctrine `datetime_immutable` columns and type declarations keep working.
 - Without `mockTime()` the clock returns the real time, so behaviour does not change; it only becomes controllable in tests.
 - The rules live in `tests/` (autoload-dev) and are covered by `RuleTestCase` tests in `tests/PHPStan/Unit/`. Their fixtures in `tests/PHPStan/Unit/Rules/data/` are excluded from PHPStan, Rector and PHP-CS-Fixer.
+
+## Amendment (December 2026, #1755): durations
+
+The decision above left `microtime()` and `hrtime()` allowed because they measure durations. That let a runtime limit
+of the public id backfill read `microtime()` unnoticed, so its tests had to wait 2.2 s on the real clock (#1389,
+PR #1753). About 50 duration measurements in `src/` read the two functions directly: run times stored with an import
+or a storage measurement, "finished in …s" in commands, job run traces and telemetry.
+
+### Decision
+
+- Durations are measured through one service, `App\Shared\Application\DateTime\DurationClockInterface`.
+  `start()` returns a start mark (an `int`); `elapsedNanoseconds()`, `elapsedMilliseconds()` (rounded) and
+  `elapsedSeconds()` take that mark and return the time since then. The service keeps no state, so measurements may
+  overlap and nest (a job run around an import around one row).
+- In production `HrtimeDurationClock` reads `hrtime()`. It is the only place in application code that reads a
+  clock for durations. `hrtime()` is monotonic: unlike `microtime()` it does not jump when the system clock is set, so
+  a duration is never negative or skewed.
+- In the test environment `App\Tests\Support\DateTime\ClockDurationClock` replaces it and derives durations from the
+  clock. `mockTime()` therefore decides durations as well: without `sleep()` every duration is 0, after
+  `$clock->sleep(2)` it is exactly 2 s. Tests without `mockTime()` measure real time. Unit tests pass
+  `new ClockDurationClock($mockClock)`.
+- Once every measurement uses the service, `NoWallClockFunctionCallRule` reports `microtime()` and `hrtime()` in
+  `src/` and `plugins/*/src`, except in `HrtimeDurationClock`. Until then the rule is unchanged; the call sites move
+  one bounded context at a time.
+
+### Alternatives
+
+| Alternative | Why not |
+|---|---|
+| Report `microtime()` only and keep `hrtime()` allowed | A limit measured with `hrtime()` would again go unnoticed (the case of #1389), and durations would stay uncontrollable in tests. |
+| Report both, with an allow-list of telemetry and pacing classes | The list grows with every new telemetry class and is an ignore list in effect. |
+| Keep the rule unchanged and only document | The case of #1389 can happen again. |
+| `symfony/stopwatch` | Only a development dependency here; measures with `microtime()` itself (not monotonic, and invisible to PHPStan in `vendor/`); not controllable through `mockTime()` (only through the PHPUnit bridge's per-namespace `ClockMock`); a profiler tool with more than needed. |
+| A duration object per measurement (`start(): Duration`) | An object per measured row in the import telemetry; the start mark gives the same central unit conversion without it. |
+
+### Consequences
+
+- Code that measures a duration injects `DurationClockInterface`; a value object or static helper that cannot receive
+  services gets the duration passed in.
+- Tests can assert durations exactly (`runTime`, "finished in 2.00s") with `mockTime()` and `sleep()`.
+- With `mockTime()` and no `sleep()`, measured durations are 0. Code must not divide by a measured duration without a
+  guard; the call sites checked for #1755 only store, log, sum or print them.

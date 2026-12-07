@@ -19,6 +19,7 @@ use App\Storage\Application\StorageSettings;
 use App\Storage\Domain\Enum\StorageCategory;
 use App\Storage\Domain\Enum\StorageLocation;
 use App\Storage\Domain\ValueObject\StorageMeasurementItem;
+use App\Tests\Support\DateTime\ClockDurationClock;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 
@@ -44,6 +45,7 @@ final class StubStorageAnalyzer
     public static function create(bool $databaseFails = false, bool $scanFails = false, bool $filesystem = true): StorageAnalyzer
     {
         $settings = new StorageSettings(80, 90, 99, 5000, 'budget', 36);
+        $clock = new MockClock(new \DateTimeImmutable('2026-10-25 23:30:00', new \DateTimeZone('UTC')));
 
         return new StorageAnalyzer(
             new class implements StorageLayoutDetectorInterface {
@@ -104,7 +106,8 @@ final class StubStorageAnalyzer
             },
             new CapacityResolver($settings, [new BudgetCapacityProvider($settings), new FilesystemCapacityProvider()]),
             $settings,
-            new MockClock(new \DateTimeImmutable('2026-10-25 23:30:00', new \DateTimeZone('UTC'))),
+            $clock,
+            new ClockDurationClock($clock),
             new NullLogger(),
         );
     }

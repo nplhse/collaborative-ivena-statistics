@@ -196,6 +196,12 @@ when@test:
         app.two_factor.backup_code_hash_cost: 4
 
     services:
+        # Durations follow the clock (#1755, ADR 021 "Durations"), so mockTime() and sleep() decide them; production
+        # measures with hrtime() (HrtimeDurationClock). Here, after src/ is loaded, so it replaces the #[AsAlias].
+        App\Tests\Support\DateTime\ClockDurationClock:
+            autowire: true
+        App\Shared\Application\DateTime\DurationClockInterface: '@App\Tests\Support\DateTime\ClockDurationClock'
+
         # One lock directory per ParaTest worker, like its test database (dbname_suffix with TEST_TOKEN):
         # a rebuild in another worker must not hold the lock a test asserts on.
         app.lock.store:
