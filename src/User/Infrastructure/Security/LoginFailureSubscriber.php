@@ -40,7 +40,7 @@ final readonly class LoginFailureSubscriber
 
         $this->logger->warning('security.login.failure', [
             'username_hash' => '' !== $username ? $this->keyedHash->of('identifier', mb_strtolower($username)) : null,
-            'ip' => $request->getClientIp(),
+            'client_ip_hash' => $this->keyedHash->ofIp($request->getClientIp()),
             'user_agent' => $request->headers->get('User-Agent'),
             'exception' => $exception::class,
         ]);
