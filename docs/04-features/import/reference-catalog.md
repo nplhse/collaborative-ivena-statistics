@@ -28,9 +28,13 @@ Public ids are stable across environments; database ids are not. After a restore
 |---|---|
 | `app:reference:export` | Write the database catalog as a package (default `var/reference/catalog-<timestamp>.json`; `--types=` for a partial package, `--notes=`) |
 | `app:reference:validate` | Check a package without importing it (default `var/reference/catalog.json`) |
-| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); `--dry-run`, `--user=` |
+| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; `--dry-run`, `--user=` |
 | `app:dev:reset-operational-data` | dev/test only: delete the data that blocks a restore |
 | `app:reference:propose-from-rejects` | Report catalog values that import rejects miss |
+
+The default paths lie in the directory of the parameter `app.backup.reference_dir` (`var/reference/`), the one the
+backup includes; the test environment points it to a directory per worker below the cache (#2267). A relative
+`--output=` or `--source=` is resolved against the project directory.
 
 All commands except the development reset run in `prod`. The export reads its own package back before writing and writes nothing when the data does not form a valid package.
 

@@ -25,6 +25,9 @@ final readonly class ValidateReferenceCatalogCommand
         private ReferenceCatalogPackageReader $reader,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        // The directory the backup includes (BackupSources); the default package path lies below it (#2267).
+        #[Autowire(param: 'app.backup.reference_dir')]
+        private string $referenceDir,
     ) {
     }
 
@@ -32,7 +35,9 @@ final readonly class ValidateReferenceCatalogCommand
         SymfonyStyle $io,
         #[MapInput] ValidateReferenceCatalogInput $input,
     ): int {
-        $source = Path::isAbsolute($input->source) ? $input->source : Path::join($this->projectDir, $input->source);
+        $source = null === $input->source
+            ? Path::join($this->referenceDir, 'catalog.json')
+            : (Path::isAbsolute($input->source) ? $input->source : Path::join($this->projectDir, $input->source));
         $result = $this->reader->read($source);
 
         if (!$result->isValid()) {

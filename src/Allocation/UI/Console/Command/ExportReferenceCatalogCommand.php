@@ -32,6 +32,9 @@ final readonly class ExportReferenceCatalogCommand
         private ClockInterface $clock,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        // The directory the backup includes (BackupSources); the default package path lies below it (#2267).
+        #[Autowire(param: 'app.backup.reference_dir')]
+        private string $referenceDir,
     ) {
     }
 
@@ -58,7 +61,9 @@ final readonly class ExportReferenceCatalogCommand
             return Command::FAILURE;
         }
 
-        $output = $this->resolvePath($input->output ?? sprintf('var/reference/catalog-%s.json', $this->clock->now()->format('Ymd-His')));
+        $output = null === $input->output
+            ? Path::join($this->referenceDir, sprintf('catalog-%s.json', $this->clock->now()->format('Ymd-His')))
+            : $this->resolvePath($input->output);
         $this->writer->write($output, $package);
 
         $io->table(['Type', 'Entries'], array_map(

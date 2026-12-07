@@ -44,6 +44,9 @@ final readonly class ImportReferenceCatalogCommand
         private UserRepository $userRepository,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        // The directory the backup includes (BackupSources); the default package path lies below it (#2267).
+        #[Autowire(param: 'app.backup.reference_dir')]
+        private string $referenceDir,
     ) {
     }
 
@@ -51,7 +54,9 @@ final readonly class ImportReferenceCatalogCommand
         SymfonyStyle $io,
         #[MapInput] ImportReferenceCatalogInput $input,
     ): int {
-        $source = Path::isAbsolute($input->source) ? $input->source : Path::join($this->projectDir, $input->source);
+        $source = null === $input->source
+            ? Path::join($this->referenceDir, 'catalog.json')
+            : (Path::isAbsolute($input->source) ? $input->source : Path::join($this->projectDir, $input->source));
         $user = $this->resolveUser($input->user);
         if (!$user instanceof User) {
             $io->error(sprintf('No user found for "%s". Create a user first or pass --user=.', $input->user));

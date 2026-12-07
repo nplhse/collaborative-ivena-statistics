@@ -8,7 +8,7 @@ use Symfony\Component\Console\Attribute\Option;
 
 final class ExportReferenceCatalogInput
 {
-    #[Option(description: 'Path of the JSON package to write (default: var/reference/catalog-<timestamp>.json)')]
+    #[Option(description: 'Path of the JSON package to write (default: catalog-<timestamp>.json in app.backup.reference_dir, var/reference)')]
     public ?string $output = null;
 
     #[Option(description: 'Comma-separated catalog types to export (default: all)')]

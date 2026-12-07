@@ -22,14 +22,17 @@ final class ExportReferenceCatalogCommandTest extends KernelTestCase
     use ClockSensitiveTrait;
     use Factories;
 
-    public function testWritesAValidPackageToATimestampedFileUnderVarReference(): void
+    public function testWritesAValidPackageToATimestampedFileInTheReferenceDirectory(): void
     {
         $tester = $this->tester();
         self::mockTime(new \DateTimeImmutable('2026-10-27 14:05:09'));
         $state = StateFactory::createOne(['name' => 'Hessen']);
         HospitalFactory::createOne(['state' => $state, 'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state])]);
 
-        $expected = self::getContainer()->getParameter('kernel.project_dir').'/var/reference/catalog-20261027-140509.json';
+        // The default lies below app.backup.reference_dir, which the backup includes (#2267); per worker in tests.
+        $referenceDir = self::getContainer()->getParameter('app.backup.reference_dir');
+        self::assertIsString($referenceDir);
+        $expected = $referenceDir.'/catalog-20261027-140509.json';
         try {
             $exitCode = $tester->execute(['--notes' => 'nightly']);
 

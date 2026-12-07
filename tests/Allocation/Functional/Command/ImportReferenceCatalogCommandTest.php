@@ -108,6 +108,20 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         self::assertSame(0, $this->em()->getRepository(State::class)->count([]));
     }
 
+    public function testReadsCatalogJsonInTheReferenceDirectoryByDefault(): void
+    {
+        $tester = $this->tester();
+        UserFactory::createOne(['username' => 'admin']);
+        $this->file = $this->defaultPackagePath();
+        $this->writePackage(Data::complete());
+
+        $exitCode = $tester->execute(['--dry-run' => true]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('Source:'.$this->file.'|', (string) preg_replace('/\s+/', '', $tester->getDisplay()));
+        self::assertSame(0, $this->em()->getRepository(Hospital::class)->count([]));
+    }
+
     public function testAnUnknownUserFails(): void
     {
         $tester = $this->tester();
@@ -237,6 +251,20 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
 
         return $em;
+    }
+
+    /**
+     * The default package path (#2267): catalog.json in app.backup.reference_dir.
+     */
+    private function defaultPackagePath(): string
+    {
+        $referenceDir = self::getContainer()->getParameter('app.backup.reference_dir');
+        self::assertIsString($referenceDir);
+        if (!is_dir($referenceDir)) {
+            mkdir($referenceDir, 0o777, true);
+        }
+
+        return $referenceDir.'/catalog.json';
     }
 
     private function tester(): CommandTester

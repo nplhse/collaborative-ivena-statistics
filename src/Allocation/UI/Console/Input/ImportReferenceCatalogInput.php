@@ -9,8 +9,8 @@ use Symfony\Component\Console\Attribute\Option;
 
 final class ImportReferenceCatalogInput
 {
-    #[Option(description: 'Path to the reference catalog package (JSON)')]
-    public string $source = 'var/reference/catalog.json';
+    #[Option(description: 'Path to the reference catalog package (JSON) (default: catalog.json in app.backup.reference_dir, var/reference)')]
+    public ?string $source = null;
 
     #[Option(description: 'add: insert missing rows, never change existing ones. replace: restore the whole catalog from a complete package')]
     public ReferenceCatalogImportMode $mode = ReferenceCatalogImportMode::Add;
