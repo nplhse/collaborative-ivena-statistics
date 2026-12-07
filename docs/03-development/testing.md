@@ -66,8 +66,7 @@ CI runners vary by ±20–25 % in every job, and a single test by up to a factor
 ```bash
 make test                              # full suite
 make test SUITE=unit                   # unit layer only
-make test SUITE=functional-http        # functional without Zenstruck browser
-make test SUITE=browser                # browser tests (starts webserver)
+make test SUITE=functional             # functional layer only
 make test PATH_ARG=tests/Statistics    # single bounded context
 make test ARGS="--filter FooTest"      # passthrough to PHPUnit
 make testdox SUITE=unit
@@ -90,9 +89,9 @@ php bin/report-slowest-tests 10
 
 PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `system`, `acceptance`.
 
-Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (tests that refresh or install the overview materialized views; tag them with `#[Group('materialized-view')]`, see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#refresh-after-test-fixtures)).
+Cross-cutting group: `materialized-view` (tests that refresh or install the overview materialized views; tag them with `#[Group('materialized-view')]`, see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#refresh-after-test-fixtures)).
 
-`BROWSER_ALWAYS_START_WEBSERVER=1` is set only when running browser tests (`make test SUITE=browser` or `GROUP=browser`), not globally.
+There is no browser group: tests with `zenstruck/browser` use Symfony's kernel browser and run in the regular suites; no test needs a real web server or JavaScript (#2064).
 
 When adding a new bounded context under `tests/`, register its `Unit` / `Integration` / `Functional` directories in the matching named suites in `phpunit.dist.xml`. The CI unit job only runs the `unit` suite.
 
