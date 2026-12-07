@@ -31,13 +31,12 @@ final readonly class ClosureVolumeProjectionQuery
             return false;
         }
 
-        $count = $this->connection->fetchOne(
-            'SELECT COUNT(*) FROM closure_volume_hour WHERE hospital_id IN (:hospital_ids)',
+        // Only existence matters: EXISTS stops at the first row, COUNT(*) read them all (#1195).
+        return (bool) $this->connection->fetchOne(
+            'SELECT EXISTS (SELECT 1 FROM closure_volume_hour WHERE hospital_id IN (:hospital_ids))',
             ['hospital_ids' => $hospitalIds],
             ['hospital_ids' => ArrayParameterType::INTEGER],
         );
-
-        return (int) $count > 0;
     }
 
     /**

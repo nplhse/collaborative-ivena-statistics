@@ -471,6 +471,11 @@ pool, so new imports show at once; otherwise an entry lives 24 hours. For a
 period that runs until today the cards can therefore lag up to 24 hours behind
 the current time. After a manual change to the projection tables, clear it with
 `php bin/console cache:pool:clear cache.statistics.closure_volume`.
+Before the cache is asked, the frame checks with `ClosureTemporalQuery::hasClosures()`
+(an `EXISTS` over the same closures as the KPI row) whether the criteria have a
+closure at all; without one it shows no cards. On a cache miss
+`ClosureVolumeProjectionQuery::hasRows()` checks with `EXISTS` whether the volume
+projection has rows for the hospitals (#1195). Neither check is cached.
 
 The share divides the summed expectation during closures by the summed expected
 volume of the hospitals in scope (#1013). That denominator only counts time

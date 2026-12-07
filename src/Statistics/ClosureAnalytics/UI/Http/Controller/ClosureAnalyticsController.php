@@ -180,7 +180,7 @@ final class ClosureAnalyticsController extends AbstractController
         );
 
         return $this->render('@Statistics/closure_analytics/_volume_burden_frame.html.twig', [
-            'volumeBurden' => $this->temporalQuery->fetchMetrics($criteria)->closureCount > 0
+            'volumeBurden' => $this->temporalQuery->hasClosures($criteria)
                 ? $this->burdenCache->burden($criteria, ClosureVolumeStratum::All)
                 : null,
         ]);
