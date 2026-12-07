@@ -6,6 +6,7 @@ namespace App\Tests\Allocation\Integration\Application\Service;
 
 use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalAccessGrant;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -14,6 +15,8 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -180,6 +183,117 @@ final class HospitalPermissionAccessTest extends KernelTestCase
 
         self::assertFalse($this->access->canEditHospital($grantee, $hospital));
         self::assertFalse($this->access->canManageAccessGrants($grantee, $hospital));
+    }
+
+    public function testResolvedIdsAreKeptPerUser(): void
+    {
+        $ownerA = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $ownerB = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospitalA = $this->createHospitalForOwner($ownerA);
+        $hospitalB = $this->createHospitalForOwner($ownerB);
+
+        $idsA = $this->access->resolveHospitalIdsWithPermission($ownerA, HospitalPermission::Statistics);
+        $idsB = $this->access->resolveHospitalIdsWithPermission($ownerB, HospitalPermission::Statistics);
+
+        self::assertSame([[(int) $hospitalA->getId()], [(int) $hospitalB->getId()]], [$idsA, $idsB]);
+    }
+
+    public function testResolvedIdsAreKeptPerPermission(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($owner);
+        $this->grant($hospital, $grantee, $owner, [HospitalPermission::View, HospitalPermission::Statistics]);
+
+        $statistics = $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics);
+        $benchmarking = $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Benchmarking);
+
+        self::assertSame([[(int) $hospital->getId()], []], [$statistics, $benchmarking]);
+    }
+
+    public function testResolvedIdsFollowAGrantAddedLaterInTheRequest(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($owner);
+        $before = $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics);
+
+        $this->grant($hospital, $grantee, $owner, [HospitalPermission::View, HospitalPermission::Statistics]);
+
+        self::assertSame([[], [(int) $hospital->getId()]], [$before, $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics)]);
+    }
+
+    public function testResolvedIdsFollowAGrantRevokedLaterInTheRequest(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($owner);
+        $grant = $this->grant($hospital, $grantee, $owner, [HospitalPermission::View, HospitalPermission::Statistics]);
+        $before = $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics);
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->remove($entityManager->find(HospitalAccessGrant::class, $grant->getId()));
+        $entityManager->flush();
+
+        self::assertSame([[(int) $hospital->getId()], []], [$before, $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics)]);
+    }
+
+    public function testResolvedIdsFollowAnOwnerChangeLaterInTheRequest(): void
+    {
+        $previousOwner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $newOwner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($previousOwner);
+        $before = $this->access->resolveHospitalIdsWithPermission($newOwner, HospitalPermission::Statistics);
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->find(Hospital::class, $hospital->getId())?->setOwner($entityManager->find(User::class, $newOwner->getId()));
+        $entityManager->flush();
+
+        self::assertSame([[], [(int) $hospital->getId()]], [$before, $this->access->resolveHospitalIdsWithPermission($newOwner, HospitalPermission::Statistics)]);
+    }
+
+    public function testResetForgetsTheResolvedIds(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($owner);
+        $grant = $this->grant($hospital, $grantee, $owner, [HospitalPermission::View, HospitalPermission::Statistics]);
+        $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics);
+        // A write past Doctrine, as by a second request: the memo of this request does not see it.
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE hospital_access_grant SET permissions = 1 WHERE id = ?', [$grant->getId()]);
+        $remembered = $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics);
+
+        $this->access->reset();
+
+        self::assertSame([[(int) $hospital->getId()], []], [$remembered, $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics)]);
+    }
+
+    public function testTheKernelResetForgetsTheResolvedIds(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $grantee = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = $this->createHospitalForOwner($owner);
+        $grant = $this->grant($hospital, $grantee, $owner, [HospitalPermission::View, HospitalPermission::Statistics]);
+        $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE hospital_access_grant SET permissions = 1 WHERE id = ?', [$grant->getId()]);
+
+        // What a worker runs between two requests or Messenger messages (`kernel.reset`).
+        self::getContainer()->get('services_resetter')->reset();
+
+        self::assertSame([], $this->access->resolveHospitalIdsWithPermission($grantee, HospitalPermission::Statistics));
+    }
+
+    /**
+     * @param list<HospitalPermission> $permissions
+     */
+    private function grant(object $hospital, object $user, object $createdBy, array $permissions): HospitalAccessGrant
+    {
+        return HospitalAccessGrantFactory::createOne([
+            'hospital' => $hospital,
+            'user' => $user,
+            'permissions' => HospitalPermissionMask::fromPermissions($permissions),
+            'createdBy' => $createdBy,
+        ]);
     }
 
     private function createHospitalForOwner(object $owner): object

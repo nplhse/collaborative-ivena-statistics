@@ -44,6 +44,13 @@ Grants are stored in `HospitalAccessGrant` as an integer mask and validated via 
 - **Owners** have all permissions on their hospitals.
 - **Granted users** have permissions according to their grant mask.
 
+`resolveHospitalIdsWithPermission()` remembers its result per user, administrator flag and permission for the rest
+of the request (#1194); one Explorer Live action asked about 45 times. The memo never outlives the request:
+`kernel.reset` clears it between requests in a worker and between Messenger messages, and
+`HospitalAccessChangeListener` (Doctrine `onFlush`/`postFlush`) clears it when a flush inserts, changes or deletes a
+`HospitalAccessGrant` or a `Hospital`. A write past Doctrine (plain SQL) is seen from the next request on. The rules
+of who sees which hospital do not change.
+
 Exception: My Hospitals (`/hospitals`) lists only hospitals an administrator owns or was granted, not all of them. See [my-hospitals.md](../04-features/allocation/my-hospitals.md).
 
 Participants get owners and grants through hospital assignment requests (#975): administrators approve a request as
