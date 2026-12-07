@@ -90,7 +90,7 @@ final class LoginLinkController extends AbstractController
         if (!$ipAccepted || !$identifierAccepted) {
             $this->logger->warning('security.login_link.rate_limited', [
                 'identifier_hash' => $this->keyedHash->of('identifier', mb_strtolower($identifier)),
-                'ip' => $request->getClientIp(),
+                'client_ip_hash' => $this->keyedHash->ofIp($request->getClientIp()),
             ]);
 
             return $this->redirectToRoute('app_login_link_sent');

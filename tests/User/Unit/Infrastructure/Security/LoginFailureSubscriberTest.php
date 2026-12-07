@@ -64,7 +64,7 @@ final class LoginFailureSubscriberTest extends TestCase
         // The username is lower-cased before hashing, so "FormUser" and "formuser" give the same hash.
         self::assertSame([['security.login.failure', [
             'username_hash' => hash_hmac('sha256', 'identifier:formuser', self::SECRET),
-            'ip' => '203.0.113.10',
+            'client_ip_hash' => hash_hmac('sha256', 'ip:203.0.113.10', self::SECRET),
             'user_agent' => 'TestAgent/1.0',
             'exception' => BadCredentialsException::class,
         ]]], $this->warnings);
