@@ -44,7 +44,6 @@ final readonly class OverviewExecutiveDashboardAssembler
                 $metrics,
                 $cells,
             ),
-            [],
         );
     }
 }
