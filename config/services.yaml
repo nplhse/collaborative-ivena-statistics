@@ -185,6 +185,12 @@ when@test:
         # workers reuse user ids, so they must not share pending/<user id>/.
         app.imports_base_dir: '%kernel.cache_dir%/imports%env(default::TEST_TOKEN)%'
         app.rejects_base_dir: '%kernel.cache_dir%/imports%env(default::TEST_TOKEN)%/rejects'
+        # Backups, the reference catalog and the geodata as well (#1889): no test writes there today, but only by care,
+        # and the backup sources point at these directories. BACKUP_DIR of a development .env.local does not apply.
+        app.backup.directory: '%kernel.cache_dir%/backups%env(default::TEST_TOKEN)%'
+        app.backup.reference_dir: '%kernel.cache_dir%/reference%env(default::TEST_TOKEN)%'
+        app.hospital_isochrones_dir: '%kernel.cache_dir%/geo%env(default::TEST_TOKEN)%/hospital-isochrones'
+        app.prepared_locations_dir: '%kernel.cache_dir%/geo%env(default::TEST_TOKEN)%/prepared-locations'
         # The lowest bcrypt cost: secure hashes are not needed in tests and cost about 0.25 s each (#1348).
         app.two_factor.backup_code_hash_cost: 4
 
