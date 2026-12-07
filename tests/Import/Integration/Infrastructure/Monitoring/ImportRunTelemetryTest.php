@@ -16,6 +16,7 @@ use App\Import\Infrastructure\EventSubscriber\ImportRunRetriesExhaustedSubscribe
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
 use App\Import\Infrastructure\Monitoring\TimedRejectWriter;
 use App\Import\Infrastructure\Monitoring\TimedRowReader;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
@@ -197,6 +198,7 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
             $container->get(HubInterface::class),
             $this->connection(),
             $this->logger,
+            $container->get(DurationClockInterface::class),
         ), $this->logger];
     }
 

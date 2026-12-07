@@ -16,6 +16,7 @@ use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\DoctrineClosureIntervalPersister;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Tests\Import\Doubles\InMemoryRowReader;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -84,7 +85,7 @@ final class ClosureImporterAbortTest extends DatabaseKernelTestCase
         $importer = new ClosureImporter(
             InMemoryRowReader::fromAssocRows([]),
             self::getContainer()->get(ClosureRowProcessor::class),
-            new DoctrineClosureIntervalPersister($em, $guard, self::getContainer()->get(ImportRunTelemetry::class)),
+            new DoctrineClosureIntervalPersister($em, $guard, self::getContainer()->get(ImportRunTelemetry::class), self::getContainer()->get(DurationClockInterface::class)),
             $rejectWriter,
             self::getContainer()->get(LoggerInterface::class),
         );

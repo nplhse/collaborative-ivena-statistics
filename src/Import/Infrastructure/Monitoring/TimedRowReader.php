@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\Infrastructure\Monitoring;
 
 use App\Import\Application\Contracts\RowReaderInterface;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
@@ -17,6 +18,7 @@ final readonly class TimedRowReader implements RowReaderInterface
     public function __construct(
         private RowReaderInterface $inner,
         private ImportRunTelemetry $telemetry,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -29,9 +31,9 @@ final readonly class TimedRowReader implements RowReaderInterface
     #[\Override]
     public function header(): ?array
     {
-        $started = hrtime(true);
+        $started = $this->durations->start();
         $header = $this->inner->header();
-        $this->telemetry->addReadTime(hrtime(true) - $started);
+        $this->telemetry->addReadTime($this->durations->elapsedNanoseconds($started));
 
         return $header;
     }
@@ -51,17 +53,17 @@ final readonly class TimedRowReader implements RowReaderInterface
      */
     private function timed(iterable $rows): \Generator
     {
-        $started = hrtime(true);
+        $started = $this->durations->start();
         $iterator = $rows instanceof \Iterator ? $rows : (static fn (): \Generator => yield from $rows)();
         $iterator->rewind();
-        $this->telemetry->addReadTime(hrtime(true) - $started);
+        $this->telemetry->addReadTime($this->durations->elapsedNanoseconds($started));
 
         while ($iterator->valid()) {
             yield $iterator->current();
 
-            $started = hrtime(true);
+            $started = $this->durations->start();
             $iterator->next();
-            $this->telemetry->addReadTime(hrtime(true) - $started);
+            $this->telemetry->addReadTime($this->durations->elapsedNanoseconds($started));
         }
     }
 }

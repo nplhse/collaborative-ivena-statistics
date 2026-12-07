@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Monitoring;
 
 use App\Import\Application\Contracts\RejectWriterInterface;
 use App\Import\Domain\Entity\Import;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /**
@@ -19,6 +20,7 @@ final readonly class TimedRejectWriter implements RejectWriterInterface
     public function __construct(
         private RejectWriterInterface $inner,
         private ImportRunTelemetry $telemetry,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -31,17 +33,17 @@ final readonly class TimedRejectWriter implements RejectWriterInterface
     #[\Override]
     public function write(array $row, array $messages, ?int $line = null): void
     {
-        $started = hrtime(true);
+        $started = $this->durations->start();
         $this->inner->write($row, $messages, $line);
-        $this->telemetry->addPersistTime(hrtime(true) - $started, false);
+        $this->telemetry->addPersistTime($this->durations->elapsedNanoseconds($started), false);
     }
 
     #[\Override]
     public function close(): void
     {
-        $started = hrtime(true);
+        $started = $this->durations->start();
         $this->inner->close();
-        $this->telemetry->addPersistTime(hrtime(true) - $started, false);
+        $this->telemetry->addPersistTime($this->durations->elapsedNanoseconds($started), false);
     }
 
     #[\Override]
