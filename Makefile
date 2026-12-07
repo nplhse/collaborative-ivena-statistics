@@ -17,8 +17,10 @@ DOCKER        = docker
 SYMFONY       = symfony
 
 # Alias
-# CI has no Symfony CLI and sets CONSOLE='php bin/console'.
-CONSOLE       ?= $(SYMFONY) console
+# The Symfony CLI when it is installed, else plain PHP (CI and other environments without it, #2276).
+# Override with CONSOLE='…'.
+SYMFONY_CLI   := $(shell command -v $(SYMFONY) 2>/dev/null)
+CONSOLE       ?= $(if $(SYMFONY_CLI),$(SYMFONY) console,php bin/console)
 # Fixture loads and projection rebuilds need no Xdebug (about 1.7x slower with develop mode); override: XDEBUG_MODE=debug make reset
 FIXTURES_XDEBUG = XDEBUG_MODE=$${XDEBUG_MODE:-off}
 PROD_ENV      = APP_ENV=prod APP_DEBUG=0
