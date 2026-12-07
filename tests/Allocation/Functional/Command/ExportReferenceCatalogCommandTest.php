@@ -52,6 +52,28 @@ final class ExportReferenceCatalogCommandTest extends KernelTestCase
         }
     }
 
+    /**
+     * An explicit --output wins over the reference directory (#2267).
+     */
+    public function testWritesToAnExplicitOutputPath(): void
+    {
+        $tester = $this->tester();
+        $state = StateFactory::createOne(['name' => 'Hessen']);
+        HospitalFactory::createOne(['state' => $state, 'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state])]);
+        $output = sys_get_temp_dir().'/catalog-export-'.bin2hex(random_bytes(4)).'.json';
+
+        try {
+            $exitCode = $tester->execute(['--output' => $output]);
+
+            self::assertSame(Command::SUCCESS, $exitCode);
+            self::assertFileExists($output);
+        } finally {
+            if (is_file($output)) {
+                unlink($output);
+            }
+        }
+    }
+
     public function testWritesNothingWhenTheDataDoesNotFormAValidPackage(): void
     {
         $tester = $this->tester();
