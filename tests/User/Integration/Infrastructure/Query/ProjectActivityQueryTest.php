@@ -247,6 +247,25 @@ final class ProjectActivityQueryTest extends DatabaseKernelTestCase
         self::assertNull($second->nextCursor);
     }
 
+    public function testHospitalFilterIgnoresATypeTheHospitalFeedDoesNotShow(): void
+    {
+        self::mockTime(self::NOW);
+        $this->sixActivitiesOfKlinikAAndTwoOthers();
+        // "joined" is a type of the project feed only; invalid filter values are dropped silently (#1796, #1820).
+        $filters = new ProjectActivityFilters(type: UserActivityType::JOINED, hospitalPublicId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+
+        $page = $this->query()->getPage(null, 20, $filters);
+
+        self::assertSame([
+            'hospital_disassociated Klinik A',
+            'hospital_owner_revoked Klinik A',
+            'import_milestone Klinik A',
+            'first_import Klinik A',
+            'hospital_owner_granted Klinik A',
+            'hospital_associated Klinik A',
+        ], $this->items($page));
+    }
+
     public function testWithoutTheHospitalFilterRemovedAccessAndOwnershipStayHidden(): void
     {
         self::mockTime(self::NOW);
