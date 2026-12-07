@@ -14,6 +14,7 @@ use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\UI\Http\DTO\HospitalQueryParametersDTO;
 use App\Shared\Infrastructure\Doctrine\SortDirections;
 use App\Shared\Infrastructure\Repository\PublicIdRepositoryTrait;
@@ -74,6 +75,37 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
         }
 
         return $names;
+    }
+
+    /**
+     * The chosen submission rhythm of the given hospitals (ADR 051); hospitals without one are left out.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, SubmissionRhythm>
+     */
+    public function findSubmissionRhythmsByIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<array{id: int|string, submissionRhythm: SubmissionRhythm|string}> $rows */
+        $rows = $this->createQueryBuilder('h')
+            ->select('h.id', 'h.submissionRhythm')
+            ->andWhere('h.id IN (:ids)')
+            ->andWhere('h.submissionRhythm IS NOT NULL')
+            ->setParameter('ids', array_values(array_unique($ids)))
+            ->getQuery()
+            ->getArrayResult();
+
+        $rhythms = [];
+        foreach ($rows as $row) {
+            $rhythm = $row['submissionRhythm'];
+            $rhythms[(int) $row['id']] = $rhythm instanceof SubmissionRhythm ? $rhythm : SubmissionRhythm::from($rhythm);
+        }
+
+        return $rhythms;
     }
 
     /**

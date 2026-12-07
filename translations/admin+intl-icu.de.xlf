@@ -219,7 +219,7 @@
       </trans-unit>
       <trans-unit id="menuSystemMonthlyRemindersDe" resname="menu.system.monthly_reminders">
         <source>menu.system.monthly_reminders</source>
-        <target>Monatliche Erinnerungen</target>
+        <target>Erinnerungen an Datenimport</target>
       </trans-unit>
       <trans-unit id="menuSystemMonitoringDe" resname="menu.system.monitoring">
         <source>menu.system.monitoring</source>
@@ -345,6 +345,10 @@
         <source>kpi.card.active_hospitals.detail</source>
         <target>von {participating, number} teilnehmenden Krankenhäusern</target>
       </trans-unit>
+      <trans-unit id="kpiRow03Tde" resname="kpi.card.active_hospitals.detail_today">
+        <source>kpi.card.active_hospitals.detail_today</source>
+        <target>von {participating, number} teilnehmenden Krankenhäusern · Stand heute</target>
+      </trans-unit>
       <trans-unit id="kpiRow04de" resname="kpi.card.records_imported">
         <source>kpi.card.records_imported</source>
         <target>Importierte Datensätze</target>
@@ -431,15 +435,15 @@
       </trans-unit>
       <trans-unit id="admMr01" resname="admin.hospital.action.send_reminder">
         <source>admin.hospital.action.send_reminder</source>
-        <target>Monatliche Erinnerung senden</target>
+        <target>Erinnerung an Datenimport senden</target>
       </trans-unit>
       <trans-unit id="admMr02" resname="admin.hospital.action.send_reminder.confirm">
         <source>admin.hospital.action.send_reminder.confirm</source>
-        <target>Monatliche Erinnerung zur Dateneinreichung für {hospital} jetzt an {owner} senden?</target>
+        <target>Erinnerung an Datenimport für {hospital} jetzt an {owner} senden?</target>
       </trans-unit>
       <trans-unit id="admMr03" resname="flash.admin.hospital.reminder.sent">
         <source>flash.admin.hospital.reminder.sent</source>
-        <target>Monatliche Erinnerung zur Zustellung an die verantwortliche Person des Krankenhauses eingeplant.</target>
+        <target>Erinnerung an Datenimport zur Zustellung an die verantwortliche Person des Krankenhauses eingeplant.</target>
       </trans-unit>
       <trans-unit id="Ded32eab5d" resname="admin.indication_group.action.view_statistics">
         <source>admin.indication_group.action.view_statistics</source>
@@ -1015,7 +1019,7 @@
       </trans-unit>
       <trans-unit id="opsRd01de" resname="ops.reminder_dispatch.title">
         <source>ops.reminder_dispatch.title</source>
-        <target>Monatliche Erinnerungsversände</target>
+        <target>Versände der Erinnerung an Datenimport</target>
       </trans-unit>
       <trans-unit id="admFsAccountDe" resname="admin.fieldset.account">
         <source>admin.fieldset.account</source>
@@ -1351,7 +1355,7 @@
       </trans-unit>
       <trans-unit id="admJobRunJobMonthlyReminderDe" resname="admin.job_run.job.monthly_reminder">
         <source>admin.job_run.job.monthly_reminder</source>
-        <target>Monatliche Erinnerungen</target>
+        <target>Erinnerungen an Datenimport</target>
       </trans-unit>
       <trans-unit id="admJobRunJobAnalyticsAggregationDe" resname="admin.job_run.job.analytics_aggregation">
         <source>admin.job_run.job.analytics_aggregation</source>
@@ -2463,7 +2467,7 @@
       </trans-unit>
       <trans-unit id="admHospitalFieldUploadCycleDe" resname="admin.hospital.field.upload_cycle">
         <source>admin.hospital.field.upload_cycle</source>
-        <target>Upload-Zyklus</target>
+        <target>Import-Zyklus</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleOnTrackDe" resname="admin.hospital.upload_cycle.on_track">
         <source>admin.hospital.upload_cycle.on_track</source>
@@ -2479,15 +2483,15 @@
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleNoCycleDe" resname="admin.hospital.upload_cycle.no_cycle">
         <source>admin.hospital.upload_cycle.no_cycle</source>
-        <target>Kein Rhythmus</target>
+        <target>Kein regelmäßiger Zyklus</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleHintDe" resname="admin.hospital.upload_cycle.hint">
         <source>admin.hospital.upload_cycle.hint</source>
-        <target>Letzter Upload vor {days, plural, one {# Tag} other {# Tagen}}, üblich alle {cycle, plural, one {# Tag} other {# Tage}}</target>
+        <target>Letzter Import vor {days, plural, one {# Tag} other {# Tagen}}, üblich alle {cycle, plural, one {# Tag} other {# Tage}}</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleNoCycleHintDe" resname="admin.hospital.upload_cycle.no_cycle_hint">
         <source>admin.hospital.upload_cycle.no_cycle_hint</source>
-        <target>Zu wenige Uploads in den letzten Monaten für einen üblichen Zyklus</target>
+        <target>Zu wenige Importe in den letzten Monaten für einen üblichen Zyklus</target>
       </trans-unit>
       <trans-unit id="admCrudHospitalFieldLatitudeDe" resname="admin.hospital.field.latitude">
         <source>admin.hospital.field.latitude</source>
@@ -2747,11 +2751,11 @@
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntitySingularDe" resname="admin.monthly_reminder_dispatch.entity.singular">
         <source>admin.monthly_reminder_dispatch.entity.singular</source>
-        <target>Monatliche Erinnerung</target>
+        <target>Erinnerung an Datenimport</target>
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntityPluralDe" resname="admin.monthly_reminder_dispatch.entity.plural">
         <source>admin.monthly_reminder_dispatch.entity.plural</source>
-        <target>Monatliche Erinnerungen</target>
+        <target>Erinnerungen an Datenimport</target>
       </trans-unit>
       <trans-unit id="admCrudUserEntitySingularDe" resname="admin.user.entity.singular">
         <source>admin.user.entity.singular</source>
@@ -3648,6 +3652,74 @@
       <trans-unit id="be444a9c7e" resname="admin_notification.email.user_registered.note">
         <source>admin_notification.email.user_registered.note</source>
         <target>Damit die Person Daten importieren und alle Auswertungen nutzen kann, braucht sie die Teilnehmerrolle.</target>
+      </trans-unit>
+      <trans-unit id="admCrudHospitalFieldSubmissionRhythmDe" resname="admin.hospital.field.submission_rhythm">
+        <source>admin.hospital.field.submission_rhythm</source>
+        <target>Voraussichtlicher Import-Rhythmus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalSubmissionRhythmNotChosenHintDe" resname="admin.hospital.submission_rhythm.not_chosen_hint">
+        <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
+        <target>Kein Rhythmus gewählt: Die Erinnerung kommt monatlich, und der Zyklus wird aus den bisherigen Importen abgeleitet.</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosenDe" resname="admin.hospital.upload_cycle.hint_chosen">
+        <source>admin.hospital.upload_cycle.hint_chosen</source>
+        <target>Letzter Import vor {days, plural, one {# Tag} other {# Tagen}}. Gewählt: {rhythm}, beobachtet: etwa alle {observed, plural, one {# Tag} other {# Tage}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosenNoObservedDe" resname="admin.hospital.upload_cycle.hint_chosen_no_observed">
+        <source>admin.hospital.upload_cycle.hint_chosen_no_observed</source>
+        <target>Letzter Import vor {days, plural, one {# Tag} other {# Tagen}}. Gewählt: {rhythm}, kein regelmäßiger Zyklus beobachtet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImportDe" resname="admin.hospital.upload_cycle.no_import_hint">
+        <source>admin.hospital.upload_cycle.no_import_hint</source>
+        <target>Rhythmus gewählt, aber noch kein abgeschlossener Import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFilterUploadCycleDe" resname="admin.hospital.filter.upload_cycle">
+        <source>admin.hospital.filter.upload_cycle</source>
+        <target>Status Import-Zyklus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImportLabelDe" resname="admin.hospital.upload_cycle.no_import">
+        <source>admin.hospital.upload_cycle.no_import</source>
+        <target>Noch kein Import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusDelayedDe" resname="admin.hospital.upload_cycle.status.delayed">
+        <source>admin.hospital.upload_cycle.status.delayed</source>
+        <target>Verzögert</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusLateDe" resname="admin.hospital.upload_cycle.status.late">
+        <source>admin.hospital.upload_cycle.status.late</source>
+        <target>Verspätet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusNoneDe" resname="admin.hospital.upload_cycle.status.none">
+        <source>admin.hospital.upload_cycle.status.none</source>
+        <target>Kein regelmäßiger Zyklus oder noch kein Import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldLastImportDe" resname="admin.hospital.field.last_import">
+        <source>admin.hospital.field.last_import</source>
+        <target>Letzter Import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldCycleDeadlinesDe" resname="admin.hospital.field.cycle_deadlines">
+        <source>admin.hospital.field.cycle_deadlines</source>
+        <target>Fristen</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldObservedCycleDe" resname="admin.hospital.field.observed_cycle">
+        <source>admin.hospital.field.observed_cycle</source>
+        <target>Beobachteter Zyklus</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDaysAgoDe" resname="admin.hospital.upload_cycle.days_ago">
+        <source>admin.hospital.upload_cycle.days_ago</source>
+        <target>{days, plural, =0 {heute} one {vor # Tag} other {vor # Tagen}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesChosenDe" resname="admin.hospital.upload_cycle.deadlines_chosen">
+        <source>admin.hospital.upload_cycle.deadlines_chosen</source>
+        <target>Aus dem gewählten Rhythmus: verzögert nach {delayed, plural, one {# Tag} other {# Tagen}}, verspätet nach {late, plural, one {# Tag} other {# Tagen}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesDerivedDe" resname="admin.hospital.upload_cycle.deadlines_derived">
+        <source>admin.hospital.upload_cycle.deadlines_derived</source>
+        <target>Aus dem üblichen Zyklus von {cycle, plural, one {# Tag} other {# Tagen}}: verzögert nach {delayed, plural, one {# Tag} other {# Tagen}}, verspätet nach {late, plural, one {# Tag} other {# Tagen}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleObservedDe" resname="admin.hospital.upload_cycle.observed">
+        <source>admin.hospital.upload_cycle.observed</source>
+        <target>etwa alle {days, plural, one {# Tag} other {# Tage}}</target>
       </trans-unit>
     </body>
   </file>

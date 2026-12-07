@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\Controller;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -12,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * #578: the drawer names the hospitals whose data stop before the end of a finished period.
+ * ADR 051: in a period that reaches today, each hospital is checked against the period before last of its rhythm.
  * #1860: the volume figures that describe single hospitals (median, sufficient share, histogram) are for admins only.
  */
 final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
@@ -37,6 +39,33 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
         self::assertSelectorTextContains('[data-testid="stats-data-quality-freshness-list"]', 'Klinikum Stopped');
         self::assertSelectorTextContains('[data-testid="stats-data-quality-freshness-list"]', 'data up to 13.10.2026');
         self::assertSelectorTextNotContains('[data-testid="stats-data-quality-freshness-list"]', 'Klinikum Complete');
+    }
+
+    public function testInAPeriodReachingTodayEachHospitalFollowsItsRhythm(): void
+    {
+        // On 6 December 2026: monthly needs data up to 31 October, quarterly up to 30 June 2026.
+        self::mockTime('2026-12-06 09:00:00');
+        $client = $this->createClientAsRoleUser();
+        $quarterlyOk = HospitalFactory::createOne(['name' => 'Klinikum On Time', 'isParticipating' => true, 'submissionRhythm' => SubmissionRhythm::Quarterly]);
+        $quarterlyLate = HospitalFactory::createOne(['name' => 'Klinikum Quarterly Late', 'isParticipating' => true, 'submissionRhythm' => SubmissionRhythm::Quarterly]);
+        $notChosen = HospitalFactory::createOne(['name' => 'Klinikum Not Chosen', 'isParticipating' => true]);
+        $this->cases((int) $quarterlyOk->getId(), ['2026-01-10', '2026-06-30']);
+        $this->cases((int) $quarterlyLate->getId(), ['2026-01-10', '2026-06-29']);
+        $this->cases((int) $notChosen->getId(), ['2026-01-10', '2026-06-30']);
+
+        $client->request(Request::METHOD_GET, '/statistics/data-quality/drawer?scope=public&period=all');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains(
+            '[data-testid="stats-data-quality-freshness-summary"]',
+            '2 of 3 hospitals with data in the period have no data up to the end of the month, quarter or year before last of their import rhythm.',
+        );
+        $list = '[data-testid="stats-data-quality-freshness-list"]';
+        self::assertSelectorTextContains($list, 'Klinikum Quarterly Late');
+        self::assertSelectorTextContains($list, 'data up to 29.06.2026 · quarterly');
+        self::assertSelectorTextContains($list, 'data up to 30.06.2026 · monthly');
+        self::assertSelectorTextNotContains($list, 'Klinikum On Time');
+        self::assertStringContainsString('monthly 31.10.2026, quarterly 30.06.2026, yearly 31.12.2024', (string) $client->getResponse()->getContent());
     }
 
     public function testOnlyAdministratorsSeeTheVolumeFiguresOfSingleHospitals(): void

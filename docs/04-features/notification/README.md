@@ -30,7 +30,7 @@ Personal notifications for users: a persistent in-app inbox, toasts for active s
 | `import.bulk_deleted` | Imports | in-app, toast | the user who started a bulk deletion on the import list | the background deletion finished without failures ([details](../import/bulk-actions.md#delete-selected-imports)) |
 | `import.bulk_delete_failed` | Imports | in-app, toast (high priority) | as above | the background deletion finished and at least one import could not be deleted |
 | `user.first_import` | Imports | in-app, toast | the import's creator (hospital-scoped; not announced when the import is gone) | the creator's first successful import is recorded |
-| `engagement.monthly_reminder` | Reports | email (web optional) | the hospital owner | the monthly reminder is due (first working day), an administrator sends it by hand, or it is sent from the CLI |
+| `engagement.monthly_reminder` | Reports | email (web optional) | the hospital owner | the reminder is due by the hospital's import rhythm (first working day of the month after the period), an administrator sends it by hand, or it is sent from the CLI |
 | `announcement.new_feature` | Announcements | web | every enabled user | a new feature is introduced (parameter `feature`); the notification system itself was announced by a migration at deploy time |
 | `announcement.post` | Announcements | web, toast, email (all on by default, configurable) | every enabled user | an administrator sends a published blog post as an announcement, once per post ([details](../content/blog-pinned-and-announcements.md)) |
 | `hospital_assignment.decided` | Account | in-app, email | the requester | an administrator approves or rejects their hospital assignment request |
@@ -64,10 +64,50 @@ The first-import milestone is stored in `user_import_milestone` (Import context)
 
 ### Monthly reminder
 
-`Engagement` still decides when a reminder is due, keeps one `monthly_reminder_dispatch` row per hospital, upload month and trigger, and the 5-minute guard for manual sends. The reminder itself is published as a notification to the hospital owner; its email is rendered with the reminder design by `MonthlyReminderEmailCustomizer` when it is delivered (for the reference date stored with the notification). The notification's parameters name the dispatch, its hospital and the send attempt. `MonthlyReminderDeliveryStatusSubscriber` completes the dispatch from the delivery's outcome: `NotificationDeliverySent` marks it as sent, `NotificationDeliveryFailed` (also before the mailer: owner disabled, delivery job out of retries) as failed, so a failed dispatch does not block the next scheduled attempt. Every send attempt stores a new `attempt_id` on the dispatch and in the notification parameters; an outcome only changes the dispatch while it is still queued for exactly that attempt, so a late outcome of an earlier attempt never changes a newer one (ADR 019). The failure that changes the dispatch also writes an audit entry with the intent `hospital.reminder_failed`, shown in the admin dashboard card "Recent notifications" ([audit-log.md](../../05-operations/audit-log.md), #1173). The in-app entry asks for the upload month, like the email (its parameter `period`, #2137), and links to the upload page.
+`Engagement` still decides when a reminder is due, keeps one `monthly_reminder_dispatch` row per hospital, upload period and trigger, and the 5-minute guard for manual sends. The reminder itself is published as a notification to the hospital owner; its email is rendered with the reminder design by `MonthlyReminderEmailCustomizer` when it is delivered (for the reference date stored with the notification). The notification's parameters name the dispatch, its hospital and the send attempt. `MonthlyReminderDeliveryStatusSubscriber` completes the dispatch from the delivery's outcome: `NotificationDeliverySent` marks it as sent, `NotificationDeliveryFailed` (also before the mailer: owner disabled, delivery job out of retries) as failed, so a failed dispatch does not block the next scheduled attempt. Every send attempt stores a new `attempt_id` on the dispatch and in the notification parameters; an outcome only changes the dispatch while it is still queued for exactly that attempt, so a late outcome of an earlier attempt never changes a newer one (ADR 019). The failure that changes the dispatch also writes an audit entry with the intent `hospital.reminder_failed`, shown in the admin dashboard card "Recent notifications" ([audit-log.md](../../05-operations/audit-log.md), #1173). The in-app entry asks for the upload month, like the email (its parameter `period`, #2137), and links to the upload page.
+
+**Period by import rhythm** (#2101, [ADR 051](../../02-architecture/decisions/051-chosen-submission-rhythm.md),
+`ReminderPeriodResolver`): the daily job runs on the first working day of every month (`MonthlyReminderDispatchGuard`)
+and reminds each participating hospital whose rhythm ends a period in the month before. The reminder asks for that
+*upload period*; its figures describe the *reporting period* before it.
+
+| Rhythm | Due on the first working day of | Upload period (dispatch `reporting_period`) | Reporting period (audit `reporting_period`) |
+|---|---|---|---|
+| not chosen, monthly | every month | previous month, `2026-11` | month before, `2026-10` |
+| quarterly | January, April, July, October | previous quarter, `2026-Q3` | quarter before, `2026-Q2` |
+| yearly | January | previous year, `2026` | year before, `2025` |
+
+**Content per period** (`MonthlyReminderContentBuilder`, `ReminderPeriodSeries`, R5 of #2101): the email keeps its
+sections and swaps the period unit; the texts select their wording by `unit` (`month`, `quarter`, `year`).
+
+| Section | Monthly (also without a chosen rhythm) | Quarterly | Yearly |
+|---|---|---|---|
+| Key figures, clinical profile, forced assignments, insights | reporting month | reporting quarter | reporting year |
+| Comparison | previous month (and same month a year earlier) | previous quarter (and same quarter a year earlier) | previous year |
+| Trend chart | 12 months up to the upload month | 8 quarters up to the upload quarter | the 12 months of the reporting year, none marked |
+| Import history | 12 month tiles up to the upload month | 4 quarter tiles up to the upload quarter | 3 year tiles up to the upload year |
+| Report link | monthly report | statistics dashboard for the quarter | statistics dashboard for the year |
+
+Allocation counts are read per month and summed per quarter or year; a quarter or year tile of the import history is
+green when any of its months had a successful import (by upload time, as the month tiles), amber when it only had a
+failed one. The last import is shown as stale after the rhythm's late deadline (`app.import.cycle.rhythms`: 90, 182
+or 545 days). Texts speak of the data import ("Erinnerung an Datenimport"); the type key
+`engagement.monthly_reminder` stays. Notifications stored before #2101 got `periodUnit: month` by migration, so
+their in-app text still renders.
+
+A hospital without data of its own gets the platform figures instead (allocations and imports of the reporting period,
+active hospitals). "Active hospitals" is today's count with the definition of the admin dashboard card
+([kpi-aggregation.md](../kpi/kpi-aggregation.md#admin-kpi-row), `ActiveHospitalCounter`, #2111 K3): participating
+hospitals whose upload cycle is on track or delayed, plus participating hospitals without a cycle assessment that had a
+successful import in the last 30 days. Before #2111 it counted every hospital with a successful import in the last 30
+days, participating or not.
+
+Hospitals whose rhythm is not due count as skipped with the job run metric `skipped_not_due_for_rhythm`. Manual and
+CLI sends ask for the last completed period of the hospital's rhythm on any day. The notification parameters carry
+the first day of the upload period (`period`) and its unit (`periodUnit`: `month`, `quarter`, `year`).
 
 - Owners switch the scheduled reminder off or add the in-app entry on the settings page. The former user flag `receives_monthly_submission_reminder = false` was migrated to an email override; the column is no longer read and will be dropped in a later release. An owner who keeps only the in-app entry gets no email; the dispatch is marked as sent at once.
-- Deduplication: `engagement.monthly_reminder:{hospitalId}:{uploadMonth}` for scheduled reminders, with a `:retry:{time}` suffix when a failed dispatch is retried; CLI sends (`app:reminder:preview --send`) are always new. Manual reminders use `engagement.monthly_reminder:{hospitalId}:manual:{requestId}`: every rendered admin action carries a new request id, so a repeated submission of the same action sends nothing new.
+- Deduplication: `engagement.monthly_reminder:{hospitalId}:{uploadPeriod}` for scheduled reminders (`2026-11`, `2026-Q3` or `2026`), with a `:retry:{time}` suffix when a failed dispatch is retried; CLI sends (`app:reminder:preview --send`) are always new. Manual reminders use `engagement.monthly_reminder:{hospitalId}:manual:{requestId}`: every rendered admin action carries a new request id, so a repeated submission of the same action sends nothing new.
 - Manual reminders follow the owner's settings like scheduled ones: an owner who switched the email off gets only the web entry; an owner who switched the reminder off completely gets nothing, and the admin sees "opted out". There is no separate type and no way to bypass the owner's choice (also not from `app:reminder:preview`).
 - The former own delay between bulk emails (`MAILER_BULK_DELAY_MS`) is gone; the rate limiter of `async_mail` spaces emails.
 

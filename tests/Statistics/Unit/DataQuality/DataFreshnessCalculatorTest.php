@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\DataQuality;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\DataQuality\DataFreshnessCalculator;
 use PHPUnit\Framework\TestCase;
 
 /**
  * #578: a finished period is checked against its last day, a period reaching today against the end of the month before
- * last.
+ * last. ADR 051: in a period reaching today, a hospital with a chosen rhythm is checked against the end of the quarter or
+ * year before last instead.
  */
 final class DataFreshnessCalculatorTest extends TestCase
 {
@@ -92,6 +94,116 @@ final class DataFreshnessCalculatorTest extends TestCase
         self::assertFalse($result->runningPeriod);
         self::assertEquals($this->day('2026-10-31'), $result->referenceDay);
         self::assertSame(['Nord'], array_column($result->staleHospitals, 'name'));
+    }
+
+    public function testAPeriodReachingTodayFollowsTheChosenRhythmOfEachHospital(): void
+    {
+        // On 6 December 2026 the period before last ends on 31 October (monthly), 30 June 2026 (quarterly) and
+        // 31 December 2024 (yearly).
+        $result = new DataFreshnessCalculator()->calculate(
+            [
+                1 => $this->day('2026-10-30'), // monthly, one day short
+                2 => $this->day('2026-06-30'), // quarterly, exactly up to the end of Q2
+                3 => $this->day('2026-06-29'), // quarterly, one day short
+                4 => $this->day('2024-12-31'), // yearly, exactly up to the end of 2024
+                5 => $this->day('2024-12-30'), // yearly, one day short
+                6 => $this->day('2026-10-31'), // no chosen rhythm: monthly rule, up to date
+            ],
+            [1 => 'Monthly', 2 => 'Quarterly ok', 3 => 'Quarterly late', 4 => 'Yearly ok', 5 => 'Yearly late', 6 => 'Not chosen'],
+            new StatisticsPeriodBounds(null),
+            new \DateTimeImmutable('2026-12-06 09:00'),
+            [1 => SubmissionRhythm::Monthly, 2 => SubmissionRhythm::Quarterly, 3 => SubmissionRhythm::Quarterly, 4 => SubmissionRhythm::Yearly, 5 => SubmissionRhythm::Yearly],
+        );
+
+        self::assertTrue($result->followsRhythms());
+        self::assertEquals($this->day('2026-10-31'), $result->referenceDay);
+        self::assertEquals(
+            ['monthly' => $this->day('2026-10-31'), 'quarterly' => $this->day('2026-06-30'), 'yearly' => $this->day('2024-12-31')],
+            $result->rhythmReferenceDays,
+        );
+        self::assertSame(6, $result->hospitalsWithData);
+        self::assertSame(['Yearly late', 'Quarterly late', 'Monthly'], array_column($result->staleHospitals, 'name'));
+        self::assertSame(['yearly', 'quarterly', 'monthly'], array_column($result->staleHospitals, 'rhythm'));
+        self::assertEquals($this->day('2024-12-31'), $result->staleHospitals[0]['referenceDay']);
+    }
+
+    public function testAQuarterlyUploaderIsNotFlaggedBeforeItsNextUpload(): void
+    {
+        // On 2 January 2027 the fourth quarter may still be missing; data up to 30 September 2026 are enough, while the
+        // monthly rule would ask for 30 November.
+        $result = new DataFreshnessCalculator()->calculate(
+            [1 => $this->day('2026-09-30'), 2 => $this->day('2026-09-29')],
+            [1 => 'Nord', 2 => 'Süd'],
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-02')),
+            new \DateTimeImmutable('2027-01-02 08:00'),
+            [1 => SubmissionRhythm::Quarterly, 2 => SubmissionRhythm::Quarterly],
+        );
+
+        self::assertEquals($this->day('2026-09-30'), $result->rhythmReferenceDays['quarterly']);
+        self::assertSame(['Süd'], array_column($result->staleHospitals, 'name'));
+    }
+
+    public function testAYearlyUploaderNeedsTheYearBeforeLastOnTheFirstDayOfAYear(): void
+    {
+        // On 1 January 2027 the year 2026 may still be missing; data must reach 31 December 2025.
+        $result = new DataFreshnessCalculator()->calculate(
+            [1 => $this->day('2025-12-31'), 2 => $this->day('2025-11-30')],
+            [1 => 'Nord', 2 => 'Süd'],
+            new StatisticsPeriodBounds(null),
+            new \DateTimeImmutable('2027-01-01 00:00'),
+            [1 => SubmissionRhythm::Yearly, 2 => SubmissionRhythm::Yearly],
+        );
+
+        self::assertEquals($this->day('2025-12-31'), $result->rhythmReferenceDays['yearly']);
+        self::assertSame(['Süd'], array_column($result->staleHospitals, 'name'));
+    }
+
+    public function testTheQuarterBeforeLastOnTheLastDayOfAQuarter(): void
+    {
+        // On 31 March 2027 the running quarter is still Q1 2027; the quarter before last is Q3 2026.
+        $result = new DataFreshnessCalculator()->calculate(
+            [1 => $this->day('2026-09-30')],
+            [1 => 'Nord'],
+            new StatisticsPeriodBounds(null),
+            new \DateTimeImmutable('2027-03-31 23:00'),
+            [1 => SubmissionRhythm::Quarterly],
+        );
+
+        self::assertEquals($this->day('2026-09-30'), $result->rhythmReferenceDays['quarterly']);
+        self::assertSame([], $result->staleHospitals);
+    }
+
+    public function testAFinishedPeriodNeedsDataUpToItsLastDayForEveryRhythm(): void
+    {
+        // June 2026, viewed on 6 December: every hospital needs data up to 30 June, whatever its rhythm.
+        $june = new StatisticsPeriodBounds(new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable('2026-07-01'));
+
+        $result = new DataFreshnessCalculator()->calculate(
+            [1 => $this->day('2026-06-29'), 2 => $this->day('2026-06-29'), 3 => $this->day('2026-06-30')],
+            [1 => 'Quarterly', 2 => 'Yearly', 3 => 'Monthly'],
+            $june,
+            new \DateTimeImmutable('2026-12-06 09:00'),
+            [1 => SubmissionRhythm::Quarterly, 2 => SubmissionRhythm::Yearly, 3 => SubmissionRhythm::Monthly],
+        );
+
+        self::assertFalse($result->followsRhythms());
+        self::assertEquals($this->day('2026-06-30'), $result->referenceDay);
+        self::assertSame(['Quarterly', 'Yearly'], array_column($result->staleHospitals, 'name'));
+    }
+
+    public function testOnlyMonthlyHospitalsKeepTheSingleReferenceDay(): void
+    {
+        // A chosen monthly rhythm changes nothing: the drawer keeps naming one day.
+        $result = new DataFreshnessCalculator()->calculate(
+            [1 => $this->day('2026-10-31')],
+            [1 => 'Nord'],
+            new StatisticsPeriodBounds(null),
+            new \DateTimeImmutable('2026-12-06 09:00'),
+            [1 => SubmissionRhythm::Monthly],
+        );
+
+        self::assertFalse($result->followsRhythms());
+        self::assertSame([], $result->rhythmReferenceDays);
     }
 
     private function day(string $day): \DateTimeImmutable

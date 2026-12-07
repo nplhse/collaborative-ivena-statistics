@@ -68,6 +68,7 @@ final readonly class DataQualityReportService
             $this->hospitalRepository->findNamesByIds(array_keys($lastDataDays)),
             $criteria->period,
             $this->clock->now(),
+            $this->hospitalRepository->findSubmissionRhythmsByIds(array_keys($lastDataDays)),
         );
 
         $overallLevel = $this->scoreCalculator->calculateOverall(

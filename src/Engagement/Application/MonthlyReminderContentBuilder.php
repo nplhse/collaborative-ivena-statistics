@@ -7,8 +7,10 @@ namespace App\Engagement\Application;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Engagement\Application\Dto\MonthlyReminderContent;
+use App\Engagement\Application\Dto\ReminderPeriod;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Kpi\Application\Service\ActiveHospitalCounter;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
 use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Application\ChartBucketMapper;
@@ -27,6 +29,8 @@ use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\ClosedDepart
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -36,8 +40,13 @@ final readonly class MonthlyReminderContentBuilder
 
     private const int STALE_IMPORT_DAYS = 90;
 
+    private const string TIMEZONE = 'Europe/Berlin';
+
+    /**
+     * @param array<string, array{expected_days: int, delayed_after_days: int, overdue_after_days: int}> $rhythmDeadlines
+     */
     public function __construct(
-        private MonthlyReminderPeriodResolver $periodResolver,
+        private ReminderPeriodResolver $periodResolver,
         private MonthlyReminderComparisonFilterFactory $comparisonFilterFactory,
         private MonthlyReminderSelfBenchmarkFactory $selfBenchmarkFactory,
         private ProjectionTimeSeriesQuery $timeSeriesQuery,
@@ -48,55 +57,62 @@ final readonly class MonthlyReminderContentBuilder
         private HospitalInsightSelector $insightSelector,
         private MonthlyReminderDistributionSegments $distributionSegments,
         private KpiDailyRepository $kpiDailyRepository,
+        private ActiveHospitalCounter $activeHospitalCounter,
         private ChartBucketMapper $chartBucketMapper,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,
+        private ClockInterface $clock,
+        #[Autowire(param: 'app.import.cycle.rhythms')]
+        private array $rhythmDeadlines = [],
     ) {
     }
 
+    /**
+     * Content of the reminder for the hospital's rhythm (#2101, ADR 051): the figures of the reporting period (the
+     * month, quarter or year before the one it asks for), compared with the period before; trend chart and import
+     * history per ReminderPeriodSeries. Without a chosen rhythm it is the monthly reminder as before.
+     */
     public function build(Hospital $hospital, ?\DateTimeImmutable $referenceDate, string $locale): MonthlyReminderContent
     {
-        $period = $this->periodResolver->resolve($referenceDate);
-        $chartLabels = array_map(
-            fn (string $monthKey): string => $this->formatChartMonthLabel($monthKey, $locale),
-            $period['chartMonthKeys'],
-        );
+        $reference = ($referenceDate ?? $this->clock->now())->setTimezone(new \DateTimeZone(self::TIMEZONE));
+        $period = $this->periodResolver->forRhythm($hospital->getSubmissionRhythm(), $reference);
+        $unit = $period->unit();
         $hospitalId = (int) $hospital->getId();
         $hospitalIds = [$hospitalId];
 
-        $reportingKey = sprintf('%04d-%02d', $period['reportingYear'], $period['reportingMonth']);
-        $previousMonthStart = $period['reportingMonthStart']->modify('-1 month');
-        $previousReportingKey = $previousMonthStart->format('Y-m');
-        $yearAgoKey = $period['reportingMonthStart']->modify('-1 year')->format('Y-m');
+        $reportingKey = $period->reportingKey;
+        $previousStart = ReminderPeriodSeries::previousReportingStart($period);
+        $previousReportingKey = ReminderPeriodSeries::keyOfMonth($unit, $previousStart->format('Y-m'));
+        $yearAgoStart = ReminderPeriodSeries::yearAgoReportingStart($period);
 
-        $chartAllocationRows = $this->timeSeriesQuery->countByMonthInPeriod(
-            $period['chartStart'],
-            null,
-            $hospitalIds,
-        );
-
-        $allocationBuckets = $this->chartBucketMapper->monthRowsToBucketCounts($chartAllocationRows);
-        $reportingAllocations = $allocationBuckets[$reportingKey] ?? 0;
-        $previousAllocations = $allocationBuckets[$previousReportingKey] ?? 0;
-        $yearAgoAllocations = $allocationBuckets[$yearAgoKey] ?? 0;
+        $chart = ReminderPeriodSeries::chart($period);
+        // Monthly counts from the chart start, and for a yearly rhythm from the previous year as well.
+        $countsStart = min($chart['start'], $previousStart);
+        $monthlyRows = $this->timeSeriesQuery->countByMonthInPeriod($countsStart, null, $hospitalIds);
+        $monthlyCounts = $this->chartBucketMapper->monthRowsToBucketCounts($monthlyRows);
+        $periodCounts = ReminderPeriodSeries::sumByPeriod($unit, $monthlyCounts);
+        $reportingAllocations = $periodCounts[$reportingKey] ?? 0;
+        $previousAllocations = $periodCounts[$previousReportingKey] ?? 0;
+        $yearAgoAllocations = $yearAgoStart instanceof \DateTimeImmutable
+            ? ($periodCounts[ReminderPeriodSeries::keyOfMonth($unit, $yearAgoStart->format('Y-m'))] ?? 0)
+            : 0;
 
         $latestImport = $this->importRepository->findLatestSuccessfulByHospital($hospitalId);
-        $daysSinceImport = $this->daysSinceImport($latestImport, $period['referenceDate']);
-        $isStaleImport = null === $daysSinceImport || $daysSinceImport > self::STALE_IMPORT_DAYS;
+        $daysSinceImport = $this->daysSinceImport($latestImport, $reference);
+        // Stale after the rhythm's "late" deadline (ADR 051): 90 days for a monthly rhythm, as before.
+        $isStaleImport = null === $daysSinceImport || $daysSinceImport > $this->staleAfterDays($period);
         $isPersonalized = $reportingAllocations >= self::MIN_ALLOCATIONS_PERSONALIZED
             || (null !== $daysSinceImport && $daysSinceImport <= 60);
 
-        $primaryFilter = $this->comparisonFilterFactory->createPrimaryFilter(
-            $hospitalId,
-            StatisticsFilterPeriod::Month,
-            $period['reportingYear'],
-            $period['reportingMonth'],
-        );
-        $selfReport = $this->selfBenchmarkFactory->build(
-            $hospitalId,
-            $period['reportingYear'],
-            $period['reportingMonth'],
-        );
+        $reportingYear = (int) $period->reportingStart->format('Y');
+        $reportingMonth = (int) $period->reportingStart->format('n');
+        $reportingQuarter = intdiv($reportingMonth - 1, 3) + 1;
+        $primaryFilter = match ($unit) {
+            'quarter' => $this->comparisonFilterFactory->createPrimaryFilter($hospitalId, StatisticsFilterPeriod::Quarter, $reportingYear, null, $reportingQuarter),
+            'year' => $this->comparisonFilterFactory->createPrimaryFilter($hospitalId, StatisticsFilterPeriod::Year, $reportingYear, null),
+            default => $this->comparisonFilterFactory->createPrimaryFilter($hospitalId, StatisticsFilterPeriod::Month, $reportingYear, $reportingMonth),
+        };
+        $selfReport = $this->selfBenchmarkFactory->build($primaryFilter);
 
         $overviewMetrics = ($this->overviewMetricsQuery)(
             OverviewQueryCriteria::fromPeriodBounds(
@@ -106,13 +122,13 @@ final readonly class MonthlyReminderContentBuilder
         );
         $closedDepartmentScope = new StatisticsScopeCriteria($hospitalIds);
         $closedDepartmentMetrics = $this->closedDepartmentMetricsQuery->fetchKpis(
-            $period['reportingMonthStart'],
-            $period['reportingMonthEnd'],
+            $period->reportingStart,
+            $period->reportingEnd,
             $closedDepartmentScope,
         );
         $previousClosedDepartmentMetrics = $this->closedDepartmentMetricsQuery->fetchKpis(
-            $previousMonthStart,
-            $period['reportingMonthStart'],
+            $previousStart,
+            $period->reportingStart,
             $closedDepartmentScope,
         );
 
@@ -124,66 +140,59 @@ final readonly class MonthlyReminderContentBuilder
         $transportMetric = $this->findMetric($selfReport->kpiMetrics, BenchmarkMetricKey::MeanTransport);
         $resusMetric = $this->findMetric($selfReport->kpiMetrics, BenchmarkMetricKey::Resus);
 
-        $chartBars = $this->chartBuilder->build(
-            $period['chartMonthKeys'],
-            $chartLabels,
-            $chartAllocationRows,
-            $reportingKey,
+        $chartCounts = 'month' === $chart['unit'] ? $monthlyCounts : ReminderPeriodSeries::sumByPeriod($chart['unit'], $monthlyCounts);
+        $chartBars = $this->chartBuilder->buildFromCounts(
+            $chart['keys'],
+            array_map(fn (string $key): string => $this->formatChartLabel($chart['unit'], $key, $locale), $chart['keys']),
+            $chartCounts,
+            // The bar of the reporting period stands out; a yearly chart shows the months of that period, none of them.
+            'year' === $unit ? '' : $reportingKey,
         );
         $allocationSeries = array_map(static fn (Dto\MonthlyReminderChartBar $bar): int => $bar->allocationCount, $chartBars);
         $trendKey = $this->chartBuilder->summarizeTrend($allocationSeries);
 
-        $submissionMonths = $this->importRepository->monthlySubmissionStatusForHospital(
-            $hospitalId,
-            $period['chartMonthKeys'],
-            $period['chartStart'],
+        $history = ReminderPeriodSeries::importHistory($period);
+        $historyEnd = $period->uploadEnd;
+        $historyMonths = ReminderPeriodSeries::monthKeys($history['start'], $historyEnd);
+        $submissionPeriods = ReminderPeriodSeries::foldStatuses(
+            $history['unit'],
+            $history['keys'],
+            $this->importRepository->monthlySubmissionStatusForHospital($hospitalId, $historyMonths, $history['start']),
         );
-        $completedMonths = count(array_filter($submissionMonths, static fn (string $s): bool => 'success' === $s));
-        $totalMonths = \count($period['chartMonthKeys']);
+        $completedPeriods = \count(array_filter($submissionPeriods, static fn (string $s): bool => 'success' === $s));
+        $totalPeriods = \count($history['keys']);
 
         $rejectionDelta = $this->rejectionRateDelta(
             $hospitalId,
-            $period['reportingMonthStart'],
-            $period['reportingMonthEnd'],
-            $previousMonthStart,
+            $period->reportingStart,
+            $period->reportingEnd,
+            $previousStart,
         );
 
+        $periodParameters = match ($unit) {
+            'quarter' => ['period' => StatisticsFilterPeriod::Quarter->value, 'year' => $reportingYear, StatisticsQueryKeys::QUARTER => $reportingQuarter],
+            'year' => ['period' => StatisticsFilterPeriod::Year->value, 'year' => $reportingYear],
+            default => ['period' => StatisticsFilterPeriod::Month->value, 'year' => $reportingYear, 'month' => $reportingMonth],
+        };
+        $hospitalScope = ['scope' => StatisticsFilterScope::Hospital->value, 'hospital' => $hospitalId];
         $importCreateUrl = $this->urlGenerator->generate('app_import_new', [], UrlGeneratorInterface::ABSOLUTE_URL);
-        $statisticsUrl = $this->urlGenerator->generate('app_stats_dashboard', [
-            'scope' => StatisticsFilterScope::Hospital->value,
-            'hospital' => $hospitalId,
-            'period' => StatisticsFilterPeriod::Month->value,
-            'year' => $period['reportingYear'],
-            'month' => $period['reportingMonth'],
-        ], UrlGeneratorInterface::ABSOLUTE_URL);
-        $monthlyReportUrl = $this->urlGenerator->generate('app_stats_reports_show', [
-            'type' => 'monthly',
-            'scope' => StatisticsFilterScope::Hospital->value,
-            'hospital' => $hospitalId,
-            'period' => StatisticsFilterPeriod::Month->value,
-            'year' => $period['reportingYear'],
-            'month' => $period['reportingMonth'],
-        ], UrlGeneratorInterface::ABSOLUTE_URL);
-        $selfBenchmarkUrl = $this->urlGenerator->generate('app_stats_benchmarking', [
-            'scope' => StatisticsFilterScope::Hospital->value,
-            'hospital' => $hospitalId,
-            'period' => StatisticsFilterPeriod::Month->value,
-            'year' => $period['reportingYear'],
-            'month' => $period['reportingMonth'],
+        $statisticsUrl = $this->urlGenerator->generate('app_stats_dashboard', $hospitalScope + $periodParameters, UrlGeneratorInterface::ABSOLUTE_URL);
+        // The monthly report exists for months only; a quarter or a year links to the statistics of that period.
+        $reportUrl = 'month' === $unit
+            ? $this->urlGenerator->generate('app_stats_reports_show', ['type' => 'monthly'] + $hospitalScope + $periodParameters, UrlGeneratorInterface::ABSOLUTE_URL)
+            : $statisticsUrl;
+        $selfBenchmarkUrl = $this->urlGenerator->generate('app_stats_benchmarking', $hospitalScope + $periodParameters + [
             StatisticsQueryKeys::COMPARISON_SCOPE => StatisticsFilterScope::Hospital->value,
             StatisticsQueryKeys::COMPARISON_HOSPITAL => $hospitalId,
             StatisticsQueryKeys::COMPARISON_PERIOD => StatisticsFilterPeriod::Last12Months->value,
         ], UrlGeneratorInterface::ABSOLUTE_URL);
-        $benchmarkingUrl = $this->urlGenerator->generate('app_stats_benchmarking', [
-            'scope' => StatisticsFilterScope::Hospital->value,
-            'hospital' => $hospitalId,
-        ], UrlGeneratorInterface::ABSOLUTE_URL);
+        $benchmarkingUrl = $this->urlGenerator->generate('app_stats_benchmarking', $hospitalScope, UrlGeneratorInterface::ABSOLUTE_URL);
 
         $baselinePeriodLabel = $this->trans('monthly_reminder.baseline.period_label', [], $locale);
-        $reportingPeriodLabel = $this->formatMonthYear($period['reportingYear'], $period['reportingMonth'], $locale);
+        $reportingPeriodLabel = $this->formatPeriod($unit, $period->reportingStart, $locale);
 
         $allocationMom = $this->chartBuilder->percentChange($reportingAllocations, $previousAllocations);
-        $allocationYoy = $this->chartBuilder->percentChange($reportingAllocations, $yearAgoAllocations);
+        $allocationYoy = $yearAgoStart instanceof \DateTimeImmutable ? $this->chartBuilder->percentChange($reportingAllocations, $yearAgoAllocations) : null;
 
         $insights = $isPersonalized
             ? $this->insightSelector->select(
@@ -196,28 +205,33 @@ final readonly class MonthlyReminderContentBuilder
                 $baselinePeriodLabel,
                 $reportingPeriodLabel,
                 $locale,
+                periodUnit: $unit,
             )
             : $this->fallbackInsights($benchmarkingUrl, $locale);
 
         $platformData = $isPersonalized ? [] : $this->platformFallbackData(
-            $period,
+            $unit,
+            $countsStart,
             $reportingKey,
             $previousReportingKey,
         );
 
-        $uploadMonthLabel = $this->formatMonthYear($period['uploadYear'], $period['uploadMonth'], $locale);
+        $uploadPeriodLabel = $this->formatPeriod($unit, $period->uploadStart, $locale);
 
         $preheader = $this->trans('monthly_reminder.preheader', [
             'period' => $reportingPeriodLabel,
             'count' => $reportingAllocations,
             'delta' => null !== $allocationMom ? $this->formatSignedPercent($allocationMom, $locale) : '—',
-            'upload_month' => $uploadMonthLabel,
+            'upload_month' => $uploadPeriodLabel,
+            'unit' => $unit,
         ], $locale);
 
         return new MonthlyReminderContent(
             hospitalName: (string) $hospital->getName(),
+            periodUnit: $unit,
             reportingPeriodLabel: $reportingPeriodLabel,
-            uploadMonthLabel: $uploadMonthLabel,
+            reportingYear: $reportingYear,
+            uploadPeriodLabel: $uploadPeriodLabel,
             preheader: $preheader,
             isPersonalized: $isPersonalized,
             allocationCount: $reportingAllocations,
@@ -231,6 +245,7 @@ final readonly class MonthlyReminderContentBuilder
             meanTransportBaselineDeltaMinutes: $transportMetric?->absoluteDelta,
             trendSummary: '' !== $trendKey ? $this->trans($trendKey, [
                 'percent' => LocaleNumberFormat::decimal(abs($this->averageMonthlyChange($allocationSeries)), 1, $locale),
+                'unit' => $chart['unit'],
             ], $locale) : '',
             chartBars: $chartBars,
             urgencySegments: $this->distributionSegments->urgencySegments(
@@ -245,15 +260,19 @@ final readonly class MonthlyReminderContentBuilder
                 $locale,
             ),
             insights: $insights,
-            submissionMonthsCompleted: $completedMonths,
-            submissionMonthsTotal: $totalMonths,
-            submissionProgressPercent: $totalMonths > 0 ? (int) round(100 * $completedMonths / $totalMonths) : 0,
-            submissionMonths: $submissionMonths,
-            longestSubmissionGapLabel: $this->longestGapLabel($submissionMonths, $period['chartMonthKeys'], $locale),
+            submissionPeriodsCompleted: $completedPeriods,
+            submissionPeriodsTotal: $totalPeriods,
+            submissionProgressPercent: $totalPeriods > 0 ? (int) round(100 * $completedPeriods / $totalPeriods) : 0,
+            submissionPeriods: $submissionPeriods,
+            submissionLabels: array_combine(
+                $history['keys'],
+                array_map(fn (string $key): string => $this->formatTileLabel($history['unit'], $key), $history['keys']),
+            ),
+            longestSubmissionGapLabel: $this->longestGapLabel($submissionPeriods, $history['keys'], $history['unit'], $locale),
             importCreateUrl: $importCreateUrl,
             statisticsDashboardUrl: $statisticsUrl,
             benchmarkingUrl: $benchmarkingUrl,
-            monthlyReportUrl: $monthlyReportUrl,
+            reportUrl: $reportUrl,
             closedDepartmentCount: $closedDepartmentMetrics->closedCount,
             closedDepartmentSharePercent: ClosedDepartmentShareMath::percent(
                 $closedDepartmentMetrics->closedCount,
@@ -266,8 +285,16 @@ final readonly class MonthlyReminderContentBuilder
             platformAllocationCount: $platformData['allocationCount'] ?? null,
             platformAllocationMomPercent: $platformData['allocationMomPercent'] ?? null,
             platformActiveHospitals: $platformData['activeHospitals'] ?? null,
-            platformImportsLastMonth: $platformData['importsLastMonth'] ?? null,
+            platformImports: $platformData['imports'] ?? null,
         );
+    }
+
+    /**
+     * The rhythm's "late" deadline (`app.import.cycle.rhythms`); 90 days for a monthly rhythm.
+     */
+    private function staleAfterDays(ReminderPeriod $period): int
+    {
+        return $this->rhythmDeadlines[$period->rhythm->value]['overdue_after_days'] ?? self::STALE_IMPORT_DAYS;
     }
 
     /**
@@ -314,13 +341,51 @@ final readonly class MonthlyReminderContentBuilder
         return false !== $formatted ? $formatted : sprintf('%04d-%02d', $year, $month);
     }
 
-    private function formatChartMonthLabel(string $monthKey, string $locale): string
+    /**
+     * "Oktober 2026", "3. Quartal 2026" or "2026".
+     */
+    private function formatPeriod(string $unit, \DateTimeImmutable $start, string $locale): string
     {
-        [$year, $month] = explode('-', $monthKey);
-        $date = new \DateTimeImmutable(sprintf('%04d-%02d-01', (int) $year, (int) $month));
-        $formatted = \IntlDateFormatter::formatObject($date, 'MMM', $locale);
+        $pattern = match ($unit) {
+            'quarter' => 'QQQQ yyyy',
+            'year' => 'yyyy',
+            default => 'LLLL yyyy',
+        };
+        $formatted = \IntlDateFormatter::formatObject($start, $pattern, $locale);
 
-        return false !== $formatted ? $formatted : $monthKey;
+        return false !== $formatted ? $formatted : $start->format('Y-m');
+    }
+
+    private function formatChartLabel(string $unit, string $key, string $locale): string
+    {
+        $start = $this->startOfKey($unit, $key);
+        $formatted = \IntlDateFormatter::formatObject($start, 'quarter' === $unit ? 'QQQ yy' : 'MMM', $locale);
+
+        return false !== $formatted ? $formatted : $key;
+    }
+
+    /**
+     * Short label of an import history tile: "11", "Q3" or "2026".
+     */
+    private function formatTileLabel(string $unit, string $key): string
+    {
+        return match ($unit) {
+            'quarter' => substr($key, 5),
+            'year' => $key,
+            default => substr($key, 5, 2),
+        };
+    }
+
+    private function startOfKey(string $unit, string $key): \DateTimeImmutable
+    {
+        $year = (int) substr($key, 0, 4);
+        $month = match ($unit) {
+            'quarter' => 3 * ((int) substr($key, 6, 1) - 1) + 1,
+            'year' => 1,
+            default => (int) substr($key, 5, 2),
+        };
+
+        return new \DateTimeImmutable(\sprintf('%04d-%02d-01', $year, $month));
     }
 
     /**
@@ -391,10 +456,12 @@ final readonly class MonthlyReminderContentBuilder
     }
 
     /**
-     * @param array<string, string> $submissionMonths
-     * @param list<string>          $monthKeys
+     * Longest run of periods without a successful import, from two periods on.
+     *
+     * @param array<string, string> $statuses period key => success|failed|missing
+     * @param list<string>          $keys
      */
-    private function longestGapLabel(array $submissionMonths, array $monthKeys, string $locale): ?string
+    private function longestGapLabel(array $statuses, array $keys, string $unit, string $locale): ?string
     {
         $longest = 0;
         $gapStart = null;
@@ -403,10 +470,10 @@ final readonly class MonthlyReminderContentBuilder
         $currentStart = null;
         $previousKey = null;
 
-        foreach ($monthKeys as $key) {
-            if ('success' === ($submissionMonths[$key] ?? 'missing')) {
+        foreach ($keys as $key) {
+            if ('success' === ($statuses[$key] ?? 'missing')) {
                 if ($current > $longest) {
-                    // The gap ends with the last missing month, the one before this success.
+                    // The gap ends with the last missing period, the one before this success.
                     $longest = $current;
                     $gapStart = $currentStart;
                     $gapEnd = $previousKey;
@@ -436,16 +503,10 @@ final readonly class MonthlyReminderContentBuilder
 
         return $this->trans('monthly_reminder.submission.gap', [
             'months' => $longest,
-            'from' => $this->formatMonthKey($gapStart, $locale),
-            'to' => $this->formatMonthKey($gapEnd, $locale),
+            'unit' => $unit,
+            'from' => $this->formatPeriod($unit, $this->startOfKey($unit, $gapStart), $locale),
+            'to' => $this->formatPeriod($unit, $this->startOfKey($unit, $gapEnd), $locale),
         ], $locale);
-    }
-
-    private function formatMonthKey(string $key, string $locale): string
-    {
-        [$year, $month] = explode('-', $key);
-
-        return $this->formatMonthYear((int) $year, (int) $month, $locale);
     }
 
     /**
@@ -469,39 +530,26 @@ final readonly class MonthlyReminderContentBuilder
     }
 
     /**
-     * @param array{
-     *     referenceDate: \DateTimeImmutable,
-     *     reportingYear: int,
-     *     reportingMonth: int,
-     *     reportingMonthStart: \DateTimeImmutable,
-     *     reportingMonthEnd: \DateTimeImmutable,
-     *     uploadYear: int,
-     *     uploadMonth: int,
-     *     chartStart: \DateTimeImmutable,
-     *     chartMonthKeys: list<string>,
-     *     chartLabels: list<string>,
-     * } $period
+     * Platform figures for the reporting period when the hospital has too little data of its own.
      *
-     * @return array{allocationCount: int, allocationMomPercent: ?float, activeHospitals: int, importsLastMonth: int}
+     * @return array{allocationCount: int, allocationMomPercent: ?float, activeHospitals: int, imports: int}
      */
-    private function platformFallbackData(array $period, string $reportingKey, string $previousKey): array
+    private function platformFallbackData(string $unit, \DateTimeImmutable $start, string $reportingKey, string $previousKey): array
     {
-        $platformRows = $this->timeSeriesQuery->countByMonthInPeriod($period['chartStart'], null, null);
-        $buckets = $this->chartBucketMapper->monthRowsToBucketCounts($platformRows);
+        $buckets = ReminderPeriodSeries::sumByPeriod($unit, $this->chartBucketMapper->monthRowsToBucketCounts(
+            $this->timeSeriesQuery->countByMonthInPeriod($start, null, null),
+        ));
         $current = $buckets[$reportingKey] ?? 0;
         $previous = $buckets[$previousKey] ?? 0;
-
-        $globalImports = $this->importRepository->countImportsByMonthInRange(
-            $period['chartStart'],
-            null,
-        );
-        $importBuckets = $this->chartBucketMapper->monthRowsToBucketCounts($globalImports);
+        $importBuckets = ReminderPeriodSeries::sumByPeriod($unit, $this->chartBucketMapper->monthRowsToBucketCounts(
+            $this->importRepository->countImportsByMonthInRange($start, null),
+        ));
 
         return [
             'allocationCount' => $current,
             'allocationMomPercent' => $this->chartBuilder->percentChange($current, $previous),
-            'activeHospitals' => $this->kpiDailyRepository->countActiveHospitalsLast30Days(),
-            'importsLastMonth' => $importBuckets[$reportingKey] ?? 0,
+            'activeHospitals' => $this->activeHospitalCounter->count(),
+            'imports' => $importBuckets[$reportingKey] ?? 0,
         ];
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Query;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Import\Application\Contracts\ImportCycleReaderInterface;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -11,7 +12,8 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
- * One query over the small import table; runs once a day and once per admin hospital list (#770).
+ * Two queries over the small import and hospital tables; run once a day and once per admin hospital list (#770,
+ * #2101).
  */
 final readonly class ImportCycleQuery implements ImportCycleReaderInterface
 {
@@ -47,5 +49,41 @@ SQL,
         }
 
         return $imports;
+    }
+
+    #[\Override]
+    public function chosenRhythms(): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+SELECT h.id, h.submission_rhythm, MAX(i.created_at) AS last_import
+FROM hospital h
+LEFT JOIN import i ON i.hospital_id = h.id AND i.type = :type AND i.status IN (:statuses)
+WHERE h.is_participating = TRUE
+  AND h.submission_rhythm IS NOT NULL
+GROUP BY h.id, h.submission_rhythm
+ORDER BY h.id
+SQL,
+            [
+                'type' => ImportType::ALLOCATION->value,
+                'statuses' => [ImportStatus::COMPLETED->value, ImportStatus::PARTIAL->value],
+            ],
+            ['statuses' => ArrayParameterType::STRING],
+        );
+
+        $rhythms = [];
+        foreach ($rows as $row) {
+            $rhythm = SubmissionRhythm::tryFrom((string) $row['submission_rhythm']);
+            if (!$rhythm instanceof SubmissionRhythm) {
+                continue;
+            }
+
+            $rhythms[(int) $row['id']] = [
+                'rhythm' => $rhythm,
+                'lastImport' => null === $row['last_import'] ? null : new \DateTimeImmutable((string) $row['last_import']),
+            ];
+        }
+
+        return $rhythms;
     }
 }

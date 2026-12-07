@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Import\Application\Contracts;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
+
 /**
- * Upload times of the allocation imports that each participating hospital completed (#770).
+ * Upload times of the allocation imports that each participating hospital completed (#770), and the submission
+ * rhythm a participating hospital chose (#2101, ADR 051).
  */
 interface ImportCycleReaderInterface
 {
@@ -16,4 +19,12 @@ interface ImportCycleReaderInterface
      * @return array<int, non-empty-list<\DateTimeImmutable>> hospital id => upload times
      */
     public function completedAllocationImports(\DateTimeImmutable $since): array;
+
+    /**
+     * Participating hospitals with a chosen submission rhythm and the upload time of their last completed or partial
+     * allocation import, without a time window (a yearly hospital is late only after 545 days); null without one.
+     *
+     * @return array<int, array{rhythm: SubmissionRhythm, lastImport: \DateTimeImmutable|null}> hospital id => rhythm
+     */
+    public function chosenRhythms(): array;
 }

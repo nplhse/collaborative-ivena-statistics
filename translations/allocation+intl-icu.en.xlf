@@ -3077,6 +3077,62 @@
         <source>data_sources.licence_of_provider</source>
         <target>See the provider's source note</target>
       </trans-unit>
+      <trans-unit id="hospSubmissionRhythmLabel" resname="hospital.submission_rhythm.label">
+        <source>hospital.submission_rhythm.label</source>
+        <target>Expected import rhythm</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmHelp" resname="hospital.submission_rhythm.help">
+        <source>hospital.submission_rhythm.help</source>
+        <target>How often you expect to import data. The reminder and the deadlines follow this rhythm. Without a choice: monthly reminder, deadlines from your previous imports.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmNotChosen" resname="hospital.submission_rhythm.not_chosen">
+        <source>hospital.submission_rhythm.not_chosen</source>
+        <target>Not chosen</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmMonthly" resname="hospital.submission_rhythm.monthly">
+        <source>hospital.submission_rhythm.monthly</source>
+        <target>Monthly</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmQuarterly" resname="hospital.submission_rhythm.quarterly">
+        <source>hospital.submission_rhythm.quarterly</source>
+        <target>Quarterly</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmYearly" resname="hospital.submission_rhythm.yearly">
+        <source>hospital.submission_rhythm.yearly</source>
+        <target>Yearly</target>
+      </trans-unit>
+      <trans-unit id="hospEditParticipation" resname="hospital.edit.participation">
+        <source>hospital.edit.participation</source>
+        <target>Participation</target>
+      </trans-unit>
+      <trans-unit id="hospParticipationIntro" resname="hospital.participation.intro">
+        <source>hospital.participation.intro</source>
+        <target>Participation in the project and how often you import data.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmSuggestion" resname="hospital.submission_rhythm.suggestion">
+        <source>hospital.submission_rhythm.suggestion</source>
+        <target>Your imports recently came about every {days, plural, one {# day} other {# days}}, a fitting rhythm would be {rhythm}.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionReminderHint" resname="hospital.submission_rhythm.reminder_hint">
+        <source>hospital.submission_rhythm.reminder_hint</source>
+        <target>You set up the reminder in your {link}.</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionReminderSettings" resname="hospital.submission_rhythm.reminder_settings">
+        <source>hospital.submission_rhythm.reminder_settings</source>
+        <target>notification settings</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceMonthly" resname="hospital.submission_rhythm.choice.monthly">
+        <source>hospital.submission_rhythm.choice.monthly</source>
+        <target>Monthly (every month)</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceQuarterly" resname="hospital.submission_rhythm.choice.quarterly">
+        <source>hospital.submission_rhythm.choice.quarterly</source>
+        <target>Quarterly (every 3 months)</target>
+      </trans-unit>
+      <trans-unit id="hospSubmissionRhythmChoiceYearly" resname="hospital.submission_rhythm.choice.yearly">
+        <source>hospital.submission_rhythm.choice.yearly</source>
+        <target>Yearly (once a year)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

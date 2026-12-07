@@ -219,7 +219,7 @@
       </trans-unit>
       <trans-unit id="menuSystemMonthlyReminders" resname="menu.system.monthly_reminders">
         <source>menu.system.monthly_reminders</source>
-        <target>Monthly reminders</target>
+        <target>Import reminders</target>
       </trans-unit>
       <trans-unit id="menuSystemMonitoring" resname="menu.system.monitoring">
         <source>menu.system.monitoring</source>
@@ -345,6 +345,10 @@
         <source>kpi.card.active_hospitals.detail</source>
         <target>of {participating, number} participating hospitals</target>
       </trans-unit>
+      <trans-unit id="kpiRow03T" resname="kpi.card.active_hospitals.detail_today">
+        <source>kpi.card.active_hospitals.detail_today</source>
+        <target>of {participating, number} participating hospitals · status today</target>
+      </trans-unit>
       <trans-unit id="kpiRow04" resname="kpi.card.records_imported">
         <source>kpi.card.records_imported</source>
         <target>Records imported</target>
@@ -431,15 +435,15 @@
       </trans-unit>
       <trans-unit id="admMr01" resname="admin.hospital.action.send_reminder">
         <source>admin.hospital.action.send_reminder</source>
-        <target>Send monthly reminder</target>
+        <target>Send import reminder</target>
       </trans-unit>
       <trans-unit id="admMr02" resname="admin.hospital.action.send_reminder.confirm">
         <source>admin.hospital.action.send_reminder.confirm</source>
-        <target>Send the monthly data submission reminder for {hospital} to {owner} now?</target>
+        <target>Send the data import reminder for {hospital} to {owner} now?</target>
       </trans-unit>
       <trans-unit id="admMr03" resname="flash.admin.hospital.reminder.sent">
         <source>flash.admin.hospital.reminder.sent</source>
-        <target>Monthly reminder queued for delivery to the hospital owner.</target>
+        <target>Import reminder queued for delivery to the hospital owner.</target>
       </trans-unit>
       <trans-unit id="admPg001" resname="admin.page.action.view_public">
         <source>admin.page.action.view_public</source>
@@ -1015,7 +1019,7 @@
       </trans-unit>
       <trans-unit id="opsRd01" resname="ops.reminder_dispatch.title">
         <source>ops.reminder_dispatch.title</source>
-        <target>Monthly reminder dispatches</target>
+        <target>Import reminder dispatches</target>
       </trans-unit>
       <trans-unit id="admFsAccount" resname="admin.fieldset.account">
         <source>admin.fieldset.account</source>
@@ -1351,7 +1355,7 @@
       </trans-unit>
       <trans-unit id="admJobRunJobMonthlyReminder" resname="admin.job_run.job.monthly_reminder">
         <source>admin.job_run.job.monthly_reminder</source>
-        <target>Monthly reminders</target>
+        <target>Import reminders</target>
       </trans-unit>
       <trans-unit id="admJobRunJobAnalyticsAggregation" resname="admin.job_run.job.analytics_aggregation">
         <source>admin.job_run.job.analytics_aggregation</source>
@@ -2463,7 +2467,7 @@
       </trans-unit>
       <trans-unit id="admHospitalFieldUploadCycle" resname="admin.hospital.field.upload_cycle">
         <source>admin.hospital.field.upload_cycle</source>
-        <target>Upload cycle</target>
+        <target>Import cycle</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleOnTrack" resname="admin.hospital.upload_cycle.on_track">
         <source>admin.hospital.upload_cycle.on_track</source>
@@ -2483,11 +2487,11 @@
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleHint" resname="admin.hospital.upload_cycle.hint">
         <source>admin.hospital.upload_cycle.hint</source>
-        <target>Last upload {days, plural, one {# day} other {# days}} ago, usually every {cycle, plural, one {# day} other {# days}}</target>
+        <target>Last import {days, plural, one {# day} other {# days}} ago, usually every {cycle, plural, one {# day} other {# days}}</target>
       </trans-unit>
       <trans-unit id="admHospitalUploadCycleNoCycleHint" resname="admin.hospital.upload_cycle.no_cycle_hint">
         <source>admin.hospital.upload_cycle.no_cycle_hint</source>
-        <target>Too few uploads in the last months for a usual cycle</target>
+        <target>Too few imports in the last months for a usual cycle</target>
       </trans-unit>
       <trans-unit id="admCrudHospitalFieldLatitude" resname="admin.hospital.field.latitude">
         <source>admin.hospital.field.latitude</source>
@@ -2747,11 +2751,11 @@
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntitySingular" resname="admin.monthly_reminder_dispatch.entity.singular">
         <source>admin.monthly_reminder_dispatch.entity.singular</source>
-        <target>Monthly reminder dispatch</target>
+        <target>Import reminder dispatch</target>
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntityPlural" resname="admin.monthly_reminder_dispatch.entity.plural">
         <source>admin.monthly_reminder_dispatch.entity.plural</source>
-        <target>Monthly reminder dispatches</target>
+        <target>Import reminder dispatches</target>
       </trans-unit>
       <trans-unit id="admCrudUserEntitySingular" resname="admin.user.entity.singular">
         <source>admin.user.entity.singular</source>
@@ -3648,6 +3652,74 @@
       <trans-unit id="be444a9c7e" resname="admin_notification.email.user_registered.note">
         <source>admin_notification.email.user_registered.note</source>
         <target>To import data and use all statistics, the person needs the participant role.</target>
+      </trans-unit>
+      <trans-unit id="admCrudHospitalFieldSubmissionRhythm" resname="admin.hospital.field.submission_rhythm">
+        <source>admin.hospital.field.submission_rhythm</source>
+        <target>Expected import rhythm</target>
+      </trans-unit>
+      <trans-unit id="admHospitalSubmissionRhythmNotChosenHint" resname="admin.hospital.submission_rhythm.not_chosen_hint">
+        <source>admin.hospital.submission_rhythm.not_chosen_hint</source>
+        <target>No rhythm chosen: the reminder is monthly and the cycle is derived from previous imports.</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosen" resname="admin.hospital.upload_cycle.hint_chosen">
+        <source>admin.hospital.upload_cycle.hint_chosen</source>
+        <target>Last import {days, plural, one {# day} other {# days}} ago. Chosen: {rhythm}, observed: about every {observed, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleHintChosenNoObserved" resname="admin.hospital.upload_cycle.hint_chosen_no_observed">
+        <source>admin.hospital.upload_cycle.hint_chosen_no_observed</source>
+        <target>Last import {days, plural, one {# day} other {# days}} ago. Chosen: {rhythm}, no regular cycle observed</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImport" resname="admin.hospital.upload_cycle.no_import_hint">
+        <source>admin.hospital.upload_cycle.no_import_hint</source>
+        <target>Rhythm chosen, but no completed import yet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFilterUploadCycle" resname="admin.hospital.filter.upload_cycle">
+        <source>admin.hospital.filter.upload_cycle</source>
+        <target>Import cycle status</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleNoImportLabel" resname="admin.hospital.upload_cycle.no_import">
+        <source>admin.hospital.upload_cycle.no_import</source>
+        <target>No import yet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusDelayed" resname="admin.hospital.upload_cycle.status.delayed">
+        <source>admin.hospital.upload_cycle.status.delayed</source>
+        <target>Delayed</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusLate" resname="admin.hospital.upload_cycle.status.late">
+        <source>admin.hospital.upload_cycle.status.late</source>
+        <target>Late</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleStatusNone" resname="admin.hospital.upload_cycle.status.none">
+        <source>admin.hospital.upload_cycle.status.none</source>
+        <target>No regular cycle or no import yet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldLastImport" resname="admin.hospital.field.last_import">
+        <source>admin.hospital.field.last_import</source>
+        <target>Last import</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldCycleDeadlines" resname="admin.hospital.field.cycle_deadlines">
+        <source>admin.hospital.field.cycle_deadlines</source>
+        <target>Deadlines</target>
+      </trans-unit>
+      <trans-unit id="admHospitalFieldObservedCycle" resname="admin.hospital.field.observed_cycle">
+        <source>admin.hospital.field.observed_cycle</source>
+        <target>Observed cycle</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDaysAgo" resname="admin.hospital.upload_cycle.days_ago">
+        <source>admin.hospital.upload_cycle.days_ago</source>
+        <target>{days, plural, =0 {today} one {# day ago} other {# days ago}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesChosen" resname="admin.hospital.upload_cycle.deadlines_chosen">
+        <source>admin.hospital.upload_cycle.deadlines_chosen</source>
+        <target>From the chosen rhythm: delayed after {delayed, plural, one {# day} other {# days}}, late after {late, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleDeadlinesDerived" resname="admin.hospital.upload_cycle.deadlines_derived">
+        <source>admin.hospital.upload_cycle.deadlines_derived</source>
+        <target>From the usual cycle of {cycle, plural, one {# day} other {# days}}: delayed after {delayed, plural, one {# day} other {# days}}, late after {late, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="admHospitalUploadCycleObserved" resname="admin.hospital.upload_cycle.observed">
+        <source>admin.hospital.upload_cycle.observed</source>
+        <target>about every {days, plural, one {# day} other {# days}}</target>
       </trans-unit>
     </body>
   </file>

@@ -6,6 +6,7 @@ namespace App\Tests\Allocation\Integration\Repository;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
@@ -105,6 +106,23 @@ final class HospitalRepositoryQueryTest extends KernelTestCase
     public function testFindNamesByIdsWithEmptyListReturnsEmptyArray(): void
     {
         self::assertSame([], $this->repo->findNamesByIds([]));
+    }
+
+    public function testFindSubmissionRhythmsByIdsLeavesOutHospitalsWithoutAChosenRhythm(): void
+    {
+        $quarterly = HospitalFactory::createOne(['submissionRhythm' => SubmissionRhythm::Quarterly]);
+        $yearly = HospitalFactory::createOne(['submissionRhythm' => SubmissionRhythm::Yearly]);
+        $notChosen = HospitalFactory::createOne();
+        HospitalFactory::createOne(['submissionRhythm' => SubmissionRhythm::Monthly]);
+
+        $rhythms = $this->repo->findSubmissionRhythmsByIds([(int) $quarterly->getId(), (int) $yearly->getId(), (int) $notChosen->getId()]);
+        ksort($rhythms);
+
+        self::assertSame(
+            [(int) $quarterly->getId() => SubmissionRhythm::Quarterly, (int) $yearly->getId() => SubmissionRhythm::Yearly],
+            $rhythms,
+        );
+        self::assertSame([], $this->repo->findSubmissionRhythmsByIds([]));
     }
 
     public function testAdminSeesOnlyParticipatingHospitalsInParticipatingSummaries(): void

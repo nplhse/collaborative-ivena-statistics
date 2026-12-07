@@ -7,15 +7,15 @@
     <body>
       <trans-unit id="mr001" resname="monthly_reminder.subject">
         <source>monthly_reminder.subject</source>
-        <target>Monthly overview: {hospital} ({period})</target>
+        <target>{unit, select, quarter {Quarterly overview} year {Annual overview} other {Monthly overview}}: {hospital} ({period})</target>
       </trans-unit>
       <trans-unit id="mr002" resname="monthly_reminder.heading">
         <source>monthly_reminder.heading</source>
-        <target>Monthly overview: {hospital}</target>
+        <target>{unit, select, quarter {Quarterly overview} year {Annual overview} other {Monthly overview}}: {hospital}</target>
       </trans-unit>
       <trans-unit id="mr003" resname="monthly_reminder.preheader">
         <source>monthly_reminder.preheader</source>
-        <target>{period}: {count} allocations ({delta} vs. previous month) — upload data for {upload_month}</target>
+        <target>{period}: {count} allocations ({delta} vs. {unit, select, quarter {previous quarter} year {previous year} other {previous month}}) — upload data for {upload_month}</target>
       </trans-unit>
       <trans-unit id="mr004" resname="monthly_reminder.month_year">
         <source>monthly_reminder.month_year</source>
@@ -27,7 +27,7 @@
       </trans-unit>
       <trans-unit id="A581f741ee" resname="monthly_reminder.cta.monthly_report">
         <source>monthly_reminder.cta.monthly_report</source>
-        <target>View monthly report</target>
+        <target>{unit, select, quarter {View the quarter in the statistics} year {View the year in the statistics} other {View monthly report}}</target>
       </trans-unit>
       <trans-unit id="mrCdaTitleEn" resname="monthly_reminder.closed_department.title">
         <source>monthly_reminder.closed_department.title</source>
@@ -39,23 +39,23 @@
       </trans-unit>
       <trans-unit id="mrCdaMomEn" resname="monthly_reminder.closed_department.mom">
         <source>monthly_reminder.closed_department.mom</source>
-        <target>vs previous month</target>
+        <target>vs previous {unit, select, quarter {quarter} year {year} other {month}}</target>
       </trans-unit>
       <trans-unit id="mrCdaEmptyEn" resname="monthly_reminder.closed_department.empty">
         <source>monthly_reminder.closed_department.empty</source>
-        <target>None this month.</target>
+        <target>None this {unit, select, quarter {quarter} year {year} other {month}}.</target>
       </trans-unit>
       <trans-unit id="mrCdaLinkEn" resname="monthly_reminder.closed_department.link">
         <source>monthly_reminder.closed_department.link</source>
-        <target>View in the monthly report</target>
+        <target>{unit, select, quarter {View in the statistics} year {View in the statistics} other {View in the monthly report}}</target>
       </trans-unit>
       <trans-unit id="mrLinkReportEn" resname="monthly_reminder.link.monthly_report">
         <source>monthly_reminder.link.monthly_report</source>
-        <target>Open monthly report</target>
+        <target>{unit, select, quarter {Open the quarter in the statistics} year {Open the year in the statistics} other {Open monthly report}}</target>
       </trans-unit>
       <trans-unit id="mr006" resname="monthly_reminder.section.trend">
         <source>monthly_reminder.section.trend</source>
-        <target>Allocation trend — last 12 months</target>
+        <target>Allocation trend — {unit, select, quarter {last 8 quarters} year {{year} by month} other {last 12 months}}</target>
       </trans-unit>
       <trans-unit id="mr007" resname="monthly_reminder.section.profile">
         <source>monthly_reminder.section.profile</source>
@@ -71,11 +71,11 @@
       </trans-unit>
       <trans-unit id="mr010" resname="monthly_reminder.section.submission">
         <source>monthly_reminder.section.submission</source>
-        <target>Data submission — last 12 months</target>
+        <target>Data imports — {unit, select, quarter {last 4 quarters} year {last 3 years} other {last 12 months}}</target>
       </trans-unit>
       <trans-unit id="mr011" resname="monthly_reminder.kpi.allocations">
         <source>monthly_reminder.kpi.allocations</source>
-        <target>Allocations (reporting month)</target>
+        <target>Allocations (reporting {unit, select, quarter {quarter} year {year} other {month}})</target>
       </trans-unit>
       <trans-unit id="mr012" resname="monthly_reminder.kpi.last_import.label">
         <source>monthly_reminder.kpi.last_import.label</source>
@@ -135,15 +135,15 @@
       </trans-unit>
       <trans-unit id="mr023" resname="monthly_reminder.platform.imports">
         <source>monthly_reminder.platform.imports</source>
-        <target>Imports last month</target>
+        <target>Imports {unit, select, quarter {in the reporting quarter} year {in the reporting year} other {last month}}</target>
       </trans-unit>
       <trans-unit id="mr024" resname="monthly_reminder.submission.progress">
         <source>monthly_reminder.submission.progress</source>
-        <target>{completed} of {total} months with a successful import</target>
+        <target>{completed} of {total} {unit, select, quarter {quarters} year {years} other {months}} with a successful import</target>
       </trans-unit>
       <trans-unit id="mr025" resname="monthly_reminder.submission.gap">
         <source>monthly_reminder.submission.gap</source>
-        <target>Longest gap: {months} months ({from} – {to})</target>
+        <target>Longest gap: {months} {unit, select, quarter {quarters} year {years} other {months}} ({from} – {to})</target>
       </trans-unit>
       <trans-unit id="mr026" resname="monthly_reminder.link.dashboard">
         <source>monthly_reminder.link.dashboard</source>
@@ -163,19 +163,19 @@
       </trans-unit>
       <trans-unit id="mr029" resname="monthly_reminder.trend.growing">
         <source>monthly_reminder.trend.growing</source>
-        <target>Over the last six months, volume grew by an average of {percent}% per month.</target>
+        <target>Over the last six {unit, select, quarter {quarters} other {months}}, volume grew by an average of {percent}% per {unit, select, quarter {quarter} other {month}}.</target>
       </trans-unit>
       <trans-unit id="mr030" resname="monthly_reminder.trend.declining">
         <source>monthly_reminder.trend.declining</source>
-        <target>Over the last six months, volume declined by an average of {percent}% per month.</target>
+        <target>Over the last six {unit, select, quarter {quarters} other {months}}, volume declined by an average of {percent}% per {unit, select, quarter {quarter} other {month}}.</target>
       </trans-unit>
       <trans-unit id="mr031" resname="monthly_reminder.trend.stable">
         <source>monthly_reminder.trend.stable</source>
-        <target>Volume has remained relatively stable over the last six months.</target>
+        <target>Volume has remained relatively stable over the last six {unit, select, quarter {quarters} other {months}}.</target>
       </trans-unit>
       <trans-unit id="mr032" resname="monthly_reminder.trend.growing_from_zero">
         <source>monthly_reminder.trend.growing_from_zero</source>
-        <target>Recent months show increasing activity after a quiet period.</target>
+        <target>Recent {unit, select, quarter {quarters} other {months}} show increasing activity after a quiet period.</target>
       </trans-unit>
       <trans-unit id="mr033" resname="monthly_reminder.urgency.benchmark">
         <source>monthly_reminder.urgency.benchmark</source>
@@ -187,15 +187,15 @@
       </trans-unit>
       <trans-unit id="mr035" resname="monthly_reminder.insight.volume_yoy.body">
         <source>monthly_reminder.insight.volume_yoy.body</source>
-        <target>{percent} allocations compared with the same month last year.</target>
+        <target>{percent} allocations compared with the same {unit, select, quarter {quarter} other {month}} last year.</target>
       </trans-unit>
       <trans-unit id="mr036" resname="monthly_reminder.insight.volume_mom.title">
         <source>monthly_reminder.insight.volume_mom.title</source>
-        <target>Month-over-month volume</target>
+        <target>{unit, select, quarter {Quarter-over-quarter volume} year {Year-over-year volume} other {Month-over-month volume}}</target>
       </trans-unit>
       <trans-unit id="mr037" resname="monthly_reminder.insight.volume_mom.body">
         <source>monthly_reminder.insight.volume_mom.body</source>
-        <target>{percent} allocations compared with the previous month.</target>
+        <target>{percent} allocations compared with the previous {unit, select, quarter {quarter} year {year} other {month}}.</target>
       </trans-unit>
       <trans-unit id="mr038" resname="monthly_reminder.insight.resus.title">
         <source>monthly_reminder.insight.resus.title</source>
@@ -291,11 +291,11 @@
       </trans-unit>
       <trans-unit id="mr061" resname="monthly_reminder.error.opted_out">
         <source>monthly_reminder.error.opted_out</source>
-        <target>The user switched the monthly reminder off in their notification settings (neither web nor email).</target>
+        <target>The user switched the import reminder off in their notification settings (neither web nor email).</target>
       </trans-unit>
       <trans-unit id="b2e9902e27" resname="monthly_reminder.email.intro">
         <source>monthly_reminder.email.intro</source>
-        <target>It is time for your data submission: please upload the allocations for {month}. Here is your review of the previous month:</target>
+        <target>It is time for your next data import: please upload the allocations for {month}. Here is your review of the previous {unit, select, quarter {quarter} year {year} other {month}}:</target>
       </trans-unit>
     </body>
   </file>

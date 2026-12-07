@@ -86,6 +86,24 @@ final class RecentNotificationEventsTest extends KernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-10-01 00:00:00'), $events[0]->reportingPeriod);
     }
 
+    /**
+     * Reminders of a quarterly or yearly rhythm store a quarter or a year (#2101); they get a label instead of a month.
+     */
+    public function testAFailedQuarterlyOrYearlyReminderCarriesItsPeriodAsALabel(): void
+    {
+        $hospital = HospitalFactory::createOne(['name' => 'Klinikum Süd']);
+        $this->clearAuditLog();
+        $this->persistEntry('2026-11-13 07:00:00', 'req-quarter', MonthlyReminderDispatch::class, '5', AuditEntry::INTENT_HOSPITAL_REMINDER_FAILED, ['hospital_id' => $hospital->getId(), 'reporting_period' => '2026-Q2', 'reason' => 'recipient_unavailable']);
+        $this->persistEntry('2026-11-13 08:00:00', 'req-year', MonthlyReminderDispatch::class, '6', AuditEntry::INTENT_HOSPITAL_REMINDER_FAILED, ['hospital_id' => $hospital->getId(), 'reporting_period' => '2025', 'reason' => 'recipient_unavailable']);
+
+        $events = $this->events()->latest();
+
+        self::assertSame(
+            [['req-year', null, '2025'], ['req-quarter', null, 'Q2 2026']],
+            array_map(static fn (RecentNotificationEventDto $event): array => [$event->requestId, $event->reportingPeriod, $event->reportingPeriodLabel], $events),
+        );
+    }
+
     public function testOnlyEventsAnAdminMayActOnAreListedNewestFirst(): void
     {
         $this->clearAuditLog();

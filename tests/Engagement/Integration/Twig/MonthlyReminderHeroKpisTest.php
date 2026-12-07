@@ -150,6 +150,7 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
 
         return $switcher->runWithLocale($locale, static fn (): string => $twig->render('@Engagement/email/_monthly_reminder_hero_kpis.html.twig', [
             'content' => array_merge([
+                'periodUnit' => 'month',
                 'allocationCount' => 1234,
                 'allocationMomPercent' => null,
                 'lastImportStale' => false,

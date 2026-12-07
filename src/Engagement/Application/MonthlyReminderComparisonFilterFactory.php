@@ -15,6 +15,7 @@ final readonly class MonthlyReminderComparisonFilterFactory
         StatisticsFilterPeriod $period,
         ?int $referenceYear,
         ?int $referenceMonth,
+        ?int $referenceQuarter = null,
     ): StatisticsFilter {
         return new StatisticsFilter(
             StatisticsFilterScope::Hospital,
@@ -23,6 +24,7 @@ final readonly class MonthlyReminderComparisonFilterFactory
             $period,
             $referenceYear,
             $referenceMonth,
+            $referenceQuarter,
         );
     }
 }

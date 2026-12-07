@@ -33,13 +33,13 @@
                     }), 'engagement') }}
                     {% if closedMom is not null %}
                         &nbsp;<span style="color:{{ closedMom > 0 ? '#d63939' : (closedMom < 0 ? '#2fb344' : muted) }};">{{ closedMom > 0 ? '+' : '' }}{{ (closedMom == 0 ? 0 : closedMom)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
-                        {{ 'monthly_reminder.closed_department.mom'|trans({}, 'engagement') }}
+                        {{ 'monthly_reminder.closed_department.mom'|trans({unit: content.periodUnit}, 'engagement') }}
                     {% endif %}
                 </p>
             {% else %}
-                <p style="color:{{ muted }};margin:8px 0 0;font-size:13px;">{{ 'monthly_reminder.closed_department.empty'|trans({}, 'engagement') }}</p>
+                <p style="color:{{ muted }};margin:8px 0 0;font-size:13px;">{{ 'monthly_reminder.closed_department.empty'|trans({unit: content.periodUnit}, 'engagement') }}</p>
             {% endif %}
-            <a href="{{ content.monthlyReportUrl }}" style="display:inline-block;margin-top:8px;color:{{ link }};text-decoration:none;font-size:13px;">{{ 'monthly_reminder.closed_department.link'|trans({}, 'engagement') }}</a>
+            <a href="{{ content.reportUrl }}" style="display:inline-block;margin-top:8px;color:{{ link }};text-decoration:none;font-size:13px;">{{ 'monthly_reminder.closed_department.link'|trans({unit: content.periodUnit}, 'engagement') }}</a>
         </td>
     </tr>
 </table>
