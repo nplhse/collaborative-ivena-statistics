@@ -9,6 +9,7 @@ use App\Content\Infrastructure\Factory\PostFactory;
 use App\Content\Infrastructure\Notification\PostAnnouncementNotification;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -48,6 +49,26 @@ final class PostCrudControllerTest extends WebTestCase
         self::assertStringContainsString('Title', $headerText);
         self::assertStringNotContainsString('Created', $headerText);
         self::assertStringNotContainsString('Updated', $headerText);
+    }
+
+    /**
+     * #2104: the detail page of a post whose author was deleted names "Deleted user" as creator.
+     */
+    public function testDetailShowsDeletedUserAsCreatorOfAnOrphanedPost(): void
+    {
+        $client = self::createClient();
+        $admin = UserFactory::new()->asAdmin()->create(['username' => 'blog-detail']);
+        $post = PostFactory::createOne(['title' => 'Orphaned Post']);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE post SET created_by_id = NULL WHERE id = :id', ['id' => $post->getId()]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $client->loginUser($admin);
+        $crawler = $client->request(Request::METHOD_GET, '/admin/post/'.$post->getId());
+
+        self::assertResponseIsSuccessful();
+        $createdBy = $crawler->filter('.field-group')->reduce(static fn ($node): bool => str_contains($node->text(), 'Created by'));
+        self::assertCount(1, $createdBy);
+        self::assertStringContainsString('Deleted user', $createdBy->text());
     }
 
     public function testNonAdminUserGetsForbiddenOnBlogPostIndex(): void

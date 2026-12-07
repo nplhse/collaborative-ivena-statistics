@@ -90,7 +90,7 @@ Take an account out of use with **disable** (`isEnabled`) unless it is unused an
 
 **Delete** is offered on index, detail, and edit when the user does not own hospitals and is not the signed-in admin. Batch delete stays disabled.
 
-Do **not** cascade-remove hospitals or allocations. Reassign (or clear) `Hospital.owner` in Hospital CRUD first. Users are also referenced from many non-nullable `createdBy` columns; a delete that still hits a foreign key flashes an error instead of a 500. Disable remains available in every case.
+Do **not** cascade-remove hospitals or allocations. Reassign (or clear) `Hospital.owner` in Hospital CRUD first. Users are also referenced from many non-nullable `createdBy` columns; a delete that still hits a foreign key flashes an error instead of a 500. Blog posts and comments do not block a delete: their user references become `NULL` (`ON DELETE SET NULL`, #1676, #2104), and the blog and the post's admin detail page show "Deleted user" as author. Disable remains available in every case.
 
 ### Review recent registrations
 

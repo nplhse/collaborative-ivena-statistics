@@ -235,7 +235,7 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
     public function testDeleteKeepsTheBlogCommentsOfTheUser(): void
     {
         $alice = UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test']);
-        // Written by someone else: a post's own author still blocks the deletion.
+        // Written by someone else: the posts of a deleted user are covered by the next test (#2104).
         $post = PostFactory::createOne(['title' => 'Commented post', 'slug' => 'commented-post', 'createdBy' => UserFactory::createOne(['username' => 'editor'])]);
         $comment = PostCommentFactory::createOne(['post' => $post, 'author' => $alice, 'createdBy' => $alice, 'updatedBy' => $alice, 'content' => 'Still here']);
         $commentId = $comment->getId();
@@ -248,6 +248,25 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
             ['id' => $commentId],
         );
         self::assertSame(['content' => 'Still here', 'author_id' => null, 'created_by_id' => null, 'updated_by_id' => null], $row);
+    }
+
+    /**
+     * #2104: the posts of a deleted user stay; their author and last editor become NULL.
+     */
+    public function testDeleteKeepsTheBlogPostsOfTheUser(): void
+    {
+        $alice = UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test']);
+        $post = PostFactory::createOne(['title' => 'Written by alice', 'slug' => 'written-by-alice', 'createdBy' => $alice, 'updatedBy' => $alice]);
+        $postId = $post->getId();
+
+        $this->service()->delete($alice);
+
+        self::assertSame(0, self::getContainer()->get(UserRepository::class)->count(['username' => 'alice']));
+        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
+            'SELECT title, created_by_id, updated_by_id FROM post WHERE id = :id',
+            ['id' => $postId],
+        );
+        self::assertSame(['title' => 'Written by alice', 'created_by_id' => null, 'updated_by_id' => null], $row);
     }
 
     private function promotionAuditEntries(): int

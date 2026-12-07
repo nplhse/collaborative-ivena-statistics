@@ -97,9 +97,9 @@
         <source>blog.meta.tags</source>
         <target>Schlagwörter:</target>
       </trans-unit>
-      <trans-unit id="Dee10a04f2" resname="blog.meta.unknown_author">
-        <source>blog.meta.unknown_author</source>
-        <target>Unbekannter Autor</target>
+      <trans-unit id="blogPostDelAutDe" resname="blog.meta.deleted_author">
+        <source>blog.meta.deleted_author</source>
+        <target>Gelöschter Benutzer</target>
       </trans-unit>
       <trans-unit id="De8f2794da" resname="blog.pagination.next">
         <source>blog.pagination.next</source>

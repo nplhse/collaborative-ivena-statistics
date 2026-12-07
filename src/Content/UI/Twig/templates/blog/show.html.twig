@@ -24,7 +24,7 @@
                         {{ 'blog.meta.author'|trans({}, 'content') }}
                         {{ users.link(post.createdBy, {
                             requireParticipant: true,
-                            empty: 'blog.meta.unknown_author'|trans({}, 'content'),
+                            empty: 'blog.meta.deleted_author'|trans({}, 'content'),
                             avatar: 'inline',
                         }) }}
                     </div>
