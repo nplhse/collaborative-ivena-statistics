@@ -365,7 +365,7 @@ GROUP ?=
 EXCLUDE_GROUP ?=
 ARGS ?=
 
-test: ## Run tests (SUITE=all|unit|integration|functional|functional-http|browser|system|acceptance|materialized-view, PATH_ARG=tests/…, GROUP=, EXCLUDE_GROUP=, ARGS=)
+test: ## Run tests (SUITE=all|unit|integration|functional|system|acceptance|materialized-view, PATH_ARG=tests/…, GROUP=, EXCLUDE_GROUP=, ARGS=)
 	@SUITE=$(SUITE) PATH_ARG=$(PATH_ARG) GROUP=$(GROUP) EXCLUDE_GROUP=$(EXCLUDE_GROUP) ./bin/run-tests --stop-on-failure --no-coverage $(ARGS)
 
 check-without-ed-visit: ## Install a temporary copy without the ED visit plugin package and smoke-test it (own test database, about 2 min)
