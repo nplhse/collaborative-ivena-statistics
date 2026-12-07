@@ -176,7 +176,6 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
         $container = self::getContainer();
 
         return new RebuildAllocationStatsProjectionCommand(
-            $container->get(Connection::class),
             $container->get(AllocationImportIdsQuery::class),
             $rebuilder ?? $container->get(AllocationStatsProjectionRebuildInterface::class),
             $refresher ?? $container->get(MaterializedViewRefresherInterface::class),

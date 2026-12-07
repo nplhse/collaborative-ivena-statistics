@@ -41,6 +41,12 @@ final readonly class AllocationStatsProjectionRebuilder implements AllocationSta
         return $result;
     }
 
+    #[\Override]
+    public function truncate(): void
+    {
+        $this->connection->executeStatement('TRUNCATE allocation_stats_projection RESTART IDENTITY');
+    }
+
     private function deleteRows(int $importId): int
     {
         $deleted = $this->connection->executeStatement(

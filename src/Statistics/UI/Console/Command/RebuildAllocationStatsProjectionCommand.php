@@ -9,7 +9,6 @@ use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterfac
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
-use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
@@ -25,7 +24,6 @@ final readonly class RebuildAllocationStatsProjectionCommand
     private const int GC_EVERY_N_IMPORTS = 25;
 
     public function __construct(
-        private Connection $connection,
         private AllocationImportIdsQuery $importIds,
         private AllocationStatsProjectionRebuildInterface $rebuilder,
         private MaterializedViewRefresherInterface $materializedViewRefresher,
@@ -41,7 +39,7 @@ final readonly class RebuildAllocationStatsProjectionCommand
         $this->telemetry->begin(null, 'console');
 
         try {
-            $this->telemetry->measure('projection.truncate', $this->truncateProjectionTable(...));
+            $this->telemetry->measure('projection.truncate', $this->rebuilder->truncate(...));
             $io->writeln('<info>Projection table truncated.</info>');
 
             $importIds = $this->importIds->importIdsWithAllocations();
@@ -95,11 +93,6 @@ final readonly class RebuildAllocationStatsProjectionCommand
         ));
 
         return Command::SUCCESS;
-    }
-
-    private function truncateProjectionTable(): void
-    {
-        $this->connection->executeStatement('TRUNCATE allocation_stats_projection RESTART IDENTITY');
     }
 
     private function refreshOverviewMaterializedViews(SymfonyStyle $io): bool

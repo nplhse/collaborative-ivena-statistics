@@ -328,6 +328,23 @@ final class AllocationStatsProjectionRebuilderTest extends KernelTestCase
         self::assertSame(1, $this->countProjectionRows($importBId));
     }
 
+    public function testTruncateRemovesTheRowsOfEveryImport(): void
+    {
+        self::bootKernel();
+        $importA = $this->seedReferenceGraph('trunc-a');
+        $importB = $this->seedReferenceGraph('trunc-b');
+        AllocationFactory::createOne($this->allocationDefaults($importA));
+        AllocationFactory::createOne($this->allocationDefaults($importB));
+        $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
+        $rebuilder->rebuildForImport($importA['import']->getId());
+        $rebuilder->rebuildForImport($importB['import']->getId());
+
+        $rebuilder->truncate();
+
+        self::assertSame(0, $this->countProjectionRows($importA['import']->getId()));
+        self::assertSame(0, $this->countProjectionRows($importB['import']->getId()));
+    }
+
     public function testRebuildForEmptyImportClearsStaleProjectionRows(): void
     {
         self::bootKernel();
