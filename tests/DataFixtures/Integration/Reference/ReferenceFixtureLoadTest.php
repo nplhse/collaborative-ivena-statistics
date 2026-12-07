@@ -59,9 +59,9 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
     }
 
     #[Test]
-    public function theCatalogHas24DispatchAreasAnd208Indications(): void
+    public function theCatalogHas25DispatchAreasAnd208Indications(): void
     {
-        self::assertSame(24, $this->rowCount('dispatch_area'));
+        self::assertSame(25, $this->rowCount('dispatch_area'));
         self::assertSame(208, $this->rowCount('indication_normalized'));
     }
 
@@ -104,7 +104,7 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
 
         $statuses = $shapeStatus->all();
 
-        self::assertCount(24, $statuses);
+        self::assertCount(25, $statuses);
         foreach ($statuses as $status) {
             self::assertTrue($status->hasShape(), $status->name);
         }

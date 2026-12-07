@@ -50,9 +50,11 @@ final class SyntheticReferenceCatalogBuilderTest extends KernelTestCase
         }
 
         self::assertCount(26, $package->districts);
-        self::assertCount(24, $perArea);
+        self::assertCount(25, $perArea);
         self::assertSame(['06611', '06633'], $perArea['Kassel']);
-        self::assertSame(['06413', '06438'], $perArea['Offenbach']);
+        // #2231: the city and the county of Offenbach are two areas, as in the import (#2109).
+        self::assertSame(['06413'], $perArea['Offenbach']);
+        self::assertSame(['06438'], $perArea['Kreis Offenbach']);
     }
 
     public function testTheSameSeedGivesTheSameBytes(): void
@@ -92,7 +94,7 @@ final class SyntheticReferenceCatalogBuilderTest extends KernelTestCase
             self::assertTrue(HesseDistrictPolygons::contains($name, $hospital->coordinates->lat, $hospital->coordinates->lng), $hospital->name);
         }
 
-        self::assertCount(24, $covered);
+        self::assertCount(25, $covered);
     }
 
     #[DataProvider('seeds')]
