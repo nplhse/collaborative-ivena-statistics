@@ -53,12 +53,13 @@ Each card is compared with the period of the same length before it, which ends w
 period starts. The comparison line reads, for example, "+38.5 % vs. previous 90 days" and turns green or red
 depending on which direction is better. When there is nothing to compare with, it reads
 "No previous value to compare". "Active users" always counts 30 days (raw rows are kept for 30 days only) and
-says so when another period is selected.
+says so when another period is selected. "Active hospitals" is today's status, ignores the switch, says "status today"
+when another period than 30 days is selected, and has no comparison line (#2111).
 
 | Card | Value | Secondary line | Change |
 |------|-------|----------------|--------|
 | Active users | MAU: distinct users in the last 30 days | DAU (today) and WAU (last 7 days) | Relative change in percent against the stored MAU of the day 30 days ago ([rolling users](../analytics/aggregation-and-retention.md#rolling-weekly-and-monthly-users)); none until that day has a stored MAU |
-| Active hospitals | Hospitals that participate today and have a `kpi_daily` row with at least one successful import (completed or partial) in the period | Number of hospitals that participate today | Difference in hospitals; the previous period uses the same participating hospitals |
+| Active hospitals | Hospitals that participate today and whose [upload cycle](../import/import-pipeline.md#upload-cycle-check) is on track or delayed today, not late (chosen rhythm, else the derived cycle; `ImportCycleMonitor`). A participating hospital without a cycle assessment (no chosen rhythm and fewer than `minimum_imports` imports, or a chosen rhythm without any import) counts when it has a `kpi_daily` row with at least one successful import (completed or partial) in the last 30 Berlin calendar days including today (`ActiveHospitalCounter`, #2111) | Number of hospitals that participate today | None (today's status) |
 | Records imported | Rows read minus rows rejected, from completed, partial and failed imports (global rows) | Rows read and number of imports | Relative change in percent, one decimal; none when the previous period has no imported records |
 | Rejection rate | Rows rejected / rows read × 100, two decimals; "–" when no rows were read | Rows rejected of rows read | Difference in percentage points; none when one of the periods has no rows; lower is better |
 

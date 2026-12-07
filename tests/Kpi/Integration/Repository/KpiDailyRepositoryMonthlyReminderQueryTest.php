@@ -66,29 +66,29 @@ final class KpiDailyRepositoryMonthlyReminderQueryTest extends DatabaseKernelTes
         self::assertNull($rate);
     }
 
-    public function testCountActiveHospitalsLast30DaysCountsDistinctHospitalsWithSuccessfulImports(): void
+    public function testParticipatingHospitalsWithASuccessfulImportInTheLast30Days(): void
     {
-        $firstHospitalId = $this->createHospitalId();
-        $secondHospitalId = $this->createHospitalId();
-        $inactiveHospitalId = $this->createHospitalId();
-        $this->insertHospitalKpi($firstHospitalId, '2026-06-15', 50, 5);
-        $this->insertHospitalKpi($firstHospitalId, '2026-06-01', 50, 5);
-        $this->insertHospitalKpi($secondHospitalId, '2026-06-15', 40, 4);
-        $this->insertHospitalKpi($inactiveHospitalId, '2026-06-15', 10, 1, successfulImports: 0);
+        $first = $this->createHospitalId();
+        $second = $this->createHospitalId();
+        $withoutSuccess = $this->createHospitalId();
+        $notParticipating = (int) HospitalFactory::createOne(['isParticipating' => false])->getId();
+        $this->insertHospitalKpi($first, '2026-06-15', 50, 5);
+        $this->insertHospitalKpi($first, '2026-06-01', 50, 5);
+        $this->insertHospitalKpi($second, '2026-06-15', 40, 4);
+        $this->insertHospitalKpi($withoutSuccess, '2026-06-15', 10, 1, successfulImports: 0);
+        $this->insertHospitalKpi($notParticipating, '2026-06-15', 10, 0);
 
-        $count = $this->repository->countActiveHospitalsLast30Days();
+        $ids = $this->repository->participatingHospitalIdsWithSuccessfulImportLast30Days();
 
-        self::assertSame(2, $count);
+        self::assertSame([$first, $second], $ids, 'each hospital once; not without a successful import, not when not participating (#2111)');
     }
 
     #[DataProvider('provideBoundaryDays')]
-    public function testCountActiveHospitalsLast30DaysStartsThirtyDaysBackIncludingToday(string $date, int $expected): void
+    public function testTheLast30DaysStartThirtyDaysBackIncludingToday(string $date, int $expected): void
     {
         $this->insertHospitalKpi($this->createHospitalId(), $date, 50, 5);
 
-        $count = $this->repository->countActiveHospitalsLast30Days();
-
-        self::assertSame($expected, $count);
+        self::assertCount($expected, $this->repository->participatingHospitalIdsWithSuccessfulImportLast30Days());
     }
 
     /**

@@ -69,7 +69,7 @@ final class DashboardOperationsTest extends WebTestCase
         );
         self::assertCount(1, $crawler->filter('[data-kpi-card="active_users"] a[href*="/admin/operations/usage-analytics/overview"]'));
         self::assertSame('of 0 participating hospitals', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-detail]')->text());
-        self::assertSame('±0 vs. previous 30 days', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]')->text());
+        self::assertCount(0, $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]'), "today's status, no comparison (#2111)");
         self::assertSame('–', $crawler->filter('[data-kpi-card="rejection_rate"] [data-kpi-value]')->text(), 'no rows, no rate');
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="records_imported"] [data-kpi-change]')->text());
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-change]')->text(), 'no stored MAU 30 days ago');
@@ -111,7 +111,8 @@ final class DashboardOperationsTest extends WebTestCase
         $text = $crawler->text();
         self::assertStringContainsString('Key metrics (last 90 days)', $text);
         self::assertStringContainsString('Imports per day (last 90 days)', $text);
-        self::assertSame('±0 vs. previous 90 days', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]')->text());
+        self::assertSame('of 0 participating hospitals · status today', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-detail]')->text());
+        self::assertCount(0, $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]'));
         self::assertStringContainsString('always 30 days', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-detail]')->text());
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-change]')->text());
     }

@@ -56,9 +56,11 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
 
         [$hospitals, $records, $rejection] = $this->cards();
 
+        // No hospital has a cycle assessment here (no imports), so the 30-day fallback applies (#2111, K1).
         self::assertSame(2, $hospitals->value, 'A and B; not the non-participating one, not the one without a successful import');
-        self::assertSame(['participating' => 3], $hospitals->detail?->getParameters());
-        self::assertEquals(new KpiChangeDto(1.0, KpiChangeDto::UNIT_COUNT), $hospitals->change, 'previous period: A only');
+        self::assertSame('kpi.card.active_hospitals.detail', $hospitals->detail?->getMessage());
+        self::assertSame(['participating' => 3], $hospitals->detail->getParameters());
+        self::assertNull($hospitals->change, "today's status has no comparison (K2)");
 
         self::assertSame(360, $records->value);
         self::assertSame(['total' => 400, 'imports' => 3], $records->detail?->getParameters());
@@ -78,7 +80,7 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
         [$hospitals, $records, $rejection] = $this->cards();
 
         self::assertSame(0, $hospitals->value);
-        self::assertEquals(new KpiChangeDto(0.0, KpiChangeDto::UNIT_COUNT), $hospitals->change);
+        self::assertNull($hospitals->change);
         self::assertSame(45, $records->value);
         self::assertNull($records->change?->delta, 'no records in the previous period');
         self::assertSame(10.0, $rejection->value);
@@ -104,7 +106,11 @@ final class KpiDashboardServiceCardsTest extends DatabaseKernelTestCase
         $this->insertGlobal('2026-08-21', imports: 1, total: 50, rejected: 0);
         $this->insertGlobal('2026-05-23', imports: 9, total: 999, rejected: 999); // before both periods
 
-        [, $records, $rejection] = self::getContainer()->get(KpiDashboardService::class)->getCards(90)->cards;
+        [$hospitals, $records, $rejection] = self::getContainer()->get(KpiDashboardService::class)->getCards(90)->cards;
+
+        // Active hospitals ignore the switch and say so (#2111, K2).
+        self::assertSame('kpi.card.active_hospitals.detail_today', $hospitals->detail?->getMessage());
+        self::assertNull($hospitals->change);
 
         self::assertSame(80, $records->value);
         self::assertEquals(new KpiChangeDto(60.0, KpiChangeDto::UNIT_PERCENT), $records->change, '(80 − 50) / 50');

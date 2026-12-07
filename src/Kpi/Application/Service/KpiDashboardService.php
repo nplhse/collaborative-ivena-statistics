@@ -21,6 +21,7 @@ final readonly class KpiDashboardService
 
     public function __construct(
         private KpiDailyRepository $kpiDailyRepository,
+        private ActiveHospitalCounter $activeHospitalCounter,
         private AdminLinkGeneratorInterface $adminLinkGenerator,
         private ClockInterface $clock,
     ) {
@@ -36,7 +37,8 @@ final readonly class KpiDashboardService
 
     /**
      * The KPI cards for the last `$days` Berlin calendar days including today, each compared with the `$days` days
-     * before. Definitions: docs/04-features/kpi/kpi-aggregation.md#admin-kpi-row.
+     * before. "Active hospitals" is today's status instead, without a comparison (#2111).
+     * Definitions: docs/04-features/kpi/kpi-aggregation.md#admin-kpi-row.
      */
     public function getCards(int $days = self::PERIODS[0]): KpiCardsDto
     {
@@ -45,8 +47,7 @@ final readonly class KpiDashboardService
 
         $current = $this->kpiDailyRepository->globalTotalsInRange($from, $toExclusive);
         $previous = $this->kpiDailyRepository->globalTotalsInRange($previousFrom, $from);
-        $activeHospitals = $this->kpiDailyRepository->countActiveParticipatingHospitalsInRange($from, $toExclusive);
-        $previousActiveHospitals = $this->kpiDailyRepository->countActiveParticipatingHospitalsInRange($previousFrom, $from);
+        $activeHospitals = $this->activeHospitalCounter->count();
 
         $imported = $current['recordsTotal'] - $current['recordsRejected'];
         $previousImported = $previous['recordsTotal'] - $previous['recordsRejected'];
@@ -59,10 +60,12 @@ final readonly class KpiDashboardService
                 value: $activeHospitals,
                 detailUrl: $this->adminLinkGenerator->hospitalCrudIndexUrl(),
                 icon: 'fas fa-hospital',
-                detail: new TranslatableMessage('kpi.card.active_hospitals.detail', [
-                    'participating' => $this->kpiDailyRepository->countParticipatingHospitals(),
-                ], 'admin'),
-                change: new KpiChangeDto((float) ($activeHospitals - $previousActiveHospitals), KpiChangeDto::UNIT_COUNT),
+                // Today's status, whatever the period; says so when another period than the default is selected.
+                detail: new TranslatableMessage(
+                    self::PERIODS[0] === $days ? 'kpi.card.active_hospitals.detail' : 'kpi.card.active_hospitals.detail_today',
+                    ['participating' => $this->kpiDailyRepository->countParticipatingHospitals()],
+                    'admin',
+                ),
             ),
             new KpiCardDto(
                 label: new TranslatableMessage('kpi.card.records_imported', domain: 'admin'),
