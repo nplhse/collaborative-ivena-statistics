@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Engagement\Application\Dto\MonthlyReminderTrigger;
 use App\Engagement\Application\MonthlyReminderContentBuilder;
+use App\Engagement\Application\MonthlyReminderEmailFooter;
 use App\Engagement\Application\MonthlyReminderSender;
 use App\Engagement\UI\Console\Input\MonthlyReminderPreviewInput;
 use App\Shared\Application\Locale\LocaleResolver;
@@ -39,6 +40,7 @@ final readonly class MonthlyReminderPreviewCommand
         private LocalMailCatcher $mailCatcher,
         #[Autowire(param: 'app.mailer_dsn')] private string $mailerDsn,
         private ClockInterface $clock,
+        private MonthlyReminderEmailFooter $emailFooter,
     ) {
     }
 
@@ -96,6 +98,8 @@ final readonly class MonthlyReminderPreviewCommand
                 'app_title' => 'Preview',
                 'greetingName' => $owner?->getUserIdentifier(),
                 'emailTone' => 'info',
+                // As the delivery adds it, so the preview shows the email as sent (#2277).
+                'emailFooter' => $this->emailFooter->forLocale($ownerLocale),
             ]);
         $this->bodyRenderer->render($previewEmail);
         $html = (string) $previewEmail->getHtmlBody();

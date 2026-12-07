@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Notification\Infrastructure\Delivery;
 
 use App\Notification\Application\Contract\NotificationEmailCustomizerInterface;
+use App\Notification\Application\Contract\NotificationEmailFooterInterface;
 use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Definition\UnknownNotificationTypeException;
 use App\Notification\Application\Delivery\NotificationEmailContent;
 use App\Notification\Application\Inbox\InboxEntry;
-use App\Notification\Domain\Enum\NotificationChannel;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Mail\MailConfig;
 use App\User\Domain\Entity\User;
@@ -57,6 +57,7 @@ final readonly class NotificationEmailFactory
         private NotificationRegistry $registry,
         #[AutowireIterator(NotificationEmailCustomizerInterface::TAG)]
         private iterable $customizers,
+        private NotificationEmailFooterInterface $footer,
     ) {
     }
 
@@ -94,7 +95,7 @@ final readonly class NotificationEmailFactory
             ->context([
                 'greetingName' => $recipient->getUsername(),
                 ...$content->context,
-                'emailFooter' => $this->footer($type, $locale),
+                'emailFooter' => $this->footer->footer($type, $locale),
             ]);
 
         $replyTo = $this->mailConfig->replyTo();
@@ -156,37 +157,6 @@ final readonly class NotificationEmailFactory
         }
 
         return $this->translator->trans($key, $entry->parameters, $entry->translationDomain, $locale);
-    }
-
-    /**
-     * @return array{text: string, settingsUrl: ?string}
-     */
-    private function footer(string $type, string $locale): array
-    {
-        try {
-            $definition = $this->registry->get($type);
-        } catch (UnknownNotificationTypeException) {
-            // A delivery of a type that is no longer declared still goes out, without reason and link.
-            return [
-                'text' => $this->translator->trans('notification.email.footer.generic', ['app' => $this->mailConfig->appName], 'notification', $locale),
-                'settingsUrl' => null,
-            ];
-        }
-
-        if (!$definition->configurable || \in_array(NotificationChannel::Email, $definition->mandatoryChannels, true)) {
-            return [
-                'text' => $this->translator->trans('notification.email.footer.account', ['app' => $this->mailConfig->appName], 'notification', $locale),
-                'settingsUrl' => null,
-            ];
-        }
-
-        $label = $this->translator->trans($definition->labelKey(), [], $definition->translationDomain, $locale);
-        $settingsUrl = $this->urlGenerator->generate('app_settings_notifications', ['type' => $type], UrlGeneratorInterface::ABSOLUTE_URL);
-
-        return [
-            'text' => $this->translator->trans('notification.email.footer.reason', ['app' => $this->mailConfig->appName, 'label' => $label], 'notification', $locale),
-            'settingsUrl' => $settingsUrl.'#notification-type-'.$type,
-        ];
     }
 
     private function actionUrl(InboxEntry $entry): ?string
