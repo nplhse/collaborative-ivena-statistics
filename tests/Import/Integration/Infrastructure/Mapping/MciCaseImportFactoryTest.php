@@ -20,6 +20,7 @@ use App\Import\Application\Exception\ReferenceNotFoundException;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Mapping\MciCaseImportFactory;
+use App\Import\Infrastructure\Mapping\MciCaseRowMapper;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -95,6 +96,38 @@ final class MciCaseImportFactoryTest extends KernelTestCase
 
         self::assertSame('mci-hash-1', $mciCase->getMciId());
         self::assertSame('mci-title-1', $mciCase->getMciTitle());
+    }
+
+    /**
+     * #1980: an MCI case entered after the patient arrived keeps both times as recorded.
+     */
+    public function testArrivalBeforeAllocationTimeKeepsBothTimes(): void
+    {
+        $dto = $this->makeDto();
+        $dto->createdAt = '07.01.2025 10:19';
+        $dto->arrivalAt = '07.01.2025 10:14';
+
+        $mciCase = $this->factory->fromDto($dto, $this->import);
+
+        self::assertSame(['2025-01-07 10:19', '2025-01-07 10:14'], [$mciCase->getCreatedAt()?->format('Y-m-d H:i'), $mciCase->getArrivalAt()?->format('Y-m-d H:i')]);
+    }
+
+    /**
+     * #2035: the department the mapper derives from the speciality resolves like a named one.
+     */
+    public function testAMciRowWithoutDepartmentGetsTheGeneralDepartmentOfItsSpeciality(): void
+    {
+        SpecialityFactory::createOne(['name' => 'Innere Medizin']);
+        DepartmentFactory::createOne(['name' => 'Allgemeine Innere Medizin']);
+        $this->factory->warm();
+        $mapped = new MciCaseRowMapper()->mapAssoc(['fachgebiet' => 'Innere Medizin', 'fachbereich' => '']);
+        $dto = $this->makeDto();
+        $dto->speciality = $mapped->speciality;
+        $dto->department = $mapped->department;
+
+        $mciCase = $this->factory->fromDto($dto, $this->import);
+
+        self::assertSame(['Innere Medizin', 'Allgemeine Innere Medizin'], [$mciCase->getSpeciality()?->getName(), $mciCase->getDepartment()?->getName()]);
     }
 
     public function testImportAndHospitalReferencesAreMarkedReadOnly(): void

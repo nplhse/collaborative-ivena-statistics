@@ -11,6 +11,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Tests\Support\Import\RefusingImportDataRemover;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -26,6 +27,12 @@ final class DeleteImportControllerTest extends WebTestCase
 {
     use Factories;
 
+    protected function tearDown(): void
+    {
+        RefusingImportDataRemover::reset();
+        parent::tearDown();
+    }
+
     /**
      * DeleteImportStoryTest walks the same flow; this keeps the controller's success branch covered by tests/Import.
      */
@@ -40,6 +47,25 @@ final class DeleteImportControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/import');
         self::assertNull(self::getContainer()->get(ImportRepository::class)->find($importId));
+    }
+
+    /**
+     * #2037: a data remover refuses the deletion; the owner returns to the import page with the reason.
+     */
+    public function testARefusedDeletionKeepsTheImportAndShowsTheReason(): void
+    {
+        $client = self::createClient();
+        [$owner, $importId] = $this->createImportForOwner();
+        RefusingImportDataRemover::refuse($importId);
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
+
+        $client->submit($crawler->filter('#import-delete-modal form')->form());
+
+        self::assertResponseRedirects('/import/'.$importId);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger, .alert-error, [role="alert"]', RefusingImportDataRemover::REASON);
+        self::assertNotNull(self::getContainer()->get(ImportRepository::class)->find($importId));
     }
 
     public function testForeignParticipantCannotDeleteImport(): void

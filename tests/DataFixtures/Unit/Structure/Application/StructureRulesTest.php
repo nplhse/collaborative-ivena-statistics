@@ -16,6 +16,7 @@ use App\DataFixtures\Structure\Dto\ObstetricsLevel;
 use App\DataFixtures\Structure\Dto\StrokeUnitLevel;
 use App\DataFixtures\Structure\Dto\StructurePatternSet;
 use App\DataFixtures\Structure\Dto\TraumaLevel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class StructureRulesTest extends TestCase
@@ -28,30 +29,44 @@ final class StructureRulesTest extends TestCase
     /**
      * The weights of one tier and size are shares in five percent steps that sum to 1.
      */
-    public function testTheDefaultWeightsOfEveryTierAndSizeSumToOne(): void
+    #[DataProvider('tiersAndSizes')]
+    public function testTheDefaultWeightsOfEveryTierAndSizeSumToOne(string $tier, string $size): void
     {
-        $set = new DefaultStructurePatterns()->get();
-        foreach (StructureRules::TIERS as $tier) {
-            foreach (StructureRules::SIZES as $size) {
-                self::assertEqualsWithDelta(1.0, array_sum($set->weightsFor($tier, $size)), 0.0001, $tier.'/'.$size);
-            }
-        }
-        self::assertSame(['basic-general' => 0.55, 'basic-obstetrics' => 0.20, 'basic-cardio' => 0.10, 'basic-stroke' => 0.10, 'basic-neurosurgery' => 0.05], $set->weightsFor('Basic', 'Small'));
+        self::assertEqualsWithDelta(1.0, array_sum(new DefaultStructurePatterns()->get()->weightsFor($tier, $size)), 0.0001);
+    }
+
+    public function testASmallBasicCareHospitalIsMostlyAGeneralHospital(): void
+    {
+        self::assertSame(['basic-general' => 0.55, 'basic-obstetrics' => 0.20, 'basic-cardio' => 0.10, 'basic-stroke' => 0.10, 'basic-neurosurgery' => 0.05], new DefaultStructurePatterns()->get()->weightsFor('Basic', 'Small'));
     }
 
     /**
-     * The structure uses the department keys of the generator vocabulary (#875), every field is the
-     * speciality key its departments are written with, and every generator department has a place.
+     * The structure uses the department keys of the generator vocabulary (#875), and every generator department
+     * has a place.
      */
-    public function testTheStructureUsesTheGeneratorKeys(): void
+    public function testEveryGeneratorDepartmentHasAPlaceInTheStructure(): void
     {
         self::assertEqualsCanonicalizing(array_keys(GeneratorKeys::DEPARTMENTS), DepartmentStructure::all());
-        foreach (DepartmentStructure::FIELDS as $field => $departments) {
-            foreach ($departments as $department) {
-                self::assertSame($field, GeneratorKeys::DEPARTMENTS[$department]['speciality'], $department);
-            }
+    }
+
+    /**
+     * Every field is the speciality key its departments are written with.
+     */
+    #[DataProvider('fields')]
+    public function testAFieldIsTheSpecialityOfItsDepartments(string $field): void
+    {
+        foreach (DepartmentStructure::FIELDS[$field] as $department) {
+            self::assertSame($field, GeneratorKeys::DEPARTMENTS[$department]['speciality'], $department);
         }
+    }
+
+    public function testTheCoreDepartmentsAreLabelledLikeTheCatalog(): void
+    {
         self::assertSame(['Kardiologie', 'Gastroenterologie', 'Pulmologie', 'Allgemeinchirurgie', 'Unfallchirurgie'], DepartmentStructure::labels(DepartmentStructure::CORE));
+    }
+
+    public function testResourcesImplyTheirDepartments(): void
+    {
         self::assertSame(['neurosurgery', 'stroke-unit', 'general-neurology', 'obstetrics', 'prenatal-medicine', 'neonatology', 'general-paediatrics'], DepartmentStructure::impliedBy(new HospitalResources(
             neurosurgery: true,
             strokeUnit: StrokeUnitLevel::REGIONAL,
@@ -114,31 +129,92 @@ final class StructureRulesTest extends TestCase
 
     public function testASetNeedsAConfigurationForEveryTierAndSize(): void
     {
-        $set = new StructurePatternSet(
+        self::assertSame([
+            'no configuration for Extended/Small', 'no configuration for Extended/Medium', 'no configuration for Extended/Large',
+            'no configuration for Full/Small', 'no configuration for Full/Medium', 'no configuration for Full/Large',
+        ], StructureRules::setViolations($this->onlyBasicCare()));
+    }
+
+    /**
+     * @param list<string> $blocked
+     */
+    #[DataProvider('capabilityGates')]
+    public function testACapabilityGateBlocksItsCodeWithoutTheCapability(HospitalResources $resources, array $blocked): void
+    {
+        self::assertSame($blocked, $this->onlyBasicCare()->blockedIndications($resources));
+    }
+
+    public function testADepartmentGateNeedsAKnownDepartment(): void
+    {
+        self::assertSame(['department gate "79": unknown department "dermatology"'], StructureRules::setViolations($this->withDepartmentGates()));
+    }
+
+    /**
+     * @param list<string> $departments
+     * @param list<string> $blocked
+     */
+    #[DataProvider('departmentGates')]
+    public function testDepartmentGatesBlockCodesWhoseDepartmentIsMissing(array $departments, array $blocked): void
+    {
+        self::assertSame($blocked, $this->withDepartmentGates()->blockedByDepartments($departments));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function tiersAndSizes(): iterable
+    {
+        foreach (StructureRules::TIERS as $tier) {
+            foreach (StructureRules::SIZES as $size) {
+                yield $tier.'/'.$size => [$tier, $size];
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function fields(): iterable
+    {
+        foreach (array_keys(DepartmentStructure::FIELDS) as $field) {
+            yield $field => [$field];
+        }
+    }
+
+    /**
+     * @return iterable<string, array{HospitalResources, list<string>}>
+     */
+    public static function capabilityGates(): iterable
+    {
+        yield 'without a cath lab' => [new HospitalResources(), ['332']];
+        yield 'with a cath lab' => [new HospitalResources(cathlab: true), []];
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function departmentGates(): iterable
+    {
+        yield 'with urology' => [['cardiology', 'urology'], ['72', '79']];
+        yield 'without any department' => [[], ['71', '72', '79']];
+    }
+
+    private function onlyBasicCare(): StructurePatternSet
+    {
+        return new StructurePatternSet(
             [new HospitalConfiguration('only-basic', ['Basic' => ['Small' => 1.0, 'Medium' => 1.0, 'Large' => 1.0]], new HospitalResources())],
             gates: ['332' => Capability::CATHLAB],
             resusShares: ['basic' => 0.02],
         );
-
-        self::assertSame([
-            'no configuration for Extended/Small', 'no configuration for Extended/Medium', 'no configuration for Extended/Large',
-            'no configuration for Full/Small', 'no configuration for Full/Medium', 'no configuration for Full/Large',
-        ], StructureRules::setViolations($set));
-        self::assertSame(['332'], $set->blockedIndications(new HospitalResources()));
-        self::assertSame([], $set->blockedIndications(new HospitalResources(cathlab: true)));
     }
 
-    public function testDepartmentGatesBlockCodesWhoseDepartmentIsMissing(): void
+    private function withDepartmentGates(): StructurePatternSet
     {
-        $set = new StructurePatternSet(
+        return new StructurePatternSet(
             array_values(new DefaultStructurePatterns()->get()->configurations),
             gates: [],
             resusShares: ['basic' => 0.02],
             departmentGates: ['71' => 'urology', '72' => 'ophthalmology', '79' => 'dermatology'],
         );
-
-        self::assertSame(['department gate "79": unknown department "dermatology"'], StructureRules::setViolations($set));
-        self::assertSame(['72', '79'], $set->blockedByDepartments(['cardiology', 'urology']));
-        self::assertSame(['71', '72', '79'], $set->blockedByDepartments([]));
     }
 }

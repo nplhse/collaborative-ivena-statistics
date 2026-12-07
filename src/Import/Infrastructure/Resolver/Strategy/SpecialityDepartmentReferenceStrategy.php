@@ -43,6 +43,8 @@ final class SpecialityDepartmentReferenceStrategy
             $this->remember($this->specialityIdByKey, $this->key((string) $speciality->getName()), $id, (string) $speciality->getName());
         }
 
+        // The alias owners are loaded, persisted rows (NOT NULL foreign key); the null checks below only narrow the
+        // nullable getId() of the entities and fail loudly should that ever change.
         foreach ($this->em->getRepository(SpecialityAlias::class)->findBy([], ['name' => 'ASC']) as $alias) {
             $id = $alias->getSpeciality()->getId();
             if (null === $id) {

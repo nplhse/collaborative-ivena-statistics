@@ -87,8 +87,8 @@ final readonly class RepairIndicationCorruptionCommand
             $io->warning(sprintf(
                 'Import #%d (%s) skipped: source file %s (%s).',
                 $skipped->importId,
-                $skipped->hospitalName ?? 'unknown hospital',
-                $skipped->filePath ?? '(empty path)',
+                $skipped->hospitalName,
+                '' === $skipped->filePath ? '(empty path)' : $skipped->filePath,
                 $skipped->sourceStatus->value,
             ));
         }
@@ -146,9 +146,9 @@ final readonly class RepairIndicationCorruptionCommand
         foreach ($candidates as $candidate) {
             $rows[] = [
                 (string) $candidate->importId,
-                $candidate->hospitalName ?? '-',
-                $candidate->importName ?? '-',
-                $candidate->filePath ?? '-',
+                $candidate->hospitalName,
+                $candidate->importName,
+                $candidate->filePath,
                 (string) $candidate->rejectCount,
                 $candidate->sourceStatus->value,
             ];

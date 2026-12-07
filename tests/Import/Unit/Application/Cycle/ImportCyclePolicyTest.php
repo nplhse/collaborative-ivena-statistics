@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * #770 with the default settings: cycle = median gap (at least 7 days), delayed after 1.5 cycles (rounded down),
- * late after 3 cycles (at least 30 days), judged from 4 imports on. A chosen rhythm (#2101, ADR 050) has fixed
+ * late after 3 cycles (at least 30 days), judged from 4 imports on. A chosen rhythm (#2101, ADR 051) has fixed
  * deadlines in days since the last import: monthly 45/90, quarterly 120/182, yearly 425/545.
  */
 final class ImportCyclePolicyTest extends TestCase

@@ -9,36 +9,68 @@ use App\DataFixtures\Pattern\Application\DefaultDistributionPatterns;
 use App\DataFixtures\Pattern\Application\DefaultPatternPackage;
 use App\DataFixtures\Pattern\Application\IndicationGroups;
 use App\DataFixtures\Pattern\Application\PatternSet;
+use App\DataFixtures\Pattern\Package\PatternPackage;
 use App\Tests\DataFixtures\Unit\Pattern\Package\PatternPackageTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The code defaults round-trip through writer, reader and validator unchanged (#883).
  */
 final class DefaultPatternPackageTest extends PatternPackageTestCase
 {
-    public function testTheCodeDefaultsRoundTripUnchanged(): void
+    public function testTheWrittenCodeDefaultsReadAsAValidPackage(): void
     {
-        $written = $this->writer()->seal(DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00')));
-        $result = $this->reader()->readJson($this->writer()->encode($written));
+        $result = $this->reader()->readJson($this->writer()->encode($this->defaults()));
 
         self::assertSame([], $result->violations);
         self::assertTrue($result->isValid());
-        $read = $result->package;
+    }
 
-        $defaults = PatternSet::defaults();
-        $fromPackage = PatternSet::fromPackage($read);
-        self::assertSame(DefaultDistributionPatterns::names(), $fromPackage->segmentNames());
-        foreach (DefaultDistributionPatterns::names() as $name) {
-            self::assertSame($defaults->get($name)->distributions, $fromPackage->get($name)->distributions, $name.': same tables in the same order');
-        }
-        self::assertEquals($defaults->indicationGroups(), $fromPackage->indicationGroups(), 'same indication groups, departments by label again');
-        self::assertSame(array_keys(IndicationGroups::all()), array_keys($fromPackage->indicationGroups()->all()), 'same order');
+    public function testTheReadPackageHasTheSegmentsOfTheCodeDefaults(): void
+    {
+        self::assertSame(DefaultDistributionPatterns::names(), PatternSet::fromPackage($this->roundTrip())->segmentNames());
+    }
+
+    /**
+     * Same tables in the same order.
+     */
+    #[DataProvider('segments')]
+    public function testASegmentRoundTripsUnchanged(string $name): void
+    {
+        self::assertSame(PatternSet::defaults()->get($name)->distributions, PatternSet::fromPackage($this->roundTrip())->get($name)->distributions);
+    }
+
+    /**
+     * Same indication groups in the same order, departments by label again.
+     */
+    public function testTheIndicationGroupsRoundTripUnchanged(): void
+    {
+        $groups = PatternSet::fromPackage($this->roundTrip())->indicationGroups();
+
+        self::assertEquals(PatternSet::defaults()->indicationGroups(), $groups);
+        self::assertSame(array_keys(IndicationGroups::all()), array_keys($groups->all()));
+    }
+
+    public function testASetRecordsTheChecksumOfItsPackage(): void
+    {
+        $written = $this->defaults();
+        $read = $this->roundTrip();
 
         self::assertSame($written->meta->checksum->value, $read->meta->checksum->value);
-        self::assertSame($read->meta->checksum->value, $fromPackage->source, 'the set records the package checksum');
-        self::assertSame(PatternSet::DEFAULTS, $defaults->source);
-        self::assertSame(['segments' => 3, 'indication_groups' => \count(IndicationGroups::all()), 'indications' => 53], $read->meta->counts);
-        self::assertSame(DefaultPatternPackage::SOURCE, $read->meta->source);
+        self::assertSame($read->meta->checksum->value, PatternSet::fromPackage($read)->source);
+    }
+
+    public function testTheCodeDefaultsAreTheirOwnSource(): void
+    {
+        self::assertSame(PatternSet::DEFAULTS, PatternSet::defaults()->source);
+    }
+
+    public function testTheMetaCountsAndNamesTheSourceOfThePackage(): void
+    {
+        $meta = $this->roundTrip()->meta;
+
+        self::assertSame(['segments' => 3, 'indication_groups' => \count(IndicationGroups::all()), 'indications' => 53], $meta->counts);
+        self::assertSame(DefaultPatternPackage::SOURCE, $meta->source);
     }
 
     public function testDepartmentsAreKeyedByTheGeneratorKey(): void
@@ -63,15 +95,47 @@ final class DefaultPatternPackageTest extends PatternPackageTestCase
         self::assertStringContainsString('"hours": {', $build(), 'hours are an object, not a list');
     }
 
-    public function testTheChecksumIgnoresMetaAndLayout(): void
+    public function testTheChecksumIgnoresTheDateOfThePackage(): void
     {
-        $writer = $this->writer();
-        $october = $writer->seal(DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00')));
-        $november = $writer->seal(DefaultPatternPackage::build(new \DateTimeImmutable('2026-11-01T00:00:00+00:00')));
-        self::assertSame($october->meta->checksum->value, $november->meta->checksum->value);
+        self::assertSame($this->defaults()->meta->checksum->value, $this->defaults('2026-11-01')->meta->checksum->value);
+    }
 
-        // Compact JSON and whole numbers written without fraction read as the same package.
+    /**
+     * Compact JSON and whole numbers written without fraction read as the same package.
+     */
+    public function testTheChecksumIgnoresTheLayout(): void
+    {
         $compact = str_replace('"present": 1.0', '"present": 1', $this->encode($this->defaultsData(), false));
+
         self::assertTrue($this->reader()->readJson($compact)->isValid());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function segments(): iterable
+    {
+        foreach (DefaultDistributionPatterns::names() as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    /**
+     * The sealed package of the code defaults, built on a day.
+     */
+    private function defaults(string $day = '2026-10-01'): PatternPackage
+    {
+        return $this->writer()->seal(DefaultPatternPackage::build(new \DateTimeImmutable($day.'T00:00:00+00:00')));
+    }
+
+    /**
+     * The code defaults, written and read back.
+     */
+    private function roundTrip(): PatternPackage
+    {
+        $result = $this->reader()->readJson($this->writer()->encode($this->defaults()));
+        self::assertInstanceOf(PatternPackage::class, $result->package);
+
+        return $result->package;
     }
 }

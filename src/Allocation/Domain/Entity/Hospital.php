@@ -73,7 +73,7 @@ class Hospital implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $participatingSince = null;
 
-    /** Null: not chosen, the reminder stays monthly and the upload cycle is derived from the history (ADR 050). */
+    /** Null: not chosen, the reminder stays monthly and the upload cycle is derived from the history (ADR 051). */
     #[ORM\Column(length: 16, nullable: true, enumType: SubmissionRhythm::class)]
     private ?SubmissionRhythm $submissionRhythm = null;
 

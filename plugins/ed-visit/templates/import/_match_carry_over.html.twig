@@ -1,0 +1,27 @@
+{# Match decisions carried over by the last reprocess of an allocation or ed_visit import (ADR 050, #2108). #}
+{% set d = 'encounter' %}
+<twig:Card title="{{ 'encounter.carry_over.title'|trans({}, d) }}" data-test="match-carry-over">
+    {% if ed_visit|default(false) %}
+        <p class="mb-2" data-test="match-carry-over-ed-visit">
+            {{ 'encounter.carry_over.ed_visit_counts'|trans({replaced: carry_over.replacedVisits, restored: carry_over.restored, dropped: carry_over.dropped, ambiguous: carry_over.ambiguous}, d) }}
+        </p>
+    {% elseif carry_over.restoredAt is null %}
+        <p class="mb-2" data-test="match-carry-over-pending">{{ 'encounter.carry_over.pending'|trans({}, d) }}</p>
+    {% else %}
+        <p class="mb-2" data-test="match-carry-over-counts">
+            {{ 'encounter.carry_over.counts'|trans({restored: carry_over.restored, dropped: carry_over.dropped, ambiguous: carry_over.ambiguous}, d) }}
+        </p>
+        {% if carry_over.validationRestored + carry_over.validationDropped + carry_over.validationAmbiguous > 0 %}
+            <p class="mb-2" data-test="match-carry-over-validation">
+                {{ 'encounter.carry_over.validation_counts'|trans({restored: carry_over.validationRestored, dropped: carry_over.validationDropped, ambiguous: carry_over.validationAmbiguous}, d) }}
+            </p>
+        {% endif %}
+        <p class="text-secondary small mb-2">
+            {{ 'encounter.carry_over.restored_at'|trans({date: carry_over.restoredAt|date('d.m.Y H:i')}, d) }}
+            {{ 'encounter.carry_over.help'|trans({}, d) }}
+        </p>
+    {% endif %}
+    <a class="btn btn-outline-primary btn-sm" href="{{ path('app_tools_encounter_review_hospital', {id: hospital_id}) }}">
+        {{ 'encounter.carry_over.open_review'|trans({}, d) }}
+    </a>
+</twig:Card>

@@ -9,6 +9,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\User\Domain\Factory\UserFactory;
+use Symfony\Component\Clock\Clock;
 use Zenstruck\Foundry\LazyValue;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -30,7 +31,9 @@ final class ImportFactory extends PersistentObjectFactory
     protected function defaults(): array
     {
         return [
-            'createdAt' => \DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisDecade()),
+            // The (mocked) clock, not a random date: production code orders and filters imports by `created_at`
+            // (deduplication keeper, upload cycles, KPI windows), so a test that depends on it sets it explicitly (#2209).
+            'createdAt' => Clock::get()->now(),
             'createdBy' => LazyValue::new(static fn (): object => UserFactory::random()),
             'fileExtension' => 'csv',
             'fileMimeType' => self::faker()->randomElement(['text/csv', 'text/plain']),

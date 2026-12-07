@@ -8,7 +8,9 @@ use App\DataFixtures\Pattern\Application\DefaultPatternPackage;
 use App\DataFixtures\Pattern\Application\InvalidPatternPackageException;
 use App\DataFixtures\Pattern\Application\PatternSet;
 use App\DataFixtures\Pattern\Application\PatternSetLoader;
+use App\DataFixtures\Pattern\Package\PatternPackage;
 use App\Tests\DataFixtures\Unit\Pattern\Package\PatternPackageTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
@@ -30,24 +32,41 @@ final class PatternSetLoaderTest extends PatternPackageTestCase
         new Filesystem()->remove($this->projectDir);
     }
 
-    public function testDefaultsAndAnEmptySettingSelectTheCodeDefaults(): void
+    #[DataProvider('defaultSettings')]
+    public function testDefaultsAndAnEmptySettingSelectTheCodeDefaults(string $setting): void
     {
-        $loader = new PatternSetLoader($this->reader(), $this->projectDir);
+        $set = new PatternSetLoader($this->reader(), $this->projectDir)->load($setting);
 
-        self::assertSame(PatternSet::DEFAULTS, $loader->load('defaults')->source);
-        self::assertTrue($loader->load(' ')->isDefaults());
+        self::assertTrue($set->isDefaults());
+        self::assertSame(PatternSet::DEFAULTS, $set->source);
     }
 
     public function testAFileNameIsReadFromVarPatterns(): void
     {
-        $package = $this->writer()->seal(DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00')));
-        $this->writer()->write($this->projectDir.'/var/patterns/tuned.json', $package);
+        $package = $this->tunedPackage();
         $loader = new PatternSetLoader($this->reader(), $this->projectDir);
 
         $set = $loader->load('tuned.json');
 
         self::assertSame($package->meta->checksum->value, $set->source);
-        self::assertSame($set, $loader->load($this->projectDir.'/var/patterns/tuned.json'), 'a package is read once per path');
+    }
+
+    public function testAPackageIsReadOncePerPath(): void
+    {
+        $this->tunedPackage();
+        $loader = new PatternSetLoader($this->reader(), $this->projectDir);
+        $set = $loader->load('tuned.json');
+
+        self::assertSame($set, $loader->load($this->projectDir.'/var/patterns/tuned.json'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function defaultSettings(): iterable
+    {
+        yield 'defaults' => ['defaults'];
+        yield 'empty' => [' '];
     }
 
     public function testAnInvalidPackageFailsWithEveryProblem(): void
@@ -58,14 +77,10 @@ final class PatternSetLoaderTest extends PatternPackageTestCase
         new Filesystem()->dumpFile($this->projectDir.'/var/patterns/broken.json', $this->encode($data));
         $loader = new PatternSetLoader($this->reader(), $this->projectDir);
 
-        try {
-            $loader->load('broken.json');
-            self::fail('an invalid package is refused');
-        } catch (InvalidPatternPackageException $exception) {
-            self::assertStringStartsWith($this->projectDir.'/var/patterns/broken.json is not a valid pattern package (2 problem(s)', $exception->getMessage());
-            self::assertStringContainsString('indication_groups.332.departments.Kardiologie', $exception->getMessage());
-            self::assertStringContainsString('fallback_group', $exception->getMessage());
-        }
+        $this->expectException(InvalidPatternPackageException::class);
+        $this->expectExceptionMessageMatches('~^'.preg_quote($this->projectDir.'/var/patterns/broken.json is not a valid pattern package (2 problem(s)', '~').'.*indication_groups\.332\.departments\.Kardiologie.*fallback_group~s');
+
+        $loader->load('broken.json');
     }
 
     public function testAMissingFileFails(): void
@@ -74,5 +89,16 @@ final class PatternSetLoaderTest extends PatternPackageTestCase
         $this->expectExceptionMessage('File not found');
 
         new PatternSetLoader($this->reader(), $this->projectDir)->load('missing.json');
+    }
+
+    /**
+     * Writes the code defaults as `var/patterns/tuned.json`.
+     */
+    private function tunedPackage(): PatternPackage
+    {
+        $package = $this->writer()->seal(DefaultPatternPackage::build(new \DateTimeImmutable('2026-10-01T00:00:00+00:00')));
+        $this->writer()->write($this->projectDir.'/var/patterns/tuned.json', $package);
+
+        return $package;
     }
 }

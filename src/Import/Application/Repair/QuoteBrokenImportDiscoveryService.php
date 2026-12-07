@@ -66,20 +66,20 @@ SQL;
 
         $sql .= ' GROUP BY i.id, i.name, i.file_path, h.name ORDER BY i.id ASC';
 
-        /** @var list<array{import_id: int|string, import_name: ?string, file_path: ?string, hospital_name: ?string, reject_count: int|string}> $rows */
+        // import.name, import.file_path and hospital.name are NOT NULL, and the joins are inner joins.
+        /** @var list<array{import_id: int|string, import_name: string, file_path: string, hospital_name: string, reject_count: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);
 
         $ready = [];
         $skipped = [];
 
         foreach ($rows as $row) {
-            $filePath = $row['file_path'];
-            $status = $this->sourceFileGate->inspect(\is_string($filePath) ? $filePath : null);
+            $status = $this->sourceFileGate->inspect($row['file_path']);
             $candidate = new QuoteBrokenImportCandidate(
                 importId: (int) $row['import_id'],
                 importName: $row['import_name'],
                 hospitalName: $row['hospital_name'],
-                filePath: \is_string($filePath) ? $filePath : null,
+                filePath: $row['file_path'],
                 rejectCount: (int) $row['reject_count'],
                 sourceStatus: $status,
             );

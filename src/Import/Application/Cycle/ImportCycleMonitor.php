@@ -42,7 +42,7 @@ final class ImportCycleMonitor
         $this->assessments = [];
         $history = $this->reader->completedAllocationImports($now->modify(\sprintf('-%d months', $this->historyMonths)));
 
-        // A chosen rhythm replaces the derived cycle; the derived one stays as the observed hint (ADR 050).
+        // A chosen rhythm replaces the derived cycle; the derived one stays as the observed hint (ADR 051).
         $chosen = $this->reader->chosenRhythms();
         foreach ($chosen as $hospitalId => ['rhythm' => $rhythm, 'lastImport' => $lastImport]) {
             if ($lastImport instanceof \DateTimeImmutable) {

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Import\UI\Http\Presenter;
 
+use App\Import\Application\Contracts\ImportDetailSectionProviderInterface;
+use App\Import\Application\DTO\ImportDetailSection;
 use App\Import\Application\DTO\ImportTypeDetailSection;
 use App\Import\Application\DTO\ImportTypeRecordAction;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\UI\Http\Presenter\Coverage\ImportCoverageViewFactory;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -29,6 +32,9 @@ final readonly class ImportDetailViewFactory
         private UrlGeneratorInterface $urlGenerator,
         private ImportCoverageViewFactory $coverageViewFactory,
         private ImportTypeExtensionRegistry $typeExtensions,
+        /** @var iterable<ImportDetailSectionProviderInterface> */
+        #[AutowireIterator(ImportDetailSectionProviderInterface::TAG)]
+        private iterable $sectionProviders = [],
     ) {
     }
 
@@ -47,6 +53,7 @@ final readonly class ImportDetailViewFactory
         $importedCount = $import->getRowsPassed() ?? 0;
         $coverage = $this->coverageViewFactory->create($import);
         $typeSection = ImportType::ENCOUNTER === $type ? $this->typeExtensions->for($type)?->detailSection($import) : null;
+        $sections = $this->sections($import);
 
         return match ($type) {
             ImportType::ALLOCATION => new ImportDetailView(
@@ -71,6 +78,7 @@ final readonly class ImportDetailViewFactory
                 ],
                 coverage: $coverage,
                 showsDeduplicationBreakdown: true,
+                sections: $sections,
             ),
             ImportType::CLOSURE => new ImportDetailView(
                 typeLabel: $this->trans('label.import.type.closure'),
@@ -87,6 +95,7 @@ final readonly class ImportDetailViewFactory
                     ),
                 ],
                 coverage: $coverage,
+                sections: $sections,
             ),
             // Owned by the Encounter context, which adds its report section and record links (`import.type_extension`).
             ImportType::ENCOUNTER => new ImportDetailView(
@@ -99,8 +108,25 @@ final readonly class ImportDetailViewFactory
                 recordActions: $this->extensionRecordActions($typeSection),
                 coverage: $coverage,
                 typeSection: $typeSection,
+                sections: $sections,
             ),
         };
+    }
+
+    /**
+     * @return list<ImportDetailSection>
+     */
+    private function sections(Import $import): array
+    {
+        $sections = [];
+        foreach ($this->sectionProviders as $provider) {
+            $section = $provider->section($import);
+            if ($section instanceof ImportDetailSection) {
+                $sections[] = $section;
+            }
+        }
+
+        return $sections;
     }
 
     /**

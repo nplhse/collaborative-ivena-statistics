@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\DataFixtures\Application;
 
+use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
 use App\Encounter\Contract\Schema\EncounterField;
+use App\Tests\Support\Encounter\HandMadeAllocations;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EdVisitExport;
+use Cois\Plugin\EdVisit\DataFixtures\Application\EncounterShares;
 use Cois\Plugin\EdVisit\DataFixtures\Application\GeneratedEncounters;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterExports;
+use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterGenerator;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterKey;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterTruth;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisitKind;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,23 +27,34 @@ final class SyntheticEncounterFilesTest extends TestCase
 {
     private const string VECTORS = __DIR__.'/../../../../../../tests/Encounter/DataPrep/fixtures/fingerprint-vectors.json';
 
-    public function testKeyFollowsTheFingerprintRuleOfTheTool(): void
+    public function testTheKeyCheckFollowsTheRuleOfTheTool(): void
     {
-        /** @var array{key: string, keyCheck: string, vectors: list<array{caseNumber: string, input: string, visitFingerprint: string, caseKey: string}>} $data */
-        $data = json_decode((string) file_get_contents(self::VECTORS), true, flags: \JSON_THROW_ON_ERROR);
-        $key = SyntheticEncounterKey::fromHex($data['key']);
+        $data = self::vectorFile();
 
-        self::assertSame($data['keyCheck'], $key->checkValue());
-        foreach ($data['vectors'] as $vector) {
-            [, , $source, $anchor] = explode('|', $vector['input']);
-            self::assertSame($vector['visitFingerprint'], $key->visitFingerprint($vector['caseNumber'], $source, $anchor), $vector['input']);
-            self::assertSame($vector['caseKey'], $key->caseKey($vector['caseNumber']));
-        }
+        self::assertSame($data['keyCheck'], SyntheticEncounterKey::fromHex($data['key'])->checkValue());
+    }
+
+    #[DataProvider('fingerprintVectors')]
+    public function testTheVisitFingerprintFollowsTheRuleOfTheTool(string $caseNumber, string $input, string $fingerprint): void
+    {
+        [, , $source, $anchor] = explode('|', $input);
+
+        self::assertSame($fingerprint, SyntheticEncounterKey::fromHex(self::vectorFile()['key'])->visitFingerprint($caseNumber, $source, $anchor));
+    }
+
+    #[DataProvider('caseKeyVectors')]
+    public function testTheCaseKeyFollowsTheRuleOfTheTool(string $caseNumber, string $caseKey): void
+    {
+        self::assertSame($caseKey, SyntheticEncounterKey::fromHex(self::vectorFile()['key'])->caseKey($caseNumber));
+    }
+
+    public function testATimestampWithMinutesGetsTheSeconds00(): void
+    {
+        $key = SyntheticEncounterKey::forHospital(740, 'a');
 
         self::assertSame(
             $key->visitFingerprint('42', 'admission', '2026-10-06T23:59:00'),
             $key->keysOf('42', ['ed_admission_at' => '2026-10-06T23:59', 'first_assessment_contact_at' => ''])['visit_fingerprint'],
-            'Minute precision gets the seconds :00.',
         );
     }
 
@@ -48,13 +64,21 @@ final class SyntheticEncounterFilesTest extends TestCase
         SyntheticEncounterKey::forHospital(740, 'a')->visitFingerprint('42', 'admission', '06.10.2026 23:59');
     }
 
-    public function testKeyIsFixedPerSeedAndHospitalAndReadableByTheTool(): void
+    public function testTheKeyIsFixedPerSeedAndHospital(): void
+    {
+        self::assertSame(SyntheticEncounterKey::forHospital(740, 'a')->hex(), SyntheticEncounterKey::forHospital(740, 'a')->hex());
+    }
+
+    #[DataProvider('otherHospitalsAndSeeds')]
+    public function testAnotherSeedOrHospitalGetsAnotherKey(int $seed, string $hospital): void
+    {
+        self::assertNotSame(SyntheticEncounterKey::forHospital(740, 'a')->hex(), SyntheticEncounterKey::forHospital($seed, $hospital)->hex());
+    }
+
+    public function testTheKeyFileIsReadableByTheTool(): void
     {
         $key = SyntheticEncounterKey::forHospital(740, 'a');
 
-        self::assertSame($key->hex(), SyntheticEncounterKey::forHospital(740, 'a')->hex());
-        self::assertNotSame($key->hex(), SyntheticEncounterKey::forHospital(740, 'b')->hex());
-        self::assertNotSame($key->hex(), SyntheticEncounterKey::forHospital(741, 'a')->hex());
         self::assertSame(
             ['format' => 'encounter-key', 'version' => 1, 'label' => 'Test', 'created' => '2026-11-12', 'key' => $key->hex(), 'check' => $key->checkValue()],
             $key->keyFile('Test', '2026-11-12'),
@@ -80,6 +104,24 @@ final class SyntheticEncounterFilesTest extends TestCase
         self::assertSame('', $first->rows[2]['cells']['first_assessment_contact_at']);
         self::assertSame('2026-10-15T10:07', $second->rows[1]['cells']['first_assessment_contact_at']);
         self::assertSame('', $second->rows[3]['cells']['first_assessment_contact_at']);
+    }
+
+    /**
+     * With the hand-made allocations and 10 % late assessments, part 2 repeats visits of days 11–20 with and
+     * without a late assessment, and every visit is in at least one part.
+     */
+    public function testOverlappingExportsOfGeneratedVisitsHoldEveryVisit(): void
+    {
+        $generated = new SyntheticEncounterGenerator(new RandomStreams())->generate(740, '0193f0a6-1111-7000-8000-000000000001', new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-10-31'), HandMadeAllocations::october2026(), new EncounterShares(lateAssessment: 0.10));
+
+        [$first, $second] = SyntheticEncounterExports::overlapping($generated, new \DateTimeImmutable('2026-10-01'));
+
+        $inFirst = array_fill_keys(array_map(spl_object_id(...), $first->visits()), true);
+        $repeated = array_filter($second->visits(), static fn (SyntheticVisit $visit): bool => isset($inFirst[spl_object_id($visit)]));
+        $refilled = array_filter($repeated, static fn (SyntheticVisit $visit): bool => $visit->lateAssessment);
+        self::assertGreaterThan(\count($refilled), \count($repeated), 'known visits');
+        self::assertNotSame([], $refilled, 'late assessments');
+        self::assertSame(\count($generated->visits), \count($first->rows) + \count($second->rows) - \count($repeated));
     }
 
     public function testExportFileHasManifestHeaderAndKeyedRows(): void
@@ -111,6 +153,46 @@ final class SyntheticEncounterFilesTest extends TestCase
         ], $truth['visits'][0]['visit_fingerprints']);
         self::assertSame('self_presenter', $truth['visits'][0]['kind']);
         self::assertSame([7], $truth['allocations_without_visit']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function fingerprintVectors(): iterable
+    {
+        foreach (self::vectorFile()['vectors'] as $vector) {
+            yield $vector['input'] => [$vector['caseNumber'], $vector['input'], $vector['visitFingerprint']];
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function caseKeyVectors(): iterable
+    {
+        foreach (self::vectorFile()['vectors'] as $vector) {
+            yield $vector['input'] => [$vector['caseNumber'], $vector['caseKey']];
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function otherHospitalsAndSeeds(): iterable
+    {
+        yield 'another hospital' => [740, 'b'];
+        yield 'another seed' => [741, 'a'];
+    }
+
+    /**
+     * @return array{key: string, keyCheck: string, vectors: list<array{caseNumber: string, input: string, visitFingerprint: string, caseKey: string}>}
+     */
+    private static function vectorFile(): array
+    {
+        /** @var array{key: string, keyCheck: string, vectors: list<array{caseNumber: string, input: string, visitFingerprint: string, caseKey: string}>} $data */
+        $data = json_decode((string) file_get_contents(self::VECTORS), true, flags: \JSON_THROW_ON_ERROR);
+
+        return $data;
     }
 
     private function visit(string $caseNumber, string $admission, bool $late = false): SyntheticVisit

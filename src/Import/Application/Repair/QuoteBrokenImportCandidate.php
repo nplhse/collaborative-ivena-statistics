@@ -10,9 +10,9 @@ final readonly class QuoteBrokenImportCandidate
 {
     public function __construct(
         public int $importId,
-        public ?string $importName,
-        public ?string $hospitalName,
-        public ?string $filePath,
+        public string $importName,
+        public string $hospitalName,
+        public string $filePath,
         public int $rejectCount,
         public ImportSourceFileStatus $sourceStatus,
     ) {

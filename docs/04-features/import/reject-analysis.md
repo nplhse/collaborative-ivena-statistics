@@ -29,6 +29,10 @@ Columns: `count`, `field`, `rejected_value`, `reason`, `example_file`, `example_
 - `example_file` uses `Import.filePath`, otherwise `Import.name`.
 - `example_raw_row` is only populated with `--include-examples` (max 2000 characters).
 
+The Markdown output (`--format=md`) is a readable summary table with `Count`, `Field`, `Rejected value`, `Reason` and
+`Example` (file and line, as far as known). It leaves out the transformer hint and the raw row; use CSV or JSON for
+those.
+
 ## Notes
 
 - Does not repair data, write stammdaten, or re-run imports — analysis and export only.

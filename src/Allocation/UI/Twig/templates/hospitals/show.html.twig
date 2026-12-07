@@ -215,7 +215,7 @@
                                     <span class="text-secondary">-</span>
                                 {% endif %}
                             </div>
-                            {# Only for those who may change it (owner, administrators): ADR 050. #}
+                            {# Only for those who may change it (owner, administrators): ADR 051. #}
                             {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::EDIT'), hospital) %}
                                 <div id="hospital-submission-rhythm" class="mb-2">
                                     <twig:ux:icon name="tabler:calendar-time" width="1.5em" height="1.5em"  />

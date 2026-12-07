@@ -16,7 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Form\Type\ComparisonType;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Filter on the computed import cycle status of a hospital (#770, ADR 050), which is not a column: the provider
+ * Filter on the computed import cycle status of a hospital (#770, ADR 051), which is not a column: the provider
  * returns hospital id => status key of every assessed hospital. `NONE` selects the participating hospitals without an
  * assessment ("no regular cycle" or "no import yet"); non-participating hospitals never match.
  */

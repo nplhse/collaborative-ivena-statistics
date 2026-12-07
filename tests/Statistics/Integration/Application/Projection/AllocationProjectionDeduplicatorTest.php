@@ -87,6 +87,29 @@ final class AllocationProjectionDeduplicatorTest extends KernelTestCase
         self::assertSame(1, $result->deletedFromOtherImports);
     }
 
+    public function testExecuteForHospitalHandsTheAllocationsToDeleteToTheCallerFirst(): void
+    {
+        self::bootKernel();
+
+        $seed = $this->seedReferenceGraph();
+        /** @var CaseIdHasher $hasher */
+        $hasher = self::getContainer()->get(CaseIdHasher::class);
+        $fixture = $this->seedDuplicatePair($seed, $hasher->hashFrom('998877'));
+        $connection = self::getContainer()->get(Connection::class);
+        $olderAllocation = (int) $connection->fetchOne('SELECT id FROM allocation WHERE import_id = ?', [$fixture['olderImportId']]);
+
+        /** @var AllocationProjectionDeduplicator $deduplicator */
+        $deduplicator = self::getContainer()->get(AllocationProjectionDeduplicator::class);
+        $calls = [];
+        $deduplicator->executeForHospital((int) $seed['hospital']->getId(), $fixture['newerImportId'], beforeDelete: static function (array $ids) use (&$calls, $connection): void {
+            $calls[] = [$ids, (int) $connection->fetchOne('SELECT COUNT(*) FROM allocation WHERE id = ANY(CAST(? AS INT[]))', ['{'.implode(',', $ids).'}']), $connection->isTransactionActive()];
+        });
+
+        // The older import's row is the duplicate (the newest import wins); it still exists, inside the deleting transaction.
+        self::assertSame([[[$olderAllocation], 1, true]], $calls);
+        self::assertFalse($connection->fetchOne('SELECT 1 FROM allocation WHERE id = ?', [$olderAllocation]));
+    }
+
     /**
      * @param array{
      *     user: object,

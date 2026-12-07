@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
 /**
- * #2101, ADR 050: the reminder asks for the period that ended last (upload period) and shows the one before it
+ * #2101, ADR 051: the reminder asks for the period that ended last (upload period) and shows the one before it
  * (reporting period). Without a chosen rhythm it stays monthly.
  */
 final class ReminderPeriodResolverTest extends TestCase

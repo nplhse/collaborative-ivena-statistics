@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\UI\Console\Command;
 
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Filesystem\Filesystem;
@@ -22,15 +23,19 @@ final readonly class GenerateCsvFixturesCommand
     ) {
     }
 
-    public function __invoke(SymfonyStyle $io): int
-    {
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Option(description: 'Directory to write the fixtures to (default: tests/Import/Fixtures/csv of the project)', name: 'output-dir')]
+        ?string $outputDir = null,
+    ): int {
         if (!\in_array($this->kernel->getEnvironment(), ['dev', 'test'], true)) {
             $io->error(sprintf('Forbidden in "%s" environment.', $this->kernel->getEnvironment()));
 
             return Command::FAILURE;
         }
 
-        $dir = $this->kernel->getProjectDir().'/tests/Import/Fixtures/csv';
+        // The default rewrites the tracked fixtures of the encoding tests; tests pass a temporary directory (#2014).
+        $dir = $outputDir ?? $this->kernel->getProjectDir().'/tests/Import/Fixtures/csv';
         $this->fs->mkdir($dir);
 
         $csv = <<<CSV

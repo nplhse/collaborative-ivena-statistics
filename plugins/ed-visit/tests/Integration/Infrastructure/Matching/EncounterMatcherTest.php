@@ -248,6 +248,32 @@ final class EncounterMatcherTest extends KernelTestCase
         self::assertSame([0, 0], [$summary['links'], $summary['decisions']]);
     }
 
+    public function testAPreviouslyConfirmedProposalStaysAndReservesBothSides(): void
+    {
+        $hospital = $this->encounterHospital();
+        $ivena = $this->encounterImport($hospital, 'IVENA', ImportType::ALLOCATION);
+        $ed = $this->encounterImport($hospital, 'ED');
+        $a = $this->allocationAt($hospital, $ivena, '10:00');
+        $v = $this->visitAt($hospital, $ed, '10:05');
+        // A–V was confirmed before V's times changed on a reprocess (ADR 050): now a proposal marked "previously confirmed".
+        $this->encounterEntityManager()->getConnection()->executeStatement(
+            "INSERT INTO encounter_match (hospital_id, allocation_id, encounter_id, status, conflict, score, points, contributions, pass, matcher_version, time_anchor, time_difference_minutes, previously_confirmed, decided_by_id, decided_at, created_at, plausibility_decisive)
+             VALUES (?, ?, ?, 'proposed', false, 0.9697, 9, '{}', 1, '1.2.0', 'admission', 5, true, ?, '2026-11-12 09:30:00', '2026-11-12 09:00:00', false)",
+            [$hospital->getId(), $a->getId(), $v, UserFactory::createOne()->getId()],
+        );
+        // W fits A, B fits V, each with 9 points: without the reservation both would be linked automatically.
+        $w = $this->visitAt($hospital, $ed, '10:02', age: 69);
+        $b = $this->allocationAt($hospital, $ivena, '10:04', age: 69);
+
+        $this->matchDay($hospital);
+
+        // A and V stay reserved for the person; B and W only have each other: 10:02 − 10:04, same age, 9 points.
+        self::assertSame([
+            sprintf('%d-%d proposed 0.9697', $a->getId(), $v),
+            sprintf('%d-%d auto_accepted 0.9697', $b->getId(), $w),
+        ], $this->matchRows($hospital));
+    }
+
     public function testEffectiveLinksAreOneToOneInTheDatabase(): void
     {
         $hospital = $this->encounterHospital();

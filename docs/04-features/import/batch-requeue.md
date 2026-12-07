@@ -99,13 +99,18 @@ When an import is processed again (`runCount > 0`), or a run is redelivered afte
 - `allocation` and `mci_case` rows for that import
 - `assessment` records that were linked to those allocations (IDs collected before allocations are removed)
 - rows other contexts stored for the import (`ImportDataRemoverInterface`, for example the encounters it created
-  and the encounter links of its allocations)
+  and the encounter links of its allocations), after the rerun participants (`ImportRerunParticipantInterface`)
+  kept what they restore after the run
 
-> **Hospitals with encounter data:** reprocessing or requeueing an allocation import removes the IVENA
-> links and the manual review decisions of its allocations. The matcher links the new allocations again
-> automatically; manual decisions have to be made again
-> ([ADR 030](../../02-architecture/decisions/030-encounter-allocation-matching.md#runs)). The pages and
-> commands do not warn about this, because Import does not depend on Encounter.
+> **Hospitals with encounter data:** before the previous run's data is removed, the
+> [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) keep what they need. The
+> ED visit plugin keeps the manual IVENA link decisions (confirmed, rejected) and the match validation items of the
+> import's allocations and restores them after the next successful run for the new allocation with the same key
+> (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
+> ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
+> [encounter README](../encounter/README.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
+> hospital's matches. Deleting an import still removes everything.
 
 The `import` record and source CSV file are kept; only import-scoped result data is removed. Shared reference data (specialities, departments, indication catalog entries, etc.) is not deleted.
 

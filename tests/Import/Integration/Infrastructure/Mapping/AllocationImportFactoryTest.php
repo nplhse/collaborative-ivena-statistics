@@ -164,6 +164,17 @@ final class AllocationImportFactoryTest extends KernelTestCase
         $this->factory->fromDto($this->makeDto(['gender' => 'Q']), $this->import);
     }
 
+    /**
+     * #1980: an allocation entered after the patient arrived keeps both times as recorded.
+     */
+    public function testArrivalBeforeAllocationTimeKeepsBothTimes(): void
+    {
+        $allocation = $this->factory->fromDto($this->makeDto(['createdAt' => '07.01.2025 10:19', 'arrivalAt' => '07.01.2025 10:14']), $this->import);
+
+        self::assertSame('2025-01-07 10:19', $allocation->getCreatedAt()?->format('Y-m-d H:i'));
+        self::assertSame('2025-01-07 10:14', $allocation->getArrivalAt()?->format('Y-m-d H:i'));
+    }
+
     public function testInvalidArrivalDateThrows(): void
     {
         $this->expectException(InvalidDateException::class);
