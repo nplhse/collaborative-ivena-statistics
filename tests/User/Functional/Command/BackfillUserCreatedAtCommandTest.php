@@ -104,6 +104,21 @@ final class BackfillUserCreatedAtCommandTest extends KernelTestCase
         self::assertSame($updatedAtBefore, $this->fetchUpdatedAt($alice), 'the backfill is no profile change');
     }
 
+    public function testApplyTakesPrecedenceOverDryRun(): void
+    {
+        $alice = $this->createUser('alice', '2026-08-13 14:20:00');
+        $this->import($alice, HospitalFactory::createOne(['name' => 'Alice Klinik', 'owner' => $alice]), '2022-05-10 09:42:00');
+        $tester = $this->createCommandTester();
+
+        $tester->execute(['--apply' => true, '--dry-run' => true]);
+
+        $tester->assertCommandIsSuccessful();
+        $display = $tester->getDisplay(true);
+        self::assertStringContainsString('Both --apply and --dry-run were passed; --apply takes precedence.', $display);
+        self::assertStringContainsString('Updated 1 user(s).', $display);
+        self::assertSame('2022-05-10 09:42:00', $this->fetchCreatedAt($alice));
+    }
+
     private function createUser(string $username, string $createdAt): User
     {
         return UserFactory::createOne([
