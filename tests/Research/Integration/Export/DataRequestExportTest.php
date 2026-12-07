@@ -28,6 +28,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -46,6 +47,19 @@ final class DataRequestExportTest extends KernelTestCase
     private const string TOTAL = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
     private const string BY_LOCATION = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location ORDER BY h.location';
     private const string FAILING = 'SELECT count(*) / 0 AS broken, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->emptyExportsDirectory();
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->emptyExportsDirectory();
+        parent::tearDown();
+    }
 
     public function testTheApplicantCreatesAnExportWithSeveralFilesAndDownloadsIt(): void
     {
@@ -458,5 +472,14 @@ final class DataRequestExportTest extends KernelTestCase
         $archive = new \PharData($this->releases()->download($applicant, $run));
 
         self::assertSame("label,delta,allocations\n'=1+1,-42,6\n", file_get_contents($archive['data-request-'.$request->getId().'-release-1/cells.csv']->getPathname()));
+    }
+
+    /**
+     * Archives other tests left behind carry the real modification time, which the cleanup compares with the mocked
+     * clock; start and end every test with an empty export directory.
+     */
+    private function emptyExportsDirectory(): void
+    {
+        new Filesystem()->remove(glob(self::getContainer()->getParameter('app.research.exports_dir').'/*') ?: []);
     }
 }
