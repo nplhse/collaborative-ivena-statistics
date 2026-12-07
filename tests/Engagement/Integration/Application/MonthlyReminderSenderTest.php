@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Engagement\Integration\Application;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Engagement\Application\Dto\MonthlyReminderTrigger;
 use App\Engagement\Application\MonthlyReminderNotificationType;
@@ -175,6 +176,44 @@ final class MonthlyReminderSenderTest extends DatabaseKernelTestCase
         $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler, new \DateTimeImmutable('2026-03-02 08:00:00', new \DateTimeZone('Europe/Berlin')));
 
         self::assertSame(['2026-02'], $this->connection()->fetchFirstColumn('SELECT reporting_period FROM monthly_reminder_dispatch'));
+    }
+
+    /**
+     * The hospital's rhythm chooses the period (#2101): on 1 July 2026 a quarterly hospital is asked for the second
+     * quarter (reporting period Q1), on 4 January 2027 a yearly one for 2026 (reporting period 2025). The
+     * notification names the first day of the upload period and its unit.
+     *
+     * @return iterable<string, array{SubmissionRhythm, string, string, string, string, string}>
+     */
+    public static function rhythmPeriods(): iterable
+    {
+        yield 'quarterly' => [SubmissionRhythm::Quarterly, '2026-07-01 08:00:00', '2026-Q2', '2026-Q1', '2026-04-01', 'quarter'];
+        yield 'yearly' => [SubmissionRhythm::Yearly, '2027-01-04 08:00:00', '2026', '2025', '2026-01-01', 'year'];
+        yield 'monthly' => [SubmissionRhythm::Monthly, '2026-07-01 08:00:00', '2026-06', '2026-05', '2026-06-01', 'month'];
+    }
+
+    #[DataProvider('rhythmPeriods')]
+    public function testTheRhythmChoosesTheDispatchPeriod(SubmissionRhythm $rhythm, string $reference, string $uploadKey, string $reportingKey, string $periodStart, string $unit): void
+    {
+        $owner = $this->createOwner();
+        $hospital = HospitalFactory::createOne(['owner' => $owner, 'isParticipating' => true, 'submissionRhythm' => $rhythm]);
+
+        $errors = $this->sender->sendForHospital($hospital, MonthlyReminderTrigger::Scheduler, new \DateTimeImmutable($reference, new \DateTimeZone('Europe/Berlin')));
+
+        self::assertSame([], $errors);
+        self::assertSame([$uploadKey], $this->connection()->fetchFirstColumn('SELECT reporting_period FROM monthly_reminder_dispatch'));
+        $metadata = json_decode((string) $this->connection()->fetchOne(
+            'SELECT metadata FROM audit_log WHERE intent = ? ORDER BY id LIMIT 1',
+            [AuditEntry::INTENT_HOSPITAL_REMINDER_SENT],
+        ), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($metadata);
+        self::assertSame($reportingKey, $metadata['intent_metadata']['reporting_period'] ?? null);
+        $parameters = json_decode((string) $this->connection()->fetchOne('SELECT parameters FROM notification WHERE recipient_id = ?', [$owner->getId()]), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($parameters);
+        self::assertSame(
+            [$periodStart.' 12:00', $unit],
+            [new \DateTimeImmutable('@'.$parameters['period'])->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d H:i'), $parameters['periodUnit']],
+        );
     }
 
     public function testSchedulerTriggerReturnsErrorWhenAlreadySentForPeriod(): void

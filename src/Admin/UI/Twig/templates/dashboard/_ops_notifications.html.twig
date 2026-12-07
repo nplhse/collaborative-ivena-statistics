@@ -43,7 +43,7 @@
                                 {%- elseif event.intent == 'hospital.reminder_failed' -%}
                                     {{ 'ops.notifications.context.reminder_failed'|trans({
                                         hospital: subject,
-                                        period: event.reportingPeriod ? event.reportingPeriod|format_date(pattern: 'MMMM yyyy') : '–',
+                                        period: event.reportingPeriod ? event.reportingPeriod|format_date(pattern: 'MMMM yyyy') : (event.reportingPeriodLabel ?? '–'),
                                         reason: event.reasonCode
                                             ? ('ops.notifications.delivery_reason.' ~ event.reasonCode)|trans({}, 'admin')
                                             : 'ops.notifications.reason.unknown'|trans({}, 'admin'),

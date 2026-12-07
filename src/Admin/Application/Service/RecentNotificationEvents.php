@@ -134,6 +134,7 @@ final readonly class RecentNotificationEvents
             subjectId: null === $hospitalId ? null : (string) $hospitalId,
             reasonCode: MonthlyReminderFailureAuditLogger::reasonCode($row['intentMetadata']['reason'] ?? null),
             reportingPeriod: false === $reportingPeriod ? null : $reportingPeriod,
+            reportingPeriodLabel: $this->periodLabel($period),
         );
     }
 
@@ -235,5 +236,22 @@ final readonly class RecentNotificationEvents
         }
 
         return $names;
+    }
+
+    /**
+     * Quarter or year of a reminder for a quarterly or yearly rhythm (`2026-Q2` → `Q2 2026`, `2025`, #2101); null for
+     * a month, which the template formats as a date.
+     */
+    private function periodLabel(mixed $period): ?string
+    {
+        if (!\is_string($period)) {
+            return null;
+        }
+
+        if (1 === preg_match('/^(\d{4})-(Q[1-4])$/', $period, $quarter)) {
+            return $quarter[2].' '.$quarter[1];
+        }
+
+        return 1 === preg_match('/^\d{4}$/', $period) ? $period : null;
     }
 }
