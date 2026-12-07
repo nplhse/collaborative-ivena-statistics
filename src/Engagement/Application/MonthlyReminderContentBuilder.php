@@ -86,8 +86,9 @@ final readonly class MonthlyReminderContentBuilder
         $yearAgoStart = ReminderPeriodSeries::yearAgoReportingStart($period);
 
         $chart = ReminderPeriodSeries::chart($period);
-        // Monthly counts from the chart start, and for a yearly rhythm from the previous year as well.
-        $countsStart = min($chart['start'], $previousStart);
+        // Monthly counts from the chart start, the previous period (a yearly rhythm's previous year lies before its
+        // chart) and the same period a year earlier (before a monthly chart, #2275), whichever is first.
+        $countsStart = min($chart['start'], $previousStart, $yearAgoStart ?? $chart['start']);
         $monthlyRows = $this->timeSeriesQuery->countByMonthInPeriod($countsStart, null, $hospitalIds);
         $monthlyCounts = $this->chartBucketMapper->monthRowsToBucketCounts($monthlyRows);
         $periodCounts = ReminderPeriodSeries::sumByPeriod($unit, $monthlyCounts);
