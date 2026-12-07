@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DataFixtures\Generator\Application;
 
+use App\Allocation\Infrastructure\Query\AllocationImportIdsQuery;
 use App\Import\Application\Service\ImportDataCoverageCalculator;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
 use App\Import\Domain\Entity\Import;
@@ -41,6 +42,7 @@ final readonly class SyntheticDataPipeline
         private MaterializedViewRefresherInterface $materializedViews,
         private KpiAggregationService $kpis,
         private Connection $connection,
+        private AllocationImportIdsQuery $importIds,
     ) {
     }
 
@@ -158,10 +160,8 @@ final readonly class SyntheticDataPipeline
     {
         $this->connection->executeStatement('TRUNCATE allocation_stats_projection RESTART IDENTITY');
 
-        /** @var list<int|string> $importIds */
-        $importIds = $this->connection->fetchFirstColumn('SELECT DISTINCT import_id FROM allocation ORDER BY import_id ASC');
-        foreach ($importIds as $importId) {
-            $this->allocationProjection->rebuildForImport((int) $importId);
+        foreach ($this->importIds->importIdsWithAllocations() as $importId) {
+            $this->allocationProjection->rebuildForImport($importId);
         }
     }
 
