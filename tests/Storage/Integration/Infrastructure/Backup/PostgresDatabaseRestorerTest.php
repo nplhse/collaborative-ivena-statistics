@@ -7,22 +7,21 @@ namespace App\Tests\Storage\Integration\Infrastructure\Backup;
 use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Infrastructure\Backup\PostgresDatabaseRestorer;
 use App\Storage\Infrastructure\Backup\PostgresTools;
+use App\Tests\Storage\Contract\DatabaseRestorerContract;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The schema switch against a scratch database of its own: renaming schema public in the test database would
  * break every other test. The scratch database is created once per class; every test starts from a fresh schema
  * public with three allocation rows. pg_restore is replaced (CI has no client tools of the server version); the
- * stand-in creates the restored tables with SQL.
+ * stand-in creates the restored tables with SQL. What the fake shares with it is in DatabaseRestorerContract; this
+ * test adds the schemas, the dump filter, the row counts and the preflight.
  */
-final class PostgresDatabaseRestorerTest extends KernelTestCase
+final class PostgresDatabaseRestorerTest extends DatabaseRestorerContract
 {
     /** PostgreSQL cuts identifiers after 63 bytes. */
     private const int MAX_IDENTIFIER = 63;
-
-    private const string STASH = 'pre_restore_20261121t080000z';
 
     private static Connection $admin;
 
@@ -72,21 +71,19 @@ final class PostgresDatabaseRestorerTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testStashMovesTheSchemaAsideAndStartsAnEmptyOne(): void
+    public function testStashRenamesSchemaPublicAndCreatesAnEmptyOne(): void
     {
         $restorer = $this->restorer();
 
-        $stash = $restorer->stash('20261121t080000z');
+        $restorer->stash(self::SUFFIX);
 
-        self::assertSame(self::STASH, $stash);
-        self::assertSame([], $restorer->tableRows());
         self::assertSame([self::STASH, 'public'], $this->schemas());
     }
 
     public function testRestoreLeavesOutExtensionsPostgisSchemaPublicAndLockRows(): void
     {
         $restorer = $this->restorer();
-        $restorer->stash('20261121t080000z');
+        $restorer->stash(self::SUFFIX);
 
         $restorer->restore('/backups/x/database.dump');
 
@@ -100,13 +97,12 @@ final class PostgresDatabaseRestorerTest extends KernelTestCase
     public function testDiscardDropsTheStashedSchema(): void
     {
         $restorer = $this->restorer();
-        $stash = $restorer->stash('20261121t080000z');
+        $stash = $restorer->stash(self::SUFFIX);
         $restorer->restore('/backups/x/database.dump');
 
         $restorer->discard($stash);
 
         self::assertSame(['public'], $this->schemas());
-        self::assertSame(['hospital' => 2], $restorer->tableRows());
     }
 
     public function testRowCountsLeaveOutTheLockTable(): void
@@ -119,68 +115,22 @@ final class PostgresDatabaseRestorerTest extends KernelTestCase
         self::assertSame(['allocation' => 3], $rows, 'locks are runtime state, not counted in the manifest (#1452)');
     }
 
-    public function testClearDropsTheCurrentSchemaWithoutACopy(): void
+    public function testClearLeavesNoCopyOfTheSchema(): void
     {
-        $restorer = $this->restorer();
+        $this->restorer()->clear();
 
-        $restorer->clear();
-
-        self::assertSame([], $restorer->tableRows());
         self::assertSame(['public'], $this->schemas());
     }
 
-    public function testRestoreAfterClearFillsTheEmptySchema(): void
+    public function testRollbackRenamesTheStashBackToPublic(): void
     {
         $restorer = $this->restorer();
-        $restorer->clear();
-
-        $restorer->restore('/backups/x/database.dump');
-
-        self::assertSame(['hospital' => 2], $restorer->tableRows());
-    }
-
-    public function testRollbackBringsTheOldSchemaBack(): void
-    {
-        $restorer = $this->restorer();
-        $stash = $restorer->stash('20261121t080000z');
+        $stash = $restorer->stash(self::SUFFIX);
         $restorer->restore('/backups/x/database.dump');
 
         $restorer->rollback($stash);
 
-        self::assertSame(['allocation' => 3], $restorer->tableRows());
         self::assertSame(['public'], $this->schemas());
-    }
-
-    public function testRefusesAStashThatAlreadyExists(): void
-    {
-        self::$scratch->executeStatement('CREATE SCHEMA '.self::STASH);
-
-        $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('The schema pre_restore_20261121t080000z already exists.');
-
-        $this->restorer()->stash('20261121t080000z');
-    }
-
-    public function testRefusesASuffixThatIsNoSchemaName(): void
-    {
-        $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('"pre_restore_2026-11-21" is not a valid schema name.');
-
-        $this->restorer()->stash('2026-11-21');
-    }
-
-    public function testExplainsARollbackWithoutAStash(): void
-    {
-        $restorer = $this->restorer();
-
-        try {
-            $restorer->rollback('pre_restore_missing');
-            self::fail('A rollback without the stashed schema should fail.');
-        } catch (BackupFailed $failure) {
-            self::assertStringStartsWith('The previous schema could not be moved back.', $failure->getMessage());
-        }
-
-        self::assertSame(['allocation' => 3], $restorer->tableRows(), 'The failed rollback changed nothing.');
     }
 
     public function testPreflightWithoutAQueueTableReturnsTheToolVersion(): void
@@ -247,7 +197,8 @@ final class PostgresDatabaseRestorerTest extends KernelTestCase
     /**
      * The stand-in for pg_restore records the filtered table of contents in $this->lists.
      */
-    private function restorer(): PostgresDatabaseRestorer
+    #[\Override]
+    protected function restorer(): PostgresDatabaseRestorer
     {
         $toc = <<<'TOC'
             ;
@@ -273,6 +224,12 @@ final class PostgresDatabaseRestorerTest extends KernelTestCase
         });
 
         return new PostgresDatabaseRestorer(self::$scratch, $tools);
+    }
+
+    #[\Override]
+    protected function leaveStash(string $name): void
+    {
+        self::$scratch->executeStatement('CREATE SCHEMA '.self::$scratch->quoteSingleIdentifier($name));
     }
 
     /**
