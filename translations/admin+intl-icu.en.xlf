@@ -397,6 +397,10 @@
         <source>kpi.usage_trend.mau</source>
         <target>Users in 30 days</target>
       </trans-unit>
+      <trans-unit id="kpiTrend06" resname="kpi.usage_trend.right_axis">
+        <source>kpi.usage_trend.right_axis</source>
+        <target>right axis</target>
+      </trans-unit>
       <trans-unit id="kpiPeriod01" resname="kpi.period.label">
         <source>kpi.period.label</source>
         <target>Period</target>
