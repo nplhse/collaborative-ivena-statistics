@@ -157,6 +157,28 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
         self::assertSame([0, 0.0], [$content->closedDepartmentCount, $content->closedDepartmentSharePercent]);
     }
 
+    /**
+     * #2275: the year-over-year change of a monthly reminder compares the reporting month May 2026 (15 allocations) with
+     * May 2025 (10), which lies before the chart (July 2025 – June 2026): +50.0 %.
+     */
+    public function testAMonthlyReminderComparesWithTheSameMonthAYearEarlier(): void
+    {
+        $hospital = $this->createHospital();
+        $import = $this->createImport($hospital);
+        flush_after(function () use ($hospital, $import): void {
+            $this->createAllocations($hospital, $import, 15, '2026-05-15', []);
+            $this->createAllocations($hospital, $import, 15, '2026-04-15', []);
+            $this->createAllocations($hospital, $import, 10, '2025-05-15', []);
+        });
+        $this->rebuildProjection($import);
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertSame([15, 0.0], [$content->allocationCount, $content->allocationMomPercent]);
+        self::assertContains('Year-over-year volume', $this->insightTitles($content));
+        self::assertContains('+50.0% allocations compared with the same month last year.', array_map(static fn (object $insight): string => $insight->body, $content->insights));
+    }
+
     public function testMonthlyReportLinkOpensTheReportingMonthOfTheHospital(): void
     {
         $hospital = $this->createHospital();
