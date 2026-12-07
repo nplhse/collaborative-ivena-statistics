@@ -16,7 +16,6 @@ use Symfony\Component\Clock\MockClock;
  * and a MockClock. That production reads hrtime() is in `HrtimeDurationClockTest`.
  */
 #[CoversClass(NanosecondDurationClock::class)]
-#[CoversClass(ClockDurationClock::class)]
 final class NanosecondDurationClockTest extends TestCase
 {
     /** @return iterable<string, array{float, int, int, float}> */
