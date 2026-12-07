@@ -183,8 +183,8 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
         [$context, $import] = $this->startedRun();
         self::mockTime('2026-12-07 10:00:00');
         $telemetry->begin($context, $import);
-        $reader = $telemetry->timedReader(new class(InMemoryRowReader::fromAssocRows([['a' => '1']])) implements RowReaderInterface {
-            public function __construct(private readonly RowReaderInterface $inner)
+        $reader = $telemetry->timedReader(new readonly class(InMemoryRowReader::fromAssocRows([['a' => '1']])) implements RowReaderInterface {
+            public function __construct(private RowReaderInterface $inner)
             {
             }
 
