@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 class Kernel extends BaseKernel
 {
     use MicroKernelTrait;
-    public const string APP_VERSION = 'v0.3.3-beta';
+    public const string APP_VERSION = 'v0.3.4-beta';
 
     #[\Override]
     public function boot(): void
