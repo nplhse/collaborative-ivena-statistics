@@ -77,6 +77,24 @@ and reminds each participating hospital whose rhythm ends a period in the month 
 | quarterly | January, April, July, October | previous quarter, `2026-Q3` | quarter before, `2026-Q2` |
 | yearly | January | previous year, `2026` | year before, `2025` |
 
+**Content per period** (`MonthlyReminderContentBuilder`, `ReminderPeriodSeries`, R5 of #2101): the email keeps its
+sections and swaps the period unit; the texts select their wording by `unit` (`month`, `quarter`, `year`).
+
+| Section | Monthly (also without a chosen rhythm) | Quarterly | Yearly |
+|---|---|---|---|
+| Key figures, clinical profile, forced assignments, insights | reporting month | reporting quarter | reporting year |
+| Comparison | previous month (and same month a year earlier) | previous quarter (and same quarter a year earlier) | previous year |
+| Trend chart | 12 months up to the upload month | 8 quarters up to the upload quarter | the 12 months of the reporting year, none marked |
+| Import history | 12 month tiles up to the upload month | 4 quarter tiles up to the upload quarter | 3 year tiles up to the upload year |
+| Report link | monthly report | statistics dashboard for the quarter | statistics dashboard for the year |
+
+Allocation counts are read per month and summed per quarter or year; a quarter or year tile of the import history is
+green when any of its months had a successful import (by upload time, as the month tiles), amber when it only had a
+failed one. The last import is shown as stale after the rhythm's late deadline (`app.import.cycle.rhythms`: 90, 182
+or 545 days). Texts speak of the data import ("Erinnerung an Datenimport"); the type key
+`engagement.monthly_reminder` stays. Notifications stored before #2101 got `periodUnit: month` by migration, so
+their in-app text still renders.
+
 Hospitals whose rhythm is not due count as skipped with the job run metric `skipped_not_due_for_rhythm`. Manual and
 CLI sends ask for the last completed period of the hospital's rhythm on any day. The notification parameters carry
 the first day of the upload period (`period`) and its unit (`periodUnit`: `month`, `quarter`, `year`).

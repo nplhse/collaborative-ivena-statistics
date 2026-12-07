@@ -12,21 +12,21 @@
 {% set border = '#dce0e5' %}
 {% set muted = '#667382' %}
 
-{% block title %}{{ 'monthly_reminder.subject'|trans({hospital: content.hospitalName, period: content.reportingPeriodLabel}, 'engagement') }}{% endblock %}
+{% block title %}{{ 'monthly_reminder.subject'|trans({hospital: content.hospitalName, period: content.reportingPeriodLabel, unit: content.periodUnit}, 'engagement') }}{% endblock %}
 
-{% block heading %}{{ 'monthly_reminder.heading'|trans({hospital: content.hospitalName}, 'engagement') }}{% endblock %}
+{% block heading %}{{ 'monthly_reminder.heading'|trans({hospital: content.hospitalName, unit: content.periodUnit}, 'engagement') }}{% endblock %}
 
 {% block subtitle %}{{ content.reportingPeriodLabel }}{% endblock %}
 
 {% block preheader %}{{ content.preheader }}{% endblock %}
 
 {% block body %}
-    <p style="margin:0 0 24px;">{{ 'monthly_reminder.email.intro'|trans({month: content.uploadMonthLabel}, 'engagement') }}</p>
+    <p style="margin:0 0 24px;">{{ 'monthly_reminder.email.intro'|trans({month: content.uploadPeriodLabel, unit: content.periodUnit}, 'engagement') }}</p>
     {{ include('@Engagement/email/_monthly_reminder_hero_kpis.html.twig') }}
-    {{ email_ui.button(content.importCreateUrl, 'monthly_reminder.cta.upload'|trans({month: content.uploadMonthLabel}, 'engagement')) }}
-    {{ email_ui.secondary_link(content.monthlyReportUrl, 'monthly_reminder.cta.monthly_report'|trans({}, 'engagement')) }}
+    {{ email_ui.button(content.importCreateUrl, 'monthly_reminder.cta.upload'|trans({month: content.uploadPeriodLabel}, 'engagement')) }}
+    {{ email_ui.secondary_link(content.reportUrl, 'monthly_reminder.cta.monthly_report'|trans({unit: content.periodUnit}, 'engagement')) }}
     <div style="margin:32px 0 0;padding:32px 0 0;border-top:1px solid #dce0e5;">
-        <h4 style="font-weight:600;color:#232b42;font-size:16px;margin:0 0 16px;">{{ 'monthly_reminder.section.trend'|trans({}, 'engagement') }}</h4>
+        <h4 style="font-weight:600;color:#232b42;font-size:16px;margin:0 0 16px;">{{ 'monthly_reminder.section.trend'|trans({unit: content.periodUnit, year: content.reportingYear}, 'engagement') }}</h4>
         {{ include('@Engagement/email/_monthly_reminder_chart.html.twig') }}
         {% if content.trendSummary %}
             <p style="color:#667382;margin:16px 0 0;">{{ content.trendSummary }}</p>
@@ -66,8 +66,8 @@
                         <div style="color:#667382;font-size:12px;">{{ 'monthly_reminder.platform.hospitals'|trans({}, 'engagement') }}</div>
                     </td>
                     <td align="center" style="width:25%;padding:8px;">
-                        <div style="font-size:20px;font-weight:600;color:#232b42;">{{ content.platformImportsLastMonth|default('—') }}</div>
-                        <div style="color:#667382;font-size:12px;">{{ 'monthly_reminder.platform.imports'|trans({}, 'engagement') }}</div>
+                        <div style="font-size:20px;font-weight:600;color:#232b42;">{{ content.platformImports|default('—') }}</div>
+                        <div style="color:#667382;font-size:12px;">{{ 'monthly_reminder.platform.imports'|trans({unit: content.periodUnit}, 'engagement') }}</div>
                     </td>
                 </tr>
             </table>
@@ -80,10 +80,11 @@
         </div>
     {% endif %}
     <div style="margin:32px 0 0;padding:32px 0 0;border-top:1px solid #dce0e5;">
-        <h4 style="font-weight:600;color:#232b42;font-size:16px;margin:0 0 8px;">{{ 'monthly_reminder.section.submission'|trans({}, 'engagement') }}</h4>
+        <h4 style="font-weight:600;color:#232b42;font-size:16px;margin:0 0 8px;">{{ 'monthly_reminder.section.submission'|trans({unit: content.periodUnit}, 'engagement') }}</h4>
         <p style="color:#667382;margin:0 0 12px;">{{ 'monthly_reminder.submission.progress'|trans(({
-            completed: content.submissionMonthsCompleted,
-            total: content.submissionMonthsTotal,
+            completed: content.submissionPeriodsCompleted,
+            total: content.submissionPeriodsTotal,
+            unit: content.periodUnit,
         }), 'engagement') }}</p>
         {% set submissionProgress = content.submissionProgressPercent %}
         <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;height:8px;border-collapse:collapse;">
@@ -98,11 +99,11 @@
         </table>
         <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin-top:16px;border-collapse:collapse;">
             <tr>
-                {% for monthKey, status in content.submissionMonths %}
+                {% for periodKey, status in content.submissionPeriods %}
                     {% set bg = status == 'success' ? '#2fb344' : (status == 'failed' ? '#f59f00' : '#fafafa') %}
                     {% set color = status == 'success' ? '#ffffff' : '#667382' %}
                     <td style="padding:2px;">
-                        <div style="background:{{ bg }};color:{{ color }};font-size:10px;text-align:center;border-radius:4px;padding:8px 0;">{{ monthKey|slice(5, 2) }}</div>
+                        <div style="background:{{ bg }};color:{{ color }};font-size:10px;text-align:center;border-radius:4px;padding:8px 0;">{{ content.submissionLabels[periodKey] ?? periodKey }}</div>
                     </td>
                 {% endfor %}
             </tr>
@@ -114,7 +115,7 @@
     <p style="margin:32px 0 0;text-align:center;font-size:14px;">
         <a href="{{ content.statisticsDashboardUrl }}" style="color:#206bc4;text-decoration:none;">{{ 'monthly_reminder.link.dashboard'|trans({}, 'engagement') }}</a>
         &nbsp;·&nbsp;
-        <a href="{{ content.monthlyReportUrl }}" style="color:#206bc4;text-decoration:none;">{{ 'monthly_reminder.link.monthly_report'|trans({}, 'engagement') }}</a>
+        <a href="{{ content.reportUrl }}" style="color:#206bc4;text-decoration:none;">{{ 'monthly_reminder.link.monthly_report'|trans({unit: content.periodUnit}, 'engagement') }}</a>
         &nbsp;·&nbsp;
         <a href="{{ content.benchmarkingUrl }}" style="color:#206bc4;text-decoration:none;">{{ 'monthly_reminder.link.benchmarking'|trans({}, 'engagement') }}</a>
     </p>

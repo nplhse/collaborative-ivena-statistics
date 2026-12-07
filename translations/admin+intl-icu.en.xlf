@@ -219,7 +219,7 @@
       </trans-unit>
       <trans-unit id="menuSystemMonthlyReminders" resname="menu.system.monthly_reminders">
         <source>menu.system.monthly_reminders</source>
-        <target>Monthly reminders</target>
+        <target>Import reminders</target>
       </trans-unit>
       <trans-unit id="menuSystemMonitoring" resname="menu.system.monitoring">
         <source>menu.system.monitoring</source>
@@ -431,15 +431,15 @@
       </trans-unit>
       <trans-unit id="admMr01" resname="admin.hospital.action.send_reminder">
         <source>admin.hospital.action.send_reminder</source>
-        <target>Send monthly reminder</target>
+        <target>Send import reminder</target>
       </trans-unit>
       <trans-unit id="admMr02" resname="admin.hospital.action.send_reminder.confirm">
         <source>admin.hospital.action.send_reminder.confirm</source>
-        <target>Send the monthly data submission reminder for {hospital} to {owner} now?</target>
+        <target>Send the data import reminder for {hospital} to {owner} now?</target>
       </trans-unit>
       <trans-unit id="admMr03" resname="flash.admin.hospital.reminder.sent">
         <source>flash.admin.hospital.reminder.sent</source>
-        <target>Monthly reminder queued for delivery to the hospital owner.</target>
+        <target>Import reminder queued for delivery to the hospital owner.</target>
       </trans-unit>
       <trans-unit id="admPg001" resname="admin.page.action.view_public">
         <source>admin.page.action.view_public</source>
@@ -1015,7 +1015,7 @@
       </trans-unit>
       <trans-unit id="opsRd01" resname="ops.reminder_dispatch.title">
         <source>ops.reminder_dispatch.title</source>
-        <target>Monthly reminder dispatches</target>
+        <target>Import reminder dispatches</target>
       </trans-unit>
       <trans-unit id="admFsAccount" resname="admin.fieldset.account">
         <source>admin.fieldset.account</source>
@@ -1351,7 +1351,7 @@
       </trans-unit>
       <trans-unit id="admJobRunJobMonthlyReminder" resname="admin.job_run.job.monthly_reminder">
         <source>admin.job_run.job.monthly_reminder</source>
-        <target>Monthly reminders</target>
+        <target>Import reminders</target>
       </trans-unit>
       <trans-unit id="admJobRunJobAnalyticsAggregation" resname="admin.job_run.job.analytics_aggregation">
         <source>admin.job_run.job.analytics_aggregation</source>
@@ -2747,11 +2747,11 @@
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntitySingular" resname="admin.monthly_reminder_dispatch.entity.singular">
         <source>admin.monthly_reminder_dispatch.entity.singular</source>
-        <target>Monthly reminder dispatch</target>
+        <target>Import reminder dispatch</target>
       </trans-unit>
       <trans-unit id="admCrudMonthlyReminderDispatchEntityPlural" resname="admin.monthly_reminder_dispatch.entity.plural">
         <source>admin.monthly_reminder_dispatch.entity.plural</source>
-        <target>Monthly reminder dispatches</target>
+        <target>Import reminder dispatches</target>
       </trans-unit>
       <trans-unit id="admCrudUserEntitySingular" resname="admin.user.entity.singular">
         <source>admin.user.entity.singular</source>

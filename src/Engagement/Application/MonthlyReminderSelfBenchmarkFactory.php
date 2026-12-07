@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engagement\Application;
 
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Benchmarking\Application\BenchmarkCriteriaFactory;
 use App\Statistics\Benchmarking\Application\BenchmarkReportService;
@@ -19,14 +20,12 @@ final readonly class MonthlyReminderSelfBenchmarkFactory
     ) {
     }
 
-    public function build(int $hospitalId, int $reportingYear, int $reportingMonth): BenchmarkReport
+    /**
+     * The reporting period (a month, quarter or year, #2101) against the hospital's own last 12 months.
+     */
+    public function build(StatisticsFilter $reportingFilter): BenchmarkReport
     {
-        $monthFilter = $this->filterFactory->createPrimaryFilter(
-            $hospitalId,
-            StatisticsFilterPeriod::Month,
-            $reportingYear,
-            $reportingMonth,
-        );
+        $hospitalId = (int) $reportingFilter->hospitalId;
         $baselineFilter = $this->filterFactory->createPrimaryFilter(
             $hospitalId,
             StatisticsFilterPeriod::Last12Months,
@@ -34,7 +33,7 @@ final readonly class MonthlyReminderSelfBenchmarkFactory
             null,
         );
 
-        $context = new StatisticsContext(null, $monthFilter);
+        $context = new StatisticsContext(null, $reportingFilter);
 
         return $this->benchmarkReportService->build(
             $this->benchmarkCriteriaFactory->create($context, $baselineFilter),

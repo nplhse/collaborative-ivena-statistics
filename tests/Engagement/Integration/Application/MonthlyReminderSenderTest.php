@@ -181,19 +181,19 @@ final class MonthlyReminderSenderTest extends DatabaseKernelTestCase
     /**
      * The hospital's rhythm chooses the period (#2101): on 1 July 2026 a quarterly hospital is asked for the second
      * quarter (reporting period Q1), on 4 January 2027 a yearly one for 2026 (reporting period 2025). The
-     * notification names the first day of the upload period and its unit.
+     * notification names the first day of the upload period and its unit; the in-app text names the period.
      *
-     * @return iterable<string, array{SubmissionRhythm, string, string, string, string, string}>
+     * @return iterable<string, array{SubmissionRhythm, string, string, string, string, string, string}>
      */
     public static function rhythmPeriods(): iterable
     {
-        yield 'quarterly' => [SubmissionRhythm::Quarterly, '2026-07-01 08:00:00', '2026-Q2', '2026-Q1', '2026-04-01', 'quarter'];
-        yield 'yearly' => [SubmissionRhythm::Yearly, '2027-01-04 08:00:00', '2026', '2025', '2026-01-01', 'year'];
-        yield 'monthly' => [SubmissionRhythm::Monthly, '2026-07-01 08:00:00', '2026-06', '2026-05', '2026-06-01', 'month'];
+        yield 'quarterly' => [SubmissionRhythm::Quarterly, '2026-07-01 08:00:00', '2026-Q2', '2026-Q1', '2026-04-01', 'quarter', 'Bitte laden Sie die Zuweisungen für 2. Quartal 2026 hoch.'];
+        yield 'yearly' => [SubmissionRhythm::Yearly, '2027-01-04 08:00:00', '2026', '2025', '2026-01-01', 'year', 'Bitte laden Sie die Zuweisungen für 2026 hoch.'];
+        yield 'monthly' => [SubmissionRhythm::Monthly, '2026-07-01 08:00:00', '2026-06', '2026-05', '2026-06-01', 'month', 'Bitte laden Sie die Zuweisungen für Juni 2026 hoch.'];
     }
 
     #[DataProvider('rhythmPeriods')]
-    public function testTheRhythmChoosesTheDispatchPeriod(SubmissionRhythm $rhythm, string $reference, string $uploadKey, string $reportingKey, string $periodStart, string $unit): void
+    public function testTheRhythmChoosesTheDispatchPeriod(SubmissionRhythm $rhythm, string $reference, string $uploadKey, string $reportingKey, string $periodStart, string $unit, string $inAppMessage): void
     {
         $owner = $this->createOwner();
         $hospital = HospitalFactory::createOne(['owner' => $owner, 'isParticipating' => true, 'submissionRhythm' => $rhythm]);
@@ -214,6 +214,8 @@ final class MonthlyReminderSenderTest extends DatabaseKernelTestCase
             [$periodStart.' 12:00', $unit],
             [new \DateTimeImmutable('@'.$parameters['period'])->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d H:i'), $parameters['periodUnit']],
         );
+        // The in-app entry names the period by its unit (#2101).
+        self::assertSame($inAppMessage, self::getContainer()->get(TranslatorInterface::class)->trans('engagement.monthly_reminder.message', $parameters, 'notification', 'de'));
     }
 
     public function testSchedulerTriggerReturnsErrorWhenAlreadySentForPeriod(): void

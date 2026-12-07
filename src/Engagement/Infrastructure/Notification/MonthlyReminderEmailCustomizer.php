@@ -51,6 +51,7 @@ final readonly class MonthlyReminderEmailCustomizer implements NotificationEmail
         $content->subject = $this->translator->trans('monthly_reminder.subject', [
             'hospital' => $reminder->hospitalName,
             'period' => $reminder->reportingPeriodLabel,
+            'unit' => $reminder->periodUnit,
         ], 'engagement', $content->locale);
         $content->htmlTemplate = '@Engagement/email/monthly_submission_reminder.html.twig';
         $content->context = [...$content->context, 'content' => $reminder];

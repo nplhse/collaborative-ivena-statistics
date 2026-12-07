@@ -29,21 +29,36 @@ final readonly class MonthlyReminderChartBuilder
         array $allocationRows,
         string $reportingMonthKey,
     ): array {
-        $allocationCounts = $this->chartBucketMapper->mapMonthlyCounts(
+        return $this->buildFromCounts(
             $monthKeys,
+            $labels,
             $this->chartBucketMapper->monthRowsToBucketCounts($allocationRows),
+            $reportingMonthKey,
         );
+    }
 
+    /**
+     * Bars for any period keys (months `2026-11`, quarters `2026-Q3`, #2101); missing keys count 0.
+     *
+     * @param list<string>       $keys
+     * @param list<string>       $labels
+     * @param array<string, int> $counts key => allocations
+     *
+     * @return list<MonthlyReminderChartBar>
+     */
+    public function buildFromCounts(array $keys, array $labels, array $counts, string $reportingKey): array
+    {
+        $allocationCounts = array_map(static fn (string $key): int => $counts[$key] ?? 0, $keys);
         $maxValue = max(1, ...$allocationCounts);
 
         $bars = [];
-        foreach ($monthKeys as $index => $monthKey) {
-            $allocation = $allocationCounts[$index] ?? 0;
+        foreach ($keys as $index => $key) {
+            $allocation = $allocationCounts[$index];
             $bars[] = new MonthlyReminderChartBar(
-                $labels[$index] ?? $monthKey,
+                $labels[$index] ?? $key,
                 $allocation,
                 (int) round((float) $allocation / (float) $maxValue * (float) self::MAX_BAR_HEIGHT_PX),
-                $monthKey === $reportingMonthKey,
+                $key === $reportingKey,
             );
         }
 

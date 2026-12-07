@@ -23,7 +23,7 @@
       </trans-unit>
       <trans-unit id="A2cb59df75" resname="monthly_reminder.cta.monthly_report">
         <source>monthly_reminder.cta.monthly_report</source>
-        <target>Monatsbericht ansehen</target>
+        <target>{unit, select, quarter {Quartal in der Statistik ansehen} year {Jahr in der Statistik ansehen} other {Monatsbericht ansehen}}</target>
       </trans-unit>
       <trans-unit id="mrCdaTitleDe" resname="monthly_reminder.closed_department.title">
         <source>monthly_reminder.closed_department.title</source>
@@ -35,19 +35,19 @@
       </trans-unit>
       <trans-unit id="mrCdaMomDe" resname="monthly_reminder.closed_department.mom">
         <source>monthly_reminder.closed_department.mom</source>
-        <target>zum Vormonat</target>
+        <target>zum {unit, select, quarter {Vorquartal} year {Vorjahr} other {Vormonat}}</target>
       </trans-unit>
       <trans-unit id="mrCdaEmptyDe" resname="monthly_reminder.closed_department.empty">
         <source>monthly_reminder.closed_department.empty</source>
-        <target>Keine in diesem Monat.</target>
+        <target>Keine in diesem {unit, select, quarter {Quartal} year {Jahr} other {Monat}}.</target>
       </trans-unit>
       <trans-unit id="mrCdaLinkDe" resname="monthly_reminder.closed_department.link">
         <source>monthly_reminder.closed_department.link</source>
-        <target>Im Monatsbericht ansehen</target>
+        <target>{unit, select, quarter {In der Statistik ansehen} year {In der Statistik ansehen} other {Im Monatsbericht ansehen}}</target>
       </trans-unit>
       <trans-unit id="mrLinkReportDe" resname="monthly_reminder.link.monthly_report">
         <source>monthly_reminder.link.monthly_report</source>
-        <target>Monatsbericht öffnen</target>
+        <target>{unit, select, quarter {Quartal in der Statistik öffnen} year {Jahr in der Statistik öffnen} other {Monatsbericht öffnen}}</target>
       </trans-unit>
       <trans-unit id="Dea64e6ae6" resname="monthly_reminder.error.already_sent_recently">
         <source>monthly_reminder.error.already_sent_recently</source>
@@ -71,7 +71,7 @@
       </trans-unit>
       <trans-unit id="De8202f3d1" resname="monthly_reminder.error.opted_out">
         <source>monthly_reminder.error.opted_out</source>
-        <target>Der Benutzer hat die monatliche Erinnerung in seinen Benachrichtigungseinstellungen abgeschaltet (weder Web noch E-Mail).</target>
+        <target>Der Benutzer hat die Erinnerung an Datenimport in seinen Benachrichtigungseinstellungen abgeschaltet (weder Web noch E-Mail).</target>
       </trans-unit>
       <trans-unit id="De6f07bd39" resname="monthly_reminder.fallback.insight.platform.body">
         <source>monthly_reminder.fallback.insight.platform.body</source>
@@ -91,7 +91,7 @@
       </trans-unit>
       <trans-unit id="De27163738" resname="monthly_reminder.heading">
         <source>monthly_reminder.heading</source>
-        <target>Monatsübersicht: {hospital}</target>
+        <target>{unit, select, quarter {Quartalsübersicht} year {Jahresübersicht} other {Monatsübersicht}}: {hospital}</target>
       </trans-unit>
       <trans-unit id="Debab4f494" resname="monthly_reminder.insight.benchmark.body">
         <source>monthly_reminder.insight.benchmark.body</source>
@@ -155,15 +155,15 @@
       </trans-unit>
       <trans-unit id="De53687e94" resname="monthly_reminder.insight.volume_mom.body">
         <source>monthly_reminder.insight.volume_mom.body</source>
-        <target>{percent} Zuweisungen im Vergleich zum Vormonat.</target>
+        <target>{percent} Zuweisungen im Vergleich zum {unit, select, quarter {Vorquartal} year {Vorjahr} other {Vormonat}}.</target>
       </trans-unit>
       <trans-unit id="Def9b33de3" resname="monthly_reminder.insight.volume_mom.title">
         <source>monthly_reminder.insight.volume_mom.title</source>
-        <target>Volumen Monat über Monat</target>
+        <target>{unit, select, quarter {Volumen Quartal über Quartal} year {Volumen Jahr über Jahr} other {Volumen Monat über Monat}}</target>
       </trans-unit>
       <trans-unit id="De33de01c8" resname="monthly_reminder.insight.volume_yoy.body">
         <source>monthly_reminder.insight.volume_yoy.body</source>
-        <target>{percent} Zuweisungen im Vergleich zum gleichen Monat im Vorjahr.</target>
+        <target>{percent} Zuweisungen im Vergleich zum gleichen {unit, select, quarter {Quartal} other {Monat}} im Vorjahr.</target>
       </trans-unit>
       <trans-unit id="De9b0e9643" resname="monthly_reminder.insight.volume_yoy.title">
         <source>monthly_reminder.insight.volume_yoy.title</source>
@@ -171,7 +171,7 @@
       </trans-unit>
       <trans-unit id="Defc40296a" resname="monthly_reminder.kpi.allocations">
         <source>monthly_reminder.kpi.allocations</source>
-        <target>Zuweisungen (Berichtsmonat)</target>
+        <target>Zuweisungen ({unit, select, quarter {Berichtsquartal} year {Berichtsjahr} other {Berichtsmonat}})</target>
       </trans-unit>
       <trans-unit id="Deaecd814b" resname="monthly_reminder.kpi.last_import.date">
         <source>monthly_reminder.kpi.last_import.date</source>
@@ -227,11 +227,11 @@
       </trans-unit>
       <trans-unit id="De63ba8ef6" resname="monthly_reminder.platform.imports">
         <source>monthly_reminder.platform.imports</source>
-        <target>Importe im letzten Monat</target>
+        <target>Importe {unit, select, quarter {im Berichtsquartal} year {im Berichtsjahr} other {im letzten Monat}}</target>
       </trans-unit>
       <trans-unit id="De3544dcd2" resname="monthly_reminder.preheader">
         <source>monthly_reminder.preheader</source>
-        <target>{period}: {count} Zuweisungen ({delta} vs. Vormonat) — Daten für {upload_month} hochladen</target>
+        <target>{period}: {count} Zuweisungen ({delta} vs. {unit, select, quarter {Vorquartal} year {Vorjahr} other {Vormonat}}) — Daten für {upload_month} hochladen</target>
       </trans-unit>
       <trans-unit id="De65ccd827" resname="monthly_reminder.profile.gender">
         <source>monthly_reminder.profile.gender</source>
@@ -255,39 +255,39 @@
       </trans-unit>
       <trans-unit id="Dee384325a" resname="monthly_reminder.section.submission">
         <source>monthly_reminder.section.submission</source>
-        <target>Dateneinreichung — letzte 12 Monate</target>
+        <target>Datenimporte — {unit, select, quarter {letzte 4 Quartale} year {letzte 3 Jahre} other {letzte 12 Monate}}</target>
       </trans-unit>
       <trans-unit id="De78dbdc33" resname="monthly_reminder.section.trend">
         <source>monthly_reminder.section.trend</source>
-        <target>Zuweisungstrend — letzte 12 Monate</target>
+        <target>Zuweisungstrend — {unit, select, quarter {letzte 8 Quartale} year {{year} nach Monaten} other {letzte 12 Monate}}</target>
       </trans-unit>
       <trans-unit id="Dede6c3683" resname="monthly_reminder.subject">
         <source>monthly_reminder.subject</source>
-        <target>Monatsübersicht: {hospital} ({period})</target>
+        <target>{unit, select, quarter {Quartalsübersicht} year {Jahresübersicht} other {Monatsübersicht}}: {hospital} ({period})</target>
       </trans-unit>
       <trans-unit id="De19e272c5" resname="monthly_reminder.submission.gap">
         <source>monthly_reminder.submission.gap</source>
-        <target>Längste Lücke: {months} Monate ({from} – {to})</target>
+        <target>Längste Lücke: {months} {unit, select, quarter {Quartale} year {Jahre} other {Monate}} ({from} – {to})</target>
       </trans-unit>
       <trans-unit id="Deac699b6a" resname="monthly_reminder.submission.progress">
         <source>monthly_reminder.submission.progress</source>
-        <target>{completed} von {total} Monaten mit erfolgreichem Import</target>
+        <target>{completed} von {total} {unit, select, quarter {Quartalen} year {Jahren} other {Monaten}} mit erfolgreichem Import</target>
       </trans-unit>
       <trans-unit id="Dec173aa8a" resname="monthly_reminder.trend.declining">
         <source>monthly_reminder.trend.declining</source>
-        <target>In den letzten sechs Monaten ist das Volumen im Schnitt um {percent}% pro Monat gesunken.</target>
+        <target>In den letzten sechs {unit, select, quarter {Quartalen} other {Monaten}} ist das Volumen im Schnitt um {percent}% pro {unit, select, quarter {Quartal} other {Monat}} gesunken.</target>
       </trans-unit>
       <trans-unit id="Deef40537e" resname="monthly_reminder.trend.growing">
         <source>monthly_reminder.trend.growing</source>
-        <target>In den letzten sechs Monaten ist das Volumen im Schnitt um {percent}% pro Monat gewachsen.</target>
+        <target>In den letzten sechs {unit, select, quarter {Quartalen} other {Monaten}} ist das Volumen im Schnitt um {percent}% pro {unit, select, quarter {Quartal} other {Monat}} gewachsen.</target>
       </trans-unit>
       <trans-unit id="Deecfe51e7" resname="monthly_reminder.trend.growing_from_zero">
         <source>monthly_reminder.trend.growing_from_zero</source>
-        <target>Die jüngsten Monate zeigen steigende Aktivität nach einer ruhigeren Phase.</target>
+        <target>Die jüngsten {unit, select, quarter {Quartale} other {Monate}} zeigen steigende Aktivität nach einer ruhigeren Phase.</target>
       </trans-unit>
       <trans-unit id="De9db9aa4a" resname="monthly_reminder.trend.stable">
         <source>monthly_reminder.trend.stable</source>
-        <target>Das Volumen blieb in den letzten sechs Monaten relativ stabil.</target>
+        <target>Das Volumen blieb in den letzten sechs {unit, select, quarter {Quartalen} other {Monaten}} relativ stabil.</target>
       </trans-unit>
       <trans-unit id="Dedc397657" resname="monthly_reminder.urgency.benchmark">
         <source>monthly_reminder.urgency.benchmark</source>
@@ -295,7 +295,7 @@
       </trans-unit>
       <trans-unit id="b2e9902e27" resname="monthly_reminder.email.intro">
         <source>monthly_reminder.email.intro</source>
-        <target>es ist Zeit für Ihre Datenlieferung: Bitte laden Sie die Zuweisungen für {month} hoch. Hier ist Ihr Rückblick auf den Vormonat:</target>
+        <target>es ist Zeit für Ihren nächsten Datenimport: Bitte laden Sie die Zuweisungen für {month} hoch. Hier ist Ihr Rückblick auf {unit, select, quarter {das Vorquartal} year {das Vorjahr} other {den Vormonat}}:</target>
       </trans-unit>
     </body>
   </file>

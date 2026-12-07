@@ -104,7 +104,7 @@ final class HospitalCrudControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId());
 
         self::assertSame(
-            'Send the monthly data submission reminder for Klinikum Nord to hospital-owner now?',
+            'Send the data import reminder for Klinikum Nord to hospital-owner now?',
             $crawler->filter('a.action-sendMonthlyReminder')->first()->attr('data-action-confirmation-message'),
         );
     }

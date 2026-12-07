@@ -102,7 +102,7 @@ final class NotificationSettingsControllerTest extends DatabaseWebTestCase
         self::assertSelectorNotExists('[data-testid="preference-category-administration"]');
         self::assertSelectorExists('#notification-preferences-types-imports.collapse:not(.show)');
         self::assertSelectorNotExists('[data-controller="notification-preferences"] select', 'no three-state selects any more');
-        self::assertSelectorTextContains('body', 'Monthly data submission reminder');
+        self::assertSelectorTextContains('body', 'Data import reminder');
     }
 
     public function testAdministratorsSeeRoleScopedTypes(): void
