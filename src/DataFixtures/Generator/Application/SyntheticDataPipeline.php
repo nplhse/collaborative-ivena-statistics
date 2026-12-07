@@ -158,7 +158,7 @@ final readonly class SyntheticDataPipeline
      */
     public function rebuildAllocationProjection(): void
     {
-        $this->connection->executeStatement('TRUNCATE allocation_stats_projection RESTART IDENTITY');
+        $this->allocationProjection->truncate();
 
         foreach ($this->importIds->importIdsWithAllocations() as $importId) {
             $this->allocationProjection->rebuildForImport($importId);
