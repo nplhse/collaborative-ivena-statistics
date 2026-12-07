@@ -206,6 +206,7 @@ Application code never reads the wall clock directly (ADR [021](../02-architectu
 | Entities, value objects, static helpers | `Symfony\Component\Clock\Clock::get()->now()` |
 | Twig templates | `clock_now()`, e.g. `clock_now()|date('Y')`, instead of `'now'|date` |
 | Tests | `use ClockSensitiveTrait;` and `self::mockTime('2026-05-15 10:00:00')` |
+| Durations (run times, "finished in …s", telemetry) | Inject `App\Shared\Application\DateTime\DurationClockInterface`: `$started = $this->durations->start();`, later `$this->durations->elapsedMilliseconds($started)` (also `elapsedNanoseconds()`, `elapsedSeconds()`); never `microtime()` or `hrtime()` |
 
 Absolute values stay fine: `new \DateTimeImmutable('2026-05-01 00:00:00')`, `new \DateTimeImmutable('@'.$timestamp)`, `new \DateTimeImmutable($row['created_at'])`. Relative values go through the clock: `$this->clock->now()->modify('first day of this month')` instead of `new \DateTimeImmutable('first day of this month')`, `$this->clock->now()->getTimestamp()` instead of `time()`, `$this->clock->now()->format('Y')` instead of `date('Y')`.
 
@@ -214,6 +215,8 @@ Parsing with `createFromFormat()` always starts the format with `!`: `\DateTimeI
 Input strings need the same care, because PHPStan only sees constant strings (#2181). A date from a console option, a query parameter, a cursor or a form either accepts only absolute values with a strict format (`createFromFormat('!Y-m-d', $value)`, then compare `format()` with the input), or reads relative values from the clock: `new DatePoint($value, reference: $this->clock->now())` (`Symfony\Component\Clock\DatePoint`). `new \DateTimeImmutable($input)` would turn "-2 days" or "today" into the wall-clock date. Values the application stored itself (database columns, manifests) are absolute and stay fine; a cursor or link parameter comes back through the request and counts as input.
 
 Console input is declared as a string and parsed that way too, never as a typed `#[Option]` or `#[Argument]` of type `\DateTime*` (also not in a `#[MapInput]` class). Symfony resolves typed dates against the clock only inside the framework's `Application`; a command run without it, as in every `CommandTester` test, reads "yesterday" from the system time and ignores `mockTime()` (#2191).
+
+Durations follow the clock in tests (#1755, ADR 021 "Durations"). With `mockTime()` every duration is 0 until the test lets time pass with `$clock->sleep(2)`; then it is exact, so a test can expect `runTime === 2000` or "finished in 2.00s". A test that does not care about durations does nothing. Without `mockTime()` durations are real. A unit test passes `new App\Tests\Support\DateTime\ClockDurationClock($mockClock)` for `DurationClockInterface`. Production measures with the monotonic `hrtime()` (`HrtimeDurationClock`, the only place that reads it).
 
 PHPStan checks PHP only; in templates `'now'|date` reads the system time unnoticed.
 

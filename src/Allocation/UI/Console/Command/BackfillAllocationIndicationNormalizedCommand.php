@@ -6,6 +6,7 @@ namespace App\Allocation\UI\Console\Command;
 
 use App\Allocation\Application\Indication\BackfillAllocationIndicationNormalizedService;
 use App\Allocation\UI\Console\Input\BackfillAllocationIndicationNormalizedInput;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\MapInput;
@@ -25,6 +26,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
     public function __construct(
         private BackfillAllocationIndicationNormalizedService $backfillService,
         private AllocationStatsProjectionRebuildInterface $projectionRebuilder,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -44,8 +46,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
             $io->note('Dry run: no rows will be written.');
         }
 
-        // A duration, not calendar time: microtime() is allowed here (ADR 021, #1872).
-        $startedAt = microtime(true);
+        $started = $this->durations->start();
         $result = $this->backfillService->run($dryRun, $syncRaw, $backfillAllocations);
 
         $io->table(
@@ -88,7 +89,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
             $io->writeln('<comment>Projection not rebuilt. Use --rebuild-projection or <info>app:statistics:rebuild-projection</info> so Top indications reflect the backfill.</comment>');
         }
 
-        $io->success(sprintf('Backfill finished in %.2fs.', microtime(true) - $startedAt));
+        $io->success(sprintf('Backfill finished in %.2fs.', $this->durations->elapsedSeconds($started)));
 
         return Command::SUCCESS;
     }
