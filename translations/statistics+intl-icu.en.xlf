@@ -3485,6 +3485,22 @@
         <source>stats.data_quality.freshness.data_until</source>
         <target>data up to {day}</target>
       </trans-unit>
+      <trans-unit id="statsDqFreshR0En" resname="stats.data_quality.freshness.summary_rhythm_ok">
+        <source>stats.data_quality.freshness.summary_rhythm_ok</source>
+        <target>All {total, plural, one {# hospital} other {# hospitals}} with data in the period {total, plural, one {has} other {have}} data up to the end of the month, quarter or year before last of {total, plural, one {its} other {their}} import rhythm.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR1En" resname="stats.data_quality.freshness.summary_rhythm_stale">
+        <source>stats.data_quality.freshness.summary_rhythm_stale</source>
+        <target>{stale, plural, one {# of {total} hospitals with data in the period has} other {# of {total} hospitals with data in the period have}} no data up to the end of the month, quarter or year before last of their import rhythm. Figures for the end of the period may be too low.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR2En" resname="stats.data_quality.freshness.help_running_rhythm">
+        <source>stats.data_quality.freshness.help_running_rhythm</source>
+        <target>The period reaches today. Hospitals import a month, quarter or year after it has ended, depending on their import rhythm, so the last one may still be missing. Listed are hospitals with data in the period whose data stop before the end of the one before last: monthly {monthly}, quarterly {quarterly}, yearly {yearly}. Without a chosen rhythm, monthly applies.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR3En" resname="stats.data_quality.freshness.rhythm">
+        <source>stats.data_quality.freshness.rhythm</source>
+        <target>{rhythm, select, quarterly {quarterly} yearly {yearly} other {monthly}}</target>
+      </trans-unit>
       <trans-unit id="statsEv05" resname="stats.data_quality.drawer.title">
         <source>stats.data_quality.drawer.title</source>
         <target>Data quality</target>

@@ -134,11 +134,15 @@ miss its cases. This hint does **not** enter the overall level or the badge, and
 |---|---|
 | Hospitals | Hospitals with at least one allocation in scope + period. The indication filter is ignored, so a rare indication does not make every hospital look out of date |
 | Last day with data | The later of the end of the hospital's export periods (completed or partial allocation imports; an export ending exactly at midnight does not cover that day) and its last allocation in the projection, also after the period (`DataQualityHospitalLastDataDayQuery`) |
-| Reference day | Finished period (its end lies before or on today): the period's last day. Period that reaches today (running month, last 12 months, all time): the last day of the month before last (on 29 November or 3 December: 30 September or 31 October). Hospitals often upload the previous month in the first days of the next one, so the previous month may still be missing, the one before it may not. Calendar months also cover their different lengths |
+| Reference day | Finished period (its end lies before or on today): the period's last day, for every hospital. Period that reaches today (running month, last 12 months, all time): the end of the period before last of the hospital's [submission rhythm](../allocation/my-hospitals.md#submission-rhythm) (ADR 051). Monthly and without a chosen rhythm: the last day of the month before last (on 29 November or 3 December: 30 September or 31 October). Quarterly: the last day of the quarter before last (on 6 December 2026: 30 June 2026). Yearly: the last day of the year before last (on 6 December 2026: 31 December 2024). A hospital imports a month, quarter or year after it has ended, so the last one may still be missing, the one before it may not. Calendar months also cover their different lengths |
 
-A hospital is listed when its last day with data lies before the reference day. The drawer shows one summary line under
+A hospital is listed when its last day with data lies before its reference day. The drawer shows one summary line under
 the overall explanation and, when hospitals are listed, a "Data up to date" panel with each hospital's last day,
-oldest first.
+oldest first. When all hospitals with data share one reference day (a finished period, or only monthly hospitals and
+hospitals without a chosen rhythm), the summary and the panel name that day. In a period that reaches today with
+quarterly or yearly hospitals, the summary speaks of the period before last of each hospital's import rhythm, the panel
+names the reference day per rhythm, and each listed hospital shows its rhythm next to its last day
+(`DataFreshnessResult::followsRhythms()`).
 
 ## Overall level
 

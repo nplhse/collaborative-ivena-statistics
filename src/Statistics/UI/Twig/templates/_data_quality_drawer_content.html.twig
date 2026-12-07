@@ -26,10 +26,11 @@
             {% if freshness.hospitalsWithData > 0 %}
                 <p class="small mb-0 mt-2" data-testid="stats-data-quality-freshness-summary">
                     <span class="fw-semibold">{{ 'stats.data_quality.freshness.label'|trans({}, 'statistics') }}:</span>
+                    {% set summaryParameters = {stale: freshness.staleHospitals|length, total: freshness.hospitalsWithData, day: freshness.referenceDay|date('d.m.Y')} %}
                     {% if freshness.staleHospitals is empty %}
-                        {{ 'stats.data_quality.freshness.summary_ok'|trans(({total: freshness.hospitalsWithData, day: freshness.referenceDay|date('d.m.Y')}), 'statistics') }}
+                        {{ (freshness.followsRhythms ? 'stats.data_quality.freshness.summary_rhythm_ok' : 'stats.data_quality.freshness.summary_ok')|trans(summaryParameters, 'statistics') }}
                     {% else %}
-                        <span class="text-warning">{{ 'stats.data_quality.freshness.summary_stale'|trans(({stale: freshness.staleHospitals|length, total: freshness.hospitalsWithData, day: freshness.referenceDay|date('d.m.Y')}), 'statistics') }}</span>
+                        <span class="text-warning">{{ (freshness.followsRhythms ? 'stats.data_quality.freshness.summary_rhythm_stale' : 'stats.data_quality.freshness.summary_stale')|trans(summaryParameters, 'statistics') }}</span>
                     {% endif %}
                 </p>
             {% endif %}
@@ -93,13 +94,21 @@
                          data-bs-parent="#statsDataQualityDetailsAccordion">
                         <div class="accordion-body pt-2 pb-3">
                             <p class="text-secondary small mb-3">
-                                {{ (dataQualityReport.freshness.runningPeriod ? 'stats.data_quality.freshness.help_running' : 'stats.data_quality.freshness.help_finished')|trans(({day: dataQualityReport.freshness.referenceDay|date('d.m.Y')}), 'statistics') }}
+                                {% if dataQualityReport.freshness.followsRhythms %}
+                                    {% set rhythmDays = dataQualityReport.freshness.rhythmReferenceDays %}
+                                    {{ 'stats.data_quality.freshness.help_running_rhythm'|trans(({monthly: rhythmDays.monthly|date('d.m.Y'), quarterly: rhythmDays.quarterly|date('d.m.Y'), yearly: rhythmDays.yearly|date('d.m.Y')}), 'statistics') }}
+                                {% else %}
+                                    {{ (dataQualityReport.freshness.runningPeriod ? 'stats.data_quality.freshness.help_running' : 'stats.data_quality.freshness.help_finished')|trans(({day: dataQualityReport.freshness.referenceDay|date('d.m.Y')}), 'statistics') }}
+                                {% endif %}
                             </p>
                             <ul class="list-unstyled small mb-0" data-testid="stats-data-quality-freshness-list">
                                 {% for hospital in dataQualityReport.freshness.staleHospitals %}
                                     <li class="d-flex justify-content-between gap-3{% if not loop.last %} mb-1{% endif %}">
                                         <span>{{ hospital.name }}</span>
-                                        <span class="text-secondary text-nowrap">{{ 'stats.data_quality.freshness.data_until'|trans(({day: hospital.lastDay|date('d.m.Y')}), 'statistics') }}</span>
+                                        <span class="text-secondary text-end">
+                                            <span class="text-nowrap">{{ 'stats.data_quality.freshness.data_until'|trans(({day: hospital.lastDay|date('d.m.Y')}), 'statistics') }}</span>
+                                            {%- if dataQualityReport.freshness.followsRhythms %} · <span class="text-nowrap">{{ 'stats.data_quality.freshness.rhythm'|trans(({rhythm: hospital.rhythm}), 'statistics') }}</span>{% endif %}
+                                        </span>
                                     </li>
                                 {% endfor %}
                             </ul>

@@ -3161,6 +3161,22 @@
         <source>stats.data_quality.freshness.data_until</source>
         <target>Daten bis {day}</target>
       </trans-unit>
+      <trans-unit id="statsDqFreshR0De" resname="stats.data_quality.freshness.summary_rhythm_ok">
+        <source>stats.data_quality.freshness.summary_rhythm_ok</source>
+        <target>Alle {total, plural, one {# Krankenhaus} other {# Krankenhäuser}} mit Daten im Zeitraum haben Daten bis zum Ende des vorletzten Monats, Quartals oder Jahres ihres Import-Rhythmus.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR1De" resname="stats.data_quality.freshness.summary_rhythm_stale">
+        <source>stats.data_quality.freshness.summary_rhythm_stale</source>
+        <target>{stale, plural, one {# von {total} Krankenhäusern mit Daten im Zeitraum hat} other {# von {total} Krankenhäusern mit Daten im Zeitraum haben}} keine Daten bis zum Ende des vorletzten Monats, Quartals oder Jahres ihres Import-Rhythmus. Zahlen für das Ende des Zeitraums können zu niedrig sein.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR2De" resname="stats.data_quality.freshness.help_running_rhythm">
+        <source>stats.data_quality.freshness.help_running_rhythm</source>
+        <target>Der Zeitraum reicht bis heute. Krankenhäuser importieren einen Monat, ein Quartal oder ein Jahr nach dessen Ende, je nach Import-Rhythmus; der letzte darf also noch fehlen. Aufgeführt sind Krankenhäuser mit Daten im Zeitraum, deren Daten vor dem Ende des vorletzten enden: monatlich {monthly}, quartalsweise {quarterly}, jährlich {yearly}. Ohne gewählten Rhythmus gilt monatlich.</target>
+      </trans-unit>
+      <trans-unit id="statsDqFreshR3De" resname="stats.data_quality.freshness.rhythm">
+        <source>stats.data_quality.freshness.rhythm</source>
+        <target>{rhythm, select, quarterly {quartalsweise} yearly {jährlich} other {monatlich}}</target>
+      </trans-unit>
       <trans-unit id="De0ddf09f0" resname="stats.data_quality.drawer.title">
         <source>stats.data_quality.drawer.title</source>
         <target>Datenqualität</target>

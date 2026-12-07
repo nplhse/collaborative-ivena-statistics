@@ -179,8 +179,12 @@ While no rhythm is chosen, the page suggests one from the usual upload cycle the
 up to 45 days monthly, up to 182 days quarterly, above that yearly. Nothing is preselected. Hospitals with fewer than
 `minimum_imports` uploads in the window, or that do not participate, get no suggestion.
 
-Without a chosen rhythm the reminder stays monthly and the upload cycle is derived from the upload history
-([upload cycle check](../import/import-pipeline.md#upload-cycle-check)). The admin hospital list shows the rhythm
+The rhythm also sets when the data quality hint "Data up to date" lists the hospital in a period that reaches today:
+only when its data end before the end of the month, quarter or year before last
+([data quality indicator](../statistics/data-quality-indicator.md#data-up-to-date-hint-not-scored)).
+
+Without a chosen rhythm the reminder stays monthly, the data quality hint keeps the monthly rule, and the upload cycle
+is derived from the upload history ([upload cycle check](../import/import-pipeline.md#upload-cycle-check)). The admin hospital list shows the rhythm
 in its own column, with a grey *Not chosen* badge for participating hospitals; the detail page adds what that means.
 The list can be filtered by rhythm, *not chosen* included (`NullableChoiceFilter`), and by participation.
 
