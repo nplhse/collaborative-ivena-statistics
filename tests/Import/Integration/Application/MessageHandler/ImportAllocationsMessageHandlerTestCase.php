@@ -29,6 +29,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Adapter\DoctrineAllocationPersister;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Import\Doubles\HookedAllocationPersister;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -130,6 +131,7 @@ abstract class ImportAllocationsMessageHandlerTestCase extends DatabaseKernelTes
             $this->em,
             $container->get(ImportRunCommitGuard::class),
             $container->get(ImportRunTelemetry::class),
+            $container->get(DurationClockInterface::class),
         ));
         $container->set(AllocationPersisterInterface::class, $persister);
 

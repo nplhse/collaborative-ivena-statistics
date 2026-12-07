@@ -11,6 +11,7 @@ use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\DTO\ImportSummary;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunTrace;
@@ -66,6 +67,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
         private readonly Connection $connection,
         #[Target('import')]
         private readonly LoggerInterface $importLogger,
+        private readonly DurationClockInterface $durations,
     ) {
     }
 
@@ -118,13 +120,13 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
     #[\Override]
     public function timedReader(RowReaderInterface $reader): RowReaderInterface
     {
-        return $this->trace instanceof JobRunTrace ? new TimedRowReader($reader, $this) : $reader;
+        return $this->trace instanceof JobRunTrace ? new TimedRowReader($reader, $this, $this->durations) : $reader;
     }
 
     #[\Override]
     public function timedRejectWriter(RejectWriterInterface $writer): RejectWriterInterface
     {
-        return $this->trace instanceof JobRunTrace ? new TimedRejectWriter($writer, $this) : $writer;
+        return $this->trace instanceof JobRunTrace ? new TimedRejectWriter($writer, $this, $this->durations) : $writer;
     }
 
     #[\Override]
@@ -137,7 +139,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
         $this->persistNs = 0;
         $this->chunks = 0;
         $this->rowsNs = null;
-        $this->rowsStartedNs = hrtime(true);
+        $this->rowsStartedNs = $this->durations->start();
         $this->trace->startSpan('import.rows');
     }
 
@@ -147,7 +149,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
         if (!$this->trace instanceof JobRunTrace || null === $this->rowsStartedNs) {
             return;
         }
-        $this->rowsNs = hrtime(true) - $this->rowsStartedNs;
+        $this->rowsNs = $this->durations->elapsedNanoseconds($this->rowsStartedNs);
         $this->trace->addPhaseSpans([
             'import.read' => ['seconds' => (float) $this->readNs / 1e9, 'data' => ['ms' => $this->ms($this->readNs), 'rows' => $summary->total]],
             'import.map' => ['seconds' => (float) $this->mapNs() / 1e9, 'data' => ['ms' => $this->ms($this->mapNs()), 'rows' => $summary->total]],
@@ -179,7 +181,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
         }
         if (null === $this->rowsNs && null !== $this->rowsStartedNs) {
             // The loop ended with an error: its time still splits into the phases measured so far.
-            $this->rowsNs = hrtime(true) - $this->rowsStartedNs;
+            $this->rowsNs = $this->durations->elapsedNanoseconds($this->rowsStartedNs);
         }
         $seconds = $trace->seconds();
         $durationMs = $trace->durationMs();

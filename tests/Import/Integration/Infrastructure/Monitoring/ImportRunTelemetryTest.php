@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Infrastructure\Monitoring;
 
 use App\Import\Application\Contracts\ImportRunTelemetryInterface;
+use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\DTO\ImportSummary;
 use App\Import\Application\Message\ImportAllocationsMessage;
@@ -16,6 +17,7 @@ use App\Import\Infrastructure\EventSubscriber\ImportRunRetriesExhaustedSubscribe
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
 use App\Import\Infrastructure\Monitoring\TimedRejectWriter;
 use App\Import\Infrastructure\Monitoring\TimedRowReader;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
@@ -23,12 +25,16 @@ use App\Tests\Import\Doubles\InMemoryRowReader;
 use App\Tests\Import\Integration\Application\MessageHandler\ImportAllocationsMessageHandlerTestCase;
 use Doctrine\DBAL\Connection;
 use Sentry\State\HubInterface;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 
 final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCase
 {
+    use ClockSensitiveTrait;
+
     private BufferingLogger $logger;
 
     #[\Override]
@@ -167,6 +173,53 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
         self::assertIsInt($metrics['map_ms']);
     }
 
+    /**
+     * The phases follow the duration clock (#1755): reading the header takes 4 ms of mocked time, which counts as read
+     * time; the rows loop takes no time apart from it, so nothing is left for mapping.
+     */
+    public function testReadingTheHeaderCountsAsReadTime(): void
+    {
+        [$telemetry] = $this->telemetry();
+        [$context, $import] = $this->startedRun();
+        self::mockTime('2026-12-07 10:00:00');
+        $telemetry->begin($context, $import);
+        $reader = $telemetry->timedReader(new readonly class(InMemoryRowReader::fromAssocRows([['a' => '1']])) implements RowReaderInterface {
+            public function __construct(private RowReaderInterface $inner)
+            {
+            }
+
+            #[\Override]
+            public function rows(): iterable
+            {
+                return $this->inner->rows();
+            }
+
+            #[\Override]
+            public function header(): ?array
+            {
+                Clock::get()->sleep(0.004);
+
+                return $this->inner->header();
+            }
+
+            #[\Override]
+            public function rowsAssoc(): iterable
+            {
+                return $this->inner->rowsAssoc();
+            }
+        });
+        $telemetry->startRows();
+        $reader->header();
+        $telemetry->addPersistTime(1_000_000, true);
+        $telemetry->rowsImported(new ImportSummary(1, 1, 0));
+
+        $telemetry->end('completed');
+
+        $metrics = json_decode((string) $this->connection()->fetchOne('SELECT metrics FROM job_run WHERE import_run_id = ?', [$context->runId->toRfc4122()]), true);
+        self::assertIsArray($metrics);
+        self::assertSame([4, 0, 1], [$metrics['read_ms'], $metrics['map_ms'], $metrics['persist_ms']]);
+    }
+
     public function testWithoutABegunRunNothingIsRecordedOrWrapped(): void
     {
         [$telemetry, $logger] = $this->telemetry();
@@ -197,6 +250,7 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
             $container->get(HubInterface::class),
             $this->connection(),
             $this->logger,
+            $container->get(DurationClockInterface::class),
         ), $this->logger];
     }
 

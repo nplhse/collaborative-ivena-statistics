@@ -36,6 +36,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\Service\ImportEvaluation;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use Doctrine\ORM\EntityManagerInterface;
@@ -70,6 +71,7 @@ final readonly class ImportAllocationsMessageHandler
         private ImportExportPeriodDeriver $exportPeriodDeriver,
         private ImportDataCoverageCalculator $dataCoverageCalculator,
         private ImportRunTelemetryInterface $telemetry,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -96,7 +98,7 @@ final readonly class ImportAllocationsMessageHandler
     /** @psalm-suppress PossiblyUnusedReturnValue */
     public function run(Import $import, RowReaderInterface $reader, RejectWriterInterface $writer): ImportSummary
     {
-        $started = \microtime(true);
+        $started = $this->durations->start();
         $summary = ImportSummary::empty();
 
         try {
@@ -172,7 +174,7 @@ final readonly class ImportAllocationsMessageHandler
             return;
         }
 
-        $started = \microtime(true);
+        $started = $this->durations->start();
         $status = ImportRunStatus::Failed->value;
         $error = null;
         $this->auditContext->pushSuppressedEntityAudit(ImportRunSuppressedAuditClasses::fqcnList());
@@ -456,8 +458,8 @@ final readonly class ImportAllocationsMessageHandler
         $this->previousRunCleanupService->cleanup($import);
     }
 
-    private function runtimeSince(float $started): int
+    private function runtimeSince(int $started): int
     {
-        return (int) \round((\microtime(true) - $started) * 1000.0);
+        return $this->durations->elapsedMilliseconds($started);
     }
 }
