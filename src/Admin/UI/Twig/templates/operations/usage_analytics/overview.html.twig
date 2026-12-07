@@ -42,7 +42,8 @@
                                 <tr>
                                     <td>{{ row.featureArea }}</td>
                                     <td class="text-end">{{ row.requestCount|number_format(0, ',', '.') }}</td>
-                                    <td class="text-end">{{ row.sharePercent }}%</td>
+                                    {# Per locale with one fixed decimal, like the KPI cards (#2000): "78,7 %" in German, "78.7%" in English. #}
+                                    <td class="text-end">{{ (row.sharePercent / 100)|format_percent_number({fraction_digit: 1}) }}</td>
                                 </tr>
                             {% else %}
                                 <tr><td colspan="3" class="text-secondary">{{ 'usage_analytics.overview.empty'|trans({}, 'admin') }}</td></tr>
