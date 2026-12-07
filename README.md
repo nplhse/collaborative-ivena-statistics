@@ -9,5 +9,5 @@ data from a local development database:
 | quarterly | 2027-01-04 | Q4 2026 | Q3 2026 |
 | yearly | 2027-01-04 | 2026 | 2025 |
 
-The synthetic transport times are unrealistic (factory data). This branch only holds review material and can be
+Arrival times of the synthetic data are 8–42 minutes after the allocation. This branch only holds review material and can be
 deleted after the review.
