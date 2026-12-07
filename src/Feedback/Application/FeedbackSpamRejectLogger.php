@@ -45,7 +45,7 @@ final readonly class FeedbackSpamRejectLogger
         }
 
         if (null !== $guestEmail && '' !== trim($guestEmail)) {
-            return 'guest:'.sha1(mb_strtolower(trim($guestEmail)));
+            return 'guest:'.$this->keyedHash->of('email', mb_strtolower(trim($guestEmail)));
         }
 
         return 'guest:unknown';

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Unit\Infrastructure\Security;
 
+use App\Shared\Application\Privacy\KeyedHash;
 use App\Tests\User\Doubles\InMemoryLoginFailureRecorder;
 use App\User\Domain\Enum\LoginFailureKind;
 use App\User\Infrastructure\Security\AccountLock\AccountLockedException;
@@ -25,6 +26,8 @@ use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 #[CoversClass(LoginFailureSubscriber::class)]
 final class LoginFailureSubscriberTest extends TestCase
 {
+    private const string SECRET = 'test-secret';
+
     /** @var list<array{string, array<array-key, mixed>}> message and context of every warning */
     private array $warnings = [];
 
@@ -40,7 +43,7 @@ final class LoginFailureSubscriberTest extends TestCase
     public function testRecordsTheFailureWithUsernameAndIp(AuthenticationException $exception, LoginFailureKind $kind): void
     {
         $recorder = new InMemoryLoginFailureRecorder();
-        $subscriber = new LoginFailureSubscriber($this->loggerSpy(), $recorder);
+        $subscriber = new LoginFailureSubscriber($this->loggerSpy(), $recorder, new KeyedHash(self::SECRET));
         $request = Request::create('/login', Request::METHOD_POST, ['login' => ['username' => 'Alice']], server: ['REMOTE_ADDR' => '203.0.113.10']);
 
         $subscriber->onLoginFailure($this->failureEvent($request, exception: $exception));
@@ -50,7 +53,7 @@ final class LoginFailureSubscriberTest extends TestCase
 
     public function testLogsTheHashedFormUsernameWithIpAgentAndException(): void
     {
-        $subscriber = new LoginFailureSubscriber($this->loggerSpy(), new InMemoryLoginFailureRecorder());
+        $subscriber = new LoginFailureSubscriber($this->loggerSpy(), new InMemoryLoginFailureRecorder(), new KeyedHash(self::SECRET));
         $request = Request::create('/login', Request::METHOD_POST, ['login' => ['username' => 'FormUser']], server: [
             'REMOTE_ADDR' => '203.0.113.10',
             'HTTP_USER_AGENT' => 'TestAgent/1.0',
@@ -60,7 +63,7 @@ final class LoginFailureSubscriberTest extends TestCase
 
         // The username is lower-cased before hashing, so "FormUser" and "formuser" give the same hash.
         self::assertSame([['security.login.failure', [
-            'username_hash' => hash('sha256', 'formuser'),
+            'username_hash' => hash_hmac('sha256', 'identifier:formuser', self::SECRET),
             'ip' => '203.0.113.10',
             'user_agent' => 'TestAgent/1.0',
             'exception' => BadCredentialsException::class,
@@ -75,12 +78,12 @@ final class LoginFailureSubscriberTest extends TestCase
         yield 'legacy field wins over the form field' => [
             Request::create('/login', Request::METHOD_POST, ['_username' => 'legacy-user', 'login' => ['username' => 'form-user']]),
             null,
-            hash('sha256', 'legacy-user'),
+            hash_hmac('sha256', 'identifier:legacy-user', self::SECRET),
         ];
         yield 'user badge when the form fields are missing' => [
             Request::create('/login', Request::METHOD_POST),
             new Passport(new UserBadge('badge-user'), new PasswordCredentials('irrelevant')),
-            hash('sha256', 'badge-user'),
+            hash_hmac('sha256', 'identifier:badge-user', self::SECRET),
         ];
         yield 'no source at all' => [Request::create('/login', Request::METHOD_POST), null, null];
     }
@@ -88,7 +91,7 @@ final class LoginFailureSubscriberTest extends TestCase
     #[DataProvider('usernameSources')]
     public function testLogsTheUsernameHashFromTheFirstAvailableSource(Request $request, ?Passport $passport, ?string $expectedHash): void
     {
-        $subscriber = new LoginFailureSubscriber($this->loggerSpy(), new InMemoryLoginFailureRecorder());
+        $subscriber = new LoginFailureSubscriber($this->loggerSpy(), new InMemoryLoginFailureRecorder(), new KeyedHash(self::SECRET));
 
         $subscriber->onLoginFailure($this->failureEvent($request, $passport));
 

@@ -26,7 +26,7 @@ final class RegistrationEmailSuppressionLoggerTest extends TestCase
 
         // The address is trimmed and lower-cased before hashing; the context holds no address in plain text.
         self::assertSame([['registration suppressed by blocked email domain', [
-            'email_hash' => sha1('spam.user@example.ru'),
+            'email_hash' => hash_hmac('sha256', 'email:spam.user@example.ru', self::SECRET),
             'client_ip_hash' => hash_hmac('sha256', 'ip:127.0.0.1', self::SECRET),
             'matched_suffix' => 'ru',
         ]]], $this->entries);
@@ -39,7 +39,7 @@ final class RegistrationEmailSuppressionLoggerTest extends TestCase
         $logger->log('user@example.ru', null, null);
 
         self::assertSame([['registration suppressed by blocked email domain', [
-            'email_hash' => sha1('user@example.ru'),
+            'email_hash' => hash_hmac('sha256', 'email:user@example.ru', self::SECRET),
             'client_ip_hash' => hash_hmac('sha256', 'ip:unknown', self::SECRET),
             'matched_suffix' => null,
         ]]], $this->entries);
