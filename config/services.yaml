@@ -8,6 +8,7 @@ imports:
     - { resource: services/encounter_probe_test.yaml }
     - { resource: services/encounter_poc_test.yaml }
     - { resource: services/import_refusing_remover_test.yaml }
+    - { resource: services/data_table_test.yaml }
     - { resource: services/dev/doctrine_fixtures.yaml }
 
 # Put parameters here that don't need to change on each machine where the app is deployed
