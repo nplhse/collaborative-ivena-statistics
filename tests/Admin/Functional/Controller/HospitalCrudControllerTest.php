@@ -190,6 +190,122 @@ final class HospitalCrudControllerTest extends WebTestCase
     }
 
     /**
+     * A chosen rhythm replaces the derived cycle in the badge; the tooltip names both (ADR 050). On 29 November 2026,
+     * monthly uploads until 1 October (59 days, derived cycle 31: "delayed") are on track for a quarterly rhythm; a
+     * yearly rhythm with one import on 1 December 2025 (363 days) is on track without an observed cycle; a rhythm
+     * without any import is "No import yet".
+     */
+    public function testHospitalIndexJudgesAChosenRhythmByItsDeadlines(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createAdminClient();
+        $this->hospitalWithUploads('Klinikum Quarterly', ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'], rhythm: SubmissionRhythm::Quarterly);
+        $this->hospitalWithUploads('Klinikum Yearly', ['2025-12-01'], rhythm: SubmissionRhythm::Yearly);
+        $this->hospitalWithUploads('Klinikum Monthly No Import', [], rhythm: SubmissionRhythm::Monthly);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['Klinikum Monthly No Import' => 'No import yet', 'Klinikum Quarterly' => 'On track', 'Klinikum Yearly' => 'On track'],
+            $this->columnByHospital($crawler, 'Import cycle'),
+        );
+        $titles = [];
+        foreach (['Klinikum Quarterly', 'Klinikum Yearly', 'Klinikum Monthly No Import'] as $name) {
+            $titles[$name] = $crawler->filter('table tbody tr')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), $name.' '))->filter('td span.badge[title]')->last()->attr('title');
+        }
+        self::assertSame([
+            'Klinikum Quarterly' => 'Last import 59 days ago. Chosen: quarterly, observed: about every 31 days',
+            'Klinikum Yearly' => 'Last import 363 days ago. Chosen: yearly, no regular cycle observed',
+            'Klinikum Monthly No Import' => 'Rhythm chosen, but no completed import yet',
+        ], $titles);
+    }
+
+    /**
+     * The list shows the status only (checked above); the detail page adds the days, the chosen rhythm and the
+     * observed cycle as text.
+     */
+    public function testHospitalDetailSpellsOutTheImportCycle(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createAdminClient();
+        $this->hospitalWithUploads('Klinikum Quarterly', ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'], rhythm: SubmissionRhythm::Quarterly);
+        $hospital = HospitalFactory::repository()->findOneBy(['name' => 'Klinikum Quarterly']);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital?->getId());
+
+        self::assertResponseIsSuccessful();
+        $rows = [];
+        $crawler->filter('.field-group, .field-text')->each(static function (Crawler $row) use (&$rows): void {
+            $label = $row->filter('.field-label');
+            $value = $row->filter('.field-value');
+            if ($label->count() > 0 && $value->count() > 0) {
+                $rows[trim($label->text())] = trim($value->text());
+            }
+        });
+        self::assertSame([
+            'Import cycle' => 'On track',
+            'Last import' => '59 days ago',
+            'Deadlines' => 'From the chosen rhythm: delayed after 120 days, late after 182 days',
+            'Observed cycle' => 'about every 31 days',
+        ], array_intersect_key($rows, array_flip(['Import cycle', 'Last import', 'Deadlines', 'Observed cycle'])));
+    }
+
+    /**
+     * Without an assessment the badge explains why, and the detail rows show a dash.
+     */
+    public function testHospitalDetailExplainsAMissingAssessment(): void
+    {
+        $client = $this->createAdminClient();
+        $hospital = HospitalFactory::createOne(['isParticipating' => true, 'submissionRhythm' => SubmissionRhythm::Monthly]);
+
+        $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Import cycle No import yet');
+        self::assertSelectorTextContains('body', 'Rhythm chosen, but no completed import yet Last import — Deadlines — Observed cycle —');
+    }
+
+    /**
+     * Same hospitals as the upload cycle test, filtered by the computed status; "none" keeps participating
+     * hospitals without an assessment only, never the ones that do not take part.
+     *
+     * @param list<string> $values
+     * @param list<string> $expected
+     */
+    #[DataProvider('importCycleStatusFilterProvider')]
+    public function testHospitalIndexFiltersByImportCycleStatus(string $comparison, array $values, array $expected): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createAdminClient();
+        $this->hospitalWithUploads('Klinikum On Track', ['2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01']);
+        $this->hospitalWithUploads('Klinikum Delayed', ['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01']);
+        $this->hospitalWithUploads('Klinikum Late', ['2026-05-01', '2026-06-01', '2026-07-01', '2026-08-01']);
+        $this->hospitalWithUploads('Klinikum Few Uploads', ['2026-11-01']);
+        $this->hospitalWithUploads('Klinikum Not Participating', ['2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'], false);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital', [
+            'filters' => ['uploadCycle' => ['comparison' => $comparison, 'value' => $values]],
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($expected, array_keys($this->columnByHospital($crawler, 'Import cycle')));
+    }
+
+    /**
+     * @return array<string, array{string, list<string>, list<string>}>
+     */
+    public static function importCycleStatusFilterProvider(): array
+    {
+        return [
+            'late' => ['=', ['late'], ['Klinikum Late']],
+            'delayed or late' => ['=', ['delayed', 'late'], ['Klinikum Delayed', 'Klinikum Late']],
+            'no assessment' => ['=', ['none'], ['Klinikum Few Uploads']],
+            'not on track' => ['!=', ['on_track'], ['Klinikum Delayed', 'Klinikum Few Uploads', 'Klinikum Late', 'Klinikum Not Participating']],
+        ];
+    }
+
+    /**
      * The rhythm column names a chosen rhythm; a participating hospital without one gets a grey "Not chosen" badge
      * (ADR 050), a hospital that does not participate a dash.
      */
@@ -319,9 +435,9 @@ final class HospitalCrudControllerTest extends WebTestCase
     /**
      * @param list<string> $days
      */
-    private function hospitalWithUploads(string $name, array $days, bool $participating = true): void
+    private function hospitalWithUploads(string $name, array $days, bool $participating = true, ?SubmissionRhythm $rhythm = null): void
     {
-        $hospital = HospitalFactory::createOne(['name' => $name, 'isParticipating' => $participating]);
+        $hospital = HospitalFactory::createOne(['name' => $name, 'isParticipating' => $participating, 'submissionRhythm' => $rhythm]);
         foreach ($days as $day) {
             ImportFactory::createOne([
                 'hospital' => $hospital,
