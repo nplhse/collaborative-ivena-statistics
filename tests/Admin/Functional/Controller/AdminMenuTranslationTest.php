@@ -34,7 +34,7 @@ final class AdminMenuTranslationTest extends WebTestCase
         'Cookie consents',
         'Configuration',
         'Failed messages',
-        'Monthly reminders',
+        'Import reminders',
     ];
 
     private const array GERMAN_LABELS = [
@@ -52,7 +52,7 @@ final class AdminMenuTranslationTest extends WebTestCase
         'Explorer-Ansichten',
         'Inhalte',
         'Fehlgeschlagene Nachrichten',
-        'Monatliche Erinnerungen',
+        'Import-Erinnerungen',
         'Überwachung',
         'Konfiguration',
     ];

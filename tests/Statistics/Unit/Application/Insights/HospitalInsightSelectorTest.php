@@ -168,7 +168,28 @@ final class HospitalInsightSelectorTest extends TestCase
         );
 
         self::assertCount(1, $insights);
-        self::assertSame('monthly_reminder.insight.volume_mom.title', $insights[0]->title);
+        // The title names the comparison period: the previous month unless a reminder passes its unit (#2101).
+        self::assertSame('monthly_reminder.insight.volume_mom.title [unit=month]', $insights[0]->title);
+    }
+
+    public function testAQuarterlyReminderNamesTheQuarterInTheVolumeInsight(): void
+    {
+        $selector = new HospitalInsightSelector($this->translator());
+
+        $insights = $selector->select(
+            8.5,
+            null,
+            [],
+            new BenchmarkDistribution(BenchmarkMetricKey::IndicationMix, []),
+            null,
+            'https://example.test/stats',
+            'your last 12 months',
+            '2nd quarter 2026',
+            periodUnit: 'quarter',
+        );
+
+        self::assertSame('monthly_reminder.insight.volume_mom.title [unit=quarter]', $insights[0]->title);
+        self::assertStringContainsString('unit=quarter', $insights[0]->body);
     }
 
     public function testVolumeYoyInsightTakesPriorityOverMom(): void

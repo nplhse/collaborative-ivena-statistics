@@ -6,6 +6,7 @@ namespace App\Tests\Engagement\Integration\Application;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\AllocationUrgency;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -57,7 +58,7 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
         self::assertFalse($content->isPersonalized);
         self::assertSame(0, $content->allocationCount);
         self::assertSame(['Keep your data current', 'Platform activity'], $this->insightTitles($content));
-        self::assertSame([0, null, 0, 0], [$content->platformAllocationCount, $content->platformAllocationMomPercent, $content->platformActiveHospitals, $content->platformImportsLastMonth]);
+        self::assertSame([0, null, 0, 0], [$content->platformAllocationCount, $content->platformAllocationMomPercent, $content->platformActiveHospitals, $content->platformImports]);
         self::assertSame('No import yet', $content->lastImportLabel);
         self::assertTrue($content->lastImportStale);
         self::assertSame('Longest gap: 12 months (July 2025 – June 2026)', $content->longestSubmissionGapLabel);
@@ -74,7 +75,7 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
 
         $content = $this->builder->build($hospital, $this->referenceDate, 'en');
 
-        self::assertSame([12, 12, 100], [$content->submissionMonthsCompleted, $content->submissionMonthsTotal, $content->submissionProgressPercent]);
+        self::assertSame([12, 12, 100], [$content->submissionPeriodsCompleted, $content->submissionPeriodsTotal, $content->submissionProgressPercent]);
         self::assertNull($content->longestSubmissionGapLabel);
     }
 
@@ -129,7 +130,7 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
         self::assertTrue($content->isPersonalized);
         self::assertSame([20, 0.0], [$content->allocationCount, $content->allocationMomPercent]);
         self::assertSame('Emergency Care share: 100.0% (+50.0 pp vs. your last 12 months)', $content->urgencyBenchmarkNote);
-        self::assertSame([1, 12, 8], [$content->submissionMonthsCompleted, $content->submissionMonthsTotal, $content->submissionProgressPercent]);
+        self::assertSame([1, 12, 8], [$content->submissionPeriodsCompleted, $content->submissionPeriodsTotal, $content->submissionProgressPercent]);
         self::assertCount(12, $content->chartBars);
         self::assertNull($content->platformAllocationCount);
         self::assertSame([0, 0.0], [$content->closedDepartmentCount, $content->closedDepartmentSharePercent]);
@@ -143,7 +144,7 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
 
         self::assertSame(
             sprintf('http://localhost/statistics/reports/monthly?scope=hospital&hospital=%d&period=month&year=2026&month=5', (int) $hospital->getId()),
-            $content->monthlyReportUrl,
+            $content->reportUrl,
         );
     }
 
@@ -193,14 +194,88 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
 
         $content = $this->builder->build($hospital, $this->referenceDate, 'de');
 
-        self::assertSame(['Mai 2026', 'Juni 2026'], [$content->reportingPeriodLabel, $content->uploadMonthLabel]);
+        self::assertSame(['Mai 2026', 'Juni 2026'], [$content->reportingPeriodLabel, $content->uploadPeriodLabel]);
     }
 
-    private function createHospital(): Hospital
+    /**
+     * Quarterly rhythm, reminder of 01.07.2026 (#2101): it asks for Q2 2026 and reports Q1 2026 against Q4 2025.
+     * Q1: 10 allocations on 15.01. + 15 on 15.03. = 25; Q4 2025: 20 on 15.11.2025 → +25.0 %. The 12 allocations of
+     * April belong to the upload quarter and are not counted. No allocations in Q1 2025: no year-over-year change.
+     * Imports on 15.08.2025 (Q3) and 10.05.2026 (Q2): 2 of 4 quarters, longest gap Q4 2025 – Q1 2026.
+     */
+    public function testAQuarterlyHospitalGetsTheFiguresOfTheQuarter(): void
+    {
+        $hospital = $this->createHospital(SubmissionRhythm::Quarterly);
+        $import = $this->createImport($hospital);
+        $this->createSuccessfulImports($hospital, ['2025-08']);
+        flush_after(function () use ($hospital, $import): void {
+            $this->createAllocations($hospital, $import, 10, '2026-01-15', []);
+            $this->createAllocations($hospital, $import, 15, '2026-03-15', []);
+            $this->createAllocations($hospital, $import, 20, '2025-11-15', []);
+            $this->createAllocations($hospital, $import, 12, '2026-04-15', []);
+        });
+        $this->rebuildProjection($import);
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertSame(['quarter', '1st quarter 2026', '2nd quarter 2026'], [$content->periodUnit, $content->reportingPeriodLabel, $content->uploadPeriodLabel]);
+        self::assertSame([25, 25.0], [$content->allocationCount, $content->allocationMomPercent]);
+        self::assertSame(
+            [['Q3 24', 0, false], ['Q4 24', 0, false], ['Q1 25', 0, false], ['Q2 25', 0, false], ['Q3 25', 0, false], ['Q4 25', 20, false], ['Q1 26', 25, true], ['Q2 26', 12, false]],
+            array_map(static fn (object $bar): array => [$bar->label, $bar->allocationCount, $bar->isReportingMonth], $content->chartBars),
+        );
+        self::assertSame(['2025-Q3' => 'success', '2025-Q4' => 'missing', '2026-Q1' => 'missing', '2026-Q2' => 'success'], $content->submissionPeriods);
+        self::assertSame(['2025-Q3' => 'Q3', '2025-Q4' => 'Q4', '2026-Q1' => 'Q1', '2026-Q2' => 'Q2'], $content->submissionLabels);
+        self::assertSame([2, 4, 50], [$content->submissionPeriodsCompleted, $content->submissionPeriodsTotal, $content->submissionProgressPercent]);
+        self::assertSame('Longest gap: 2 quarters (4th quarter 2025 – 1st quarter 2026)', $content->longestSubmissionGapLabel);
+        self::assertSame(
+            sprintf('http://localhost/statistics/?scope=hospital&hospital=%d&period=quarter&year=2026&quarter=1', (int) $hospital->getId()),
+            $content->reportUrl,
+        );
+    }
+
+    /**
+     * Yearly rhythm, reminder of 04.01.2027 (#2101): it asks for 2026 and reports 2025 against 2024. 2025: 10
+     * allocations in March + 20 in September = 30; 2024: 15 → +100.0 %. The chart shows the twelve months of 2025
+     * and marks none. Imports on 20.03.2025 and 10.05.2026: 2 of 3 years. The last import is 239 days old: stale
+     * for a monthly rhythm (90 days), not for a yearly one (545 days).
+     */
+    public function testAYearlyHospitalGetsTheFiguresOfTheYear(): void
+    {
+        self::mockTime('2027-01-04 08:00:00');
+        $hospital = $this->createHospital(SubmissionRhythm::Yearly);
+        $import = $this->createImport($hospital);
+        ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $hospital->getOwner(), 'createdAt' => new \DateTimeImmutable('2025-03-20'), 'status' => ImportStatus::COMPLETED]);
+        flush_after(function () use ($hospital, $import): void {
+            $this->createAllocations($hospital, $import, 10, '2025-03-15', []);
+            $this->createAllocations($hospital, $import, 20, '2025-09-15', []);
+            $this->createAllocations($hospital, $import, 15, '2024-06-15', []);
+        });
+        $this->rebuildProjection($import);
+
+        $content = $this->builder->build($hospital, new \DateTimeImmutable('2027-01-04', new \DateTimeZone('Europe/Berlin')), 'de');
+
+        self::assertSame(['year', '2025', '2026', 2025], [$content->periodUnit, $content->reportingPeriodLabel, $content->uploadPeriodLabel, $content->reportingYear]);
+        self::assertSame([30, 100.0], [$content->allocationCount, $content->allocationMomPercent]);
+        self::assertSame(
+            [0, 0, 10, 0, 0, 0, 0, 0, 20, 0, 0, 0],
+            array_map(static fn (object $bar): int => $bar->allocationCount, $content->chartBars),
+        );
+        self::assertSame([], array_filter(array_map(static fn (object $bar): bool => $bar->isReportingMonth, $content->chartBars)));
+        self::assertSame(['2024' => 'missing', '2025' => 'success', '2026' => 'success'], $content->submissionPeriods);
+        self::assertSame([2, 3, 67], [$content->submissionPeriodsCompleted, $content->submissionPeriodsTotal, $content->submissionProgressPercent]);
+        self::assertFalse($content->lastImportStale);
+        self::assertSame(
+            sprintf('http://localhost/statistics/?scope=hospital&hospital=%d&period=year&year=2025', (int) $hospital->getId()),
+            $content->reportUrl,
+        );
+    }
+
+    private function createHospital(?SubmissionRhythm $rhythm = null): Hospital
     {
         $owner = UserFactory::createOne(['email' => 'content-builder@example.test', 'isVerified' => true]);
 
-        return HospitalFactory::createOne(['owner' => $owner, 'name' => 'Reminder Content Hospital']);
+        return HospitalFactory::createOne(['owner' => $owner, 'name' => 'Reminder Content Hospital', 'submissionRhythm' => $rhythm]);
     }
 
     private function createImport(Hospital $hospital): Import

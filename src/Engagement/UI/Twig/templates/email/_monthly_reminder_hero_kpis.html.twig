@@ -18,7 +18,7 @@
                     {{ momShown > 0 ? '▲' : '▼' }} {{ momShown|abs|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%
                 </div>
             {% endif %}
-            <div style="color:#667382;font-size:12px;margin-top:4px;">{{ 'monthly_reminder.kpi.allocations'|trans({}, 'engagement') }}</div>
+            <div style="color:#667382;font-size:12px;margin-top:4px;">{{ 'monthly_reminder.kpi.allocations'|trans({unit: content.periodUnit}, 'engagement') }}</div>
         </td>
         <td align="center" style="width:50%;padding:8px;vertical-align:top;">
             <div style="font-size:16px;font-weight:600;color:{{ content.lastImportStale ? '#d63939' : '#232b42' }};">{{ content.lastImportLabel }}</div>

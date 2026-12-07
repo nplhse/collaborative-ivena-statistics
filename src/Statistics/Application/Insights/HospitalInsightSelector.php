@@ -27,6 +27,8 @@ final readonly class HospitalInsightSelector
 
     /**
      * @param list<BenchmarkMetric> $metrics
+     * @param string                $periodUnit month, quarter or year of the reporting period (#2101): names the
+     *                                          comparison period of the volume insights
      *
      * @return list<HospitalInsight>
      */
@@ -41,6 +43,7 @@ final readonly class HospitalInsightSelector
         string $reportingPeriodLabel,
         ?string $locale = null,
         ?string $rejectionRateNote = null,
+        string $periodUnit = 'month',
     ): array {
         $candidates = [];
 
@@ -49,14 +52,16 @@ final readonly class HospitalInsightSelector
                 $this->trans('monthly_reminder.insight.volume_yoy.title', [], $locale),
                 $this->trans('monthly_reminder.insight.volume_yoy.body', [
                     'percent' => $this->formatSignedPercent($allocationYoyPercent, $locale),
+                    'unit' => $periodUnit,
                 ], $locale),
                 $allocationYoyPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             );
         } elseif (null !== $allocationMomPercent && abs($allocationMomPercent) >= self::VOLUME_CHANGE_THRESHOLD) {
             $candidates[] = new HospitalInsight(
-                $this->trans('monthly_reminder.insight.volume_mom.title', [], $locale),
+                $this->trans('monthly_reminder.insight.volume_mom.title', ['unit' => $periodUnit], $locale),
                 $this->trans('monthly_reminder.insight.volume_mom.body', [
                     'percent' => $this->formatSignedPercent($allocationMomPercent, $locale),
+                    'unit' => $periodUnit,
                 ], $locale),
                 $allocationMomPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             );

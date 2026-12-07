@@ -203,7 +203,7 @@
       </trans-unit>
       <trans-unit id="notif04" resname="label.settings.notifications.monthly_reminder">
         <source>label.settings.notifications.monthly_reminder</source>
-        <target>Monthly data submission reminder</target>
+        <target>Data import reminder</target>
       </trans-unit>
       <trans-unit id="Tha5z5U" resname="label.settings.profile_details">
         <source>label.settings.profile_details</source>

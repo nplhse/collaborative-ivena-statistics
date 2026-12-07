@@ -327,7 +327,7 @@
       </trans-unit>
       <trans-unit id="Decbd56947" resname="label.settings.notifications.monthly_reminder">
         <source>label.settings.notifications.monthly_reminder</source>
-        <target>Monatliche Erinnerung zur Dateneinreichung</target>
+        <target>Erinnerung an den Datenimport</target>
       </trans-unit>
       <trans-unit id="Decf669094" resname="label.settings.profile_details">
         <source>label.settings.profile_details</source>

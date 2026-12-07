@@ -23,7 +23,7 @@
       </trans-unit>
       <trans-unit id="NtfB6E533FC" resname="engagement.monthly_reminder.label">
         <source>engagement.monthly_reminder.label</source>
-        <target>Monthly data submission reminder</target>
+        <target>Data import reminder</target>
       </trans-unit>
       <trans-unit id="NtfDBB956CA" resname="engagement.monthly_reminder.title">
         <source>engagement.monthly_reminder.title</source>
@@ -31,7 +31,7 @@
       </trans-unit>
       <trans-unit id="Ntf944D8F20" resname="engagement.monthly_reminder.message">
         <source>engagement.monthly_reminder.message</source>
-        <target>Please upload the allocations of {period, date, ::MMMMyyyy}.</target>
+        <target>Please upload the allocations of {periodUnit, select, quarter {{period, date, ::QQQQyyyy}} year {{period, date, ::yyyy}} other {{period, date, ::MMMMyyyy}}}.</target>
       </trans-unit>
       <trans-unit id="NtfE7985812" resname="notification.email.action">
         <source>notification.email.action</source>

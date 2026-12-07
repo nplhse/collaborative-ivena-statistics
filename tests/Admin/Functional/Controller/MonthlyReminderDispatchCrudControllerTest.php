@@ -79,7 +79,7 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 
         self::assertMatchesRegularExpression('/requestId=[0-9a-f-]{36}/', (string) $action->attr('href'));
         self::assertSame(
-            'Send the monthly data submission reminder for Klinikum Confirm to Dr. Erin Owner now?',
+            'Send the data import reminder for Klinikum Confirm to Dr. Erin Owner now?',
             $action->attr('data-action-confirmation-message'),
         );
     }
