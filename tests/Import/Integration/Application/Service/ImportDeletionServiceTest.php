@@ -30,6 +30,7 @@ use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHa
 use App\Statistics\Infrastructure\Entity\ProjectionHospitalDimension;
 use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstaller;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -90,7 +91,7 @@ final class ImportDeletionServiceTest extends DatabaseKernelTestCase
 
     public function testDeleteRemovesRelativeImportFilePath(): void
     {
-        $relativePath = 'var/imports/delete-relative-'.bin2hex(random_bytes(4)).'.csv';
+        $relativePath = TestImportStorage::storedPath(self::getContainer(), 'delete-relative-'.bin2hex(random_bytes(4)).'.csv');
         $absolutePath = $this->writeProjectFile($relativePath, "header1;header2\nvalue1;value2\n");
         ['import' => $import, 'importId' => $importId] = $this->arrangeImportWithAllocation(
             namePrefix: 'DeleteRelative',
@@ -106,9 +107,9 @@ final class ImportDeletionServiceTest extends DatabaseKernelTestCase
 
     public function testDeleteRemovesRejectFile(): void
     {
-        $sourceRelativePath = 'var/imports/delete-source-'.bin2hex(random_bytes(8)).'.csv';
+        $sourceRelativePath = TestImportStorage::storedPath(self::getContainer(), 'delete-source-'.bin2hex(random_bytes(8)).'.csv');
         $sourcePath = $this->writeProjectFile($sourceRelativePath, "header1;header2\nvalue1;value2\n");
-        $rejectRelativePath = 'var/imports/rejects/delete-reject-'.bin2hex(random_bytes(4)).'.csv';
+        $rejectRelativePath = TestImportStorage::storedPath(self::getContainer(), 'rejects/delete-reject-'.bin2hex(random_bytes(4)).'.csv');
         $rejectAbsolutePath = $this->writeProjectFile($rejectRelativePath, "row;reason\n1;invalid\n");
         ['import' => $import, 'importId' => $importId] = $this->arrangeImportWithAllocation(
             namePrefix: 'DeleteReject',
