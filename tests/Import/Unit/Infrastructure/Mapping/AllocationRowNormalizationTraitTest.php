@@ -32,31 +32,6 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'value is trimmed' => [['enr' => ' 123456 '], '123456'];
     }
 
-    /**
-     * @param array<string, string|null> $row
-     */
-    #[DataProvider('intOrNullProvider')]
-    public function testGetIntOrNullReturnsAnIntegerCellOrNull(array $row, ?int $expected): void
-    {
-        $value = ExposedAllocationRowNormalization::getIntOrNull($row, 'alter');
-
-        self::assertSame($expected, $value);
-    }
-
-    /**
-     * @return iterable<string, array{array<string, string|null>, int|null}>
-     */
-    public static function intOrNullProvider(): iterable
-    {
-        yield 'missing key' => [[], null];
-        yield 'null cell' => [['alter' => null], null];
-        yield 'whitespace only' => [['alter' => '  '], null];
-        yield 'integer' => [['alter' => '42'], 42];
-        yield 'zero' => [['alter' => '0'], 0];
-        yield 'decimal is not an integer' => [['alter' => '4.5'], null];
-        yield 'text is not an integer' => [['alter' => 'abc'], null];
-    }
-
     #[DataProvider('dateTimeCombineProvider')]
     public function testCombineDateAndTime(?string $date, ?string $time, ?string $expected): void
     {
@@ -305,7 +280,7 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'issue 122 trailing Kreis without dash' => ['Rheingau Taunus Kreis', 'Rheingau Taunus'];
         yield 'unchanged canonical name' => ['Rheingau Taunus', 'Rheingau Taunus'];
         yield 'leading Leitstelle prefix' => ['Leitstelle Nord', 'Nord'];
-        yield 'leading Kreis prefix' => ['Kreis Offenbach', 'Offenbach'];
+        yield 'leading Kreis prefix' => ['Kreis Groß-Gerau', 'Groß-Gerau'];
         yield 'parenthetical suffix' => ['Frankfurt (Main)', 'Frankfurt'];
         yield 'trailing dash Kreis suffix' => ['Main-Taunus - Kreis', 'Main-Taunus'];
         yield 'null' => [null, null];

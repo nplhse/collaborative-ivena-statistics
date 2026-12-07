@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Install\Functional\Command;
 
 use App\Install\UI\Console\Command\EnvCheckCommand;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class EnvCheckCommandTest extends KernelTestCase
@@ -33,7 +35,11 @@ final class EnvCheckCommandTest extends KernelTestCase
         self::assertStringNotContainsString('password@', $display);
     }
 
-    public function testBetaProfileFailsWhenSentryMissing(): void
+    /**
+     * Which variable fails which profile is the checker's concern (EnvironmentCheckerTest); here the test
+     * environment fails the beta profile, which has no Sentry DSN.
+     */
+    public function testAFailedCheckFailsTheCommand(): void
     {
         $tester = $this->createCommandTester();
         $tester->execute([
@@ -41,14 +47,13 @@ final class EnvCheckCommandTest extends KernelTestCase
             '--skip-database' => true,
         ]);
 
-        self::assertSame(1, $tester->getStatusCode());
-        self::assertStringContainsString('SENTRY_DSN', $tester->getDisplay());
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('FAIL', $tester->getDisplay());
     }
 
-    public function testCommandIsRegistered(): void
+    public function testCommandIsRegisteredUnderItsName(): void
     {
-        self::assertTrue(self::getContainer()->has(EnvCheckCommand::class));
+        self::assertSame('app:env:check', new Application(self::$kernel)->find('app:env:check')->getName());
     }
 
     private function createCommandTester(): CommandTester

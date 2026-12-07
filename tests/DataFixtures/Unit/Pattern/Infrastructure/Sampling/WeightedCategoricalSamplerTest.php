@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\DataFixtures\Unit\Pattern\Infrastructure\Sampling;
 
 use App\DataFixtures\Pattern\Infrastructure\Sampling\WeightedCategoricalSampler;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
@@ -47,31 +48,54 @@ final class WeightedCategoricalSamplerTest extends TestCase
     #[Test]
     public function theSameStreamGivesTheSameSequence(): void
     {
-        $sampler = new WeightedCategoricalSampler();
-        $draw = static function (int $seed) use ($sampler): array {
-            $random = new Randomizer(new Mt19937($seed));
-            $labels = [];
-            for ($i = 0; $i < 30; ++$i) {
-                $labels[] = $sampler->sample(['a' => 1, 'b' => 1, 'c' => 1], $random);
-                $labels[] = $sampler->sampleBernoulli(0.5, $random) ? 'yes' : 'no';
-            }
-
-            return $labels;
-        };
-
-        self::assertSame($draw(7), $draw(7));
-        self::assertNotSame($draw(7), $draw(8));
+        self::assertSame($this->draw(7), $this->draw(7));
     }
 
     #[Test]
-    public function bernoulliHonoursTheBounds(): void
+    public function anotherStreamGivesAnotherSequence(): void
+    {
+        self::assertNotSame($this->draw(7), $this->draw(8));
+    }
+
+    /**
+     * Probability 0 never and 1 always comes true, whatever the stream draws.
+     */
+    #[Test]
+    #[DataProvider('bounds')]
+    public function bernoulliHonoursTheBounds(float $probability, bool $expected): void
     {
         $sampler = new WeightedCategoricalSampler();
         $random = new Randomizer(new Mt19937(3));
 
-        for ($i = 0; $i < 20; ++$i) {
-            self::assertFalse($sampler->sampleBernoulli(0.0, $random));
-            self::assertTrue($sampler->sampleBernoulli(1.0, $random));
+        $draws = array_map(static fn (): bool => $sampler->sampleBernoulli($probability, $random), range(1, 20));
+
+        self::assertSame(array_fill(0, 20, $expected), $draws);
+    }
+
+    /**
+     * @return iterable<string, array{float, bool}>
+     */
+    public static function bounds(): iterable
+    {
+        yield 'never' => [0.0, false];
+        yield 'always' => [1.0, true];
+    }
+
+    /**
+     * 30 categories and 30 coin flips of one stream, alternately.
+     *
+     * @return list<string>
+     */
+    private function draw(int $seed): array
+    {
+        $sampler = new WeightedCategoricalSampler();
+        $random = new Randomizer(new Mt19937($seed));
+        $labels = [];
+        for ($i = 0; $i < 30; ++$i) {
+            $labels[] = $sampler->sample(['a' => 1, 'b' => 1, 'c' => 1], $random);
+            $labels[] = $sampler->sampleBernoulli(0.5, $random) ? 'yes' : 'no';
         }
+
+        return $labels;
     }
 }

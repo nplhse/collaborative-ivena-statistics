@@ -66,7 +66,7 @@ final class EditOwnedHospitalController extends AbstractController
 
     /**
      * Usual upload cycle derived from the hospital's history and the rhythm that fits it, as a hint while no rhythm
-     * is chosen (ADR 050); null once a rhythm is chosen or without enough uploads for a usual cycle.
+     * is chosen (ADR 051); null once a rhythm is chosen or without enough uploads for a usual cycle.
      *
      * @return array{observedCycleDays: int, rhythm: SubmissionRhythm}|null
      */

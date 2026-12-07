@@ -208,6 +208,8 @@ app:
             proposal_threshold: 0.50
             pass1: { minutes_before: 20, minutes_after: 45, max_age_difference: 2 }
             pass2: { minutes_before: 30, minutes_after: 90, max_age_difference: 5 }
+            # Days the decisions kept before a reprocess of an allocation import wait for a successful run (ADR 050).
+            carry_over_retention_days: 90
         # Match validation (#1057, docs/04-features/encounter/README.md#match-validation): lower bounds of the
         # score bands in the report and the default sample size per stratum and band.
         validation:

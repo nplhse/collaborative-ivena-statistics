@@ -9,6 +9,7 @@ use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use Symfony\Component\Clock\Clock;
 use Zenstruck\Foundry\LazyValue;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -17,6 +18,9 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  */
 final class MciCaseFactory extends PersistentObjectFactory
 {
+    /** Spread of the default creation time before now: ten years, as Faker's former `dateTimeThisDecade()`. */
+    private const int DATE_SPREAD_SECONDS = 10 * 365 * 24 * 3600;
+
     #[\Override]
     public static function class(): string
     {
@@ -29,7 +33,11 @@ final class MciCaseFactory extends PersistentObjectFactory
     #[\Override]
     protected function defaults(): array
     {
-        $createdAt = \DateTimeImmutable::createFromMutable(self::faker()->dateTimeThisDecade());
+        // Up to ten years before the (mocked) clock, in whole seconds: the same seed and mocked time give the same
+        // dates. Faker's own date methods count from the real time instead (#2215, ADR 021).
+        $now = Clock::get()->now();
+        $createdAt = new \DateTimeImmutable('@'.($now->getTimestamp() - self::faker()->numberBetween(0, self::DATE_SPREAD_SECONDS)))
+            ->setTimezone($now->getTimezone());
         $arrivalAt = $createdAt->add(new \DateInterval('PT'.self::faker()->numberBetween(1, 60).'M'));
 
         return [

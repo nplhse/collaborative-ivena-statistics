@@ -10,7 +10,12 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackage;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageReader;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageWriter;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogViolation;
+use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
+use App\Allocation\Domain\Entity\DepartmentAlias;
+use App\Allocation\Domain\Entity\DistrictGeometry;
+use App\Allocation\Domain\Entity\SpecialityAlias;
 use App\DataFixtures\UserFixtures;
+use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
@@ -24,6 +29,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * With `FIXTURES_REFERENCE_PACKAGE` the catalog of that package replaces the synthetic one, except
  * states, dispatch areas and hospitals, which stay synthetic (`ComposedReferenceCatalog`).
  * The districts get their coarse demo shapes in the database, without a network call (ADR 041).
+ *
+ * The synthetic rows are not audited (#2229): about 700 `create` entries for generated master data say nothing and
+ * cost about a third of the load time. A reference catalog imported in the administration is audited as before.
  */
 final class ReferenceCatalogFixture extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
@@ -35,6 +43,7 @@ final class ReferenceCatalogFixture extends Fixture implements DependentFixtureI
         private readonly ReferenceCatalogImportApplier $applier,
         private readonly ComposedReferenceCatalog $composer,
         private readonly DemoDistrictGeometries $geometries,
+        private readonly AuditContext $auditContext,
         #[Autowire(param: 'fixtures.reference_package')]
         private readonly string $referencePackage = '',
         #[Autowire(param: 'kernel.project_dir')]
@@ -55,8 +64,26 @@ final class ReferenceCatalogFixture extends Fixture implements DependentFixtureI
             throw new \RuntimeException('The reference catalog to load conflicts with the database: '.$this->describe($plan->conflicts));
         }
 
-        $this->applier->apply($plan, $this->getReference('admin', User::class));
-        $this->geometries->store();
+        $this->auditContext->pushSuppressedEntityAudit($this->catalogEntityClasses());
+        try {
+            $this->applier->apply($plan, $this->getReference('admin', User::class));
+            $this->geometries->store();
+        } finally {
+            $this->auditContext->popSuppressedEntityAudit();
+        }
+    }
+
+    /**
+     * @return list<class-string>
+     */
+    private function catalogEntityClasses(): array
+    {
+        return [
+            ...array_map(static fn (ReferenceCatalogType $type): string => $type->entityClass(), ReferenceCatalogType::cases()),
+            DepartmentAlias::class,
+            SpecialityAlias::class,
+            DistrictGeometry::class,
+        ];
     }
 
     private function catalog(): ReferenceCatalogPackage

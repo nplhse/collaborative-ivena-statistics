@@ -117,7 +117,7 @@ final class HospitalCrudController extends AbstractCrudController
     #[\Override]
     public function configureFilters(Filters $filters): Filters
     {
-        // Find hospitals whose owner has not chosen a rhythm yet, and hospitals by import cycle status (ADR 050).
+        // Find hospitals whose owner has not chosen a rhythm yet, and hospitals by import cycle status (ADR 051).
         return $filters
             ->add(BooleanFilter::new('isParticipating', new TranslatableMessage('label.is_participating', domain: 'messages')))
             ->add(NullableChoiceFilter::new(
@@ -260,7 +260,7 @@ final class HospitalCrudController extends AbstractCrudController
             ->renderAsHtml()
             ->setValue('')
             ->formatValue(fn (mixed $_, Hospital $hospital): string => $this->formatUploadCycleHtml($hospital, Crud::PAGE_DETAIL === $pageName));
-        // Detail page: one row each for the parts the list only shows as a tooltip (ADR 050).
+        // Detail page: one row each for the parts the list only shows as a tooltip (ADR 051).
         foreach (['lastImport' => 'admin.hospital.field.last_import', 'cycleDeadlines' => 'admin.hospital.field.cycle_deadlines', 'observedCycle' => 'admin.hospital.field.observed_cycle'] as $property => $label) {
             yield TextField::new($property, new TranslatableMessage($label, domain: 'admin'))
                 ->onlyOnDetail()
@@ -302,7 +302,7 @@ final class HospitalCrudController extends AbstractCrudController
 
     /**
      * The chosen rhythm; "not chosen" is a grey badge for participating hospitals, with the consequence on the
-     * detail page (ADR 050).
+     * detail page (ADR 051).
      */
     private function formatSubmissionRhythmHtml(Hospital $hospital, bool $withHint): string
     {
@@ -328,7 +328,7 @@ final class HospitalCrudController extends AbstractCrudController
 
     /**
      * Badge for the allocation import cycle of a participating hospital, judged by its chosen rhythm or its own
-     * history (#770, ADR 050).
+     * history (#770, ADR 051).
      */
     private function formatUploadCycleHtml(Hospital $hospital, bool $withDetails): string
     {
@@ -382,7 +382,7 @@ final class HospitalCrudController extends AbstractCrudController
 
     /**
      * Tooltip: the usual cycle when it is derived; with a chosen rhythm the rhythm and the observed cycle as a
-     * plausibility hint ("chosen: quarterly, observed: about every 30 days", ADR 050).
+     * plausibility hint ("chosen: quarterly, observed: about every 30 days", ADR 051).
      *
      * @return array{string, array<string, int|string>}
      */

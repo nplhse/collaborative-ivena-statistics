@@ -190,7 +190,7 @@ final class HospitalCrudControllerTest extends WebTestCase
     }
 
     /**
-     * A chosen rhythm replaces the derived cycle in the badge; the tooltip names both (ADR 050). On 29 November 2026,
+     * A chosen rhythm replaces the derived cycle in the badge; the tooltip names both (ADR 051). On 29 November 2026,
      * monthly uploads until 1 October (59 days, derived cycle 31: "delayed") are on track for a quarterly rhythm; a
      * yearly rhythm with one import on 1 December 2025 (363 days) is on track without an observed cycle; a rhythm
      * without any import is "No import yet".
@@ -307,7 +307,7 @@ final class HospitalCrudControllerTest extends WebTestCase
 
     /**
      * The rhythm column names a chosen rhythm; a participating hospital without one gets a grey "Not chosen" badge
-     * (ADR 050), a hospital that does not participate a dash.
+     * (ADR 051), a hospital that does not participate a dash.
      */
     public function testHospitalIndexShowsTheSubmissionRhythm(): void
     {

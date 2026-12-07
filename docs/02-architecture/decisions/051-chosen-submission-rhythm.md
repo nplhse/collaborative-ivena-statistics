@@ -1,4 +1,4 @@
-# ADR 050: Chosen submission rhythm per hospital instead of the derived upload cycle
+# ADR 051: Chosen submission rhythm per hospital instead of the derived upload cycle
 
 **Status:** accepted
 

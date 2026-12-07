@@ -58,7 +58,7 @@ Statistics read `allocation_stats_projection` and the overview materialized view
 
 - Only allocations of accepted rows. Rejected rows stay in `import_reject` and the reject file and are never counted.
 - The valid rows of a `PARTIAL` import (5 % to < 35 % rejected) count. A `FAILED` run removes the rows it wrote; an import that shows `FAILED` after a reprocess stopped at a precondition keeps the rows of its last successful run ([import-runs.md](../04-features/import/import-runs.md)).
-- Duplicates are removed after every successful import; the newest import wins.
+- Duplicates are removed after every successful import; the newest import wins. Match decisions of a removed duplicate move to the kept allocation ([carry-over](../04-features/encounter/README.md#carry-over-on-reprocess)).
 - Deleting an import removes its allocations, projection rows and rejects, and refreshes the overview views when a hospital leaves the projection.
 
 When numbers look wrong or outdated, go through these steps in order and stop once they are right:

@@ -75,6 +75,8 @@ Rules of the Doctrine subscriber:
   nothing; without an audited change there is no entry.
 - Allocation imports suppress bulk entities (`ImportRunSuppressedAuditClasses`), see
   [audit-log-maintenance.md](audit-log-maintenance.md).
+- The `reference` fixture group writes the synthetic reference catalog without audit entries (#2229); a real
+  catalog import is audited.
 
 Not recorded: logins, logouts, failed logins, page views and read access other than exports and
 source file downloads.

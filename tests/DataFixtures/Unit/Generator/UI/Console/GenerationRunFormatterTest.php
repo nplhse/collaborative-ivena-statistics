@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\DataFixtures\Unit\Generator\UI\Console;
 
 use App\DataFixtures\Generator\UI\Console\GenerationRunFormatter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class GenerationRunFormatterTest extends TestCase
@@ -24,10 +25,19 @@ final class GenerationRunFormatterTest extends TestCase
         self::assertSame(self::DEADLOCK, GenerationRunFormatter::error(self::DEADLOCK, full: true));
     }
 
-    public function testShortAndMissingErrors(): void
+    #[DataProvider('shortErrors')]
+    public function testShortAndMissingErrors(?string $error, string $shown): void
     {
-        self::assertSame('blocked: it has no owner', GenerationRunFormatter::error('blocked: it has no owner'));
-        self::assertSame('–', GenerationRunFormatter::error(null));
-        self::assertSame('–', GenerationRunFormatter::error('  '));
+        self::assertSame($shown, GenerationRunFormatter::error($error));
+    }
+
+    /**
+     * @return iterable<string, array{?string, string}>
+     */
+    public static function shortErrors(): iterable
+    {
+        yield 'one line' => ['blocked: it has no owner', 'blocked: it has no owner'];
+        yield 'no error' => [null, '–'];
+        yield 'blank' => ['  ', '–'];
     }
 }

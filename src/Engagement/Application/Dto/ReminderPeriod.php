@@ -7,7 +7,7 @@ namespace App\Engagement\Application\Dto;
 use App\Allocation\Domain\Enum\SubmissionRhythm;
 
 /**
- * The periods of one submission reminder (#2101, ADR 050): the upload period it asks for (the period that ended last)
+ * The periods of one submission reminder (#2101, ADR 051): the upload period it asks for (the period that ended last)
  * and the reporting period before it, whose figures the reminder shows. Ends are exclusive.
  */
 final readonly class ReminderPeriod

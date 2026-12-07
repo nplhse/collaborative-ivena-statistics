@@ -1783,7 +1783,7 @@
       </trans-unit>
       <trans-unit id="EncDC0F1599" resname="encounter.course.origin.confirmed_hint">
         <source>encounter.course.origin.confirmed_hint</source>
-        <target>A person confirmed this link in the match review.</target>
+        <target>A person confirmed this link in the ED match review.</target>
       </trans-unit>
       <trans-unit id="EncA6B06A5A" resname="encounter.course.agreement">
         <source>encounter.course.agreement</source>
@@ -2651,7 +2651,7 @@
       </trans-unit>
       <trans-unit id="EncC5577290" resname="encounter.data_prep.guide.steps.upload.text">
         <source>encounter.data_prep.guide.steps.upload.text</source>
-        <target>Upload the saved file as "Encounter data (beta)" for your hospital and confirm that it was made with the tool. After the import, the visits are matched with the IVENA allocations; proposed links are reviewed in the match review.</target>
+        <target>Upload the saved file as "Encounter data (beta)" for your hospital and confirm that it was made with the tool. After the import, the visits are matched with the IVENA allocations; proposed links are reviewed in the ED match review.</target>
       </trans-unit>
       <trans-unit id="Enc54A111BE" resname="encounter.data_prep.guide.key.title">
         <source>encounter.data_prep.guide.key.title</source>
@@ -4488,6 +4488,46 @@
       <trans-unit id="Enc174ABB6F" resname="encounter.allocation_list.column.triage_indicator">
         <source>encounter.allocation_list.column.triage_indicator</source>
         <target>MTS indicator</target>
+      </trans-unit>
+      <trans-unit id="Enc0B8200D7" resname="encounter.carry_over.title">
+        <source>encounter.carry_over.title</source>
+        <target>Match decisions after reprocessing</target>
+      </trans-unit>
+      <trans-unit id="EncC27B42B7" resname="encounter.carry_over.pending">
+        <source>encounter.carry_over.pending</source>
+        <target>The manual match decisions of this import were kept before its last run and are restored after the next successful run.</target>
+      </trans-unit>
+      <trans-unit id="Enc7AC05DE4" resname="encounter.carry_over.counts">
+        <source>encounter.carry_over.counts</source>
+        <target>{restored, plural, one {# decision restored} other {# decisions restored}}, {dropped} dropped, {ambiguous} ambiguous.</target>
+      </trans-unit>
+      <trans-unit id="Enc87289C5C" resname="encounter.carry_over.restored_at">
+        <source>encounter.carry_over.restored_at</source>
+        <target>Restored on {date}.</target>
+      </trans-unit>
+      <trans-unit id="EncD37A53D9" resname="encounter.carry_over.help">
+        <source>encounter.carry_over.help</source>
+        <target>Confirmed and rejected links of the earlier run were carried over to the allocations with the same IVENA case and event data. Dropped: the data changed, the visit is gone, or a side was already linked elsewhere. Ambiguous: several allocations or competing links. These decisions have to be made again in the ED match review.</target>
+      </trans-unit>
+      <trans-unit id="Enc9E9C7EFE" resname="encounter.carry_over.open_review">
+        <source>encounter.carry_over.open_review</source>
+        <target>Open ED match review</target>
+      </trans-unit>
+      <trans-unit id="Enc0C884AD3" resname="encounter.carry_over.validation_counts">
+        <source>encounter.carry_over.validation_counts</source>
+        <target>Match validation: {restored, plural, one {# sample item restored} other {# sample items restored}}, {dropped} dropped, {ambiguous} ambiguous.</target>
+      </trans-unit>
+      <trans-unit id="Enc6C525B14" resname="encounter.review.status.previously_confirmed">
+        <source>encounter.review.status.previously_confirmed</source>
+        <target>previously confirmed</target>
+      </trans-unit>
+      <trans-unit id="Enc7ABE4B23" resname="encounter.review.status.previously_confirmed_help">
+        <source>encounter.review.status.previously_confirmed_help</source>
+        <target>This link was confirmed before the visit's times changed on a reprocess of its ED import. It is offered again for review; until then the matcher links neither side elsewhere.</target>
+      </trans-unit>
+      <trans-unit id="EncA673C523" resname="encounter.carry_over.ed_visit_counts">
+        <source>encounter.carry_over.ed_visit_counts</source>
+        <target>{replaced, plural, one {# visit with changed times kept its case} other {# visits with changed times kept their case}}: {restored, plural, one {# confirmed link} other {# confirmed links}} offered again for review, {dropped, plural, one {# decision} other {# decisions}} dropped. {ambiguous, plural, one {# visit was ambiguous and got a new case.} other {# visits were ambiguous and got a new case.}}</target>
       </trans-unit>
     </body>
   </file>

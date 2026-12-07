@@ -32,7 +32,15 @@ final class DispatchAreaNameNormalizerTest extends TestCase
         yield 'issue 122 trailing Kreis without dash' => ['Rheingau Taunus Kreis', 'Rheingau Taunus'];
         yield 'unchanged canonical name' => ['Rheingau Taunus', 'Rheingau Taunus'];
         yield 'leading Leitstelle prefix' => ['Leitstelle Nord', 'Nord'];
-        yield 'leading Kreis prefix' => ['Kreis Offenbach', 'Offenbach'];
+        yield 'leading Kreis prefix' => ['Kreis Groß-Gerau', 'Groß-Gerau'];
+        // #2109: the city and the district of Offenbach have separate Leitstellen and stay separate areas.
+        yield 'district of Offenbach as in Zuweisung durch' => ['Leitstelle Kreis Offenbach (Disponent)', 'Kreis Offenbach'];
+        yield 'district of Offenbach without Leitstelle' => ['Kreis Offenbach', 'Kreis Offenbach'];
+        yield 'district of Offenbach as Landkreis' => ['Landkreis Offenbach', 'Kreis Offenbach'];
+        yield 'district of Offenbach with trailing Kreis' => ['Offenbach - Kreis', 'Kreis Offenbach'];
+        yield 'city of Offenbach' => ['Leitstelle Offenbach (Disponent)', 'Offenbach'];
+        yield 'city of Offenbach, Kreis only in the role suffix' => ['Leitstelle Offenbach (Kreis)', 'Offenbach'];
+        yield 'Kassel stays one area' => ['Leitstelle Kreis Kassel', 'Kassel'];
         yield 'parenthetical suffix' => ['Frankfurt (Main)', 'Frankfurt'];
         yield 'trailing dash Kreis suffix' => ['Main-Taunus - Kreis', 'Main-Taunus'];
         yield 'null' => [null, null];

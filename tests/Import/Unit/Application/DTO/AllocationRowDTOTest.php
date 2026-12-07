@@ -102,15 +102,29 @@ final class AllocationRowDTOTest extends TestCase
         self::assertContains('createdAt', $this->propertyPaths($violations), (string) $violations);
     }
 
-    public function testArrivalBeforeCreatedYieldsClassLevelViolation(): void
+    /**
+     * #1980: an arrival before the allocation time is no reason to reject the row, at any distance.
+     */
+    #[DataProvider('arrivalBeforeCreationProvider')]
+    public function testArrivalBeforeCreatedIsAccepted(string $arrivalAt): void
     {
         $dto = $this->makeValidDto();
         $dto->createdAt = '01.01.2025 10:00';
-        $dto->arrivalAt = '01.01.2025 09:59';
+        $dto->arrivalAt = $arrivalAt;
 
         $violations = $this->validator->validate($dto);
 
-        self::assertContains('arrivalAt', $this->propertyPaths($violations), (string) $violations);
+        self::assertCount(0, $violations, (string) $violations);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function arrivalBeforeCreationProvider(): iterable
+    {
+        yield '1 minute before' => ['01.01.2025 09:59'];
+        yield '1 hour before' => ['01.01.2025 09:00'];
+        yield '1 day before' => ['31.12.2024 10:00'];
     }
 
     #[DataProvider('validAgeProvider')]

@@ -66,7 +66,7 @@ final readonly class AllocationDataCatalogContributor implements DataCatalogCont
                 new VariableDefinition('allocation.arrival_at', 'arrivalAt'),
             ]),
             new VariableGroupDefinition('patient', [
-                new VariableDefinition('allocation.age', 'age', new ValueRange(1, 99, 'data_catalog.unit.years')),
+                new VariableDefinition('allocation.age', 'age', new ValueRange(0, 99, 'data_catalog.unit.years')),
                 new VariableDefinition('allocation.gender', 'gender', codeLabels: $enumLabels),
                 new VariableDefinition('allocation.is_pregnant', 'isPregnant'),
             ]),
@@ -129,7 +129,7 @@ final readonly class AllocationDataCatalogContributor implements DataCatalogCont
                 new VariableDefinition('mci_case.mci_title', 'mciTitle'),
             ]),
             new VariableGroupDefinition('patient', [
-                new VariableDefinition('mci_case.age', 'age', new ValueRange(1, 99, 'data_catalog.unit.years')),
+                new VariableDefinition('mci_case.age', 'age', new ValueRange(0, 99, 'data_catalog.unit.years')),
                 new VariableDefinition('mci_case.gender', 'gender', codeLabels: $enumLabels),
                 new VariableDefinition('mci_case.is_pregnant', 'isPregnant'),
             ]),

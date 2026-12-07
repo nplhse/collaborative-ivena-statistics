@@ -166,7 +166,7 @@ The page (`owned_list.html.twig` with `_my_hospitals_summary.html.twig` and `_my
 
 Owners and administrators (`HospitalVoter::EDIT`) choose how often the hospital submits its data on the edit page
 *Participation* (`/hospitals/{id}/edit/participation`, between general data and address in the edit sidebar, `Hospital::$submissionRhythm`, #2101,
-[ADR 050](../../02-architecture/decisions/050-chosen-submission-rhythm.md)): *monthly*, *quarterly*, *yearly* or
+[ADR 051](../../02-architecture/decisions/051-chosen-submission-rhythm.md)): *monthly*, *quarterly*, *yearly* or
 *not chosen* (the default, also after the migration). The page also holds the participation switch with the date
 since when the hospital takes part (`participatingSince`); the general page keeps the master data. The rhythm can be
 cleared again. Changes are audited like the other hospital fields (intent `hospital.participant.updated`, section

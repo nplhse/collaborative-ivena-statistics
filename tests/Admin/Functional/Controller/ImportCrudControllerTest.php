@@ -18,6 +18,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Tests\Support\Import\RefusingImportDataRemover;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -31,6 +32,12 @@ use Zenstruck\Foundry\Test\Factories;
 final class ImportCrudControllerTest extends WebTestCase
 {
     use Factories;
+
+    protected function tearDown(): void
+    {
+        RefusingImportDataRemover::reset();
+        parent::tearDown();
+    }
 
     public function testDeleteEntityRemovesImportViaDeletionService(): void
     {
@@ -64,6 +71,25 @@ final class ImportCrudControllerTest extends WebTestCase
         $controller->deleteEntity($em, $entity);
 
         self::assertNull($container->get(ImportRepository::class)->find($importId));
+    }
+
+    /**
+     * #2037: a data remover refuses the deletion; the administration shows the reason and keeps the import.
+     */
+    public function testARefusedDeletionKeepsTheImportAndShowsTheReason(): void
+    {
+        $client = $this->createAdminClient();
+        $importId = (int) $this->importOfAnOwner()->getId();
+        RefusingImportDataRemover::refuse($importId);
+        $token = (string) $client->request(Request::METHOD_GET, '/admin/import')
+            ->filter('#action-confirmation-form input[name="token"]')->attr('value');
+
+        $client->request(Request::METHOD_POST, '/admin/import/'.$importId.'/delete', ['token' => $token]);
+
+        self::assertResponseRedirects();
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', RefusingImportDataRemover::REASON);
+        self::assertSame($importId, $this->storedImport($importId)->getId());
     }
 
     public function testImportIndexDoesNotOfferNewAction(): void

@@ -11,6 +11,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Doctrine\DBAL\Connection;
@@ -41,7 +42,7 @@ trait EncounterImportRunner
      */
     private function storeEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = EdVisitDimension::SCHEMA): int
     {
-        $storedPath = sprintf('var/imports/test-encounter/%s.csv', bin2hex(random_bytes(8)));
+        $storedPath = TestImportStorage::storedPath(self::getContainer(), sprintf('test-encounter/%s.csv', bin2hex(random_bytes(8))));
         $absolutePath = $this->projectDir().'/'.$storedPath;
         new Filesystem()->dumpFile($absolutePath, $content);
         $this->encounterFiles[] = $absolutePath;

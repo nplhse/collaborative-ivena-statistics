@@ -16,6 +16,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
+use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -184,7 +185,7 @@ final class DownloadImportSourceFileControllerTest extends WebTestCase
             'state' => StateFactory::createOne(),
             'dispatchArea' => DispatchAreaFactory::createOne(),
         ]);
-        $relativePath = 'var/imports/functional/'.bin2hex(random_bytes(4)).'.csv';
+        $relativePath = TestImportStorage::storedPath(self::getContainer(), 'functional/'.bin2hex(random_bytes(4)).'.csv');
 
         $import = ImportFactory::createOne([
             'name' => 'Test Allocations',

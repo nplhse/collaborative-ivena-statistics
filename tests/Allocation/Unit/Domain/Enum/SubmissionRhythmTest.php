@@ -12,7 +12,7 @@ final class SubmissionRhythmTest extends TestCase
 {
     /**
      * Monthly up to 45 days (monthly "delayed" deadline), quarterly up to 182 days (quarterly "late" deadline),
-     * yearly above (ADR 050).
+     * yearly above (ADR 051).
      */
     #[DataProvider('cycleProvider')]
     public function testSuggestsTheRhythmThatFitsTheObservedCycle(int $days, SubmissionRhythm $expected): void

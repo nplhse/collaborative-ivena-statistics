@@ -107,7 +107,7 @@ final readonly class MonthlyReminderSender
     ): array {
         $hospitalId = (int) $hospital->getId();
         $referenceDate ??= $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE));
-        // The hospital's rhythm decides the period (#2101, ADR 050): month, quarter or year; monthly without a choice.
+        // The hospital's rhythm decides the period (#2101, ADR 051): month, quarter or year; monthly without a choice.
         $period = $this->periodResolver->forRhythm($hospital->getSubmissionRhythm(), $referenceDate);
         $dispatchPeriod = $period->uploadKey;
 

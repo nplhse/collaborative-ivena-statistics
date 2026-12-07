@@ -13,6 +13,7 @@ use App\DataFixtures\Pattern\Infrastructure\Sampling\WeightedCategoricalSampler;
 use App\DataFixtures\Structure\Application\DefaultStructurePatterns;
 use App\DataFixtures\Structure\Application\DepartmentStructure;
 use App\DataFixtures\Structure\Dto\HospitalResources;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,35 +28,46 @@ final class ClosurePlannerTest extends TestCase
 
     /**
      * With ten departments one event closes 2.425 of them on average (1 × 0.45 + 1.5 × 0.30 +
-     * 4.5 × 0.15 + 8.5 × 0.10) for 6.55 hours (393.175 minutes). A share of 10 % over 30 days needs
-     * −ln(0.9) × 10 × 720 = 758.6 department-hours, so 758.6 ÷ (2.425 × 6.553) = 47.74 events.
+     * 4.5 × 0.15 + 8.5 × 0.10).
      */
-    public function testTheNumberOfEventsFollowsFromTheShare(): void
+    public function testAnEventClosesTheExpectedNumberOfDepartments(): void
     {
-        $model = new DefaultStructurePatterns()->get()->closureModel();
+        self::assertEqualsWithDelta(2.425, new DefaultStructurePatterns()->get()->closureModel()->expectedDepartments(10), 1e-9);
+    }
 
-        self::assertEqualsWithDelta(2.425, $model->expectedDepartments(10), 1e-9);
-        self::assertEqualsWithDelta(393.175 / 60.0, $model->expectedHours(), 1e-9);
-        self::assertEqualsWithDelta(47.74, ClosurePlanner::expectedEvents($model, 0.10, 10, 720.0), 0.01);
-        self::assertSame(0.0, ClosurePlanner::expectedEvents($model, 0.0, 10, 720.0));
-        // The small presets close 1 %: −ln(0.99) × 7,200 ÷ 15.89 = 4.55 events.
-        self::assertEqualsWithDelta(4.55, ClosurePlanner::expectedEvents($model, 0.01, 10, 720.0), 0.01);
+    /**
+     * An event lasts 393.175 minutes on average, 6.55 hours.
+     */
+    public function testAnEventLastsTheExpectedHours(): void
+    {
+        self::assertEqualsWithDelta(393.175 / 60.0, new DefaultStructurePatterns()->get()->closureModel()->expectedHours(), 1e-9);
+    }
+
+    /**
+     * A share of 10 % over 30 days needs −ln(0.9) × 10 × 720 = 758.6 department-hours, so
+     * 758.6 ÷ (2.425 × 6.553) = 47.74 events.
+     */
+    #[DataProvider('expectedEvents')]
+    public function testTheNumberOfEventsFollowsFromTheShare(float $share, float $events): void
+    {
+        self::assertEqualsWithDelta($events, ClosurePlanner::expectedEvents(new DefaultStructurePatterns()->get()->closureModel(), $share, 10, 720.0), 0.01);
+    }
+
+    public function testWithoutAShareNoEventIsExpected(): void
+    {
+        self::assertSame(0.0, ClosurePlanner::expectedEvents(new DefaultStructurePatterns()->get()->closureModel(), 0.0, 10, 720.0));
     }
 
     /**
      * Merged per department, the closed hours of a year are the share of the profile (season and
      * weekday factors average out over the year).
      */
-    public function testTheClosedShareOfDepartmentHoursMatchesTheProfile(): void
+    #[DataProvider('shares')]
+    public function testTheClosedShareOfDepartmentHoursMatchesTheProfile(float $share): void
     {
-        foreach ([0.05, 0.10] as $share) {
-            $closed = 0.0;
-            foreach (['a', 'b', 'c', 'd'] as $hospital) {
-                $closed += $this->closedHours($this->year($this->profile($share), $hospital));
-            }
+        $closed = array_sum(array_map(fn (string $hospital): float => $this->closedHours($this->year($this->profile($share), $hospital)), ['a', 'b', 'c', 'd']));
 
-            self::assertEqualsWithDelta($share, $closed / (4 * 10 * 365 * 24), 0.012, sprintf('share %.2f', $share));
-        }
+        self::assertEqualsWithDelta($share, $closed / (4 * 10 * 365 * 24), 0.012);
     }
 
     public function testWithoutAShareThereAreNoClosures(): void
@@ -63,66 +75,120 @@ final class ClosurePlannerTest extends TestCase
         self::assertSame([], $this->year($this->profile(0.0), 'a'));
     }
 
+    /**
+     * An interval ends after it starts, lasts a day at most (a whole day from midnight), never ends
+     * after the last day and lies in an offered department.
+     */
     public function testIntervalsAreValidAndOnlyInOfferedDepartments(): void
     {
         $offered = DepartmentStructure::labels(self::OFFERED);
-        $days = 0;
         foreach ($this->year($this->profile(0.10), 'a') as $closure) {
+            $seconds = $closure->endsAt->getTimestamp() - $closure->startsAt->getTimestamp();
+
             self::assertLessThan($closure->endsAt, $closure->startsAt);
-            self::assertLessThanOrEqual(24 * 60 * 60, $closure->endsAt->getTimestamp() - $closure->startsAt->getTimestamp());
+            self::assertLessThanOrEqual(24 * 60 * 60, $seconds);
+            self::assertTrue($seconds < 24 * 60 * 60 || '00:00' === $closure->startsAt->format('H:i'), 'a whole day starts at midnight');
             self::assertLessThanOrEqual(self::LAST_DAY.' 23:59:59', $closure->endsAt->format('Y-m-d H:i:s'), 'never after the last day');
             self::assertContains($closure->department, $offered);
-            if (24 * 60 * 60 === $closure->endsAt->getTimestamp() - $closure->startsAt->getTimestamp()) {
-                self::assertSame('00:00', $closure->startsAt->format('H:i'), 'a whole day starts at midnight');
-                ++$days;
-            }
         }
-        self::assertGreaterThan(0, $days, 'some closures last a whole day');
     }
 
-    public function testEventsHaveAllThreeTypesSizesAndCareLevels(): void
+    public function testSomeClosuresLastAWholeDay(): void
+    {
+        self::assertNotSame([], array_filter(
+            $this->year($this->profile(0.10), 'a'),
+            static fn (PlannedClosure $closure): bool => 24 * 60 * 60 === $closure->endsAt->getTimestamp() - $closure->startsAt->getTimestamp(),
+        ));
+    }
+
+    public function testSomeEventsCloseAnIvenaGroup(): void
+    {
+        self::assertNotSame([], array_filter($this->events($this->year($this->profile(0.10), 'a')), static fn (array $event): bool => null !== $event['group']));
+    }
+
+    public function testSomeEventsCloseSeveralDepartmentsAtExactlyTheSameTime(): void
+    {
+        self::assertNotSame([], array_filter($this->events($this->year($this->profile(0.10), 'a')), static fn (array $event): bool => null === $event['group'] && \count($event['departments']) > 1));
+    }
+
+    /**
+     * "single" (0.45) plus half of "few", which closes 1 or 2 of ten departments (0.30 × 0.5).
+     */
+    public function testAboutSixInTenEventsCloseASingleDepartment(): void
     {
         $events = $this->events($this->year($this->profile(0.10), 'a'));
-        $groups = array_filter($events, static fn (array $event): bool => null !== $event['group']);
-        $clusters = array_filter($events, static fn (array $event): bool => null === $event['group'] && \count($event['departments']) > 1);
-        $singles = array_filter($events, static fn (array $event): bool => 1 === \count($event['departments']));
 
-        self::assertNotSame([], $groups, 'IVENA groups');
-        self::assertNotSame([], $clusters, 'exact-time clusters');
-        // "single" (0.45) plus half of "few", which closes 1 or 2 of ten departments (0.30 × 0.5).
-        self::assertEqualsWithDelta(0.60, \count($singles) / \count($events), 0.08, 'single closures');
-        foreach ($events as $event) {
-            self::assertSame($event['departments'], array_values(array_unique($event['departments'])), 'an event closes each department once');
-        }
-        self::assertNotSame([], array_filter($events, static fn (array $event): bool => \count($event['departments']) >= 7), 'some events close most of the hospital');
-
-        $inpatient = array_filter($events, static fn (array $event): bool => ClosureCareLevel::INPATIENT === $event['careLevel']);
-        self::assertEqualsWithDelta(0.45, \count($inpatient) / \count($events), 0.08, 'care level per event');
+        self::assertEqualsWithDelta(0.60, \count(array_filter($events, static fn (array $event): bool => 1 === \count($event['departments']))) / \count($events), 0.08);
     }
 
+    public function testSomeEventsCloseMostOfTheHospital(): void
+    {
+        self::assertNotSame([], array_filter($this->events($this->year($this->profile(0.10), 'a')), static fn (array $event): bool => \count($event['departments']) >= 7));
+    }
+
+    public function testAnEventClosesEachDepartmentOnce(): void
+    {
+        foreach ($this->events($this->year($this->profile(0.10), 'a')) as $event) {
+            self::assertSame($event['departments'], array_values(array_unique($event['departments'])));
+        }
+    }
+
+    public function testTheCareLevelIsDrawnPerEvent(): void
+    {
+        $events = $this->events($this->year($this->profile(0.10), 'a'));
+
+        self::assertEqualsWithDelta(0.45, \count(array_filter($events, static fn (array $event): bool => ClosureCareLevel::INPATIENT === $event['careLevel'])) / \count($events), 0.08);
+    }
+
+    /**
+     * Factors 1.15 and 0.80 on 52 Mondays and 52 Sundays of 2025.
+     */
     public function testMoreEventsStartOnMondaysThanOnSundays(): void
     {
-        $weekdays = [];
-        foreach (['a', 'b', 'c', 'd'] as $hospital) {
-            foreach ($this->events($this->year($this->profile(0.10), $hospital)) as $event) {
-                $weekday = (int) $event['startsAt']->format('N');
-                $weekdays[$weekday] = ($weekdays[$weekday] ?? 0) + 1;
-            }
-        }
+        $events = array_merge(...array_map(fn (string $hospital): array => $this->events($this->year($this->profile(0.10), $hospital)), ['a', 'b', 'c', 'd']));
 
-        // Factors 1.15 and 0.80 on 52 Mondays and 52 Sundays of 2025.
-        self::assertGreaterThan(1.2 * $weekdays[7], $weekdays[1]);
+        $weekdays = array_count_values(array_map(static fn (array $event): string => $event['startsAt']->format('N'), $events));
+
+        self::assertGreaterThan(1.2 * $weekdays['7'], $weekdays['1']);
     }
 
     public function testTheSameSeedGivesTheSameClosures(): void
     {
-        $plan = fn (int $seed): array => array_map(
+        self::assertSame($this->january(740), $this->january(740));
+    }
+
+    public function testAnotherSeedGivesOtherClosures(): void
+    {
+        self::assertNotSame($this->january(740), $this->january(741));
+    }
+
+    /**
+     * @return iterable<string, array{float, float}>
+     */
+    public static function expectedEvents(): iterable
+    {
+        yield '10 %' => [0.10, 47.74];
+        yield '1 %, the share of the small presets: −ln(0.99) × 7,200 ÷ 15.89' => [0.01, 4.55];
+    }
+
+    /**
+     * @return iterable<string, array{float}>
+     */
+    public static function shares(): iterable
+    {
+        yield '5 %' => [0.05];
+        yield '10 %' => [0.10];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function january(int $seed): array
+    {
+        return array_map(
             static fn (PlannedClosure $closure): string => $closure->department.$closure->startsAt->format('c').$closure->endsAt->format('c'),
             $this->planner()->plan($seed, 'hospital-a', '2025-01', $this->profile(0.10), $this->days('2025-01'), new \DateTimeImmutable(self::LAST_DAY)),
         );
-
-        self::assertSame($plan(740), $plan(740));
-        self::assertNotSame($plan(740), $plan(741));
     }
 
     /**

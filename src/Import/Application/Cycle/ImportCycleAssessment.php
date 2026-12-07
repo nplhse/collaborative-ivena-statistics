@@ -8,7 +8,7 @@ use App\Allocation\Domain\Enum\SubmissionRhythm;
 
 /**
  * Upload cycle of one hospital and how far its next allocation import is behind it (#770). With a chosen submission
- * rhythm the deadlines are the rhythm's fixed ones (#2101, ADR 050); otherwise they are derived from the history.
+ * rhythm the deadlines are the rhythm's fixed ones (#2101, ADR 051); otherwise they are derived from the history.
  */
 final readonly class ImportCycleAssessment
 {
