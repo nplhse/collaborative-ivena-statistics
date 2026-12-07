@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\Security;
 
+use App\Shared\Application\Privacy\KeyedHash;
 use App\User\Application\Contract\LoginFailureRecorderInterface;
 use App\User\Domain\Enum\LoginFailureKind;
 use App\User\Infrastructure\Security\AccountLock\AccountLockedException;
@@ -26,6 +27,7 @@ final readonly class LoginFailureSubscriber
         #[\Symfony\Component\DependencyInjection\Attribute\Autowire(service: 'monolog.logger.security')]
         private LoggerInterface $logger,
         private LoginFailureRecorderInterface $recorder,
+        private KeyedHash $keyedHash,
     ) {
     }
 
@@ -37,7 +39,7 @@ final readonly class LoginFailureSubscriber
         $exception = $event->getException();
 
         $this->logger->warning('security.login.failure', [
-            'username_hash' => '' !== $username ? hash('sha256', mb_strtolower($username)) : null,
+            'username_hash' => '' !== $username ? $this->keyedHash->of('identifier', mb_strtolower($username)) : null,
             'ip' => $request->getClientIp(),
             'user_agent' => $request->headers->get('User-Agent'),
             'exception' => $exception::class,

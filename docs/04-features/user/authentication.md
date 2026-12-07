@@ -46,7 +46,8 @@ password; `/login/confirm` (re-authentication) always asks for it.
   password login. A mail goes only to enabled, verified, opted-in non-admin accounts, always to the stored address.
   Every request ends on `/login/link/sent` with the same text, so the form reveals nothing about accounts.
 - **Rate limits:** `login_link_request` (5 per 15 minutes per IP) and `login_link_request_identifier` (3 per 15
-  minutes per entered identifier, hashed). Exceeding one sends nothing and logs `security.login_link.rate_limited`.
+  minutes per entered identifier, hashed). Exceeding one sends nothing and logs `security.login_link.rate_limited`
+  with a keyed hash of the lower-cased identifier (`KeyedHash`, #2017) and the IP.
 - **Link:** Symfony's `login_link` in the `main` firewall: `lifetime: 900` (15 minutes,
   `LoginLinkController::LIFETIME_MINUTES` for the texts), `max_uses: 1` (used links in `cache.app`),
   `signature_properties: [email, password, loginLinkAllowed]`. Changing the email or the password, switching the
@@ -222,8 +223,8 @@ refused. An existing `login_locked_until` is ignored while the lock is off. The 
 ## Logging
 
 `LoginFailureSubscriber` logs every failed sign-in as `security.login.failure` to the `security` channel, with a
-SHA-256 hash of the lower-cased identifier, the IP, the user agent and the exception class. Successful sign-ins are not
-logged. These entries are not sent to Sentry (#1577).
+keyed hash of the lower-cased identifier (`KeyedHash`, purpose `identifier`, #2017), the IP, the user agent and the
+exception class. Successful sign-ins are not logged. These entries are not sent to Sentry (#1577).
 
 ## Failed sign-in counters
 

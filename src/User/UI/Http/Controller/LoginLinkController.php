@@ -89,7 +89,7 @@ final class LoginLinkController extends AbstractController
         $identifierAccepted = $identifierLimiter->create($this->keyedHash->of('identifier', mb_strtolower($identifier)))->consume()->isAccepted();
         if (!$ipAccepted || !$identifierAccepted) {
             $this->logger->warning('security.login_link.rate_limited', [
-                'identifier_hash' => hash('sha256', mb_strtolower($identifier)),
+                'identifier_hash' => $this->keyedHash->of('identifier', mb_strtolower($identifier)),
                 'ip' => $request->getClientIp(),
             ]);
 
