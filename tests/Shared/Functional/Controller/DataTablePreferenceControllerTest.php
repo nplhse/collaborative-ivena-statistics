@@ -7,8 +7,7 @@ namespace App\Tests\Shared\Functional\Controller;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\Domain\Entity\DataTablePreference;
 use App\Shared\Infrastructure\Repository\DataTablePreferenceRepository;
-use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
-use App\Statistics\ClosureAnalytics\UI\Twig\ClosureUnitTableColumns;
+use App\Tests\Support\DataTable\TestDataTableColumns;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,15 +20,15 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * The preference form posts here: CSRF and table key, the posted fields that reach the service, and the redirect
  * back. Which query keys the redirect drops: `DataTablePreferenceReturnUrlTest`; how the service reconciles, keeps
- * and resets stored values: `Integration\Application\DataTablePreferenceServiceTest`. The table keys are real
- * registered tables of the Closure analytics (#1946).
+ * and resets stored values: `Integration\Application\DataTablePreferenceServiceTest`. The table is the test-only
+ * `TestDataTableColumns`, and the page it returns to is only a URL, no page is rendered (#1946).
  */
 #[ResetDatabase]
 final class DataTablePreferenceControllerTest extends WebTestCase
 {
     use Factories;
 
-    private const string RETURN_URL = '/statistics/closure-analytics/details?scope=public&sortBy=actualMinutes&orderBy=asc&columns=hospital&limit=100';
+    private const string RETURN_URL = '/tables/test?scope=public&sortBy=actualMinutes&orderBy=asc&columns=hospital&limit=100';
 
     private KernelBrowser $client;
 
@@ -46,11 +45,11 @@ final class DataTablePreferenceControllerTest extends WebTestCase
 
     public function testSavingStoresTheLayoutAndRedirectsBackToThePage(): void
     {
-        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
+        $token = $this->csrfToken(TestDataTableColumns::PREFERENCE_KEY);
 
         $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => $token,
-            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'tableKey' => TestDataTableColumns::PREFERENCE_KEY,
             'returnUrl' => self::RETURN_URL,
             'action' => 'save',
             'visibleColumns' => ['hospital', 'reasons'],
@@ -58,54 +57,54 @@ final class DataTablePreferenceControllerTest extends WebTestCase
             'pageSize' => '50',
         ]);
 
-        self::assertResponseRedirects('/statistics/closure-analytics/details?scope=public&sortBy=actualMinutes&orderBy=asc');
-        $configuration = $this->storedConfiguration(ClosureEventTableColumns::PREFERENCE_KEY);
+        self::assertResponseRedirects('/tables/test?scope=public&sortBy=actualMinutes&orderBy=asc');
+        $configuration = $this->storedConfiguration(TestDataTableColumns::PREFERENCE_KEY);
         self::assertSame(50, $configuration['pageSize'] ?? null);
         self::assertSame(['reasons', 'hospital'], \array_slice((array) ($configuration['columnOrder'] ?? []), 0, 2));
     }
 
     public function testSavingStoresAPostedSort(): void
     {
-        $token = $this->csrfToken(ClosureUnitTableColumns::PREFERENCE_KEY);
+        $token = $this->csrfToken(TestDataTableColumns::PREFERENCE_KEY);
 
         $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => $token,
-            'tableKey' => ClosureUnitTableColumns::PREFERENCE_KEY,
-            'returnUrl' => '/statistics/closure-analytics',
+            'tableKey' => TestDataTableColumns::PREFERENCE_KEY,
+            'returnUrl' => '/tables/test',
             'action' => 'save',
             'sortBy' => 'name',
             'orderBy' => 'asc',
         ]);
 
-        $configuration = $this->storedConfiguration(ClosureUnitTableColumns::PREFERENCE_KEY);
+        $configuration = $this->storedConfiguration(TestDataTableColumns::PREFERENCE_KEY);
         self::assertSame('name', $configuration['sortBy'] ?? null);
         self::assertSame('asc', $configuration['orderBy'] ?? null);
     }
 
     public function testAPageSizeThatIsNoNumberFallsBackToTheDefault(): void
     {
-        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
-        $default = self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema()->defaultPageSize;
+        $token = $this->csrfToken(TestDataTableColumns::PREFERENCE_KEY);
+        $default = new TestDataTableColumns()->preferenceSchema()->defaultPageSize;
 
         $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => $token,
-            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'tableKey' => TestDataTableColumns::PREFERENCE_KEY,
             'action' => 'save',
             'pageSize' => 'many',
         ]);
 
-        self::assertSame($default, $this->storedConfiguration(ClosureEventTableColumns::PREFERENCE_KEY)['pageSize'] ?? null);
+        self::assertSame($default, $this->storedConfiguration(TestDataTableColumns::PREFERENCE_KEY)['pageSize'] ?? null);
     }
 
     #[DataProvider('resets')]
     public function testEachResetActionRedirectsBackWithoutTheKeysItResets(string $action, string $expectedLocation): void
     {
-        $this->storePreference(ClosureEventTableColumns::PREFERENCE_KEY);
-        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
+        $this->storePreference(TestDataTableColumns::PREFERENCE_KEY);
+        $token = $this->csrfToken(TestDataTableColumns::PREFERENCE_KEY);
 
         $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => $token,
-            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'tableKey' => TestDataTableColumns::PREFERENCE_KEY,
             'returnUrl' => self::RETURN_URL,
             'action' => $action,
         ]);
@@ -118,30 +117,30 @@ final class DataTablePreferenceControllerTest extends WebTestCase
      */
     public static function resets(): iterable
     {
-        yield 'reset' => ['reset', '/statistics/closure-analytics/details?scope=public'];
-        yield 'reset-columns' => ['reset-columns', '/statistics/closure-analytics/details?scope=public&sortBy=actualMinutes&orderBy=asc&limit=100'];
-        yield 'reset-sort' => ['reset-sort', '/statistics/closure-analytics/details?scope=public&columns=hospital'];
+        yield 'reset' => ['reset', '/tables/test?scope=public'];
+        yield 'reset-columns' => ['reset-columns', '/tables/test?scope=public&sortBy=actualMinutes&orderBy=asc&limit=100'];
+        yield 'reset-sort' => ['reset-sort', '/tables/test?scope=public&columns=hospital'];
     }
 
     public function testResetRemovesTheStoredPreference(): void
     {
-        $this->storePreference(ClosureEventTableColumns::PREFERENCE_KEY);
-        $token = $this->csrfToken(ClosureEventTableColumns::PREFERENCE_KEY);
+        $this->storePreference(TestDataTableColumns::PREFERENCE_KEY);
+        $token = $this->csrfToken(TestDataTableColumns::PREFERENCE_KEY);
 
         $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => $token,
-            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'tableKey' => TestDataTableColumns::PREFERENCE_KEY,
             'action' => 'reset',
         ]);
 
-        self::assertNull($this->storedPreference(ClosureEventTableColumns::PREFERENCE_KEY));
+        self::assertNull($this->storedPreference(TestDataTableColumns::PREFERENCE_KEY));
     }
 
     public function testAnInvalidCsrfTokenIsRejected(): void
     {
         $this->client->request(Request::METHOD_POST, '/account/data-table-preferences', [
             '_token' => 'invalid',
-            'tableKey' => ClosureEventTableColumns::PREFERENCE_KEY,
+            'tableKey' => TestDataTableColumns::PREFERENCE_KEY,
         ]);
 
         self::assertResponseStatusCodeSame(403);

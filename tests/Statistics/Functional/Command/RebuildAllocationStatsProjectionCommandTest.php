@@ -19,6 +19,7 @@ use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Allocation\Infrastructure\Query\AllocationImportIdsQuery;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
@@ -26,7 +27,6 @@ use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
 use App\Statistics\UI\Console\Command\RebuildAllocationStatsProjectionCommand;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -177,7 +177,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
 
         return new RebuildAllocationStatsProjectionCommand(
             $container->get(Connection::class),
-            $container->get(EntityManagerInterface::class),
+            $container->get(AllocationImportIdsQuery::class),
             $rebuilder ?? $container->get(AllocationStatsProjectionRebuildInterface::class),
             $refresher ?? $container->get(MaterializedViewRefresherInterface::class),
             $container->get(AllocationProjectionRunTelemetryInterface::class),

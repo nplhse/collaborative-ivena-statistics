@@ -105,6 +105,9 @@ final class RequireTwoFactorListenerTest extends TestCase
         yield 'no session and no remember-me cookie' => [true, self::request(session: false), HttpKernelInterface::MAIN_REQUEST];
         yield 'stateless route' => [true, self::request(stateless: true), HttpKernelInterface::MAIN_REQUEST];
         yield 'sub-request' => [true, self::request(), HttpKernelInterface::SUB_REQUEST];
+        // A request the router found no route for (a 404) is never gated: there is no page to protect, and the error page
+        // it leads to is rendered in a sub-request.
+        yield 'request without a route' => [true, self::request(route: null), HttpKernelInterface::MAIN_REQUEST];
     }
 
     #[DataProvider('requestsThatDoNotReadTheToken')]
@@ -119,7 +122,7 @@ final class RequireTwoFactorListenerTest extends TestCase
     }
 
     private static function request(
-        string $route = 'admin',
+        ?string $route = 'admin',
         string $method = Request::METHOD_GET,
         bool $xhr = false,
         bool $session = true,

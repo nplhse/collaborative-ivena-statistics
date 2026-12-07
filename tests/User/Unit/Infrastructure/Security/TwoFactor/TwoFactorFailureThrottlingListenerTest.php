@@ -99,6 +99,46 @@ final class TwoFactorFailureThrottlingListenerTest extends TestCase
         $this->checkCodes($alice, 1);
     }
 
+    /** @return iterable<string, array{?int, string, string}> */
+    public static function limiterKeys(): iterable
+    {
+        // id, username, expected key
+        yield 'persisted account: keyed by id' => [7, 'alice', 'user-7'];
+        yield 'account without id: keyed by the hashed identifier' => [null, 'alice', 'identifier-'.hash('sha256', 'alice')];
+        yield 'account without id: the identifier is lower-cased first' => [null, 'Alice', 'identifier-'.hash('sha256', 'alice')];
+    }
+
+    /**
+     * The fallback for a user without id cannot happen with the entity user provider of the main firewall (the code
+     * step always loads a persisted user); it is kept so that the limiter never runs without a key (#1804).
+     */
+    #[DataProvider('limiterKeys')]
+    public function testTheLimiterIsKeyedByTheAccount(?int $id, string $username, string $key): void
+    {
+        $keys = [];
+        $factory = $this->createStub(RateLimiterFactoryInterface::class);
+        $factory->method('create')->willReturnCallback(static function (?string $key) use (&$keys): LimiterInterface {
+            $keys[] = $key;
+
+            return new RateLimiterFactory(['id' => 'two_factor_code', 'policy' => 'no_limit'], new InMemoryStorage())->create($key);
+        });
+        $listener = new TwoFactorFailureThrottlingListener($factory, new MockClock('2026-11-28 10:00:00', 'UTC'));
+
+        $listener->onCheckPassport($this->checkEvent($this->user($username, $id)));
+
+        self::assertSame([$key], $keys);
+    }
+
+    public function testCodesOfAnAccountWithoutIdCountAgainstTheSameLimit(): void
+    {
+        $this->checkCodes($this->user('alice', null), 3);
+        $this->checkCodes($this->user('ALICE', null), 2);
+
+        $this->expectException(TooManyLoginAttemptsAuthenticationException::class);
+
+        $this->checkCodes($this->user('alice', null), 1);
+    }
+
     /** @return iterable<string, array{int, int}> */
     public static function retryAfter(): iterable
     {
@@ -164,10 +204,12 @@ final class TwoFactorFailureThrottlingListenerTest extends TestCase
         return new Passport(new UserBadge($user->getUserIdentifier(), static fn (): User => $user), new PasswordCredentials('password'));
     }
 
-    private function user(string $username, int $id): User
+    private function user(string $username, ?int $id): User
     {
         $user = new User()->setUsername($username);
-        new \ReflectionProperty(User::class, 'id')->setValue($user, $id);
+        if (null !== $id) {
+            new \ReflectionProperty(User::class, 'id')->setValue($user, $id);
+        }
 
         return $user;
     }

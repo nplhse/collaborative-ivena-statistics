@@ -13,7 +13,6 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Entity\User;
-use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -22,13 +21,16 @@ use Symfony\Component\Filesystem\Filesystem;
  * Stores a synthetic encounter file like an upload and runs the import synchronously (messenger
  * routes ImportEncountersMessage to `sync` in the test environment). Needs a booted kernel and the
  * EncounterTestFixtures trait. Call removeEncounterFiles() in tearDown().
+ *
+ * `$schema` defaults to the name of the ED visit schema as a string, not `EdVisitDimension::SCHEMA`: the trait is
+ * core test support and also runs in `bin/check-without-ed-visit`, where the plugin classes do not exist (#1952).
  */
 trait EncounterImportRunner
 {
     /** @var list<string> */
     private array $encounterFiles = [];
 
-    private function uploadEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = EdVisitDimension::SCHEMA): int
+    private function uploadEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = 'ed_visit'): int
     {
         $importId = $this->storeEncounterFile($hospital, $creator, $content, $name, $keyGeneration, $schema);
         $this->runEncounterImport($importId, ImportRunTrigger::Upload, (int) $creator->getId());
@@ -40,7 +42,7 @@ trait EncounterImportRunner
      * Stores the file and the pending import like an upload, without registering or running a run.
      * $schema is the schema chosen at upload; the manifest of $content should name the same one.
      */
-    private function storeEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = EdVisitDimension::SCHEMA): int
+    private function storeEncounterFile(Hospital $hospital, User $creator, string $content, string $name, int $keyGeneration = 1, string $schema = 'ed_visit'): int
     {
         $storedPath = TestImportStorage::storedPath(self::getContainer(), sprintf('test-encounter/%s.csv', bin2hex(random_bytes(8))));
         $absolutePath = $this->projectDir().'/'.$storedPath;

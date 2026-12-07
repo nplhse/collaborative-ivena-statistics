@@ -11,7 +11,6 @@ use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
-use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class OverviewExecutiveDashboardAssembler
@@ -20,7 +19,6 @@ final readonly class OverviewExecutiveDashboardAssembler
         private StatisticsScopeResolver $scopeResolver,
         private OverviewIndicationSectionFactory $indicationSectionFactory,
         private OverviewChartsFactory $chartsFactory,
-        private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
     ) {
     }
 
@@ -32,13 +30,9 @@ final readonly class OverviewExecutiveDashboardAssembler
     ): OverviewExecutiveDashboardViewModel {
         $bounds = StatisticsPeriodResolver::resolve($context->filter);
         $scopeCriteria = $this->scopeResolver->resolveCriteria($context);
-        $benchmarkingUrl = $this->navigationUrlBuilder->build($request, 'app_stats_benchmarking');
 
         return new OverviewExecutiveDashboardViewModel(
-            [],
-            [],
             $this->indicationSectionFactory->build($request, $context, $metrics->scopedTotal, $cells),
-            $benchmarkingUrl,
             $this->chartsFactory->build(
                 OverviewQueryCriteria::fromPeriodBounds(
                     $bounds,
