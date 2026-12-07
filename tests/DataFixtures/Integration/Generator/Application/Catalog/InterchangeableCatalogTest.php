@@ -101,7 +101,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
         sort($expectedHospitals);
 
         self::assertSame($expectedHospitals, $connection->fetchFirstColumn('SELECT public_id FROM hospital ORDER BY public_id'), 'hospitals stay synthetic');
-        self::assertSame(24, (int) $connection->fetchOne('SELECT COUNT(*) FROM dispatch_area'));
+        self::assertSame(25, (int) $connection->fetchOne('SELECT COUNT(*) FROM dispatch_area'));
         self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM department WHERE name = 'Stroke Unit'"));
         self::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM department WHERE name = 'Schlaganfallmedizin'"));
         self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM assignment WHERE name = 'Rettungsdienst'"));
