@@ -41,6 +41,23 @@ php bin/console dbal:run-sql "SELECT import_id, COUNT(*) FROM allocation a JOIN 
 
 Reprocess them after the deploy; the reprocess also refreshes the projection and views.
 
+### After the deploy: re-aggregate the daily KPIs (#1912)
+
+Cancelled imports no longer count in the daily KPIs: neither as imports nor with their rows
+([kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md#admin-kpi-row)). Days aggregated before the deploy still
+contain them, so the admin dashboard cards "Records imported" and "Rejection rate", the imports chart and the
+rejection-rate delta in the monthly reminder and the monthly report compare old and new numbers until those days are
+aggregated again. The scheduled job only re-aggregates yesterday and today. Re-aggregate every dashboard period
+(30, 90 and 365 days):
+
+```bash
+php bin/console app:kpi:aggregate --days=365
+```
+
+The command writes at once (there is no preview) and is idempotent per day, so it can be repeated. Days older than
+365 days are re-aggregated one by one with `--date=YYYY-MM-DD` if needed
+([Manual command](../04-features/kpi/kpi-aggregation.md#manual-command)).
+
 ## v0.3.2-beta → v0.3.3-beta
 
 Storage hotfix (#2110): `closure_volume_hour` had become the largest table (3.5 GB of 7.4 GB on the production
