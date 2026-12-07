@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Engagement\Application\MonthlyReminderContentBuilder;
+use App\Engagement\Application\MonthlyReminderEmailFooter;
 use App\Engagement\Application\MonthlyReminderNotificationType;
 use App\Engagement\Application\MonthlyReminderSender;
 use App\Engagement\UI\Console\Command\MonthlyReminderPreviewCommand;
@@ -73,6 +74,23 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('<!DOCTYPE html>', $tester->getDisplay());
+    }
+
+    /**
+     * #2277: the preview has the footer of the delivered email, with the label of the reminder and the link to its
+     * notification setting.
+     */
+    public function testThePreviewHasTheFooterOfTheDeliveredEmail(): void
+    {
+        $hospital = $this->createHospital($this->createOwner());
+        $tester = $this->tester();
+
+        $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => '2026-06-17']);
+
+        $html = $tester->getDisplay();
+        self::assertStringContainsString('data-testid="email-footer"', $html);
+        self::assertStringContainsString('because &quot;Data import reminder&quot; is switched on in your settings', $html);
+        self::assertStringContainsString('/settings/notifications?type=engagement.monthly_reminder#notification-type-engagement.monthly_reminder', $html);
     }
 
     /**
@@ -227,6 +245,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
             $mailCatcher,
             $mailerDsn,
             $container->get(ClockInterface::class),
+            $container->get(MonthlyReminderEmailFooter::class),
         );
     }
 

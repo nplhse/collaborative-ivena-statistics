@@ -8,6 +8,7 @@ use App\Allocation\Infrastructure\Notification\HospitalAssignmentDecidedNotifica
 use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Inbox\InboxEntry;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFactory;
+use App\Notification\Infrastructure\Delivery\NotificationEmailFooter;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Locale\LocaleCookieManager;
 use App\Shared\Infrastructure\Mail\MailConfig;
@@ -237,19 +238,24 @@ final class NotificationEmailFactoryTest extends TestCase
      */
     private function factory(string $replyTo = 'support@example.test', array $customizers = [], ?TranslatorInterface $translator = null): NotificationEmailFactory
     {
+        $translator ??= new EchoTranslator();
+        $mailConfig = new MailConfig('no-reply@example.test', 'Test App', 'Test App', $replyTo);
+        $registry = new NotificationRegistry([
+            'test.email' => EmailTestNotification::class,
+            'test.email_only' => EmailOnlyTestNotification::class,
+            'test.role_email' => RoleEmailTestNotification::class,
+            'security.account_locked' => AccountLockedNotification::class,
+            'hospital_assignment.decided' => HospitalAssignmentDecidedNotification::class,
+        ]);
+
         return new NotificationEmailFactory(
-            $translator ?? new EchoTranslator(),
+            $translator,
             NotificationRoutes::urlGenerator(),
-            new MailConfig('no-reply@example.test', 'Test App', 'Test App', $replyTo),
+            $mailConfig,
             new LocaleResolver(new LocaleCookieManager(new MockClock('2026-10-22 12:00:00'))),
-            new NotificationRegistry([
-                'test.email' => EmailTestNotification::class,
-                'test.email_only' => EmailOnlyTestNotification::class,
-                'test.role_email' => RoleEmailTestNotification::class,
-                'security.account_locked' => AccountLockedNotification::class,
-                'hospital_assignment.decided' => HospitalAssignmentDecidedNotification::class,
-            ]),
+            $registry,
             $customizers,
+            new NotificationEmailFooter($translator, NotificationRoutes::urlGenerator(), $mailConfig, $registry),
         );
     }
 }
