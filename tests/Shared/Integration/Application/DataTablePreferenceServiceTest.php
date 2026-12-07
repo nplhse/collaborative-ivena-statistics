@@ -8,14 +8,17 @@ use App\Shared\Application\DataTable\DataTablePreferenceSchema;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\Domain\Entity\DataTablePreference;
 use App\Shared\Infrastructure\Repository\DataTablePreferenceRepository;
-use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
-use App\Statistics\ClosureAnalytics\UI\Twig\ClosureUnitTableColumns;
+use App\Tests\Support\DataTable\TestDataTableColumns;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
+/**
+ * Resolving, saving and resetting the stored preferences of a table. The registered table is the test-only
+ * `TestDataTableColumns` (#1946).
+ */
 #[ResetDatabase]
 final class DataTablePreferenceServiceTest extends KernelTestCase
 {
@@ -86,7 +89,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
     {
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-save']);
-        $schema = $this->closureEventSchema();
+        $schema = $this->registeredSchema();
 
         $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
 
@@ -97,7 +100,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
     {
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-saved']);
-        $schema = $this->closureEventSchema();
+        $schema = $this->registeredSchema();
         $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
 
         $saved = $this->service()->resolve($user, $schema);
@@ -110,7 +113,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
     {
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-reset']);
-        $schema = $this->closureEventSchema();
+        $schema = $this->registeredSchema();
         $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
 
         $this->service()->reset($user, $schema->key);
@@ -122,7 +125,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
     {
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-after-reset']);
-        $schema = $this->closureEventSchema();
+        $schema = $this->registeredSchema();
         $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
         $this->service()->reset($user, $schema->key);
 
@@ -136,7 +139,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-reset-columns']);
         $service = self::getContainer()->get(DataTablePreferenceService::class);
-        $schema = self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema();
+        $schema = $this->registeredSchema();
 
         $service->save($user, $schema->key, [
             'visibleColumns' => ['reasons'],
@@ -156,7 +159,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-reset-sort']);
         $service = self::getContainer()->get(DataTablePreferenceService::class);
-        $schema = self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema();
+        $schema = $this->registeredSchema();
 
         $service->save($user, $schema->key, [
             'visibleColumns' => ['reasons'],
@@ -178,7 +181,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::bootKernel();
         $user = UserFactory::createOne(['username' => 'table-pref-keep-sort']);
         $service = self::getContainer()->get(DataTablePreferenceService::class);
-        $schema = self::getContainer()->get(ClosureUnitTableColumns::class)->preferenceSchema();
+        $schema = $this->registeredSchema();
         $service->save($user, $schema->key, ['sortBy' => 'name', 'orderBy' => 'asc', 'pageSize' => 50]);
 
         $service->save($user, $schema->key, ['visibleColumns' => ['name', 'hospital'], 'columnOrder' => ['hospital', 'name'], 'pageSize' => 25]);
@@ -190,7 +193,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
     }
 
     /**
-     * Two users with their own preferences of the closure event table; the first one also of a second table.
+     * Two users with their own preferences of the registered test table; the first one also of a second table.
      *
      * @return array{User, User, DataTablePreferenceSchema, DataTablePreferenceSchema}
      */
@@ -200,7 +203,7 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         $first = UserFactory::createOne(['username' => 'table-pref-first']);
         $second = UserFactory::createOne(['username' => 'table-pref-second']);
         $repository = self::getContainer()->get(DataTablePreferenceRepository::class);
-        $schema = $this->closureEventSchema();
+        $schema = $this->registeredSchema();
         $repository->save(new DataTablePreference($first, $schema->key, [
             'visibleColumns' => ['startsAt', 'event', 'actualMinutes', 'reasons'],
             'columnOrder' => ['reasons', 'startsAt', 'event', 'actualMinutes'],
@@ -226,9 +229,10 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         return [$first, $second, $schema, $otherSchema];
     }
 
-    private function closureEventSchema(): DataTablePreferenceSchema
+    /** The test table registered in the test environment, see `TestDataTableColumns`. */
+    private function registeredSchema(): DataTablePreferenceSchema
     {
-        return self::getContainer()->get(ClosureEventTableColumns::class)->preferenceSchema();
+        return new TestDataTableColumns()->preferenceSchema();
     }
 
     private function service(): DataTablePreferenceService

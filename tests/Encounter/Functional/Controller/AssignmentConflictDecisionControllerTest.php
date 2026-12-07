@@ -194,6 +194,34 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertNull($this->stayEncounter());
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function malformedConflictStates(): iterable
+    {
+        yield 'unknown kind' => [['kind' => 'unknown']];
+        yield 'candidate id not a number' => [['candidates' => '4,x']];
+    }
+
+    /**
+     * A form whose conflict state cannot be read (#1941); which values `AssignmentState::fromForm()` rejects is in
+     * `AssignmentStateTest`.
+     *
+     * @param array<string, string> $malformed
+     */
+    #[DataProvider('malformedConflictStates')]
+    public function testAMalformedConflictStateDecidesNothing(array $malformed): void
+    {
+        $form = $this->assignForm($this->conflictPage(), 'B');
+
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $malformed + $form->getValues());
+
+        $this->followToConflictPage();
+        self::assertSelectorTextContains('.alert-danger', 'The assignment has changed since the page was loaded.');
+        self::assertSame(0, $this->decisionCount());
+        self::assertNull($this->stayEncounter());
+    }
+
     public function testACandidateThatDisappearsAfterLoadingThePageIsAssignedByTheTargetedRetry(): void
     {
         $form = $this->assignForm($this->conflictPage(), 'C');

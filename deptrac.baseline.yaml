@@ -445,7 +445,6 @@ deptrac:
     App\Statistics\Application\Overview\OverviewExecutiveDashboardAssembler:
       - App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult
       - App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria
-      - App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder
     App\Statistics\Application\Overview\OverviewIndicationSectionFactory:
       - App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder
     App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory:

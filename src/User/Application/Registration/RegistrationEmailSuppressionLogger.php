@@ -21,7 +21,7 @@ final readonly class RegistrationEmailSuppressionLogger
     public function log(string $email, ?string $clientIp, ?string $matchedSuffix): void
     {
         $this->logger->info('registration suppressed by blocked email domain', [
-            'email_hash' => sha1(mb_strtolower(trim($email))),
+            'email_hash' => $this->keyedHash->of('email', mb_strtolower(trim($email))),
             'client_ip_hash' => $this->keyedHash->ofIp($clientIp),
             'matched_suffix' => $matchedSuffix,
         ]);

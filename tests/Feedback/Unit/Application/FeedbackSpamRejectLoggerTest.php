@@ -39,7 +39,7 @@ final class FeedbackSpamRejectLoggerTest extends TestCase
             [
                 'spam_score' => 100,
                 'spam_reasons' => ['honeypot_filled'],
-                'submitter' => 'guest:'.sha1('honeypot@example.test'),
+                'submitter' => 'guest:'.hash_hmac('sha256', 'email:honeypot@example.test', self::SECRET),
                 'client_ip_hash' => hash_hmac('sha256', 'ip:127.0.0.1', self::SECRET),
                 'is_authenticated' => false,
                 'rate_limiter_hit' => null,

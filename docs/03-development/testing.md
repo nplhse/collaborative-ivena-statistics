@@ -66,8 +66,7 @@ CI runners vary by ±20–25 % in every job, and a single test by up to a factor
 ```bash
 make test                              # full suite
 make test SUITE=unit                   # unit layer only
-make test SUITE=functional-http        # functional without Zenstruck browser
-make test SUITE=browser                # browser tests (starts webserver)
+make test SUITE=functional             # functional layer only
 make test PATH_ARG=tests/Statistics    # single bounded context
 make test ARGS="--filter FooTest"      # passthrough to PHPUnit
 make testdox SUITE=unit
@@ -78,7 +77,7 @@ make test-database                     # all other suites via ParaTest, as the C
 
 `make test` runs PHPUnit serially and stops at the first failure. `make test-unit` and `make test-database` run the same groups as the two CI jobs in parallel (`PROCESSES=4` by default) and do not stop early. `COVERAGE=1` writes the clover report to `var/coverage/logs/clover-unit.xml` / `clover-integration.xml` (needs PCOV or Xdebug), `JUNIT=1` writes `junit-unit.xml` / `junit-integration.xml`. Each ParaTest worker uses its own test database (`dbname_suffix` with `TEST_TOKEN`), and each git worktree its own set of them (`TEST_DATABASE_SUFFIX`, see [Work in a git worktree](development-workflow.md#work-in-a-git-worktree)).
 
-Files work the same way: the test environment keeps media, data extract exports, the maintenance flag and import files (with their rejects and pending uploads) under `var/cache/test`, one directory per ParaTest worker (`when@test` in `config/services.yaml`), never in the development storage under `var/` (#2228). A test that stores an import file builds the path with `App\Tests\Support\Import\TestImportStorage` instead of writing `var/imports/…`; `ImportFileStorage` only resolves paths below `app.imports_base_dir`.
+Files work the same way: the test environment keeps media, data extract exports, the maintenance flag, import files (with their rejects and pending uploads), backups, the reference catalog and the geodata (hospital isochrones, prepared locations) under `var/cache/test`, one directory per ParaTest worker (`when@test` in `config/services.yaml`), never in the development storage under `var/` (#2228, #1889). `BACKUP_DIR` does not apply in tests. A test that stores an import file builds the path with `App\Tests\Support\Import\TestImportStorage` instead of writing `var/imports/…`; `ImportFileStorage` only resolves paths below `app.imports_base_dir`.
 
 After a test run, slowest tests from the PHPUnit duration cache:
 
@@ -90,9 +89,9 @@ php bin/report-slowest-tests 10
 
 PHPUnit suites are defined in `phpunit.dist.xml`: `all`, `unit`, `integration`, `functional`, `system`, `acceptance`.
 
-Cross-cutting groups: `browser` (Zenstruck browser tests), `materialized-view` (tests that refresh or install the overview materialized views; tag them with `#[Group('materialized-view')]`, see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#refresh-after-test-fixtures)).
+Cross-cutting group: `materialized-view` (tests that refresh or install the overview materialized views; tag them with `#[Group('materialized-view')]`, see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#refresh-after-test-fixtures)).
 
-`BROWSER_ALWAYS_START_WEBSERVER=1` is set only when running browser tests (`make test SUITE=browser` or `GROUP=browser`), not globally.
+There is no browser group: tests with `zenstruck/browser` use Symfony's kernel browser and run in the regular suites; no test needs a real web server or JavaScript (#2064).
 
 When adding a new bounded context under `tests/`, register its `Unit` / `Integration` / `Functional` directories in the matching named suites in `phpunit.dist.xml`. The CI unit job only runs the `unit` suite.
 

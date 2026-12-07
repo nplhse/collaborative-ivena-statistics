@@ -98,6 +98,9 @@ final class RequireTermsAcceptanceListenerTest extends DatabaseKernelTestCase
         yield 'no session and no remember-me cookie' => ['2026-12', self::request(session: false), HttpKernelInterface::MAIN_REQUEST];
         yield 'stateless route' => ['2026-12', self::request(stateless: true), HttpKernelInterface::MAIN_REQUEST];
         yield 'sub-request' => ['2026-12', self::request(), HttpKernelInterface::SUB_REQUEST];
+        // A request the router found no route for (a 404) is never gated: there is no page to protect, and the error page
+        // it leads to is rendered in a sub-request.
+        yield 'request without a route' => ['2026-12', self::request(route: null), HttpKernelInterface::MAIN_REQUEST];
     }
 
     #[DataProvider('requestsThatDoNotReadTheToken')]
@@ -113,7 +116,7 @@ final class RequireTermsAcceptanceListenerTest extends DatabaseKernelTestCase
 
     private static function request(
         string $path = '/settings/account',
-        string $route = 'app_settings_account',
+        ?string $route = 'app_settings_account',
         string $method = Request::METHOD_GET,
         bool $xhr = false,
         bool $session = true,

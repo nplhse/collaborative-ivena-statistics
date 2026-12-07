@@ -68,6 +68,23 @@ final class UserHospitalRelationsQueryTest extends DatabaseKernelTestCase
         self::assertSame(UserHospitalRelation::ACCESS, $byName['Grant Klinik']->relation);
     }
 
+    public function testAHospitalWithRelationAndGrantIsListedOnceAsOwned(): void
+    {
+        $alice = UserFactory::createOne();
+        $aliceId = $alice->getId();
+        self::assertNotNull($aliceId);
+        $owned = HospitalFactory::createOne(['name' => 'Alice Klinik', 'owner' => $alice]);
+        // The list does not rely on owners never holding a grant for their own hospital (#1818).
+        HospitalAccessGrantFactory::createOne(['user' => $alice, 'hospital' => $owned]);
+
+        $summaries = self::getContainer()->get(UserHospitalRelationsQuery::class)->forUserIds([$aliceId])[$aliceId];
+
+        self::assertSame(
+            [['Alice Klinik', UserHospitalRelation::OWNER]],
+            array_map(static fn ($summary): array => [$summary->name, $summary->relation], $summaries),
+        );
+    }
+
     public function testHospitalFilterChoicesListEveryHospitalByName(): void
     {
         $owner = UserFactory::createOne();
