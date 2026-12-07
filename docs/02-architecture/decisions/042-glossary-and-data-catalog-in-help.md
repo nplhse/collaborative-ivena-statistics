@@ -17,8 +17,14 @@ rendered from code, need `ROLE_PARTICIPANT`, and the MTS glossary shows hospital
    `app_help_glossary_` and `app_help_data_catalog_`. The code stays in Allocation and the ed-visit plugin.
 2. **Access does not change.** The rule `^/help/(glossary|data-catalog)(/|$)` requires `ROLE_PARTICIPANT`. Its boundary
    keeps CMS articles with a similar path public. Attributes on catalog objects and the MTS count scope stay.
+   *Amended by #1541:* the glossary is open to every registered user (`^/help/glossary(/|$)`, `ROLE_USER`); the data
+   catalog keeps `ROLE_PARTICIPANT` (`^/help/data-catalog(/|$)`). Links from the glossary to pages that need the
+   participant role are hidden for other users: the "Stored as" links into the data catalog
+   (`DataCatalog::glossaryUsages()` is empty without `ROLE_PARTICIPANT`, so no catalog variable is named) and the
+   filters into the Explore allocation list. The MTS counts keep their scope (encounter access).
 3. **Entry points are the footer help column and a Reference card in the help sidebar.** Allocation adds both entries to
-   `Menu::FOOTER_GROUP_HELP`; `Content:HelpReference` shows the route-based entries of that group. Content does not
+   `Menu::FOOTER_GROUP_HELP` (the glossary for `ROLE_USER`, the data catalog for `ROLE_PARTICIPANT`, #1541);
+   `Content:HelpReference` shows the route-based entries of that group. Content does not
    depend on Allocation, and the entries stay reachable when the help is unpublished.
 4. **The pages are not help articles.** They keep their full width, have no Explore sidebar and start their breadcrumb
    with the help start page when it is visible. They are not part of the help search.

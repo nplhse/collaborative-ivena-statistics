@@ -2,7 +2,7 @@
 
 **Audience:** Developers adding or changing classification pages in the help section.
 
-The glossary (`/help/glossary`, `ROLE_PARTICIPANT`) holds definition pages for enum-like
+The glossary (`/help/glossary`, `ROLE_USER`: every registered user since #1541) holds definition pages for enum-like
 classifications ([ADR 012](../../02-architecture/decisions/012-explore-data-catalog.md), page type
 "Glossary / definition pages"). Pages are addressed by stable codes, never by database ids, and show
 definitions. The MTS page adds counts for users with encounter access. The released URLs under
@@ -24,7 +24,9 @@ page shows "Stored as" with the visible variables per section. Sections that var
 contexts do the same: the MTS glossary (ed-visit plugin) has the sections `categories`, `diagrams` and
 `indicators`, named by the triage and retriage variables of `ed_visit`, and renders the shared partial
 `@Allocation/glossary/_catalog_usages.html.twig`. Only visible variables are listed, so a user without
-encounter access sees no "Stored as" on the MTS page.
+encounter access sees no "Stored as" on the MTS page. Users without `ROLE_PARTICIPANT` may open the glossary but
+not the data catalog, so they see no "Stored as" at all (`DataCatalog::glossaryUsages()` returns nothing for them),
+and the clinical indicator page hides its filters into the Explore allocation list (#1541).
 
 ## Pages of other contexts
 
@@ -33,7 +35,7 @@ Other contexts add an entry to the glossary hub through `CatalogGlossaryEntryPro
 page on their own routes and templates, so Allocation does not depend on them. Rules for such pages:
 
 - Route names start with `app_help_glossary_` and paths with `/help/glossary/`, so the
-  `^/help/(glossary|data-catalog)(/|$)` access rule applies
+  `^/help/glossary(/|$)` access rule (`ROLE_USER`) applies
   ([ADR 042](../../02-architecture/decisions/042-glossary-and-data-catalog-in-help.md)).
 - The entry names its route, and in `detailRoutes` the routes of further pages (for example a diagram);
   the glossary entry of the navigation tree claims all of them
@@ -41,7 +43,8 @@ page on their own routes and templates, so Allocation does not depend on them. R
   names, no prefix matching).
 - The page extends `@Shared/_layout_vertical.html.twig` without a sidebar and starts its breadcrumb with
   `help_breadcrumbs()`, followed by Glossary → page.
-- Definitions are for every participant. Counts from data are optional, follow the access rules of the
+- Definitions are for every registered user (#1541). Do not link to pages that need another role without checking
+  it (see "Links to the data catalog"). Counts from data are optional, follow the access rules of the
   owning context and use small-cell suppression with `CatalogPrivacyPolicy` (#1860): a coverage, and each year of
   its heatmap, needs `MIN_ALLOCATIONS` (5) cases from `MIN_HOSPITALS` (3) hospitals, and no hospital may hold more
   than `MAX_HOSPITAL_SHARE_PERCENT` (85 %) of them. A suppressed coverage shows the notice instead of its metrics; a

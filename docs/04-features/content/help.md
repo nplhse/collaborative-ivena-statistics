@@ -60,7 +60,7 @@ default locale, and visibility (`public` or `authenticated`). Navigation, neighb
 | Header and footer | "Help" links the start page; until it is published the FAQ page keeps its place |
 | Sitemap page `/sitemap` | the start page with its main topics, not every article |
 | `sitemap.xml` | every public, published article (as every public page) |
-| Reference card | the help sidebar links glossary and data catalog for participants (`Content:HelpReference`, [ADR 042](../../02-architecture/decisions/042-glossary-and-data-catalog-in-help.md)); these code-rendered pages are not articles and not part of the search |
+| Reference card | the help sidebar links the glossary for every registered user (#1541) and the data catalog for participants (`Content:HelpReference`, [ADR 042](../../02-architecture/decisions/042-glossary-and-data-catalog-in-help.md)); these code-rendered pages are not articles and not part of the search |
 | Admin | *Content → Help* lists the articles with their answers (👍 / 👎); *Pages* leaves them out |
 
 The FAQ page type (`PageKey::Faq`) still works but is no longer linked once the help exists.

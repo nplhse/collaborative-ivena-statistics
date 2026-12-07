@@ -44,7 +44,43 @@ final class HelpReferenceTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
-    #[DataProvider('referenceUrls')]
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function glossaryUrls(): iterable
+    {
+        yield 'glossary' => ['/help/glossary'];
+        yield 'glossary page' => ['/help/glossary/urgency'];
+        yield 'MTS glossary' => ['/help/glossary/mts'];
+        yield 'MTS diagram' => ['/help/glossary/mts/diagram/thoraxschmerz'];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function dataCatalogUrls(): iterable
+    {
+        yield 'data catalog' => ['/help/data-catalog'];
+        yield 'catalog object' => ['/help/data-catalog/allocation'];
+    }
+
+    /**
+     * #1541: the glossary is open to every registered user.
+     */
+    #[DataProvider('glossaryUrls')]
+    public function testARegisteredUserOpensTheGlossary(string $url): void
+    {
+        $client = $this->clientWithRoles(['ROLE_USER']);
+        $client->request(Request::METHOD_GET, $url);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="sidebar-explore"]');
+    }
+
+    /**
+     * The data catalog stays reserved for participants (#1541).
+     */
+    #[DataProvider('dataCatalogUrls')]
     public function testAUserWithoutParticipantRoleIsDenied(string $url): void
     {
         $client = $this->clientWithRoles(['ROLE_USER']);
@@ -107,6 +143,23 @@ final class HelpReferenceTest extends WebTestCase
         self::assertSelectorExists('[data-testid="help-reference-data-catalog"][href="/help/data-catalog"]');
         self::assertSelectorExists('[data-testid="footer-nav-glossary"][href="/help/glossary"]');
         self::assertSelectorExists('[data-testid="footer-nav-data-catalog"][href="/help/data-catalog"]');
+    }
+
+    /**
+     * #1541: a registered user without the participant role gets the glossary, not the data catalog.
+     */
+    public function testARegisteredUserSeesOnlyTheGlossaryInTheHelpAndFooter(): void
+    {
+        $client = $this->clientWithRoles(['ROLE_USER']);
+        HelpPages::root();
+
+        $client->request(Request::METHOD_GET, '/help');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="help-reference-glossary"][href="/help/glossary"]');
+        self::assertSelectorNotExists('[data-testid="help-reference-data-catalog"]');
+        self::assertSelectorExists('[data-testid="footer-nav-glossary"][href="/help/glossary"]');
+        self::assertSelectorNotExists('[data-testid="footer-nav-data-catalog"]');
     }
 
     public function testAGuestSeesNoReferenceEntries(): void
