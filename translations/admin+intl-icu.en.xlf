@@ -345,6 +345,10 @@
         <source>kpi.card.active_hospitals.detail</source>
         <target>of {participating, number} participating hospitals</target>
       </trans-unit>
+      <trans-unit id="kpiRow03T" resname="kpi.card.active_hospitals.detail_today">
+        <source>kpi.card.active_hospitals.detail_today</source>
+        <target>of {participating, number} participating hospitals · status today</target>
+      </trans-unit>
       <trans-unit id="kpiRow04" resname="kpi.card.records_imported">
         <source>kpi.card.records_imported</source>
         <target>Records imported</target>

@@ -95,6 +95,13 @@ or 545 days). Texts speak of the data import ("Erinnerung an Datenimport"); the 
 `engagement.monthly_reminder` stays. Notifications stored before #2101 got `periodUnit: month` by migration, so
 their in-app text still renders.
 
+A hospital without data of its own gets the platform figures instead (allocations and imports of the reporting period,
+active hospitals). "Active hospitals" is today's count with the definition of the admin dashboard card
+([kpi-aggregation.md](../kpi/kpi-aggregation.md#admin-kpi-row), `ActiveHospitalCounter`, #2111 K3): participating
+hospitals whose upload cycle is on track or delayed, plus participating hospitals without a cycle assessment that had a
+successful import in the last 30 days. Before #2111 it counted every hospital with a successful import in the last 30
+days, participating or not.
+
 Hospitals whose rhythm is not due count as skipped with the job run metric `skipped_not_due_for_rhythm`. Manual and
 CLI sends ask for the last completed period of the hospital's rhythm on any day. The notification parameters carry
 the first day of the upload period (`period`) and its unit (`periodUnit`: `month`, `quarter`, `year`).

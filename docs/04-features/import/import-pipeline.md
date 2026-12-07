@@ -271,6 +271,10 @@ after 120 days, late after 182 days" or "From the usual cycle of 31 days: …") 
 The list can be filtered by this status (`ImportCycleStatusFilter`: on track, delayed, late, or no assessment, which
 keeps participating hospitals without a badge status) and by the chosen rhythm.
 
+The card "Active hospitals" of the admin dashboard and the platform figure of the data import reminder count the
+hospitals on track or delayed, plus hospitals without an assessment that imported successfully in the last 30 days
+([kpi-aggregation.md](../kpi/kpi-aggregation.md#admin-kpi-row), #2111).
+
 Settings under `app.import.cycle` (bundle defaults, override in `config/packages/app.yaml`):
 
 | Key | Default | Meaning |

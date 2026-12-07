@@ -10,6 +10,7 @@ use App\Engagement\Application\Dto\MonthlyReminderContent;
 use App\Engagement\Application\Dto\ReminderPeriod;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Kpi\Application\Service\ActiveHospitalCounter;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
 use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\Application\ChartBucketMapper;
@@ -56,6 +57,7 @@ final readonly class MonthlyReminderContentBuilder
         private HospitalInsightSelector $insightSelector,
         private MonthlyReminderDistributionSegments $distributionSegments,
         private KpiDailyRepository $kpiDailyRepository,
+        private ActiveHospitalCounter $activeHospitalCounter,
         private ChartBucketMapper $chartBucketMapper,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,
@@ -546,7 +548,7 @@ final readonly class MonthlyReminderContentBuilder
         return [
             'allocationCount' => $current,
             'allocationMomPercent' => $this->chartBuilder->percentChange($current, $previous),
-            'activeHospitals' => $this->kpiDailyRepository->countActiveHospitalsLast30Days(),
+            'activeHospitals' => $this->activeHospitalCounter->count(),
             'imports' => $importBuckets[$reportingKey] ?? 0,
         ];
     }

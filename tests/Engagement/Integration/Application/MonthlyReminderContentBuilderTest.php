@@ -65,6 +65,27 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
     }
 
     /**
+     * #2111 K3: the platform figure "active hospitals" uses the definition of the admin dashboard. Without a cycle
+     * assessment, a participating hospital counts with a successful import in the last 30 days (02.06.–01.07.2026); a
+     * hospital that does not participate never counts.
+     */
+    public function testThePlatformCountsActiveParticipatingHospitalsOnly(): void
+    {
+        $hospital = $this->createHospital();
+        $active = HospitalFactory::createOne(['name' => 'Active Hospital']);
+        $this->insertHospitalKpi($active, '2026-06-02', 10, 0);
+        $tooLongAgo = HospitalFactory::createOne(['name' => 'Quiet Hospital']);
+        $this->insertHospitalKpi($tooLongAgo, '2026-06-01', 10, 0);
+        $notParticipating = HospitalFactory::createOne(['name' => 'Former Hospital', 'isParticipating' => false]);
+        $this->insertHospitalKpi($notParticipating, '2026-06-20', 10, 0);
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertFalse($content->isPersonalized);
+        self::assertSame(1, $content->platformActiveHospitals);
+    }
+
+    /**
      * A hospital that uploaded every month up to the upload month June has all twelve months and no gap; July, the
      * month of the reminder, is not part of the window (#1936).
      */
