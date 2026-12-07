@@ -66,7 +66,7 @@ final readonly class MonthlyReminderContentBuilder
     }
 
     /**
-     * Content of the reminder for the hospital's rhythm (#2101, ADR 050): the figures of the reporting period (the
+     * Content of the reminder for the hospital's rhythm (#2101, ADR 051): the figures of the reporting period (the
      * month, quarter or year before the one it asks for), compared with the period before; trend chart and import
      * history per ReminderPeriodSeries. Without a chosen rhythm it is the monthly reminder as before.
      */
@@ -97,7 +97,7 @@ final readonly class MonthlyReminderContentBuilder
 
         $latestImport = $this->importRepository->findLatestSuccessfulByHospital($hospitalId);
         $daysSinceImport = $this->daysSinceImport($latestImport, $reference);
-        // Stale after the rhythm's "late" deadline (ADR 050): 90 days for a monthly rhythm, as before.
+        // Stale after the rhythm's "late" deadline (ADR 051): 90 days for a monthly rhythm, as before.
         $isStaleImport = null === $daysSinceImport || $daysSinceImport > $this->staleAfterDays($period);
         $isPersonalized = $reportingAllocations >= self::MIN_ALLOCATIONS_PERSONALIZED
             || (null !== $daysSinceImport && $daysSinceImport <= 60);

@@ -8,7 +8,7 @@ use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Engagement\Application\Dto\ReminderPeriod;
 
 /**
- * The periods around a reminder's reporting period (#2101, ADR 050, R5), as keys in the format of ReminderPeriod:
+ * The periods around a reminder's reporting period (#2101, ADR 051, R5), as keys in the format of ReminderPeriod:
  *
  * | Rhythm    | Trend chart                         | Import history                 |
  * |-----------|-------------------------------------|--------------------------------|
