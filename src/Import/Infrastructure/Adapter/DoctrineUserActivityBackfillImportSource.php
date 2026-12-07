@@ -24,12 +24,14 @@ final readonly class DoctrineUserActivityBackfillImportSource implements UserAct
     #[\Override]
     public function successfulImports(): array
     {
+        // Shapes follow the schema: created_by_id is filtered on NOT NULL, hospital.public_id (Uuid), hospital.name and
+        // import.created_at (datetime_immutable) are NOT NULL, and the hospital is an inner join.
         /** @var list<array{
-         *     userId: int|string|null,
+         *     userId: int|string,
          *     hospitalId: int|string,
-         *     hospitalPublicId: mixed,
-         *     hospitalName: string|null,
-         *     createdAt: mixed
+         *     hospitalPublicId: Uuid,
+         *     hospitalName: string,
+         *     createdAt: \DateTimeImmutable
          * }> $rows
          */
         $rows = $this->entityManager->createQueryBuilder()
@@ -52,40 +54,21 @@ final readonly class DoctrineUserActivityBackfillImportSource implements UserAct
 
         $records = [];
         foreach ($rows as $row) {
-            $userId = null !== $row['userId'] ? (int) $row['userId'] : 0;
-            $createdAt = $row['createdAt'];
-            if (!$createdAt instanceof \DateTimeImmutable) {
-                continue;
-            }
-
-            $hospitalName = trim((string) $row['hospitalName']);
-            $hospitalPublicId = $this->hospitalPublicIdToString($row['hospitalPublicId']);
-            if ($userId < 1 || '' === $hospitalName || '' === $hospitalPublicId) {
+            // An empty name is possible in the column, but gives no useful activity entry.
+            $hospitalName = trim($row['hospitalName']);
+            if ('' === $hospitalName) {
                 continue;
             }
 
             $records[] = new UserActivityBackfillImportRecord(
-                userId: $userId,
+                userId: (int) $row['userId'],
                 hospitalId: (int) $row['hospitalId'],
-                hospitalPublicId: $hospitalPublicId,
+                hospitalPublicId: $row['hospitalPublicId']->toRfc4122(),
                 hospitalName: $hospitalName,
-                createdAt: $createdAt,
+                createdAt: $row['createdAt'],
             );
         }
 
         return $records;
-    }
-
-    private function hospitalPublicIdToString(mixed $publicId): string
-    {
-        if ($publicId instanceof Uuid) {
-            return $publicId->toRfc4122();
-        }
-
-        if ($publicId instanceof \Stringable || \is_string($publicId)) {
-            return (string) $publicId;
-        }
-
-        return '';
     }
 }

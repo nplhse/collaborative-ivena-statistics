@@ -139,7 +139,7 @@ final class AppConfigurationTest extends TestCase
     {
         $processed = new Processor()->processConfiguration(new AppConfiguration(), [$this->minimalConfig()]);
 
-        // ADR 050: expected cycle, delayed after, late after (days since the last import).
+        // ADR 051: expected cycle, delayed after, late after (days since the last import).
         self::assertSame([
             'monthly' => ['expected_days' => 30, 'delayed_after_days' => 45, 'overdue_after_days' => 90],
             'quarterly' => ['expected_days' => 91, 'delayed_after_days' => 120, 'overdue_after_days' => 182],

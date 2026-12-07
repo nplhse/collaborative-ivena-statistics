@@ -693,10 +693,6 @@
         <source>You must select at most {{ limit }} choice.|You must select at most {{ limit }} choices.</source>
         <target>You must select at most {{ limit }} choice.|You must select at most {{ limit }} choices.</target>
       </trans-unit>
-      <trans-unit id="4KVsmSc" resname="arrivalAt cannot be before createdAt">
-        <source>arrivalAt cannot be before createdAt</source>
-        <target>The Time of an Arrival cannot be before Creation</target>
-      </trans-unit>
       <trans-unit id="imp127pzc" resname="import.reject.pzc_missing">
         <source>import.reject.pzc_missing</source>
         <target>The row has no valid PZC, so urgency and indication code are missing.</target>

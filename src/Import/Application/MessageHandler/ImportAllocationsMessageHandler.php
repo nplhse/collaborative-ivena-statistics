@@ -147,6 +147,8 @@ final readonly class ImportAllocationsMessageHandler
     private function processRun(ImportRunContext $context): void
     {
         $import = $this->importRepository->find($context->importId);
+        // Defensive: ImportRunLifecycle::start() already returned no context for a missing import. The guard narrows
+        // find()'s nullable result and only matters if the import is deleted between start() and this read.
         if (!$import instanceof Import) {
             $this->importLogger->error('import.not_found', ['id' => $context->importId]);
 

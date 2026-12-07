@@ -249,6 +249,11 @@ final class AppConfiguration implements ConfigurationInterface
                                 ->end()
                                 ->append($this->matchingPass('pass1', 'Pass 1: EMS arrivals only.', 20, 45, 2))
                                 ->append($this->matchingPass('pass2', 'Pass 2: remaining allocations, all arrival routes.', 30, 90, 5))
+                                ->integerNode('carry_over_retention_days')
+                                    ->info('Days the match decisions kept before a reprocess of an allocation import wait for a successful run; older ones are dropped (ADR 050, #2108).')
+                                    ->defaultValue(90)
+                                    ->min(1)
+                                ->end()
                             ->end()
                             ->validate()
                                 ->ifTrue(static fn (array $c): bool => $c['proposal_threshold'] > $c['auto_accept_threshold'])
@@ -472,14 +477,14 @@ final class AppConfiguration implements ConfigurationInterface
     }
 
     /**
-     * Fixed deadlines per chosen submission rhythm (#2101, ADR 050), in days since the last completed allocation
+     * Fixed deadlines per chosen submission rhythm (#2101, ADR 051), in days since the last completed allocation
      * import; they replace the derived cycle for hospitals that chose a rhythm.
      */
     private function rhythmDeadlinesNode(): ArrayNodeDefinition
     {
         $node = new TreeBuilder('rhythms')->getRootNode();
         $node
-            ->info('Deadlines in days since the last completed allocation import for hospitals with a chosen submission rhythm (ADR 050).')
+            ->info('Deadlines in days since the last completed allocation import for hospitals with a chosen submission rhythm (ADR 051).')
             ->addDefaultsIfNotSet();
         $children = $node->children();
         foreach (['monthly' => [30, 45, 90], 'quarterly' => [91, 120, 182], 'yearly' => [365, 425, 545]] as $rhythm => [$expected, $delayed, $overdue]) {

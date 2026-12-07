@@ -229,7 +229,7 @@ WITH best AS (
       )
     ORDER BY m.allocation_id, (m.status = 'auto_accepted') DESC, m.score DESC NULLS LAST, m.id
 )
-SELECT m.id, m.status, m.conflict, m.score, m.points, m.pass, m.time_anchor, m.time_difference_minutes,
+SELECT m.id, m.status, m.conflict, m.previously_confirmed, m.score, m.points, m.pass, m.time_anchor, m.time_difference_minutes,
        NULL AS decided_at, NULL AS decided_by,
        EXISTS (
            SELECT 1 FROM encounter_match m WHERE m.allocation_id = a.id AND {$this->openConflict()}
@@ -418,15 +418,15 @@ SQL,
      *
      * @param list<int> $encounterIds
      *
-     * @return list<array{id: int, allocation_id: int, encounter_id: int, status: MatchStatus, conflict: bool, score: ?float, points: ?int, pass: ?int, contributions: array<string, int>, decided_by: ?string, decided_at: ?\DateTimeImmutable}>
+     * @return list<array{id: int, allocation_id: int, encounter_id: int, status: MatchStatus, conflict: bool, previously_confirmed: bool, score: ?float, points: ?int, pass: ?int, contributions: array<string, int>, decided_by: ?string, decided_at: ?\DateTimeImmutable}>
      */
     #[\Override]
     public function rowsTouching(int $allocationId, array $encounterIds): array
     {
-        /** @var list<array{id: int|string, allocation_id: int|string, encounter_id: int|string, status: string, conflict: bool, score: float|string|null, points: int|string|null, pass: int|string|null, contributions: string, decided_by: ?string, decided_at: ?string}> $rows */
+        /** @var list<array{id: int|string, allocation_id: int|string, encounter_id: int|string, status: string, conflict: bool, previously_confirmed: bool, score: float|string|null, points: int|string|null, pass: int|string|null, contributions: string, decided_by: ?string, decided_at: ?string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
-SELECT m.id, m.allocation_id, m.encounter_id, m.status, m.conflict, m.score, m.points, m.pass, m.contributions, u.username AS decided_by, m.decided_at
+SELECT m.id, m.allocation_id, m.encounter_id, m.status, m.conflict, m.previously_confirmed, m.score, m.points, m.pass, m.contributions, u.username AS decided_by, m.decided_at
 FROM encounter_match m
 LEFT JOIN "user" u ON u.id = m.decided_by_id
 WHERE m.allocation_id = :allocation OR m.encounter_id = ANY(CAST(:encounters AS INT[]))
@@ -446,6 +446,7 @@ SQL,
                 'encounter_id' => (int) $row['encounter_id'],
                 'status' => MatchStatus::from($row['status']),
                 'conflict' => (bool) $row['conflict'],
+                'previously_confirmed' => (bool) $row['previously_confirmed'],
                 'score' => null === $row['score'] ? null : (float) $row['score'],
                 'points' => null === $row['points'] ? null : (int) $row['points'],
                 'pass' => null === $row['pass'] ? null : (int) $row['pass'],
@@ -517,6 +518,8 @@ SQL,
             'status' => MatchStatus::from((string) $row['status']),
             'conflict' => (bool) $row['conflict'],
             'open_conflict' => (bool) $row['open_conflict'],
+            // A proposal offered again after the visit's fingerprint changed (ADR 050); only open rows select it.
+            'previously_confirmed' => (bool) ($row['previously_confirmed'] ?? false),
             'score' => null === $row['score'] ? null : (float) $row['score'],
             'points' => null === $row['points'] ? null : (int) $row['points'],
             'pass' => null === $row['pass'] ? null : (int) $row['pass'],

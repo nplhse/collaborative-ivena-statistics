@@ -21,6 +21,7 @@ use App\Import\Domain\Entity\ImportReject;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\Tests\Support\Import\TestImportStorage;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -167,11 +168,11 @@ final class IndicationCorruptionRepairServiceTest extends DatabaseKernelTestCase
     }
 
     /**
-     * @param string|null $sourceFile basename of a source file written under var/imports; null for a missing file
+     * @param string|null $sourceFile basename of a source file written under the imports base directory; null for a missing file
      */
     private function import(?string $sourceFile, string $createdAt = '2025-06-02 10:00:00'): Import
     {
-        $storedPath = 'var/imports/repair-service-test-'.($sourceFile ?? 'missing.csv');
+        $storedPath = TestImportStorage::storedPath(self::getContainer(), 'repair-service-test-'.($sourceFile ?? 'missing.csv'));
         if (null !== $sourceFile) {
             $absolute = Path::join((string) self::getContainer()->getParameter('kernel.project_dir'), $storedPath);
             new Filesystem()->dumpFile($absolute, "\"a\";\"b\"\n\"1\";\"2\"\n");

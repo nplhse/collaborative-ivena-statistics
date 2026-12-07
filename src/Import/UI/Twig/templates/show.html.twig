@@ -256,6 +256,12 @@
                     {{ include(detail.typeSection.template, detail.typeSection.context) }}
                 </div>
             {% endif %}
+
+            {% for section in detail.sections %}
+                <div class="col-12 mb-3" data-test="import-detail-section">
+                    {{ include(section.template, section.context) }}
+                </div>
+            {% endfor %}
         </div>
 
         <div class="col-lg-4">

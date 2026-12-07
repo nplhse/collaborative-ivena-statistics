@@ -2,44 +2,80 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Console;
+namespace App\Tests\Import\Functional\Command;
 
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Filesystem\Filesystem;
 
+/**
+ * The command writes into a temporary directory, so a test run never rewrites the tracked fixtures that the encoding
+ * unit tests read (#2014). The output must match those fixtures byte for byte.
+ */
 final class GenerateCsvFixturesCommandTest extends KernelTestCase
 {
-    private string $fixturesDir;
+    private const array FIXTURES = ['utf8.csv', 'utf8_bom.csv', 'iso8859_1.csv'];
+
+    private string $outputDir;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->fixturesDir = self::getContainer()->getParameter('kernel.project_dir').'/tests/Import/Fixtures/csv';
+        $this->outputDir = sys_get_temp_dir().'/encoding-csv-'.bin2hex(random_bytes(6));
     }
 
-    public function testCommandGeneratesFiles(): void
+    protected function tearDown(): void
     {
-        $application = new Application(self::$kernel);
-        $command = $application->find('app:generate:encoding-csv');
-        $tester = new CommandTester($command);
+        new Filesystem()->remove($this->outputDir);
+        parent::tearDown();
+    }
 
-        $exitCode = $tester->execute([]);
-        $tester->getDisplay();
+    public function testGeneratesTheCommittedFixturesIntoTheGivenDirectory(): void
+    {
+        $tracked = $this->trackedFixtures();
 
-        self::assertSame(0, $exitCode, 'Command should exit successfully');
+        $exitCode = $this->tester()->execute(['--output-dir' => $this->outputDir]);
 
-        $expectedFiles = [
-            'utf8.csv',
-            'utf8_bom.csv',
-            'iso8859_1.csv',
-        ];
-
-        foreach ($expectedFiles as $file) {
-            $path = Path::join($this->fixturesDir, $file);
-            self::assertFileExists($path, "Fixture $file should exist");
-            self::assertGreaterThan(0, filesize($path), "Fixture $file should not be empty");
+        self::assertSame(Command::SUCCESS, $exitCode);
+        foreach (self::FIXTURES as $file) {
+            self::assertSame(bin2hex($tracked[$file]), bin2hex((string) file_get_contents($this->outputDir.'/'.$file)), $file.' matches the committed fixture');
         }
+        self::assertSame($tracked, $this->trackedFixtures(), 'the tracked fixtures stay untouched');
+    }
+
+    public function testTheEncodingsDifferOnlyInBomAndUmlauts(): void
+    {
+        $this->tester()->execute(['--output-dir' => $this->outputDir]);
+
+        $utf8 = (string) file_get_contents($this->outputDir.'/utf8.csv');
+        self::assertSame("\xEF\xBB\xBF".$utf8, file_get_contents($this->outputDir.'/utf8_bom.csv'));
+        // "Straße" in ISO-8859-1: ß is the single byte 0xDF.
+        self::assertStringStartsWith("Stra\xDFe;", (string) file_get_contents($this->outputDir.'/iso8859_1.csv'));
+        self::assertStringStartsWith('Straße;', $utf8);
+    }
+
+    private function tester(): CommandTester
+    {
+        $kernel = self::$kernel;
+        self::assertNotNull($kernel);
+
+        return new CommandTester(new Application($kernel)->find('app:generate:encoding-csv'));
+    }
+
+    /**
+     * @return array<string, string> file name => bytes
+     */
+    private function trackedFixtures(): array
+    {
+        $projectDir = self::getContainer()->getParameter('kernel.project_dir');
+        self::assertIsString($projectDir);
+        $bytes = [];
+        foreach (self::FIXTURES as $file) {
+            $bytes[$file] = (string) file_get_contents($projectDir.'/tests/Import/Fixtures/csv/'.$file);
+        }
+
+        return $bytes;
     }
 }

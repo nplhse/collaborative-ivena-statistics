@@ -297,14 +297,14 @@ The export of the own hospital's allocations does not apply extension filters.
 **Interface:** `ImportDataRemoverInterface` (`src/Import/Application/Contracts/`)
 
 **Consumer:** `ImportRelatedDataCleanupService::removeRows()`, used by import deletion and by the cleanup
-before a reprocess or a redelivered run
+before a reprocess or a redelivered run (there after the [rerun participants](#import-rerun-participants))
 
 **Implementations:** `EncounterImportDataRemover` (the records every encounter schema handler created for the
 import, their pending assignments and decisions, #1047, #1274, #1307; encounters with other records stay, #1300;
 for an encounter import, the encounters left without records go with their assignment, #1644),
 `EncounterMatchDataRemover` (links, proposals and decisions of the import's allocations or
 visits, then a matcher rerun for the freed hospital-days, #1053; priority 10, so it runs while the visits
-still exist)
+still exist; before a rerun of an allocation import it queues no rerun, the restore of ADR 050 does)
 
 Lets a context that stores rows per import remove them together with the import's own rows, in the same
 transaction, without a dependency from `Import` on that context. `key()` names the count in the cleanup
@@ -318,6 +318,49 @@ page and the administration show it as a flash message, a bulk deletion counts t
 (`import.bulk_delete.refused`), and the deletion after an encounter key change skips it
 (`encounter.key_change.import_refused`). Callers reset the entity manager after a refusal, because the
 rolled-back transaction closes it.
+
+## Import rerun participants
+
+**Tag:** `import.rerun_participant`
+
+**Interface:** `ImportRerunParticipantInterface` (`src/Import/Application/Contracts/`)
+
+**Consumers:** `ImportPreviousRunCleanupService::cleanup()` calls `beforeRerun(int $importId)`, i.e. the cleanup before
+a run replaces the data of an earlier run or attempt of the same import: reprocess, batch requeue, redelivery and the
+resume of a failed run. `ImportAllocationDeduplicationService` calls `beforeDuplicatesRemoved(int $importId, array
+$allocationIds)` with the allocations the deduplication after a run is about to delete (mostly rows of older imports
+that the new import replaces), in the deleting transaction. Deletion calls neither.
+
+**Implementations:** `MatchDecisionSnapshot` (ED visit plugin): keeps the manual match decisions and the match
+validation items of an allocation import's allocations, or of the duplicates about to be deleted, under their
+carry-over key (`AllocationIdentityKey`); `RestoreMatchDecisionsListener` writes them for the new or kept allocations
+on `ImportCompleted`
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+
+Lets a context keep what it needs from an import's earlier run before the [data removers](#import-data-removers)
+remove it, without a dependency from `Import` on that context. `beforeRerun(int $importId)` runs for every import
+type in the same transaction as the removers and before them, so the import's rows still exist. A participant that
+throws stops the cleanup: nothing is removed, and the exception reaches the run. Restoring is up to the participant, for example in a
+listener on `ImportCompleted`; Import keeps nothing for it. A participant checks the import type itself and returns
+when the import is not its concern.
+
+## Import detail sections
+
+**Tag:** `import.detail_section`
+
+**Interface:** `ImportDetailSectionProviderInterface` (`src/Import/Application/Contracts/`), returns an
+`ImportDetailSection` (template and context) or null
+
+**Consumer:** `ImportDetailViewFactory` (import detail page, imports of every type)
+
+**Implementations:** `MatchCarryOverImportSection` (ED visit plugin): on an allocation import, the match decisions its
+last reprocess restored, dropped or found ambiguous (link decisions and validation items), for people with `EncounterAttribute::REVIEW` on the hospital
+([ADR 050](decisions/050-carry-over-of-match-decisions-on-reprocess.md), #2108)
+
+Lets a context show something about an import it did not create, without a dependency from `Import` on that
+context. The page only checks that the user may view the import; the provider returns null when its section is
+empty or the current user may not see it. Sections appear below the type section, in provider order. The section of
+the import's own type (encounter imports) stays with [import type extensions](#import-type-extensions).
 
 ## Import workflow dispatchers
 
@@ -549,7 +592,9 @@ the migrations is all a deployment needs:
   preparation tool (`DataPrep`, [contributions](#encounter-data-preparation-contributions)). Besides that (ADR 037 amendment, #1300): the `Encounter` entity, `EncounterAttribute`,
   the enums `AnchorSource`, `CaseStatus`, `EncounterGrantAction`, `EncounterInsertOutcome` and `Sex`,
   `EncounterAccessGrantRepositoryInterface`, `DepartmentCatalogInterface`, `EncountersImported`; the entities and
-  enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`; and the
+  enums of Allocation, Import and User, `UserRole`, `ImportCompleted`, `ImportDataRemoverInterface`,
+  `ImportRerunParticipantInterface`, `ImportDetailSectionProviderInterface` with `ImportDetailSection`,
+  `AllocationIdentityKey` (ADR 050); and the
   extension points for navigation, tools, DataTable and audit (Shared), Explore and My Hospitals (Allocation),
   `HospitalLookupInterface`, the [Statistics page API](#statistics-pages), and for synthetic data (dev, test and
   demo only) a fixture API: `FixtureHospitals`, `PatternAllocationFixture`, `FixtureVolumeResolver`,

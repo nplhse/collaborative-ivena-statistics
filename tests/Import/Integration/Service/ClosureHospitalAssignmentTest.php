@@ -29,6 +29,15 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 
     private ImportClosuresMessageHandler $handler;
 
+    /** @var list<string> directories with the CSV files of this test, removed afterwards */
+    private array $csvDirs = [];
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->csvDirs);
+        parent::tearDown();
+    }
+
     protected function setUp(): void
     {
         self::bootKernel();
@@ -153,7 +162,9 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 
         $importsBaseDir = (string) self::getContainer()->getParameter('app.imports_base_dir');
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
-        $absolutePath = $importsBaseDir.'/_tests/closure-hospital/'.bin2hex(random_bytes(4)).'/closure.csv';
+        $csvDir = $importsBaseDir.'/_tests/closure-hospital/'.bin2hex(random_bytes(4));
+        $this->csvDirs[] = $csvDir;
+        $absolutePath = $csvDir.'/closure.csv';
         new Filesystem()->dumpFile($absolutePath, $csv);
         $storedPath = ltrim(str_replace('\\', '/', (string) preg_replace(
             '#^'.preg_quote($projectDir, '#').'/?#',

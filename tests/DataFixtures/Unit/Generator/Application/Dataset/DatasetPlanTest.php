@@ -23,24 +23,180 @@ use Symfony\Component\Clock\MockClock;
  */
 final class DatasetPlanTest extends TestCase
 {
+    /**
+     * September 2026 stays for the CSV upload.
+     */
     public function testTheDemoWindowEndsWithTheMonthBeforeLast(): void
     {
         $period = DatasetPeriod::demoDefault(new MockClock('2026-10-28 14:00:00'), 12);
 
-        self::assertSame(['2025-09', '2026-08'], [$period->from, $period->to], 'September 2026 stays for the CSV upload');
+        self::assertSame(['2025-09', '2026-08'], [$period->from, $period->to]);
         self::assertCount(12, $period->months());
-        self::assertSame('2026-09-01', $period->end()->format('Y-m-d'));
-        self::assertSame('2026-08-31', $period->lastDay(new \DateTimeImmutable('2026-10-27'))->format('Y-m-d'));
-        self::assertSame('2026-08-15', $period->lastDay(new \DateTimeImmutable('2026-08-15 10:00'))->format('Y-m-d'), 'never after yesterday');
-        self::assertSame(['2026-01', '2026-01'], [DatasetPeriod::demoDefault(new MockClock('2026-03-01'), 1)->from, DatasetPeriod::demoDefault(new MockClock('2026-03-31'), 1)->to]);
     }
 
-    public function testAPeriodIsOrderedAndBounded(): void
+    public function testTheDemoWindowEndsAtTheStartOfTheMonthAfterIt(): void
+    {
+        self::assertSame('2026-09-01', DatasetPeriod::demoDefault(new MockClock('2026-10-28 14:00:00'), 12)->end()->format('Y-m-d'));
+    }
+
+    #[DataProvider('lastDays')]
+    public function testTheLastDayIsTheEndOfThePeriodButNeverAfterYesterday(string $today, string $lastDay): void
+    {
+        self::assertSame($lastDay, DatasetPeriod::demoDefault(new MockClock('2026-10-28 14:00:00'), 12)->lastDay(new \DateTimeImmutable($today))->format('Y-m-d'));
+    }
+
+    /**
+     * On the first and the last day of March, a one-month window is January.
+     */
+    #[DataProvider('daysOfMarch')]
+    public function testTheDemoWindowDoesNotDependOnTheDayOfTheMonth(string $today): void
+    {
+        $period = DatasetPeriod::demoDefault(new MockClock($today), 1);
+
+        self::assertSame(['2026-01', '2026-01'], [$period->from, $period->to]);
+    }
+
+    public function testAPeriodListsItsMonthsInOrder(): void
     {
         self::assertSame(['2025-12', '2026-01', '2026-02'], DatasetPeriod::between('2025-12', '2026-02')->months());
+    }
 
+    public function testAPeriodThatEndsBeforeItStartsIsRefused(): void
+    {
         $this->expectException(\InvalidArgumentException::class);
+
         DatasetPeriod::between('2026-02', '2026-01');
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    #[DataProvider('invalidScopes')]
+    public function testTheScopeIsExplicit(GenerationRunScope $scope, array $ids): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new DatasetRequest($scope, $ids, DatasetPeriod::between('2026-01', '2026-01'));
+    }
+
+    public function testABlockedHospitalRefusesTheRun(): void
+    {
+        $plan = $this->plan($this->ready(), $this->done(), $this->blocked());
+
+        self::assertFalse($plan->isRunnable());
+        self::assertSame(['Blocked: it has no owner'], $plan->runBlockers());
+    }
+
+    public function testWithoutTheBlockedHospitalsThePlanRuns(): void
+    {
+        self::assertTrue($this->plan($this->ready(), $this->done(), $this->blocked())->withoutBlocked()->isRunnable());
+    }
+
+    public function testTheBlockedHospitalsThatAreLeftOutAreSkipped(): void
+    {
+        $blocked = $this->blocked();
+
+        self::assertSame([$blocked], $this->plan($this->ready(), $this->done(), $blocked)->withoutBlocked()->skipped);
+    }
+
+    public function testAHospitalWithEveryMonthKeptHasNoWork(): void
+    {
+        $ready = $this->ready();
+
+        self::assertSame([$ready], $this->plan($ready, $this->done(), $this->blocked())->withoutBlocked()->withWork());
+    }
+
+    public function testThePlannedAllocationsAreThoseOfTheHospitalsThatRun(): void
+    {
+        self::assertSame(120, $this->plan($this->ready(), $this->done(), $this->blocked())->withoutBlocked()->plannedAllocations());
+    }
+
+    public function testAPlanWithNothingToGenerateRefusesTheRun(): void
+    {
+        self::assertStringContainsString('nothing to generate', $this->plan($this->done())->runBlockers()[0]);
+    }
+
+    public function testTheRunSettingsHoldOnlyTheSetFieldsOfAProfileSelection(): void
+    {
+        self::assertSame(
+            ['cathlab' => false, 'stroke_unit' => StrokeUnitLevel::cases()[0]->value, 'tier' => HospitalTier::FULL->value, 'annual_volume' => 24000, 'closure_share' => 0.05],
+            ProfileSelectionCodec::encode($this->selection()),
+        );
+    }
+
+    public function testAProfileSelectionSurvivesTheRunSettings(): void
+    {
+        $settings = json_decode(json_encode(ProfileSelectionCodec::encode($this->selection()), \JSON_THROW_ON_ERROR), true, flags: \JSON_THROW_ON_ERROR);
+
+        self::assertEquals($this->selection(), ProfileSelectionCodec::decode($settings));
+    }
+
+    public function testAWholeNumberIsAShareToo(): void
+    {
+        self::assertEquals(new ProfileSelection(closureShare: 0.0), ProfileSelectionCodec::decode(['closure_share' => 0]));
+    }
+
+    public function testUnknownRunSettingsAreRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        ProfileSelectionCodec::decode(['annual_volume' => 1000, 'volume' => 1]);
+    }
+
+    /**
+     * A month is complete with both imports and all their rows; a killed process wrote 50 of the 90
+     * allocations of February.
+     */
+    #[DataProvider('completeMonths')]
+    public function testAMonthIsCompleteWithBothImportsAndAllTheirRows(string $month, bool $complete): void
+    {
+        self::assertSame($complete, $this->periodData()->isComplete($month));
+    }
+
+    /**
+     * An incomplete month is replaced, not projected.
+     *
+     * @param array<string, int>|null $imports
+     */
+    #[DataProvider('unprojectedMonths')]
+    public function testOnlyACompleteMonthHasImportsToProject(string $month, ?array $imports): void
+    {
+        self::assertSame($imports, $this->periodData()->unprojected($month));
+    }
+
+    public function testListsTheMonthsWithRealData(): void
+    {
+        self::assertSame(['2026-03'], $this->periodData()->realMonths());
+    }
+
+    public function testListsTheSeedsOfAMonth(): void
+    {
+        self::assertSame([740], $this->periodData()->seeds('2026-01'));
+    }
+
+    public function testListsTheMonthsAndImportsOfTheScenarios(): void
+    {
+        $data = $this->periodData();
+
+        self::assertSame(['2026-01', '2026-02'], $data->scenarioMonths());
+        self::assertSame([20, 21], $data->scenarioImportIds());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function lastDays(): iterable
+    {
+        yield 'after the period' => ['2026-10-27', '2026-08-31'];
+        yield 'inside the period' => ['2026-08-15 10:00', '2026-08-15'];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function daysOfMarch(): iterable
+    {
+        yield 'first day' => ['2026-03-01'];
+        yield 'last day' => ['2026-03-31'];
     }
 
     /**
@@ -56,55 +212,59 @@ final class DatasetPlanTest extends TestCase
     }
 
     /**
-     * @param list<int> $ids
+     * @return iterable<string, array{string, bool}>
      */
-    #[DataProvider('invalidScopes')]
-    public function testTheScopeIsExplicit(GenerationRunScope $scope, array $ids): void
+    public static function completeMonths(): iterable
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new DatasetRequest($scope, $ids, DatasetPeriod::between('2026-01', '2026-01'));
+        yield 'both imports with all rows' => ['2026-01', true];
+        yield 'allocations with missing rows' => ['2026-02', false];
+        yield 'no closure import' => ['2026-05', false];
+        yield 'no import' => ['2026-06', false];
     }
 
-    public function testBlockedHospitalsRefuseTheRunUntilTheyAreLeftOut(): void
+    /**
+     * @return iterable<string, array{string, array<string, int>|null}>
+     */
+    public static function unprojectedMonths(): iterable
+    {
+        yield 'a complete month' => ['2026-01', ['allocations' => 10, 'closures' => 11]];
+        yield 'a projected month' => ['2026-04', null];
+        yield 'an incomplete month' => ['2026-02', null];
+    }
+
+    private function selection(): ProfileSelection
+    {
+        return new ProfileSelection(cathlab: false, strokeUnit: StrokeUnitLevel::cases()[0], tier: HospitalTier::FULL, annualVolume: 24000, closureShare: 0.05);
+    }
+
+    private function plan(DatasetHospitalPlan ...$hospitals): DatasetPlan
     {
         $request = new DatasetRequest(GenerationRunScope::Selected, [1, 2, 3], DatasetPeriod::between('2026-01', '2026-02'));
-        $ready = new DatasetHospitalPlan(1, 'Ready', [], generate: ['2026-01', '2026-02'], plannedAllocations: 120);
-        $done = new DatasetHospitalPlan(2, 'Done', [], keep: ['2026-01', '2026-02']);
-        $blocked = new DatasetHospitalPlan(3, 'Blocked', ['it has no owner'], generate: ['2026-01']);
-        $plan = new DatasetPlan($request, 740, 'defaults', new \DateTimeImmutable('2026-02-28'), [], [$ready, $done, $blocked]);
 
-        self::assertFalse($plan->isRunnable());
-        self::assertSame(['Blocked: it has no owner'], $plan->runBlockers());
-
-        $filtered = $plan->withoutBlocked();
-        self::assertTrue($filtered->isRunnable());
-        self::assertSame([$ready], $filtered->withWork(), 'a hospital with every month kept has no work');
-        self::assertSame([$blocked], $filtered->skipped);
-        self::assertSame(120, $filtered->plannedAllocations());
-
-        $nothing = new DatasetPlan($request, 740, 'defaults', new \DateTimeImmutable('2026-02-28'), [], [$done]);
-        self::assertStringContainsString('nothing to generate', $nothing->runBlockers()[0]);
+        return new DatasetPlan($request, 740, 'defaults', new \DateTimeImmutable('2026-02-28'), [], array_values($hospitals));
     }
 
-    public function testAProfileSelectionSurvivesTheRunSettings(): void
+    private function ready(): DatasetHospitalPlan
     {
-        $selection = new ProfileSelection(cathlab: false, strokeUnit: StrokeUnitLevel::cases()[0], tier: HospitalTier::FULL, annualVolume: 24000, closureShare: 0.05);
-        $encoded = ProfileSelectionCodec::encode($selection);
-
-        self::assertSame(['cathlab' => false, 'stroke_unit' => StrokeUnitLevel::cases()[0]->value, 'tier' => HospitalTier::FULL->value, 'annual_volume' => 24000, 'closure_share' => 0.05], $encoded, 'only set fields');
-        $decoded = ProfileSelectionCodec::decode(json_decode(json_encode($encoded, \JSON_THROW_ON_ERROR), true, flags: \JSON_THROW_ON_ERROR));
-        self::assertEquals($selection, $decoded);
-        self::assertEquals(new ProfileSelection(closureShare: 0.0), ProfileSelectionCodec::decode(['closure_share' => 0]), 'whole numbers are shares too');
-
-        $this->expectException(\InvalidArgumentException::class);
-        ProfileSelectionCodec::decode(['annual_volume' => 1000, 'volume' => 1]);
+        return new DatasetHospitalPlan(1, 'Ready', [], generate: ['2026-01', '2026-02'], plannedAllocations: 120);
     }
 
-    public function testAMonthIsCompleteWithBothImportsAndAllTheirRows(): void
+    private function done(): DatasetHospitalPlan
+    {
+        return new DatasetHospitalPlan(2, 'Done', [], keep: ['2026-01', '2026-02']);
+    }
+
+    private function blocked(): DatasetHospitalPlan
+    {
+        return new DatasetHospitalPlan(3, 'Blocked', ['it has no owner'], generate: ['2026-01']);
+    }
+
+    private function periodData(): HospitalPeriodData
     {
         $allocations = ['id' => 10, 'type' => 'allocations', 'seed' => 740, 'row_count' => 90, 'rows' => 90, 'projected' => false];
         $closures = ['id' => 11, 'type' => 'closures', 'seed' => 740, 'row_count' => 4, 'rows' => 4, 'projected' => false];
-        $data = new HospitalPeriodData(
+
+        return new HospitalPeriodData(
             real: ['2026-03' => [99]],
             generated: [
                 '2026-01' => [$allocations, $closures],
@@ -114,17 +274,5 @@ final class DatasetPlanTest extends TestCase
             ],
             scenarios: [['id' => 20, 'months' => ['2026-02']], ['id' => 21, 'months' => ['2026-01', '2026-02']]],
         );
-
-        self::assertTrue($data->isComplete('2026-01'));
-        self::assertFalse($data->isComplete('2026-02'), 'a killed process wrote 50 of 90 allocations');
-        self::assertFalse($data->isComplete('2026-05'), 'no closure import');
-        self::assertFalse($data->isComplete('2026-06'));
-        self::assertSame(['allocations' => 10, 'closures' => 11], $data->unprojected('2026-01'));
-        self::assertNull($data->unprojected('2026-04'));
-        self::assertNull($data->unprojected('2026-02'), 'an incomplete month is replaced, not projected');
-        self::assertSame(['2026-03'], $data->realMonths());
-        self::assertSame([740], $data->seeds('2026-01'));
-        self::assertSame(['2026-01', '2026-02'], $data->scenarioMonths());
-        self::assertSame([20, 21], $data->scenarioImportIds());
     }
 }

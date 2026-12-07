@@ -12,6 +12,7 @@ use App\DataFixtures\Generator\Application\ImportBatch;
 use App\DataFixtures\Generator\Application\ImportBatchPlanner;
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
 use App\DataFixtures\Structure\Dto\HospitalResources;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Uuid;
 
@@ -30,54 +31,61 @@ final class ImportBatchPlannerTest extends TestCase
         self::assertSame('IVENA allocations 2026-10', $batches[12]->importName);
     }
 
-    public function testDailyCountsFollowTheHospitalSizeAndAreNotRound(): void
+    /**
+     * 1 Oct 2025 … 31 Oct 2026 are 396 days.
+     */
+    #[DataProvider('dailyRates')]
+    public function testDailyCountsFollowTheHospitalSize(string $hospital, float $perDay, float $tolerance): void
+    {
+        self::assertEqualsWithDelta($perDay * 396, $this->total($this->plan(scale: 1.0), $hospital), $perDay * 396 * $tolerance);
+    }
+
+    public function testTotalsAreNotRoundNumbers(): void
     {
         $batches = $this->plan(scale: 1.0);
-        $large = $this->total($batches, 'Großklinikum');
-        $small = $this->total($batches, 'Landkrankenhaus');
-        $days = 396;
 
-        self::assertEqualsWithDelta(40 * $days, $large, 40 * $days * 0.05, 'about 40 per day for a large hospital');
-        self::assertEqualsWithDelta(10 * $days, $small, 10 * $days * 0.08, 'about 10 per day for a small hospital');
-        self::assertNotSame(0, ($large + $small) % 100, 'totals are not round numbers');
+        self::assertNotSame(0, ($this->total($batches, 'Großklinikum') + $this->total($batches, 'Landkrankenhaus')) % 100);
+    }
 
-        $weekdays = [];
-        foreach ($batches as $batch) {
-            if ('Großklinikum' !== $batch->hospital->getName()) {
-                continue;
-            }
-            foreach ($batch->dailyCounts as $day => $count) {
-                $weekdays[(int) new \DateTimeImmutable($day)->format('N')][] = $count;
-            }
+    public function testThereAreFewerAllocationsOnSundaysThanOnMondays(): void
+    {
+        $byWeekday = [];
+        foreach ($this->counts($this->plan(scale: 1.0), 'Großklinikum') as $day => $count) {
+            $byWeekday[new \DateTimeImmutable($day)->format('N')][] = $count;
         }
-        self::assertLessThan(array_sum($weekdays[1]) / \count($weekdays[1]), array_sum($weekdays[7]) / \count($weekdays[7]), 'fewer allocations on Sundays than on Mondays');
+
+        self::assertLessThan(array_sum($byWeekday['1']) / \count($byWeekday['1']), array_sum($byWeekday['7']) / \count($byWeekday['7']));
     }
 
     /**
-     * A profile replaces the preset rate of the size: 40 a day times a volume factor of 1.5 gives 60,
-     * an explicit annual volume of 7,300 gives 20, whatever the preset rate and scale are.
+     * A profile replaces the preset rate of the size: 40 a day times a volume factor of 1.5 gives 60.
+     * January 2026: the weekday factors average 0.99, the month factor is 1.06, together 1.05.
      */
-    public function testTheProfileSetsTheRateOfTheHospital(): void
+    public function testTheVolumeFactorOfTheProfileScalesThePresetRate(): void
     {
-        $planner = new ImportBatchPlanner(new RandomStreams());
-        $large = $this->hospital('Großklinikum', HospitalSize::LARGE, true);
-        $last = new \DateTimeImmutable('2026-01-31');
-        $total = static fn (ImportBatch $batch): int => array_sum($batch->dailyCounts);
+        $batch = $this->january($this->volume(0.0), new HospitalProfile('urban-full', new HospitalResources(), 0.1, size: 'Large', volumeFactor: 1.5));
 
-        $factor = $planner->planMonth($this->volume(0.0), $large, '2026-01', $last, new HospitalProfile('urban-full', new HospitalResources(), 0.1, size: 'Large', volumeFactor: 1.5));
-        $explicit = $planner->planMonth($this->volume(0.0, scale: 0.5), $large, '2026-01', $last, new HospitalProfile('urban-full', new HospitalResources(), 0.1, size: 'Large', volumeFactor: 1.5, annualVolume: 7300));
+        self::assertEqualsWithDelta(60 * 31 * 1.05, array_sum($batch->dailyCounts), 60 * 31 * 0.05);
+    }
 
-        // January 2026: the weekday factors average 0.99, the month factor is 1.06, together 1.05.
-        self::assertEqualsWithDelta(60 * 31 * 1.05, $total($factor), 60 * 31 * 0.05);
-        self::assertEqualsWithDelta(20 * 31 * 1.05, $total($explicit), 20 * 31 * 0.08);
+    /**
+     * An explicit annual volume of 7,300 gives 20 a day, whatever the preset rate, factor and scale are.
+     */
+    public function testAnExplicitAnnualVolumeOfTheProfileReplacesTheRate(): void
+    {
+        $batch = $this->january($this->volume(0.0, scale: 0.5), new HospitalProfile('urban-full', new HospitalResources(), 0.1, size: 'Large', volumeFactor: 1.5, annualVolume: 7300));
+
+        self::assertEqualsWithDelta(20 * 31 * 1.05, array_sum($batch->dailyCounts), 20 * 31 * 0.08);
     }
 
     public function testTheSameSeedGivesTheSameDailyCounts(): void
     {
-        $counts = static fn (array $batches): array => array_map(static fn (ImportBatch $batch): array => $batch->dailyCounts, $batches);
+        self::assertSame($this->dailyCounts($this->plan(scale: 1.0)), $this->dailyCounts($this->plan(scale: 1.0)));
+    }
 
-        self::assertSame($counts($this->plan(scale: 1.0)), $counts($this->plan(scale: 1.0)));
-        self::assertNotSame($counts($this->plan(scale: 1.0)), $counts($this->plan(scale: 1.0, seed: 741)));
+    public function testAnotherSeedGivesOtherDailyCounts(): void
+    {
+        self::assertNotSame($this->dailyCounts($this->plan(scale: 1.0)), $this->dailyCounts($this->plan(scale: 1.0, seed: 741)));
     }
 
     public function testAHospitalGetsTheSameCountsWithOrWithoutOtherHospitals(): void
@@ -102,18 +110,31 @@ final class ImportBatchPlannerTest extends TestCase
         self::assertSame($inYear[0]->dailyCounts, $alone[0]->dailyCounts);
     }
 
+    #[DataProvider('trendFactors')]
+    public function testTheTrendIsRelativeToTheReferenceDay(float $trend, string $day, float $factor): void
+    {
+        self::assertEqualsWithDelta($factor, $this->volume(trend: $trend)->trendFactor(new \DateTimeImmutable($day)), 0.0005);
+    }
+
+    public function testOnTheReferenceDayTheTrendFactorIsOne(): void
+    {
+        self::assertSame(1.0, $this->volume(trend: 0.02)->trendFactor(new \DateTimeImmutable(FixtureVolume::TREND_REFERENCE_DAY)));
+    }
+
+    public function testWithoutATrendTheFactorIsOne(): void
+    {
+        self::assertSame(1.0, $this->volume(trend: 0.0)->trendFactor(new \DateTimeImmutable('2030-06-01')));
+    }
+
+    /**
+     * Two years at 10 % give about 21 % more.
+     */
     public function testTheTrendGrowsTheVolumeFromYearToYear(): void
     {
-        $volume = $this->volume(trend: 0.02);
-
-        self::assertSame(1.0, $volume->trendFactor(new \DateTimeImmutable(FixtureVolume::TREND_REFERENCE_DAY)));
-        self::assertEqualsWithDelta(1.02, $volume->trendFactor(new \DateTimeImmutable('2027-01-01')), 0.0005);
-        self::assertEqualsWithDelta(1 / 1.02, $volume->trendFactor(new \DateTimeImmutable('2025-01-01')), 0.0005);
-        self::assertSame(1.0, $this->volume(trend: 0.0)->trendFactor(new \DateTimeImmutable('2030-06-01')), 'no trend');
-
         $earlier = $this->total($this->plan(scale: 1.0, from: '2024-10-01', until: '2025-09-30 23:59:59', trend: 0.10), 'Großklinikum');
         $later = $this->total($this->plan(scale: 1.0, from: '2026-10-01', until: '2027-09-30 23:59:59', trend: 0.10), 'Großklinikum');
-        self::assertGreaterThan($earlier * 1.15, $later, 'two years at 10 % give about 21 % more');
+
+        self::assertGreaterThan($earlier * 1.15, $later);
     }
 
     public function testTheScaleMultipliesTheVolume(): void
@@ -122,6 +143,39 @@ final class ImportBatchPlannerTest extends TestCase
         $tenth = $this->total($this->plan(scale: 0.1), 'Großklinikum');
 
         self::assertEqualsWithDelta($full / 10, $tenth, $full / 10 * 0.1);
+    }
+
+    /**
+     * @return iterable<string, array{string, float, float}>
+     */
+    public static function dailyRates(): iterable
+    {
+        yield 'about 40 a day for a large hospital' => ['Großklinikum', 40.0, 0.05];
+        yield 'about 10 a day for a small hospital' => ['Landkrankenhaus', 10.0, 0.08];
+    }
+
+    /**
+     * @return iterable<string, array{float, string, float}>
+     */
+    public static function trendFactors(): iterable
+    {
+        yield 'a year later' => [0.02, '2027-01-01', 1.02];
+        yield 'a year earlier' => [0.02, '2025-01-01', 1 / 1.02];
+    }
+
+    private function january(FixtureVolume $volume, HospitalProfile $profile): ImportBatch
+    {
+        return new ImportBatchPlanner(new RandomStreams())->planMonth($volume, $this->hospital('Großklinikum', HospitalSize::LARGE, true), '2026-01', new \DateTimeImmutable('2026-01-31'), $profile);
+    }
+
+    /**
+     * @param list<ImportBatch> $batches
+     *
+     * @return list<array<string, int>>
+     */
+    private function dailyCounts(array $batches): array
+    {
+        return array_map(static fn (ImportBatch $batch): array => $batch->dailyCounts, $batches);
     }
 
     private function volume(float $trend, float $scale = 1.0, int $seed = 740): FixtureVolume

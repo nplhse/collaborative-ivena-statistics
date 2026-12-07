@@ -203,7 +203,7 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
 
     /**
      * The owner chooses the submission rhythm on the participation page and can clear it again; both changes are
-     * audited (ADR 050). A new hospital starts without a rhythm.
+     * audited (ADR 051). A new hospital starts without a rhythm.
      */
     public function testOwnerChoosesAndClearsTheSubmissionRhythm(): void
     {

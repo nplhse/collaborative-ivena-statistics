@@ -96,13 +96,27 @@ final class MarkdownRejectAnalysisExporterTest extends TestCase
         );
     }
 
-    public function testExportTrimsTheExampleWhenFileAndLineAreEmpty(): void
+    /**
+     * #2039: an unknown file or line is left out instead of leaving a bare "line".
+     */
+    #[DataProvider('partialExampleProvider')]
+    public function testExportShowsOnlyTheKnownPartsOfTheExample(string $file, string $line, string $example): void
     {
-        $group = new RejectAnalysisGroup(1, 'age', '100', 'OUT_OF_RANGE', '', '', '');
+        $group = new RejectAnalysisGroup(1, 'age', '100', 'OUT_OF_RANGE', $file, $line, '');
         $exporter = new MarkdownRejectAnalysisExporter();
 
         $exporter->export(new RejectAnalysisResult(1, [$group]), $this->path);
 
-        self::assertStringEndsWith("| 1 | age | 100 | OUT_OF_RANGE | line |\n", (string) file_get_contents($this->path));
+        self::assertStringEndsWith('| 1 | age | 100 | OUT_OF_RANGE | '.$example." |\n", (string) file_get_contents($this->path));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function partialExampleProvider(): iterable
+    {
+        yield 'neither file nor line' => ['', '', ''];
+        yield 'file without line' => ['other.csv', '', 'other.csv'];
+        yield 'line without file' => ['', '7', 'line 7'];
     }
 }

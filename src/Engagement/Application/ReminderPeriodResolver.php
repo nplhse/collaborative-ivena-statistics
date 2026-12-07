@@ -9,7 +9,7 @@ use App\Engagement\Application\Dto\ReminderPeriod;
 use Psr\Clock\ClockInterface;
 
 /**
- * Which period a hospital's submission reminder asks for, and when it is due (#2101, ADR 050). A hospital without a
+ * Which period a hospital's submission reminder asks for, and when it is due (#2101, ADR 051). A hospital without a
  * chosen rhythm is reminded monthly, as before.
  *
  * - monthly: due every month, asks for the previous month;

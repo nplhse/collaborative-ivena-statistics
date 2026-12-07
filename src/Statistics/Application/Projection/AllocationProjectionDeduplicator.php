@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Projection;
 
+use App\Allocation\Application\Identity\AllocationIdentityKey;
 use App\Statistics\Application\Projection\Dto\DeduplicationReport;
 use App\Statistics\Application\Projection\Dto\DeduplicationResult;
 use App\Statistics\Application\Projection\Dto\DeduplicationStrategySummary;
@@ -58,12 +59,17 @@ final readonly class AllocationProjectionDeduplicator
         return $this->executeScoped($progress, null, null);
     }
 
+    /**
+     * @param (\Closure(non-empty-list<int>): void)|null $beforeDelete called with the allocation ids to delete, in the
+     *                                                                 deleting transaction before anything is deleted
+     */
     public function executeForHospital(
         int $hospitalId,
         int $triggeringImportId,
         ?DeduplicationProgressCallback $progress = null,
+        ?\Closure $beforeDelete = null,
     ): DeduplicationResult {
-        return $this->executeScoped($progress, $hospitalId, $triggeringImportId);
+        return $this->executeScoped($progress, $hospitalId, $triggeringImportId, $beforeDelete);
     }
 
     private function analyzeScoped(?DeduplicationProgressCallback $progress, ?int $hospitalId): DeduplicationReport
@@ -114,10 +120,14 @@ final readonly class AllocationProjectionDeduplicator
         return $report;
     }
 
+    /**
+     * @param (\Closure(non-empty-list<int>): void)|null $beforeDelete
+     */
     private function executeScoped(
         ?DeduplicationProgressCallback $progress,
         ?int $hospitalId,
         ?int $triggeringImportId,
+        ?\Closure $beforeDelete = null,
     ): DeduplicationResult {
         $report = $this->analyzeScoped($progress, $hospitalId);
 
@@ -136,6 +146,10 @@ final readonly class AllocationProjectionDeduplicator
             $this->connection->beginTransaction();
 
             try {
+                if ($beforeDelete instanceof \Closure && [] !== $duplicateIds) {
+                    $beforeDelete($duplicateIds);
+                }
+
                 foreach (array_chunk($duplicateIds, self::BATCH_SIZE) as $batch) {
                     ++$batchIndex;
                     $this->notify(
@@ -382,26 +396,12 @@ SQL;
     }
 
     /**
-     * Stable identity of the underlying IVENA case event (independent of import / surrogate id).
+     * Stable identity of the underlying IVENA case event (independent of import / surrogate id). Shared with
+     * the carry-over of match decisions (ADR 050), see AllocationIdentityKey.
      */
     private function eventFingerprintExpression(string $alias): string
     {
-        return <<<SQL
-md5(concat_ws(
-    '|',
-    {$alias}.hospital_id::text,
-    {$alias}.created_at::text,
-    {$alias}.arrival_at::text,
-    {$alias}.age::text,
-    {$alias}.gender::text,
-    {$alias}.urgency::text,
-    {$alias}.speciality_id::text,
-    {$alias}.department_id::text,
-    {$alias}.assignment_id::text,
-    {$alias}.dispatch_area_id::text,
-    {$alias}.indication_raw_id::text
-))
-SQL;
+        return AllocationIdentityKey::eventFingerprintSql($alias);
     }
 
     /**

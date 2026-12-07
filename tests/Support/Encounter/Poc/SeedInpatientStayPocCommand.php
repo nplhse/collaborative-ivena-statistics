@@ -43,6 +43,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 
 /**
  * Seeds an empty `test` database for the browser check of #1274 (review "Try it in the browser"): hospital H,
@@ -60,6 +61,9 @@ final readonly class SeedInpatientStayPocCommand
         private ImportEncountersDispatcher $dispatcher,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        // The test environment keeps import files in its own directory (#2228).
+        #[Autowire(param: 'app.imports_base_dir')]
+        private string $importsBaseDir,
     ) {
     }
 
@@ -104,12 +108,12 @@ final readonly class SeedInpatientStayPocCommand
         $allocationX = $this->allocation($hospital, $allocations, '08:30');
         $allocationY = $this->allocation($hospital, $allocations, '09:30');
 
-        $edImportId = $this->importFile($hospital, $reviewer, 'PoC ED visits', 'ed_visit', InpatientStayPoc::edVisits(), 'var/imports/poc/ed_visits.csv');
+        $edImportId = $this->importFile($hospital, $reviewer, 'PoC ED visits', 'ed_visit', InpatientStayPoc::edVisits(), $this->storedPath('poc/ed_visits.csv'));
         $visits = $this->visitIds($edImportId);
         $this->link($allocationX, $visits['A']);
         $this->link($allocationY, $visits['B']);
         $stayImportId = $withStays
-            ? $this->importFile($hospital, $reviewer, 'PoC inpatient stays', InpatientStayDimension::SCHEMA, InpatientStayPoc::stays(), 'var/imports/poc/inpatient_stays.csv')
+            ? $this->importFile($hospital, $reviewer, 'PoC inpatient stays', InpatientStayDimension::SCHEMA, InpatientStayPoc::stays(), $this->storedPath('poc/inpatient_stays.csv'))
             : null;
 
         $io->success('Seeded the browser check of the inpatient_stay plugin.');
@@ -177,6 +181,14 @@ final readonly class SeedInpatientStayPocCommand
             'secondaryTransport' => null,
             'assessment' => null,
         ]);
+    }
+
+    /**
+     * Stored path (relative to the project, as uploads store it) of a file below the imports base directory.
+     */
+    private function storedPath(string $pathInBase): string
+    {
+        return Path::makeRelative(Path::join($this->importsBaseDir, $pathInBase), $this->projectDir);
     }
 
     private function importFile(Hospital $hospital, User $creator, string $name, string $schema, string $content, string $storedPath): int

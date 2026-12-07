@@ -13,7 +13,6 @@ final class ExposedAllocationRowNormalization
 {
     use AllocationRowNormalizationTrait {
         getStringOrNull as public;
-        getIntOrNull as public;
         combineDateAndTime as public;
         normalizeImportDatePart as public;
         normalizeAge as public;

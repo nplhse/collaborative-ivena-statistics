@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Import\Unit\UI\Http\Presenter;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Import\Application\Contracts\ImportDetailSectionProviderInterface;
+use App\Import\Application\DTO\ImportDetailSection;
 use App\Import\Application\DTO\ImportTypeDetailSection;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Domain\Entity\Import;
@@ -115,7 +117,47 @@ final class ImportDetailViewFactoryTest extends TestCase
         self::assertSame('import.delete.modal.body.closure:#9', $view->deleteConfirmation);
     }
 
-    private function factory(?ImportTypeExtensionRegistry $typeExtensions = null): ImportDetailViewFactory
+    public function testSectionsOfOtherContextsAreAddedForEveryTypeInProviderOrder(): void
+    {
+        $first = new ImportDetailSection('@First/section.html.twig', ['n' => 1]);
+        $providers = [
+            $this->sectionProvider($first),
+            $this->sectionProvider(null),
+            $this->sectionProvider(new ImportDetailSection('@Second/section.html.twig')),
+        ];
+
+        foreach ([ImportType::ALLOCATION, ImportType::CLOSURE] as $type) {
+            $view = $this->factory(sectionProviders: $providers)->create($this->import($type, 9, 2, 1, null));
+
+            self::assertSame(['@First/section.html.twig', '@Second/section.html.twig'], array_map(static fn (ImportDetailSection $section): string => $section->template, $view->sections), $type->value);
+            self::assertSame($first, $view->sections[0]);
+        }
+    }
+
+    public function testNoProviderAddsNoSection(): void
+    {
+        self::assertSame([], $this->factory()->create($this->import(ImportType::ALLOCATION, 9, 2, 1, null))->sections);
+    }
+
+    private function sectionProvider(?ImportDetailSection $section): ImportDetailSectionProviderInterface
+    {
+        return new readonly class($section) implements ImportDetailSectionProviderInterface {
+            public function __construct(private ?ImportDetailSection $section)
+            {
+            }
+
+            #[\Override]
+            public function section(Import $import): ?ImportDetailSection
+            {
+                return $this->section;
+            }
+        };
+    }
+
+    /**
+     * @param list<ImportDetailSectionProviderInterface> $sectionProviders
+     */
+    private function factory(?ImportTypeExtensionRegistry $typeExtensions = null, array $sectionProviders = []): ImportDetailViewFactory
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(
@@ -128,7 +170,7 @@ final class ImportDetailViewFactoryTest extends TestCase
             static fn (string $route, array $parameters = []): string => rtrim($route.'?'.http_build_query($parameters), '?'),
         );
 
-        return new ImportDetailViewFactory($translator, $urlGenerator, new ImportCoverageViewFactory(), $typeExtensions ?? new ImportTypeExtensionRegistry());
+        return new ImportDetailViewFactory($translator, $urlGenerator, new ImportCoverageViewFactory(), $typeExtensions ?? new ImportTypeExtensionRegistry(), $sectionProviders);
     }
 
     private function import(

@@ -24,7 +24,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
  * #770: the daily check reads completed allocation imports of participating hospitals only. A chosen submission
- * rhythm (#2101, ADR 050) replaces the derived cycle and is judged from the last import, without the window.
+ * rhythm (#2101, ADR 051) replaces the derived cycle and is judged from the last import, without the window.
  */
 final class ImportCycleCheckTest extends DatabaseKernelTestCase
 {

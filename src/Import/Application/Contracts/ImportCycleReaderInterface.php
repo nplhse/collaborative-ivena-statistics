@@ -8,7 +8,7 @@ use App\Allocation\Domain\Enum\SubmissionRhythm;
 
 /**
  * Upload times of the allocation imports that each participating hospital completed (#770), and the submission
- * rhythm a participating hospital chose (#2101, ADR 050).
+ * rhythm a participating hospital chose (#2101, ADR 051).
  */
 interface ImportCycleReaderInterface
 {

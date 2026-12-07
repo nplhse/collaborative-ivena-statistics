@@ -87,13 +87,26 @@ final class MciCaseRowMapperTest extends TestCase
     }
 
     /**
-     * Unlike allocation rows (#127), MCI rows get no department from their speciality.
+     * #2035: like allocation rows (#127), a missing department falls back to the general department of the speciality.
      */
-    public function testDoesNotDeriveTheDepartmentFromTheSpeciality(): void
+    #[DataProvider('departmentProvider')]
+    public function testDerivesAMissingDepartmentFromTheSpecialityLikeAllocationRows(string $speciality, string $department, ?string $expected): void
     {
-        $dto = $this->mapper->mapAssoc(['fachgebiet' => 'Innere Medizin', 'fachbereich' => '']);
+        $dto = $this->mapper->mapAssoc(['fachgebiet' => $speciality, 'fachbereich' => $department]);
 
-        self::assertNull($dto->department);
+        self::assertSame($expected, $dto->department);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, ?string}>
+     */
+    public static function departmentProvider(): iterable
+    {
+        yield 'a named department is kept' => ['Innere Medizin', 'Kardiologie', 'Kardiologie'];
+        yield 'internal medicine' => ['Innere Medizin', '', 'Allgemeine Innere Medizin'];
+        yield 'paediatrics' => ['Kinder- und Jugendmedizin', '', 'Kinderheilkunde'];
+        yield 'surgery has too many sub-specialities' => ['Chirurgie', '', null];
+        yield 'no speciality' => ['', '', null];
     }
 
     public function testTakesTheDispatchAreaFromTheServiceAreaWhenACoordinationCentreAssigned(): void

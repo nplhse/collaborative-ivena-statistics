@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Import\Application\Mapping;
 
 /**
- * Department for allocation rows whose export names a speciality but no department (#127). Older IVENA exports
- * (mostly 2019–2021) carry such rows; the row is assigned the most general department of the speciality.
+ * Department for allocation rows (#127) and MCI rows (#2035) whose export names a speciality but no department. Older
+ * IVENA exports (mostly 2019–2021) carry such rows; the row is assigned the most general department of the speciality.
  *
  * Only specialities with one clearly general department are listed. Surgery and gynaecology/obstetrics are left out on
  * purpose: their sub-specialities differ too much, so those rows stay rejected.

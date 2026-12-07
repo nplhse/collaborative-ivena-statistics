@@ -7,6 +7,7 @@ namespace App\Allocation\Infrastructure\Factory;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Infrastructure\Faker\Provider\MedicalSpecialities;
 use App\User\Domain\Factory\UserFactory;
+use Symfony\Component\Clock\Clock;
 use Zenstruck\Foundry\LazyValue;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -15,6 +16,8 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  */
 final class DepartmentFactory extends PersistentObjectFactory
 {
+    private const int DATE_SPREAD_SECONDS = 10 * 365 * 24 * 3600;
+
     #[\Override]
     public static function class(): string
     {
@@ -34,8 +37,10 @@ final class DepartmentFactory extends PersistentObjectFactory
          */
         $faker = self::faker();
 
+        $now = Clock::get()->now();
+
         return [
-            'createdAt' => \DateTimeImmutable::createFromMutable($faker->dateTime()),
+            'createdAt' => new \DateTimeImmutable('@'.($now->getTimestamp() - $faker->numberBetween(0, self::DATE_SPREAD_SECONDS)))->setTimezone($now->getTimezone()),
             'createdBy' => LazyValue::new(static fn (): object => UserFactory::random()),
             'name' => $faker->medicalDepartment(),
         ];

@@ -155,7 +155,13 @@ Some IVENA exports leave fields empty (#127). The allocation mapper and `Allocat
   Kinder- und Jugendmedizin → Kinderheilkunde, Urologie → Urologie, Neurochirurgie → Neurochirurgie,
   Hals-Nasen-Ohrenheilkunde → Hals-Nasen-Ohrenheilkunde, Psychiatrie und Psychotherapie → Psychiatrie. Surgery and
   gynaecology/obstetrics are left out on purpose, because their sub-specialities differ too much; such rows stay
-  rejected. In department statistics these cases count towards the general department.
+  rejected. In department statistics these cases count towards the general department. MCI rows use the same
+  fallback (#2035); an MCI row whose department cannot be derived is not rejected but keeps no department, because the
+  department is optional for MCI cases.
+- **Arrival before the allocation time** (the allocation was entered after the patient arrived, #1980): the row is
+  imported with both times as recorded, at any distance. Its transport time counts as missing in the statistics
+  ([Transport time](../statistics/statistics-filter-and-scope.md#transport-time-1787)). MCI rows are imported the same
+  way; MCI cases have no transport time statistics.
 - **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
   PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
 
@@ -182,9 +188,11 @@ When an import is deleted (UI, admin or a [bulk deletion](bulk-actions.md#delete
 - The uploaded source file under `var/imports/...`
 - The reject CSV file, if one was written during processing
 
-A data remover can refuse the deletion (`ImportDeletionRefusedException`), today when records of other
-imports are attached to the encounters the import created
-([encounter README](../encounter/README.md#import)). Nothing is removed then: the import, its data and its
+A data remover can refuse the deletion (`ImportDeletionRefusedException`,
+[extension point](../../02-architecture/extension-points.md#import-data-removers)). No remover of the application refuses today: since
+#1300 encounters that still have records of other imports stay instead
+([encounter README](../encounter/README.md#import)). The refusal paths are covered by a test-only remover
+(`tests/Support/Import/RefusingImportDataRemover`, #2037). Nothing is removed then: the import, its data and its
 files stay, and the reason is shown (import page and administration) or the import is skipped (bulk
 deletion).
 
@@ -194,13 +202,17 @@ File paths are resolved and removed through `ImportFileStorage` (Symfony `Filesy
 
 ## Reprocessing
 
-An existing import can be processed again from its stored source file with **Reprocess import** on the detail page, or with `app:import:start`. Both register a new run; the handler removes the data of the previous run first. Details: [import-runs.md](import-runs.md#reprocessing-from-the-detail-page)
+An existing import can be processed again from its stored source file with **Reprocess import** on the detail page, or with `app:import:start`. Both register a new run; the handler removes the data of the previous run first, after calling the [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) in the same transaction. Details: [import-runs.md](import-runs.md#reprocessing-from-the-detail-page)
 
-> **Hospitals with encounter data:** reprocessing or requeueing an allocation import removes the IVENA
-> links and the manual review decisions of its allocations. The matcher links the new allocations again
-> automatically; manual decisions have to be made again
-> ([ADR 030](../../02-architecture/decisions/030-encounter-allocation-matching.md#runs)). The pages and
-> commands do not warn about this, because Import does not depend on Encounter.
+> **Hospitals with encounter data:** before the previous run's data is removed, the
+> [rerun participants](../../02-architecture/extension-points.md#import-rerun-participants) keep what they need. The
+> ED visit plugin keeps the manual IVENA link decisions (confirmed, rejected) and the match validation items of the
+> import's allocations and restores them after the next successful run for the new allocation with the same key
+> (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
+> ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
+> [encounter README](../encounter/README.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
+> hospital's matches. Deleting an import still removes everything.
 
 ## Data coverage
 
@@ -220,7 +232,7 @@ cycle from its own history and reports the hospitals whose next allocation uploa
 - Hospitals that do not participate, or that have fewer than `minimum_imports` uploads in the window, are not judged.
   A hospital that stopped uploading more than `history_months` ago therefore drops out of the check.
 
-**Chosen import rhythm** (#2101, [ADR 050](../../02-architecture/decisions/050-chosen-submission-rhythm.md)): a
+**Chosen import rhythm** (#2101, [ADR 051](../../02-architecture/decisions/051-chosen-submission-rhythm.md)): a
 hospital whose owner or an administrator chose a rhythm (`Hospital::$submissionRhythm`, on the edit page
 *Participation*) is judged by the rhythm's fixed deadlines instead, in days since its last completed or partial
 allocation import, looked up without the window (`ImportCycleReaderInterface::chosenRhythms()`):

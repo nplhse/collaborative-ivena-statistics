@@ -12,14 +12,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * allocation imports, at least `floor_days`. The next import is delayed after `delay_factor` cycles and overdue
  * (late) after `factor` cycles, at least `minimum_days`. Hospitals with fewer than `minimum_imports` imports in the history window are not judged.
  *
- * A hospital with a chosen submission rhythm gets the rhythm's fixed deadlines instead (#2101, ADR 050), judged from
+ * A hospital with a chosen submission rhythm gets the rhythm's fixed deadlines instead (#2101, ADR 051), judged from
  * its last import whatever its history; the derived cycle stays as the observed one.
  */
 final readonly class ImportCyclePolicy
 {
     private const float SECONDS_PER_DAY = 86_400.0;
 
-    /** Defaults of `app.import.cycle.rhythms` (ADR 050). */
+    /** Defaults of `app.import.cycle.rhythms` (ADR 051). */
     private const array RHYTHM_DEADLINES = [
         'monthly' => ['expected_days' => 30, 'delayed_after_days' => 45, 'overdue_after_days' => 90],
         'quarterly' => ['expected_days' => 91, 'delayed_after_days' => 120, 'overdue_after_days' => 182],
@@ -67,7 +67,7 @@ final readonly class ImportCyclePolicy
     }
 
     /**
-     * Fixed deadlines of the chosen rhythm (ADR 050), counted from the last import.
+     * Fixed deadlines of the chosen rhythm (ADR 051), counted from the last import.
      *
      * @param int|null $observedCycleDays the derived cycle, kept as a plausibility hint
      */
