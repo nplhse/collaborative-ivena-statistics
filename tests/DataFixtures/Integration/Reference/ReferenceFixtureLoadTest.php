@@ -7,10 +7,14 @@ namespace App\Tests\DataFixtures\Integration\Reference;
 use App\Allocation\Application\Geo\DistrictGeometryValidator;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageWriter;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
+use App\Allocation\Domain\Entity\DepartmentAlias;
+use App\Allocation\Domain\Entity\DistrictGeometry;
+use App\Allocation\Domain\Entity\SpecialityAlias;
 use App\Allocation\Infrastructure\Query\DispatchAreaShapeStatusQuery;
 use App\DataFixtures\Reference\SyntheticReferenceCatalogBuilder;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -63,6 +67,21 @@ final class ReferenceFixtureLoadTest extends KernelTestCase
     {
         self::assertSame(25, $this->rowCount('dispatch_area'));
         self::assertSame(208, $this->rowCount('indication_normalized'));
+    }
+
+    /**
+     * #2229: the synthetic catalog is written without audit entries; the admin user of the fixtures still is.
+     */
+    #[Test]
+    public function theSyntheticCatalogLeavesNoAuditEntries(): void
+    {
+        $catalogClasses = array_map(static fn (ReferenceCatalogType $type): string => $type->entityClass(), ReferenceCatalogType::cases());
+
+        self::assertSame(0, (int) $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM audit_log WHERE entity_class IN (?)',
+            [[...$catalogClasses, DepartmentAlias::class, SpecialityAlias::class, DistrictGeometry::class]],
+            [ArrayParameterType::STRING],
+        ));
     }
 
     #[Test]
