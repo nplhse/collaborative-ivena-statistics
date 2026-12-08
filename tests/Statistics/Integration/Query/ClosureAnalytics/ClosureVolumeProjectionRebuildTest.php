@@ -15,6 +15,7 @@ use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -443,6 +444,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
             $container->get(ClosureCoverageQuery::class),
             $container->get(ClosureRebuildTelemetry::class),
             $logger,
+            $container->get(DurationClockInterface::class),
         );
         // The test runs inside a transaction: a failed statement aborts it, so the clean-up DROP fails too.
         $connection->beginTransaction();

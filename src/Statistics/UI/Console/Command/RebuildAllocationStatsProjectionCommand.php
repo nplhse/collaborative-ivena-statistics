@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Console\Command;
 
 use App\Allocation\Infrastructure\Query\AllocationImportIdsQuery;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
@@ -28,6 +29,7 @@ final readonly class RebuildAllocationStatsProjectionCommand
         private AllocationStatsProjectionRebuildInterface $rebuilder,
         private MaterializedViewRefresherInterface $materializedViewRefresher,
         private AllocationProjectionRunTelemetryInterface $telemetry,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -35,7 +37,7 @@ final readonly class RebuildAllocationStatsProjectionCommand
     {
         $io->title('Rebuilding allocation_stats_projection');
 
-        $startedAt = microtime(true);
+        $started = $this->durations->start();
         $this->telemetry->begin(null, 'console');
 
         try {
@@ -85,7 +87,7 @@ final readonly class RebuildAllocationStatsProjectionCommand
         }
         $this->telemetry->end();
 
-        $durationSeconds = microtime(true) - $startedAt;
+        $durationSeconds = $this->durations->elapsedSeconds($started);
         $io->success(sprintf(
             'Projection rebuild finished. Imports processed: %d (%.2fs).',
             \count($importIds),

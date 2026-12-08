@@ -98,6 +98,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
 
         $this->trace = JobRunTrace::start(
             $this->hub,
+            $this->durations,
             self::TRANSACTION,
             $this->opFor($type),
             ['job' => $this->job, 'trigger' => $this->trigger, 'attempt' => (string) $this->attempt],

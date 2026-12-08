@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\Monitoring;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
@@ -128,6 +129,7 @@ final class AllocationProjectionRunTelemetryTest extends KernelTestCase
             $hub ?? $container->get(HubInterface::class),
             $lookupConnection ?? $this->connection(),
             $logger,
+            $container->get(DurationClockInterface::class),
         ), $logger];
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Projection;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureCoverage;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeAnchor;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeAnchorBuilder;
@@ -96,12 +97,13 @@ final class ClosureVolumeProjectionRebuilder
         private readonly ClosureCoverageQuery $coverage,
         private readonly ClosureRebuildTelemetry $telemetry,
         private readonly LoggerInterface $logger,
+        private readonly DurationClockInterface $durations,
         #[Autowire(service: 'doctrine.debug_data_holder')]
         private readonly ?DebugDataHolder $debugDataHolder = null,
         #[Autowire(service: 'monolog.logger.doctrine')]
         private readonly ?LoggerInterface $doctrineLogger = null,
     ) {
-        $this->profile = new ClosureRebuildProfile();
+        $this->profile = new ClosureRebuildProfile($durations);
     }
 
     /**
@@ -213,11 +215,11 @@ final class ClosureVolumeProjectionRebuilder
             if (null !== $report) {
                 $report($total, $total);
             }
-            $publishStartedAt = microtime(true);
+            $publishStartedAt = $this->durations->start();
             $this->telemetry->startSpan('closure.rebuild.publish', ['full' => $full, 'hospital_ids' => $ids]);
             $this->profile->time('publish', fn () => $this->publish($full, $ids), $full ? 11 : 3);
             $this->telemetry->finishSpan();
-            $this->telemetry->published($full, $ids, microtime(true) - $publishStartedAt);
+            $this->telemetry->published($full, $ids, $this->durations->elapsedSeconds($publishStartedAt));
             $this->telemetry->countQueries($this->profile->queries());
         } catch (\Throwable $exception) {
             $this->dropBuildTableAfterFailure($exception);
@@ -336,7 +338,7 @@ SQL,
         int $total,
         ?callable $onProgress,
     ): array {
-        $started = microtime(true);
+        $started = $this->durations->start();
         $before = memory_get_usage(false);
         $rows = $this->profile->time('anchors', fn (): array => $this->anchorRows($hospitalId, $weekStart, $weekEnd, $this->eventScope[$hospitalId] ?? null), 1);
         if ([] === $rows) {
@@ -446,7 +448,7 @@ SQL,
         $retained = max(0, memory_get_usage(false) - $before);
         $this->partitionSamples[] = $retained;
         $this->telemetry->finishSpan(['events' => $events, 'retained_bytes' => $retained]);
-        $this->sample($hospitalId.' '.$weekStart->format('Y-m-d'), microtime(true) - $started, $retained);
+        $this->sample($hospitalId.' '.$weekStart->format('Y-m-d'), $this->durations->elapsedSeconds($started), $retained);
 
         return $pending;
     }
@@ -990,7 +992,7 @@ SQL,
             }
             $values[] = '('.implode(', ', $placeholders).')';
         }
-        $started = microtime(true);
+        $started = $this->durations->start();
         /** @psalm-suppress InvalidArgument Doctrine DBAL parameter types include SQL NULL */
         $this->connection->executeStatement(
             'INSERT INTO closure_volume_hour_build ('
@@ -1003,7 +1005,7 @@ SQL,
             $params,
             $types,
         );
-        $this->profile->record('insert', microtime(true) - $started, 1);
+        $this->profile->record('insert', $this->durations->elapsedSeconds($started), 1);
         $this->forgetDebugQueries();
     }
 
@@ -1020,7 +1022,7 @@ SQL,
      */
     private function copyBatch(\Pdo\Pgsql $native, array $batch): void
     {
-        $started = microtime(true);
+        $started = $this->durations->start();
         $rows = [];
         // Drafts share their bucket and cutoff objects, so each is formatted once per batch.
         // Object ids are safe keys here: the batch keeps every object alive until the end of the call.
@@ -1062,7 +1064,7 @@ SQL,
         if (!$native->copyFromArray('closure_volume_hour_build', $rows, "\t", fields: self::BUILD_COLUMNS)) {
             throw new \RuntimeException('COPY into closure_volume_hour_build failed.');
         }
-        $this->profile->record('insert', microtime(true) - $started, 1);
+        $this->profile->record('insert', $this->durations->elapsedSeconds($started), 1);
     }
 
     private function copyNumeric(?float $value): string
