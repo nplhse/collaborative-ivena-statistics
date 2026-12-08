@@ -37,10 +37,9 @@
         <twig:block name="utilityActions">
             <twig:Content:HelpLink key="statistics.benchmarks" />
         </twig:block>
-        <twig:block name="trailingActions">
-            {# The benchmark selection sets the page's context, like scope and period elsewhere (#954). #}
+        <twig:block name="primaryActions">
             <button type="button"
-                    class="btn btn-outline-primary"
+                    class="btn btn-primary"
                     data-bs-toggle="modal"
                     data-bs-target="#stats-benchmark-selection-modal"
                     data-testid="stats-benchmark-selection-edit-button">
