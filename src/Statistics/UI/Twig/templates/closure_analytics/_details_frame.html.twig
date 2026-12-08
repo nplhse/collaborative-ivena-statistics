@@ -32,7 +32,7 @@
                 {% set exportQuery = app.request.query.all|merge({page: null, limit: null}) %}
                 <a
                     href="{{ path('app_stats_closure_analytics_export_csv', exportQuery) }}"
-                    class="btn btn-sm btn-outline-secondary"
+                    class="btn btn-outline-secondary"
                     target="_top"
                     data-turbo="false"
                     data-testid="stats-closure-table-export"
@@ -40,10 +40,10 @@
                     <twig:ux:icon name="tabler:download" class="icon" />
                     {{ 'stats.closure.table.export'|trans({}, 'statistics') }}
                 </a>
-                <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'stats.closure.table.view'|trans({}, 'statistics') }}" data-testid="stats-closure-table-view">
+                <div class="btn-group" role="group" aria-label="{{ 'stats.closure.table.view'|trans({}, 'statistics') }}" data-testid="stats-closure-table-view">
                     <a
                         href="{{ path('app_stats_closure_analytics_details', viewQuery|merge({tableView: 'events'})) }}"
-                        class="btn btn-sm btn-outline-secondary{% if table.view == 'events' %} active{% endif %}"
+                        class="btn btn-outline-secondary{% if table.view == 'events' %} active{% endif %}"
                         title="{{ 'stats.closure.table.view.events'|trans({}, 'statistics') }}"
                         aria-label="{{ 'stats.closure.table.view.events'|trans({}, 'statistics') }}"
                         data-turbo-frame="stats-closure-details"
@@ -53,7 +53,7 @@
                     </a>
                     <a
                         href="{{ path('app_stats_closure_analytics_details', viewQuery|merge({tableView: 'intervals'})) }}"
-                        class="btn btn-sm btn-outline-secondary{% if table.view == 'intervals' %} active{% endif %}"
+                        class="btn btn-outline-secondary{% if table.view == 'intervals' %} active{% endif %}"
                         title="{{ 'stats.closure.table.view.intervals'|trans({}, 'statistics') }}"
                         aria-label="{{ 'stats.closure.table.view.intervals'|trans({}, 'statistics') }}"
                         data-turbo-frame="stats-closure-details"
