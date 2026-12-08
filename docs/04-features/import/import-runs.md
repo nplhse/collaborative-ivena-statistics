@@ -111,7 +111,7 @@ php bin/console app:import:requeue-all --only-ids=42,43 --notify-user=admin
 
 ## Legacy messages and deployment
 
-Messages queued before this change carry no run id. Such a message is processed with the old behaviour, creates no `ImportRun` and logs `notification.import_run.legacy_message`.
+Messages queued before this change carry no run id. Such a message is processed with the old behaviour, creates no `ImportRun` and logs `notification.import_run.legacy_message`. It runs the [file layout pre-check](import-pipeline.md#file-layout-pre-check) like a run and stores the [format profile](format-profile.md) (#2337); an unsupported layout marks the import failed with the same reject.
 
 Before deploying, drain the import queue: wait until `php bin/console messenger:stats` shows no pending `async_priority_high` messages, stop the worker, deploy, start the worker.
 

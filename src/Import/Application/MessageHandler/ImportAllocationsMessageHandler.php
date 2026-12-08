@@ -307,6 +307,16 @@ final readonly class ImportAllocationsMessageHandler
             return;
         }
 
+        // #1005 / #2337: the same structure check as a run, before the rows of an earlier run are removed. It also
+        // puts the format profile on the import (#1993), which markAsRunning() below writes when the file passes.
+        if ($this->structureGuard->failUnsupportedWithoutRun($source, ImportType::ALLOCATION, $import)) {
+            $reason = ImportRunReasonCode::FormatUnsupported->describe();
+            $this->markFailed($import, $reason);
+            $this->dispatchImportOutcome($importId, $reason);
+
+            return;
+        }
+
         $filePath = $source;
 
         $this->auditContext->pushSuppressedEntityAudit(ImportRunSuppressedAuditClasses::fqcnList());
