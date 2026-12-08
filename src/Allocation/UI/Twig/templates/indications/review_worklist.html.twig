@@ -26,45 +26,6 @@
                     {{ 'btn.indication.start_reviewing'|trans({}, 'allocation') }}
                 </a>
             {% endif %}
-            <form
-                method="GET"
-                action="{{ path('app_tools_indication_review') }}"
-                data-controller="autosubmit"
-                data-turbo-frame="indication-review-list"
-            >
-                <div class="input-icon">
-                    <input
-                        type="search"
-                        name="search"
-                        value="{{ query.search }}"
-                        aria-label="{{ 'label.search'|trans({}, 'messages') }}"
-                        placeholder="{{ 'label.search'|trans({}, 'messages') }}"
-                        class="form-control d-inline-block w-9"
-                        data-action="autosubmit#debouncedSubmit"
-                    >
-                    <span class="input-icon-addon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="icon"
-                            width="24" height="24" viewBox="0 0 24 24"
-                            stroke-width="2" stroke="currentColor"
-                            fill="none"
-                            stroke-linecap="round" stroke-linejoin="round"
-                        >
-                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                            <circle cx="10" cy="10" r="7" />
-                            <line x1="21" y1="21" x2="15" y2="15" />
-                        </svg>
-                    </span>
-                </div>
-                <input type="hidden" name="segment" value="{{ query.segment.value }}">
-                {% if query.sortBy != 'createdAt' %}
-                    <input type="hidden" name="sortBy" value="{{ query.sortBy }}">
-                {% endif %}
-                {% if query.orderBy != 'asc' %}
-                    <input type="hidden" name="orderBy" value="{{ query.orderBy }}">
-                {% endif %}
-            </form>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -99,6 +60,50 @@
                 { key: 'actions', type: 'custom', label: '', align: 'end', cellTemplate: '@Allocation/indications/_cell_review_action.html.twig', mobileAction: true, mobileMenuTemplate: '@Allocation/indications/_menu_review_action.html.twig' },
             ]"
         >
+            <twig:block name="search">
+                <form
+                    id="indication-review-list-search"
+                    method="GET"
+                    action="{{ path('app_tools_indication_review') }}"
+                    data-controller="autosubmit data-table-search"
+                    data-turbo-permanent
+                    data-turbo-frame="indication-review-list"
+                >
+                    <div class="input-icon">
+                        <input
+                            type="search"
+                            name="search"
+                            data-data-table-search-target="input"
+                            value="{{ query.search }}"
+                            aria-label="{{ 'label.search'|trans({}, 'messages') }}"
+                            placeholder="{{ 'label.search'|trans({}, 'messages') }}"
+                            class="form-control"
+                            data-action="autosubmit#debouncedSubmit"
+                        >
+                        <span class="input-icon-addon">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="icon"
+                                width="24" height="24" viewBox="0 0 24 24"
+                                stroke-width="2" stroke="currentColor"
+                                fill="none"
+                                stroke-linecap="round" stroke-linejoin="round"
+                            >
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                                <circle cx="10" cy="10" r="7" />
+                                <line x1="21" y1="21" x2="15" y2="15" />
+                            </svg>
+                        </span>
+                    </div>
+                    <input type="hidden" name="segment" value="{{ query.segment.value }}">
+                    {% if query.sortBy != 'createdAt' %}
+                        <input type="hidden" name="sortBy" value="{{ query.sortBy }}">
+                    {% endif %}
+                    {% if query.orderBy != 'asc' %}
+                        <input type="hidden" name="orderBy" value="{{ query.orderBy }}">
+                    {% endif %}
+                </form>
+            </twig:block>
             <twig:block name="empty_actions">
                 {% if query.search is not empty %}
                     <a class="btn btn-primary" href="{{ path('app_tools_indication_review', {segment: query.segment.value, sortBy: query.sortBy, orderBy: query.orderBy}) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
