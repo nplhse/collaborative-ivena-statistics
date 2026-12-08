@@ -28,6 +28,7 @@ Default DSN: `doctrine://default?auto_setup=0` (PostgreSQL `messenger_messages` 
 | `RebuildAllocationStatsProjection` | `async_priority_low` |
 | `WarmHospitalDataSnapshot` (My Hospitals cache, one hospital; see [my-hospitals.md](../04-features/allocation/my-hospitals.md#cache)) | `async_priority_low` |
 | `WarmClosureVolumeBurdenCache` (closure volume burden cache after a volume rebuild; see [closure-analytics.md](../04-features/statistics/closure-analytics.md#expected-assignment-volume)) | `async_priority_low` |
+| `WarmBenchmarkingCache` (benchmarking report cache for the default view after the projection changed; see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)) | `async_priority_low` |
 | `GenerateDailyKpisMessage` | `async_priority_low` |
 | `SendMonthlySubmissionRemindersMessage` | `async_priority_low` |
 | `AggregateDailyAnalyticsMessage` | `async_priority_low` |
