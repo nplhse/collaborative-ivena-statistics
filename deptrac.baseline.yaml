@@ -106,7 +106,7 @@ deptrac:
       - App\Allocation\UI\Http\DTO\SpecialityQueryParametersDTO # #1102 repository reads the list query DTO, like its sibling DTOs
     App\Allocation\Infrastructure\Security\Voter\HospitalVoter:
       - App\Import\Application\Service\ImportListAccess
-    App\Allocation\UI\Console\Command\AuditIndicationReviewCommand:
+    App\Allocation\UI\Console\Command\CheckIndicationReviewCommand:
       - App\Allocation\Infrastructure\Query\IndicationRawReviewHealthCheckQuery
       - App\Allocation\Infrastructure\Query\IndicationRawReviewHealthCheckResult
     App\Allocation\UI\Console\Command\BackfillAllocationIndicationNormalizedCommand:

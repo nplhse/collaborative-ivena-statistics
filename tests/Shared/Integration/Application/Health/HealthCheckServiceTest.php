@@ -30,6 +30,8 @@ final class HealthCheckServiceTest extends DatabaseKernelTestCase
         self::assertSame(HealthCheckStatus::Healthy, $report->status);
         self::assertSame(['database' => 'ok', 'messenger_failed' => 'ok'], $report->checks);
         self::assertSame(self::APP_VERSION, $report->version);
+        self::assertFalse($report->checksSkipped);
+        self::assertTrue($report->wasExecuted('messenger_failed'));
     }
 
     public function testFailedMessagesMakeTheReportDegraded(): void
@@ -63,6 +65,9 @@ final class HealthCheckServiceTest extends DatabaseKernelTestCase
 
         self::assertSame(HealthCheckStatus::Unhealthy, $report->status);
         self::assertSame(['database' => 'unreachable', 'messenger_failed' => 'skipped'], $report->checks);
+        self::assertTrue($report->checksSkipped);
+        self::assertTrue($report->wasExecuted('database'));
+        self::assertFalse($report->wasExecuted('messenger_failed'));
     }
 
     /**

@@ -73,6 +73,31 @@ Limits are configured under `app.messenger_monitoring.health` and `app.job_runs.
 
 The value is `ok` or a short reason, for example `oldest message waits 45 min (low)` or `overdue: kpi_daily (9 h)`. A skipped run counts as a run. A job that never ran counts from the oldest `job_run` row or from the last Doctrine migration (`doctrine_migration_versions.executed_at`), whichever is later, so a job that a release adds is not overdue right after its deploy (#1562). A release that adds a scheduled job therefore also ships a migration, or `scheduled_jobs` may be `degraded` or `unhealthy` until the new job first runs. Runbooks: [messenger-monitoring.md](messenger-monitoring.md#runbooks).
 
+## Console: `app:check:health`
+
+`php bin/console app:check:health` runs the same checks through the same `HealthCheckService` on the server itself,
+without an HTTP request. It is read-only and repairs nothing.
+
+Unlike the public endpoint, the console shows every check with its status and value and the application version, like
+the Admin ops dashboard; the endpoint keeps its slim payload. A check that could not run is shown as `not executed`:
+with the database unreachable, `messenger_failed` and all contributed checks do not run.
+
+```bash
+php bin/console app:check:health                # table and overall status
+php bin/console app:check:health --format=json  # status, version, checks_skipped, checks.<key>.status|result
+```
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | `healthy` |
+| `1` | `degraded` |
+| `2` | `unhealthy` (the endpoint answers 503) |
+| `3` | unknown `--format` |
+
+`app:check:environment` validates the configuration before a deploy
+([configuration.md](../06-reference/configuration.md#appcheckenvironment)); `app:check:health` checks the running
+application. They share only the database reachability check.
+
 ## Uptime monitoring
 
 For external uptime monitoring (Sentry Uptime or similar), point the monitor at `https://<APP_URL>/health` and expect HTTP **200**.

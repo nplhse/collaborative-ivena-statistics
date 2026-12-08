@@ -14,10 +14,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[AsCommand(
-    name: 'app:env:check',
+    name: 'app:check:environment',
     description: 'Validate required environment variables for production/beta deployment.',
 )]
-final readonly class EnvCheckCommand
+final readonly class CheckEnvironmentCommand
 {
     private const array TRACKED_VARIABLES = [
         'APP_ENV',
@@ -49,6 +49,12 @@ final readonly class EnvCheckCommand
         bool $skipDatabase = false,
     ): int {
         $resolvedProfile = $this->resolveProfile($checkProfile);
+        if (!$resolvedProfile instanceof EnvironmentCheckProfile) {
+            $io->error(sprintf('Unknown profile "%s". Use prod, beta or dev.', (string) $checkProfile));
+
+            return Command::INVALID;
+        }
+
         $variables = $this->collectVariables();
         $report = $this->environmentChecker->check($resolvedProfile, $variables, $skipDatabase);
 
@@ -80,10 +86,10 @@ final readonly class EnvCheckCommand
         return Command::SUCCESS;
     }
 
-    private function resolveProfile(?string $profile): EnvironmentCheckProfile
+    private function resolveProfile(?string $profile): ?EnvironmentCheckProfile
     {
         if (null !== $profile && '' !== $profile) {
-            return EnvironmentCheckProfile::from($profile);
+            return EnvironmentCheckProfile::tryFrom($profile);
         }
 
         return 'prod' === $this->kernelEnvironment

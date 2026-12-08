@@ -13,7 +13,7 @@ app:<bounded-context>:<action>
 app:<bounded-context>:<subdomain>:<action>   # Statistics sub-features
 ```
 
-Examples: `app:import:start`, `app:statistics:rebuild-projection`. Geographic enrichment uses the operator group `app:geo:*` (Allocation commands).
+Examples: `app:import:start`, `app:statistics:rebuild-projection`. Geographic enrichment uses the operator group `app:geo:*` (Allocation commands). Read-only diagnostics of any context use `app:check:<subject>` ([Checks](#checks)).
 
 ### Arguments and options
 
@@ -31,7 +31,7 @@ Commands use `SymfonyStyle` with `title`, `table`, `success`, `error`, and `warn
 
 ### Exit codes
 
-Most commands return `0` on success and `1` on failure. Non-standard exit codes are documented in the command description (`app:import:start`, `app:import:requeue-all`, `app:env:check`).
+Most commands return `0` on success and `1` on failure. Non-standard exit codes are documented in the command description (`app:import:start`, `app:import:requeue-all`, `app:check:health`).
 
 ### Registration
 
@@ -41,11 +41,17 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 
 ## Command reference
 
-### Install
+### Checks
+
+Read-only diagnostics. They never write data or repair anything and need no `--apply`.
 
 | Command | Purpose |
 |---|---|
-| `app:env:check` | Validate required environment variables. See [configuration.md](configuration.md), [../05-operations/deployment.md](../05-operations/deployment.md). |
+| `app:check:environment` | Validate required environment variables (`--check-profile=prod\|beta\|dev`, `--skip-database`). Exit code `1` when a check fails, `2` for an unknown profile. See [configuration.md](configuration.md#appcheckenvironment), [../05-operations/deployment.md](../05-operations/deployment.md). |
+| `app:check:health` | Run the checks of `GET /health` locally and show every result, including checks that could not run. `--format=json` for scripts. Exit codes `0` healthy, `1` degraded, `2` unhealthy, `3` unknown format. See [../05-operations/health-check.md](../05-operations/health-check.md#console-appcheckhealth). |
+| `app:check:dispatch-areas` | List dispatch areas with allocations but no complete map shape, and districts assigned across a state border. Exit code `1` if an area with allocations has no complete shape. See [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md). |
+| `app:check:indication-review` | Consistency of the indication raw review data (legacy migration, allocations, projection). `--format=json`, `--show-samples`. Exit code `1` when a FAIL check reports issues. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md). |
+| `app:check:closure-volume` | Closure volume data (ADR 015): reference quality per scope, derived coverage and gaps, closures at export boundaries, and events that would be provisional with a symmetric window (`--weeks`, default 4). `--hospital=<id>` limits the scope. |
 
 ### Import
 
@@ -79,7 +85,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 | Command | Purpose |
 |---|---|
 | `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use). After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
-| `app:allocation:audit-indication-review` | Health check for indication raw review data consistency. |
 
 ### Geographic data
 
@@ -90,7 +95,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 | `app:geo:prepare-location <slug>` | Prepare a location for offline use (demo): coordinates from an address (`--street`, `--postal-code`, `--city`; geocoded), a manual pin (`--lat`, `--lng`) or an existing hospital (`--from-hospital-id`), plus destination isochrones. Stores `var/geo/prepared-locations/<slug>.json`. Default: dry-run; `--apply` calls OpenRouteService when needed (at most 2 requests) and writes; `--force` replaces an existing slug. Runbook: [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md#prepared-locations-offline-use). |
 | `app:geo:list-prepared-locations` | List prepared locations (slug, label, address, coordinates, bands, date). Read-only, offline. |
 | `app:geo:apply-prepared-location <slug> --hospital-id=` | Apply a prepared location to a hospital without network access: sets coordinates, fills an empty address, writes the isochrone file. Default: dry-run; `--apply` writes; different existing coordinates need `--force`. |
-| `app:geo:check-dispatch-areas` | Read-only. List dispatch areas with allocations but no complete map shape, and districts assigned across a state border. Exit code 1 if an area with allocations has no complete shape. |
 
 ### Statistics
 
@@ -99,7 +103,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 | `app:statistics:rebuild-projection` | Truncate and rebuild `allocation_stats_projection` per import. Recorded as one `job_run` (job `allocation_projection_full_rebuild`, trigger `console`). See [../04-features/statistics/projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md). |
 | `app:statistics:rebuild-closure-volume-projection` | Rebuild closure analysis and `closure_volume_hour` for every hospital, or only `--hospital=<id>` (repeatable). `--reference-window=backward` uses all reference weeks before the event instead of the symmetric window, for comparison runs only. Prints duration, the retained partition heap and the process peak memory; `job_run.metrics` records the window. See [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md). |
 | `app:statistics:closure-rebuild-requests` | List unconsumed closure rebuild requests with hospital, changed range (or whole hospital) and state. `--hospital=<id>` filters, `--retry-failed` re-queues parked requests, `--run` processes the open requests now as the worker does (incremental where they carry a range) and prints the step profile. |
-| `app:statistics:closure-volume-diagnostics` | Read-only checks for ADR 015: reference quality per scope, derived coverage and gaps, closures at export boundaries, and events that would be provisional with a symmetric window (`--weeks`, default 4). `--hospital=<id>` limits the scope. |
 | `app:statistics:refresh-mviews` | Refresh materialized views manually. |
 | `app:statistics:deduplicate-projection` | Detect and remove duplicate projection/allocation rows. Use `--dry-run` first. |
 | `app:statistics:explorer-views:sync` | Seed or update Analysis Explorer system demo views. See [../04-features/statistics/analysis-explorer.md](../04-features/statistics/analysis-explorer.md). |

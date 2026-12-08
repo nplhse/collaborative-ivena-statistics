@@ -128,7 +128,7 @@ admin under **Data → Districts**:
 3. The district shows whether the boundary is missing, being fetched or failed. A failed fetch, or one that did not finish
    within 15 minutes, can be started again. An existing boundary is not replaced.
 
-A dispatch area has a complete map area once every assigned district has a boundary. `app:geo:check-dispatch-areas`
+A dispatch area has a complete map area once every assigned district has a boundary. `app:check:dispatch-areas`
 lists the areas with allocations that are not complete yet.
 
 ## Adding another federal state

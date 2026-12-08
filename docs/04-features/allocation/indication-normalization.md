@@ -86,10 +86,12 @@ Service: `BackfillAllocationIndicationNormalizedService`
 
 Async variant: `BackfillAllocationsForIndicationRawMessage` → `BackfillAllocationsForIndicationRawHandler`.
 
-## Audit
+## Consistency check
 
 ```bash
-php bin/console app:allocation:audit-indication-review
+php bin/console app:check:indication-review                  # table, exit code 1 when a FAIL check reports issues
+php bin/console app:check:indication-review --format=json
+php bin/console app:check:indication-review --show-samples   # sample row IDs of WARN/FAIL checks
 ```
 
 ## Code locations

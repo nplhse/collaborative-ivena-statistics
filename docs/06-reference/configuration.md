@@ -88,9 +88,9 @@ Three secrets protect different data. Back them up together with `shared/.env.lo
 | `APP_HASH_KEY` | Case-ID hashes of allocations (duplicate detection on re-import), analytics user keys | Re-imports no longer match earlier cases and inflate the statistics; access statistics break their series. Do not change it |
 | `APP_TWO_FACTOR_KEY` | TOTP secrets of two-factor authentication | Existing setups only accept backup codes (ADR 040) |
 
-To rotate `APP_SECRET` (for example after a possible exposure, or when `app:env:check` reports it too short):
+To rotate `APP_SECRET` (for example after a possible exposure, or when `app:check:environment` reports it too short):
 
-1. Check that `APP_HASH_KEY` is set (`php bin/console app:env:check --check-profile=prod`). If not, set it to the
+1. Check that `APP_HASH_KEY` is set (`php bin/console app:check:environment --check-profile=prod`). If not, set it to the
    current `APP_SECRET` value first.
 2. Generate a new value (`php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`), write it to `shared/.env.local`, then
    clear the cache and restart the workers (`php bin/console cache:clear`, `systemctl --user restart messenger`).
@@ -167,13 +167,13 @@ Details: [../02-architecture/messenger-and-scheduler.md](../02-architecture/mess
 - Optional SMTP provider (`MAILER_DSN`)
 - Optional Sentry
 
-## `app:env:check`
+## `app:check:environment`
 
 Validate environment variables before deployment:
 
 ```bash
-php bin/console app:env:check              # dev profile locally
-php bin/console app:env:check --check-profile=prod
+php bin/console app:check:environment              # dev profile locally
+php bin/console app:check:environment --check-profile=prod
 make env-check
 ```
 
@@ -188,7 +188,11 @@ Options:
 - `--skip-database` — skip DB connectivity ping
 - `--check-profile=prod` — production gate on server
 
-`app:env:check` prints status per variable but **never** prints secret values.
+`app:check:environment` prints status per variable but **never** prints secret values. Exit codes: `0` no check failed
+(warnings allowed), `1` at least one check failed, `2` unknown profile.
+
+It validates the configuration before a deploy. The running application's health (database, queues, scheduler,
+storage, …) is checked by `app:check:health` ([health-check.md](../05-operations/health-check.md#console-appcheckhealth)).
 
 Production verification checklist: [../05-operations/deployment.md](../05-operations/deployment.md#pre-deploy-verification)
 

@@ -13,10 +13,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
-    name: 'app:allocation:audit-indication-review',
-    description: 'Audit indication raw review data consistency (legacy migration, allocations, projection).',
+    name: 'app:check:indication-review',
+    description: 'Check the consistency of the indication raw review data (legacy migration, allocations, projection; read-only).',
 )]
-final readonly class AuditIndicationReviewCommand
+final readonly class CheckIndicationReviewCommand
 {
     public function __construct(
         private IndicationRawReviewHealthCheckQuery $healthCheckQuery,
@@ -25,15 +25,21 @@ final readonly class AuditIndicationReviewCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Output results as JSON')]
-        bool $json = false,
+        #[Option(description: 'Output format: table or json')]
+        string $format = 'table',
         #[Option(description: 'Show sample row IDs for WARN/FAIL checks', name: 'show-samples')]
         bool $showSamples = false,
     ): int {
+        if (!\in_array($format, ['table', 'json'], true)) {
+            $io->error(sprintf('Unknown format "%s". Use table or json.', $format));
+
+            return Command::INVALID;
+        }
+
         $results = $this->healthCheckQuery->runAll();
         $hasFailures = $this->hasFailures($results);
 
-        if ($json) {
+        if ('json' === $format) {
             $io->writeln(json_encode(
                 array_map(static fn (IndicationRawReviewHealthCheckResult $result): array => [
                     'id' => $result->id,

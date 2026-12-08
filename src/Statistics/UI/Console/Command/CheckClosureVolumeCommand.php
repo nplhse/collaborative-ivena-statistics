@@ -11,10 +11,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
-    name: 'app:statistics:closure-volume-diagnostics',
-    description: 'Read-only data checks for the closure volume refactoring: reference quality, coverage, export boundaries, provisional events.',
+    name: 'app:check:closure-volume',
+    description: 'Check the closure volume data (read-only): reference quality, coverage, export boundaries, provisional events.',
 )]
-final readonly class ClosureVolumeDiagnosticsCommand
+final readonly class CheckClosureVolumeCommand
 {
     public function __construct(private ClosureVolumeDiagnosticsInterface $diagnostics)
     {
