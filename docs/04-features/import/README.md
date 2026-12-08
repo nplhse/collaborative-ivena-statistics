@@ -12,6 +12,7 @@
 | [batch-requeue.md](batch-requeue.md) | Sequential reimport with checkpoints |
 | [bulk-actions.md](bulk-actions.md) | Select imports on the list to reprocess them as one batch or delete them in the background |
 | [reject-analysis.md](reject-analysis.md) | Aggregate and export rejects |
+| [import-quality-page.md](import-quality-page.md) | Admin page: rejection reasons per period, new reasons, affected imports, reprocess all (#2113) |
 | [reference-catalog.md](reference-catalog.md) | Export, additive import, restore, development reset, runbooks, report from rejects (ADR 020) |
 | [reference-catalog-format.md](reference-catalog-format.md) | JSON package: sections, fields, identity, validation rules |
 | [reference-catalog-inventory.md](reference-catalog-inventory.md) | Reference types, field classification, dependent tables, geography (ADR 020) |

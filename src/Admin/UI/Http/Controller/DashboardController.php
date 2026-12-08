@@ -112,6 +112,7 @@ final class DashboardController extends AbstractDashboardController
             'kpi_periods' => KpiDashboardService::PERIODS,
             'kpi_cards' => $this->kpiDashboardService->getCards($period),
             'kpi_chart' => $this->kpiDashboardService->getChart($period),
+            'kpi_chart_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_import_quality_index', ['period' => $period])->generateUrl(),
             'ops_messenger' => $this->operationalDashboardService->getMessengerStatus($health),
             'ops_storage' => $this->operationalDashboardService->getStorageSummary(),
             'ops_storage_url' => $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_storage')->generateUrl(),
@@ -401,6 +402,7 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::subMenu(new TranslatableMessage('menu.system.monitoring', domain: 'admin'), 'fas fa-wave-square')->setSubItems([
             MenuItem::linkToRoute(new TranslatableMessage('ops.messenger.menu', domain: 'admin'), 'fas fa-tower-broadcast', 'app_admin_dashboard_operations_messenger'),
             MenuItem::linkToRoute(new TranslatableMessage('menu.system.failed_messages', domain: 'admin'), 'fas fa-circle-exclamation', 'app_admin_dashboard_operations_failed_messages'),
+            MenuItem::linkToRoute(new TranslatableMessage('import_quality.menu', domain: 'admin'), 'fas fa-file-circle-exclamation', 'app_admin_dashboard_operations_import_quality_index'),
             MenuItem::linkTo(JobRunCrudController::class, new TranslatableMessage('admin.job_run.menu', domain: 'admin'), 'fas fa-stopwatch'),
             MenuItem::linkToRoute(new TranslatableMessage('storage.menu.disk_usage', domain: 'storage'), 'fas fa-hard-drive', 'app_admin_dashboard_operations_storage'),
             MenuItem::linkToRoute(new TranslatableMessage('sign_in_security.menu', domain: 'admin'), 'fas fa-user-lock', 'app_admin_dashboard_operations_sign_in_security_index'),

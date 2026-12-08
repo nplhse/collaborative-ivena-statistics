@@ -80,6 +80,7 @@ Failed messages stay a custom list/detail Twig view, not EasyAdmin CRUD.
 |------|------------|---------|
 | Dashboard ops panel | `DashboardController` | Messenger, health, storage |
 | Failed messages | `DashboardController` (`operations_failed_messages`) | Inspect `messenger_messages` failed queue |
+| Import quality | `ImportQualityController` (`operations_import_quality_*`) | Rejection reasons of allocation imports per period, new reasons, affected imports, reprocess all ([import-quality-page.md](../04-features/import/import-quality-page.md), #2113) |
 | Disk usage | `DashboardController` (`operations_storage`) | Storage by category, location and history from the daily measurement (ADR 017) |
 | Usage analytics | `DashboardController` (`operations_usage_analytics_*`) | Overview, accesses |
 | Navigation tree | `NavigationInspectorController` (`operations_navigation_index`) | All menus with properties, visibility and warnings, route check, evaluation for another user (#1237) |

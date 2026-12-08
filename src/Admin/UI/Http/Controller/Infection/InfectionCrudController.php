@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Infection;
 
+use App\Admin\UI\Http\Controller\CatalogNamePrefill;
 use App\Allocation\Domain\Entity\Infection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -26,6 +27,18 @@ final class InfectionCrudController extends AbstractCrudController
     public static function getEntityFqcn(): string
     {
         return Infection::class;
+    }
+
+    #[\Override]
+    public function createEntity(string $entityFqcn): Infection
+    {
+        $infection = new Infection();
+        $name = CatalogNamePrefill::fromRequest($this->getContext()?->getRequest());
+        if (null !== $name) {
+            $infection->setName($name);
+        }
+
+        return $infection;
     }
 
     #[\Override]

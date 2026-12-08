@@ -68,7 +68,7 @@ when another period than 30 days is selected, and has no comparison line (#2111)
   MAU value is more than four times the largest DAU or WAU value (`MAU_OWN_AXIS_RATIO` in
   `assets/lib/usage-trend-axes.js`, i.e. WAU would use less than a quarter of a shared axis), MAU moves to a second
   axis on the right, titled with the MAU series name, and the legend adds "(right axis)" to the MAU series (#2112). The tooltip shows all three values. The imports chart follows the switch: imported and rejected records per
-  day as stacked bars and the daily rejection rate as a line; a day without rows read has no rate. Days without a counted value leave a gap; the line fills up as the nightly aggregation adds days.
+  day as stacked bars and the daily rejection rate as a line; a day without rows read has no rate. The chart and its title open the [import quality page](../import/import-quality-page.md) (#2113) with the same period. Days without a counted value leave a gap; the line fills up as the nightly aggregation adds days.
 - Users come from the usage analytics ([usage-analytics.md](../analytics/usage-analytics.md)), the other cards from
   the global or per-hospital `kpi_daily` rows (`KpiDailyRepository`). Days without a row count as zero.
 - Imports are counted on the day they were created, so a running import shows up after the next aggregation.
