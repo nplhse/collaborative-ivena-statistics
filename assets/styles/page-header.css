@@ -4,7 +4,9 @@
  * - The title never gets squeezed or covered: it keeps at least 18rem next to the actions; when the actions do not
  *   fit beside it, they wrap into a row of their own below the title.
  * - Below md the actions always start their own, left-aligned row.
- * - Secondary actions sit inline from xl and in a "More" dropdown below.
+ * - Secondary actions sit inline from xl and in a "More" dropdown below. The toggle reads "More" with a caret on
+ *   tablets and is an icon only on phones.
+ * - Phones: filter and "More" show only their icons; their names stay available to screen readers.
  */
 
 /* Tabler's .page-header is a wrapping column flexbox, which sizes the row to its content; keep it at full width. */
@@ -46,6 +48,39 @@
 
     .page-header__more > .page-header__more-toggle {
         display: none;
+    }
+}
+
+/* Tablets: "More" with a caret, no icon. Phones: the icon only, without caret; the label stays for screen readers. */
+.page-header__more-icon {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .page-header__more-icon {
+        display: inline-block;
+        margin: 0 !important;
+    }
+
+    .page-header__more-toggle::after {
+        display: none;
+    }
+
+    .page-header__more-label,
+    .filter-drawer-trigger__label {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    .filter-drawer-trigger .icon {
+        margin: 0 !important;
     }
 }
 

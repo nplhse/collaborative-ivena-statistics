@@ -1,4 +1,4 @@
-{# Primary statistics header actions: always visible (#954). Secondary actions: _header_secondary_actions.html.twig. #}
+{# Primary statistics header action (#954): the filter drawer trigger, first in the row and always visible. #}
 {% if statsShowFilterDrawer|default(false) %}
     <twig:FilterDrawerTrigger
         drawerId="statistics-filters-drawer"
@@ -7,8 +7,4 @@
         openTestId="statistics-filters-drawer-trigger"
         clearTestId="statistics-filters-clear"
     />
-{% endif %}
-
-{% if not statsHideScopeControls|default(false) and statsAnalysisContext|default(null) %}
-    {{ component('Statistics:AnalysisContext', {context: statsAnalysisContext}) }}
 {% endif %}

@@ -31,11 +31,14 @@
         <twig:block name="meta">
             {{ include('@Statistics/_data_quality_indicator.html.twig') }}
         </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig', {statsShowFilterDrawer: true}) }}
+        </twig:block>
         <twig:block name="secondaryActions">
             {{ include('@Statistics/_header_secondary_actions.html.twig') }}
         </twig:block>
-        <twig:block name="actions">
-            {{ include('@Statistics/_header_primary_actions.html.twig', {statsShowFilterDrawer: true}) }}
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig') }}
         </twig:block>
     </twig:PageHeader>
 {% endblock %}

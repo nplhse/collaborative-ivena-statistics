@@ -171,14 +171,18 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 - **The title is never covered.** It keeps at least 18rem next to the actions. When the actions do not fit beside
   it, they wrap into a row of their own below the title; the title then uses the full width.
 - **Phones (below 768 px):** the actions always start their own, left-aligned row.
-- **Primary and secondary actions:** put actions that must stay visible in `actions`: filters, the scope/period
-  selector, a primary button (`btn-primary`). Put everything else in `secondaryActions`: help, print, links to related
-  views, mode switches such as "Compare". From xl (1200 px) the secondary actions sit inline before the primary
-  ones, as on desktop before. Below xl they move into a labelled "More" dropdown (`page_header.more`, test ids
-  `page-header-more-toggle` and `page-header-more-menu`).
+- **Three action slots, in this order at every width:**
+  - `actions`: the primary action (`btn-primary`) or, on pages without one, the filter drawer trigger.
+  - `secondaryActions`: help, print, links to related views and mode switches such as "Compare". From xl (1200 px)
+    they sit inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids
+    `page-header-more-toggle` and `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows
+    only an icon on phones.
+  - `trailingActions`: controls that set the page's context, such as the statistics scope and period selector.
 - **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
   unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
   `aria-label` as the entry's text, so give them one.
+- **Phones:** `FilterDrawerTrigger` and the "More" toggle show only their icon (and the filter count with its clear
+  button). Their names stay visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
 
 ### API
@@ -193,7 +197,7 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 | `actionsClass` | `btn-list` | Class of the actions wrapper |
 | `actionsTestId` | `null` | `data-testid` on the actions wrapper |
 
-Slots: `breadcrumbs`, `meta`, `title`, `context`, `secondaryActions`, `actions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` is empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger, scope and period) for `actions` and `@Statistics/_header_secondary_actions.html.twig` (help, print, related views, compare) for `secondaryActions`. `@Statistics/_header_actions.html.twig` renders both in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
+Slots: `breadcrumbs`, `meta`, `title`, `context`, `actions`, `secondaryActions`, `trailingActions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` is empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger) for `actions`, `@Statistics/_header_secondary_actions.html.twig` (help, print, related views, compare) for `secondaryActions` and `@Statistics/_header_scope_actions.html.twig` (scope and period) for `trailingActions`. `@Statistics/_header_actions.html.twig` renders all three in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
 
 ```twig
 <twig:PageHeader
@@ -204,11 +208,14 @@ Slots: `breadcrumbs`, `meta`, `title`, `context`, `secondaryActions`, `actions`.
     <twig:block name="breadcrumbs">
         <twig:Breadcrumbs :items="[{ label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') }]" />
     </twig:block>
+    <twig:block name="actions">
+        {{ include('@Statistics/_header_primary_actions.html.twig') }}
+    </twig:block>
     <twig:block name="secondaryActions">
         {{ include('@Statistics/_header_secondary_actions.html.twig') }}
     </twig:block>
-    <twig:block name="actions">
-        {{ include('@Statistics/_header_primary_actions.html.twig') }}
+    <twig:block name="trailingActions">
+        {{ include('@Statistics/_header_scope_actions.html.twig') }}
     </twig:block>
 </twig:PageHeader>
 ```

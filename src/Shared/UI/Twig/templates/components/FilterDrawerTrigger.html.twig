@@ -1,6 +1,7 @@
 <div class="btn-group">
+    {# Phones show only the icon and the count; the label stays for screen readers (#954). #}
     <button type="button"
-            class="btn"
+            class="btn filter-drawer-trigger"
             data-bs-toggle="offcanvas"
             data-bs-target="#{{ drawerId }}"
             aria-controls="{{ drawerId }}"
@@ -25,7 +26,7 @@
                 <path fill="currentColor" d="M20 3H4a1 1 0 0 0-1 1v2.227l.008.223a3 3 0 0 0 .772 1.795L8 12.886V21a1 1 0 0 0 1.316.949l6-2l.108-.043A1 1 0 0 0 16 19v-6.586l4.121-4.12A3 3 0 0 0 21 6.171V4a1 1 0 0 0-1-1"/>
             </svg>
         {% endif %}
-        <span class="ms-2">{{ 'label.filters'|trans({}, 'messages') }}</span>
+        <span class="ms-2 filter-drawer-trigger__label">{{ 'label.filters'|trans({}, 'messages') }}</span>
         {% if activeCount > 0 %}
             <span class="badge text-primary ms-2"{% if countTestId %} data-testid="{{ countTestId }}"{% endif %}>{{ activeCount }}</span>
         {% endif %}

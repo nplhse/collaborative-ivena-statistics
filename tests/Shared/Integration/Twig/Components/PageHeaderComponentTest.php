@@ -47,7 +47,7 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('data-testid="page-header-action"', $html);
     }
 
-    public function testSecondaryActionsRenderOnceInAMoreMenuBeforeThePrimaryActions(): void
+    public function testRendersPrimarySecondaryAndTrailingActionsOnceInThatOrder(): void
     {
         $html = (string) $this->renderTwigComponent(
             'PageHeader',
@@ -56,25 +56,32 @@ final class PageHeaderComponentTest extends KernelTestCase
             ],
             null,
             [
-                'secondaryActions' => '<a class="btn" href="/details" data-testid="secondary-link">Details</a>',
                 'actions' => '<button type="button" class="btn" data-testid="primary-action">Filter</button>',
+                'secondaryActions' => '<a class="btn" href="/details" data-testid="secondary-link">Details</a>',
+                'trailingActions' => '<button type="button" class="btn" data-testid="trailing-action">Scope</button>',
             ],
         );
 
-        self::assertSame(1, substr_count($html, 'data-testid="secondary-link"'));
-        self::assertSame(1, substr_count($html, 'data-testid="primary-action"'));
+        foreach (['primary-action', 'secondary-link', 'trailing-action'] as $testId) {
+            self::assertSame(1, substr_count($html, 'data-testid="'.$testId.'"'), $testId.' is rendered once.');
+        }
+
         self::assertStringContainsString('data-testid="page-header-more-toggle"', $html);
         self::assertStringContainsString('data-bs-toggle="dropdown"', $html);
         self::assertStringContainsString('aria-expanded="false"', $html);
+        self::assertStringContainsString('title="More"', $html);
+        self::assertStringContainsString('<span class="page-header__more-label">More</span>', $html);
 
-        $menu = strpos($html, 'data-testid="page-header-more-menu"');
-        $secondary = strpos($html, 'data-testid="secondary-link"');
-        $primary = strpos($html, 'data-testid="primary-action"');
-        self::assertNotFalse($menu);
-        self::assertNotFalse($secondary);
-        self::assertNotFalse($primary);
-        self::assertGreaterThan($menu, $secondary, 'Secondary actions sit inside the More menu.');
-        self::assertGreaterThan($secondary, $primary, 'Primary actions follow the More menu.');
+        $positions = [];
+        foreach (['primary-action', 'page-header-more-menu', 'secondary-link', 'trailing-action'] as $testId) {
+            $position = strpos($html, 'data-testid="'.$testId.'"');
+            self::assertNotFalse($position, $testId);
+            $positions[] = $position;
+        }
+
+        $sorted = $positions;
+        sort($sorted);
+        self::assertSame($sorted, $positions, 'Primary action, More menu with the secondary actions, trailing action.');
     }
 
     public function testOmitsMoreMenuWithoutSecondaryActions(): void

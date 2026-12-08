@@ -33,27 +33,32 @@
             </div>
             {% set actionsHtml %}{% block actions %}{% endblock %}{% endset %}
             {% set secondaryActionsHtml %}{% block secondaryActions %}{% endblock %}{% endset %}
-            {% if actionsHtml|trim is not empty or secondaryActionsHtml|trim is not empty %}
+            {% set trailingActionsHtml %}{% block trailingActions %}{% endblock %}{% endset %}
+            {% if actionsHtml|trim is not empty or secondaryActionsHtml|trim is not empty or trailingActionsHtml|trim is not empty %}
+                {# Order at every width (#954): primary actions, secondary actions (a "More" menu below xl), trailing actions. #}
                 <div class="col-auto ms-auto d-print-none page-header__actions">
                     <div class="{{ actionsClass }}"{% if actionsTestId %} data-testid="{{ actionsTestId }}"{% endif %}>
+                        {{ actionsHtml|raw }}
                         {% if secondaryActionsHtml|trim is not empty %}
-                            {# Secondary actions: inline from xl, a "More" menu below (#954). Rendered once, so ids and test ids stay unique. #}
+                            {# Rendered once: from xl the menu dissolves into the row, so ids and test ids stay unique. #}
+                            {% set moreLabel = 'page_header.more'|trans({}, 'shared') %}
                             <div class="dropdown page-header__more" data-testid="page-header-more">
                                 <button type="button"
                                         class="btn dropdown-toggle page-header__more-toggle"
                                         data-bs-toggle="dropdown"
                                         data-bs-display="static"
                                         aria-expanded="false"
+                                        title="{{ moreLabel }}"
                                         data-testid="page-header-more-toggle">
-                                    <twig:ux:icon name="tabler:dots-vertical" class="icon icon-sm" aria-hidden="true" />
-                                    {{ 'page_header.more'|trans({}, 'shared') }}
+                                    <twig:ux:icon name="tabler:dots-vertical" class="icon page-header__more-icon" aria-hidden="true" />
+                                    <span class="page-header__more-label">{{ moreLabel }}</span>
                                 </button>
                                 <div class="dropdown-menu page-header__more-menu" data-testid="page-header-more-menu">
                                     {{ secondaryActionsHtml|raw }}
                                 </div>
                             </div>
                         {% endif %}
-                        {{ actionsHtml|raw }}
+                        {{ trailingActionsHtml|raw }}
                     </div>
                 </div>
             {% endif %}
