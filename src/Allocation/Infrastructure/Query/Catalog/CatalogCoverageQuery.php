@@ -7,28 +7,47 @@ namespace App\Allocation\Infrastructure\Query\Catalog;
 use App\Allocation\Application\DTO\CatalogCoverage;
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
 use App\Allocation\Application\Explore\Catalog\CatalogPrivacyPolicy;
+use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * Aggregates visible allocation coverage for a catalog reference object.
+ *
+ * The raw rows are cached until `allocation_stats_projection` changes (#1196): the key contains the table's write
+ * version ({@see TableWriteVersion}), so every write to the projection leads to new keys. Privacy rules and the
+ * current year are applied after the cache, on every request.
  */
 final readonly class CatalogCoverageQuery
 {
+    /** Bounds the life of entries whose version cannot change any more, and covers a reset of the table's counters. */
+    private const int CACHE_TTL_SECONDS = 86400;
+
+    /** Raise when the shape of the cached rows changes. */
+    private const string CACHE_KEY_VERSION = 'v1';
+
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,
+        private TableWriteVersion $tableWriteVersion,
+        #[Autowire(service: 'cache.allocation.catalog_coverage')]
+        private CacheInterface&CacheItemPoolInterface $cache,
     ) {
     }
 
     public function forDimension(CatalogDimensionKey $dimension, int $entityId): CatalogCoverage
     {
         try {
-            $summary = $this->fetchSummary($dimension, $entityId);
-            $total = $this->fetchTotalAllocations();
-            $years = $this->fetchYears($dimension, $entityId);
+            [$summary, $total, $years] = $this->cachedRows(
+                ['dimension', $dimension->value, $entityId],
+                fn (): array => [$this->fetchSummary($dimension, $entityId), $this->fetchTotalAllocations(), $this->fetchYears($dimension, $entityId)],
+            );
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
@@ -48,9 +67,10 @@ final readonly class CatalogCoverageQuery
         }
 
         try {
-            $summary = $this->fetchSummaryForIndicationIds($indicationIds);
-            $total = $this->fetchTotalAllocations();
-            $years = $this->fetchYearsForIndicationIds($indicationIds);
+            [$summary, $total, $years] = $this->cachedRows(
+                ['indications', $indicationIds],
+                fn (): array => [$this->fetchSummaryForIndicationIds($indicationIds), $this->fetchTotalAllocations(), $this->fetchYearsForIndicationIds($indicationIds)],
+            );
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
@@ -65,9 +85,10 @@ final readonly class CatalogCoverageQuery
     public function forHospital(int $hospitalId, bool $revealSensitiveMetrics): CatalogCoverage
     {
         try {
-            $summary = $this->fetchSummary(CatalogDimensionKey::Hospital, $hospitalId);
-            $total = $this->fetchTotalAllocations();
-            $years = $this->fetchYears(CatalogDimensionKey::Hospital, $hospitalId);
+            [$summary, $total, $years] = $this->cachedRows(
+                ['dimension', CatalogDimensionKey::Hospital->value, $hospitalId],
+                fn (): array => [$this->fetchSummary(CatalogDimensionKey::Hospital, $hospitalId), $this->fetchTotalAllocations(), $this->fetchYears(CatalogDimensionKey::Hospital, $hospitalId)],
+            );
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
@@ -176,6 +197,29 @@ final readonly class CatalogCoverageQuery
     private function currentYear(): int
     {
         return (int) $this->clock->now()->format('Y');
+    }
+
+    /**
+     * @template TRows of array
+     *
+     * @param list<mixed>       $keyParts
+     * @param \Closure(): TRows $fetch
+     *
+     * @return TRows
+     */
+    private function cachedRows(array $keyParts, \Closure $fetch): array
+    {
+        $key = 'catalog_coverage.'.hash('xxh128', serialize([
+            self::CACHE_KEY_VERSION,
+            $this->tableWriteVersion->of(['allocation_stats_projection']),
+            $keyParts,
+        ]));
+
+        return $this->cache->get($key, static function (ItemInterface $item) use ($fetch): array {
+            $item->expiresAfter(self::CACHE_TTL_SECONDS);
+
+            return $fetch();
+        });
     }
 
     /**

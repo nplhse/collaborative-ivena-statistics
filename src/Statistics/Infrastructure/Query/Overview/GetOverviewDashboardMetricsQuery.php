@@ -12,6 +12,7 @@ use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -23,15 +24,33 @@ final readonly class GetOverviewDashboardMetricsQuery
     public function __construct(
         private Connection $connection,
         private ProjectionFeatureQuery $projectionFeatureQuery,
+        private ProjectionResultCache $cache,
     ) {
     }
 
+    /**
+     * Cached until the projection changes (#1196); the period is keyed by its first and last projection row.
+     */
     public function __invoke(OverviewQueryCriteria $criteria): OverviewDashboardMetricsResult
     {
         if ($criteria->hasEmptyHospitalScope()) {
             return OverviewDashboardMetricsResult::empty();
         }
 
+        return $this->cache->get(
+            'overview_dashboard_metrics',
+            [
+                $this->cache->periodKey($criteria->from, $criteria->toExclusive),
+                $criteria->hospitalIds,
+                $criteria->dispatchAreaId,
+                $criteria->drawerFilter,
+            ],
+            fn (): OverviewDashboardMetricsResult => $this->compute($criteria),
+        );
+    }
+
+    private function compute(OverviewQueryCriteria $criteria): OverviewDashboardMetricsResult
+    {
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         $fromWhere = 'FROM allocation_stats_projection WHERE '.$where;
 
