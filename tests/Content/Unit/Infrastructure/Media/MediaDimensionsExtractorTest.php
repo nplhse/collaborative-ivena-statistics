@@ -35,19 +35,19 @@ final class MediaDimensionsExtractorTest extends TestCase
 
     public function testReturnsNullForUnreadableFile(): void
     {
-        $path = $this->createPng(10, 10);
-        chmod($path, 0000);
+        // A stream wrapper reports a regular file without any permission bits. PHP only treats root specially for
+        // plain files, so is_readable() is false for every user, root in a container included (#2269).
+        stream_wrapper_register(UnreadableFileStreamWrapper::SCHEME, UnreadableFileStreamWrapper::class);
 
         try {
-            if (is_readable($path)) {
-                // Root (for example in a container) reads files regardless of their mode (#1464).
-                self::markTestSkipped('File permissions are not enforced for this user.');
-            }
+            $path = UnreadableFileStreamWrapper::SCHEME.'://image.png';
+            self::assertTrue(is_file($path));
+            self::assertFalse(is_readable($path));
 
             self::assertNull($this->extractor()->extract($path));
+            self::assertSame(0, UnreadableFileStreamWrapper::$opened);
         } finally {
-            chmod($path, 0644);
-            unlink($path);
+            stream_wrapper_unregister(UnreadableFileStreamWrapper::SCHEME);
         }
     }
 
