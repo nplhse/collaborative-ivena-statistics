@@ -37,7 +37,7 @@ jobs:
               run: |
                   echo "== nproc: $(nproc)"
                   echo "== worker log"
-                  grep -v 'argv=bin/\|argv=vendor/bin/paratest ' "$DIAG_LOG" | sort | uniq -c || true
+                  grep "phpunit-wrapper" "$DIAG_LOG" | sed "s/argv=.*status-file //" || true
                   grep 'loaded=yes' "$DIAG_LOG" || echo "no process loaded MatchReviewQuery.php"
                   echo "== clover"
                   php -r '$x = simplexml_load_file("var/coverage/logs/clover-unit.xml"); foreach ($x->xpath("//file") as $f) { if (str_ends_with((string) $f["name"], "MatchReviewQuery.php")) { echo "MatchReviewQuery lines=", count($f->line), PHP_EOL; } }'
