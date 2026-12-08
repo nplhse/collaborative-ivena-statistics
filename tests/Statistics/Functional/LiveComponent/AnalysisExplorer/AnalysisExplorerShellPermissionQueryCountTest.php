@@ -28,8 +28,8 @@ final class AnalysisExplorerShellPermissionQueryCountTest extends AnalysisExplor
     /** One lookup per permission the request asks for: Statistics and Benchmarking (before #1194: 39). */
     private const int OWNER_LOOKUPS = 2;
 
-    /** The same two, plus the hospital choice list of the filter form, which reads the names (before #1194: 40). */
-    private const int GRANT_LOOKUPS = 3;
+    /** The same two; the hospital choice list of the filter form reuses them since #2313 (before #1194: 40, before #2313: 3). */
+    private const int GRANT_LOOKUPS = 2;
 
     public function testApplyEditInMyHospitalsLooksUpThePermissionsOncePerPermission(): void
     {
