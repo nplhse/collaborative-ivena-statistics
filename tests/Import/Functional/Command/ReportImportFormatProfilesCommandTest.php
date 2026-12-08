@@ -29,7 +29,7 @@ final class ReportImportFormatProfilesCommandTest extends KernelTestCase
 
     private const string GROUPED_CRLF = 'ISO-8859-1 | line endings CRLF | quoting partial | multi-line records | grouped | 13 columns';
 
-    private const string FLAT_LF = 'UTF-8 with BOM | line endings LF | quoting all | single-line records | flat | 14 columns | unread: tag';
+    private const string FLAT_LF = 'UTF-8 with BOM | line endings LF | quoting all | single-line records | flat | 14 columns | unknown: tag';
 
     /** @var array{alpha: int, beta: int, alphaLastClosure: int} */
     private array $seed;

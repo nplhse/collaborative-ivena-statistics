@@ -309,9 +309,9 @@ final class ImportCrudController extends AbstractCrudController
             'columns' => $profile->headerColumns,
             'other' => $profile->recordsWithOtherColumnCount,
         ]);
-        $lines['unread_columns'] = [] === $profile->unreadColumns
-            ? $this->trans('admin.import.format_profile.value.no_unread_columns')
-            : implode(', ', $profile->unreadColumns);
+        $lines['unknown_columns'] = [] === $profile->unknownColumns
+            ? $this->trans('admin.import.format_profile.value.no_unknown_columns')
+            : implode(', ', $profile->unknownColumns);
 
         foreach ($lines as $key => $value) {
             yield $this->detailLine('formatProfile_'.$key, 'admin.import.format_profile.field.'.$key, $value);

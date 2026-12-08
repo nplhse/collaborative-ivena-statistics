@@ -203,6 +203,24 @@ final class ImportCrudControllerTest extends WebTestCase
         self::assertStringContainsString('Gruppiert: 1 Datensatz nennt mehrere Abteilungen', $text);
     }
 
+    public function testDetailUsesTheSingularForOneLinePerRecord(): void
+    {
+        $client = $this->createAdminClient();
+        $importId = $this->importWithFormatProfile(0, 1);
+
+        $text = $client->request(Request::METHOD_GET, '/admin/import/'.$importId)->text();
+        self::assertStringContainsString('4 records, 0 of them over several lines (up to 1 line);', $text);
+    }
+
+    public function testDetailUsesTheGermanSingularForOneLinePerRecord(): void
+    {
+        $client = $this->createAdminClient('de');
+        $importId = $this->importWithFormatProfile(0, 1);
+
+        $text = $client->request(Request::METHOD_GET, '/admin/import/'.$importId)->text();
+        self::assertStringContainsString('4 Datensätze, davon 0 über mehrere Zeilen (bis zu 1 Zeile);', $text);
+    }
+
     public function testDetailSaysWhenNoFormatProfileWasRecorded(): void
     {
         $client = $this->createAdminClient();
@@ -212,7 +230,7 @@ final class ImportCrudControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Not recorded yet; the next run of this import records it', $crawler->text());
-        self::assertStringNotContainsString('Columns the import does not read', $crawler->text());
+        self::assertStringNotContainsString('Unknown columns', $crawler->text());
     }
 
     public function testTheDetailPageWithTheFormatProfileIsForAdministratorsOnly(): void
@@ -392,11 +410,11 @@ final class ImportCrudControllerTest extends WebTestCase
         ]);
     }
 
-    private function importWithFormatProfile(): int
+    private function importWithFormatProfile(int $multiLineRecords = 2, int $maxLinesPerRecord = 3): int
     {
         $importId = (int) ImportFactory::createOne(['hospital' => HospitalFactory::createOne(), 'type' => ImportType::CLOSURE])->getId();
         $import = $this->storedImport($importId);
-        $import->applyFormatProfile(new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, 2, 3, 180, 3, 13, 1, ['gruppen_tag', '<b>x</b>'], 1));
+        $import->applyFormatProfile(new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, $multiLineRecords, $maxLinesPerRecord, 180, 3, 13, 1, ['gruppen_tag', '<b>x</b>'], 1));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         return $importId;
