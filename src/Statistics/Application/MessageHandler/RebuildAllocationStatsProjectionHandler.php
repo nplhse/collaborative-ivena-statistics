@@ -13,6 +13,7 @@ use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterfac
 use App\Statistics\Application\DTO\ImportAllocationRange;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\Message\WarmBenchmarkingCache;
+use App\Statistics\Application\Message\WarmCaseFlowCache;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -55,9 +56,10 @@ final readonly class RebuildAllocationStatsProjectionHandler
 
         $this->telemetry->rebuilt($this->rebuilder->rebuildForImport($importId));
         $this->telemetry->measure('projection.closure_request', fn () => $this->requestClosureVolume($importId));
-        // The changed projection gives the benchmarking report new cache keys; warm the default view in its own
-        // low-priority message (#2327).
+        // The changed projection gives the benchmarking report and Case Flow new cache keys; warm their default views
+        // in their own low-priority messages (#2327, #2346).
         $this->messageBus->dispatch(new WarmBenchmarkingCache(), [new DispatchAfterCurrentBusStamp()]);
+        $this->messageBus->dispatch(new WarmCaseFlowCache(), [new DispatchAfterCurrentBusStamp()]);
 
         if (!$needsRefresh) {
             return;

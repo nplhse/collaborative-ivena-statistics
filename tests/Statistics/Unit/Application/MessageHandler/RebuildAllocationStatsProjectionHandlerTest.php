@@ -14,6 +14,7 @@ use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
 use App\Statistics\Application\DTO\ImportAllocationRange;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\Message\WarmBenchmarkingCache;
+use App\Statistics\Application\Message\WarmCaseFlowCache;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -174,7 +175,7 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
         return $reader;
     }
 
-    public function testARebuildQueuesTheBenchmarkingCacheWarmUp(): void
+    public function testARebuildQueuesTheCacheWarmUps(): void
     {
         $rebuilder = $this->createStub(AllocationStatsProjectionRebuildInterface::class);
         $rebuilder->method('rebuildForImport')->willReturn(new AllocationStatsProjectionRebuildResult(0, 3));
@@ -192,7 +193,7 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
 
         $handler(new RebuildAllocationStatsProjection(905));
 
-        self::assertEquals([new WarmBenchmarkingCache()], $dispatched);
+        self::assertEquals([new WarmBenchmarkingCache(), new WarmCaseFlowCache()], $dispatched);
     }
 
     /**

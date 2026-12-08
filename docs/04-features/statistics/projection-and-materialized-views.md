@@ -114,6 +114,11 @@ Rules:
   all time") for every user who may use the benchmarking scope, and the public default, through the same
   `BenchmarkPageReportBuilder` as the page, so the first visitor after an import finds the result. Other selections
   stay lazy. A run stops when the projection changes again (the next change queues its own run) and after 100 users.
+- **Warming Case Flow (#2346).** The same two places queue `WarmCaseFlowCache` (`async_priority_low`).
+  `CaseFlowCacheWarmer` builds the public view of `/statistics/case-flow` for the last 12 months and for all time
+  through the page's criteria factory and dashboard service; its results do not depend on the viewer. Other scopes
+  stay lazy. A write to `hospital` or `dispatch_area` also makes new Case Flow keys and is not warmed; the next
+  visitor pays for it once.
 - Entries expire after 24 hours (old versions are never read again; this bounds their space and covers a reset of a
   single table's counters). The pools live in `var/cache`, which every deploy starts empty. Raise the `KEY_VERSION`
   constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
