@@ -13,7 +13,6 @@
             {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
         </twig:block>
         <twig:block name="actions">
-            <twig:Content:HelpLink key="import.status" />
             {% if canImport %}
                 <a class="btn btn-primary" href="{{ path('app_import_new') }}">{{ 'label.import.new'|trans({}, 'import') }}</a>
             {% endif %}
@@ -25,7 +24,11 @@
                 clearTestId="import-filters-clear"
                 keepViewState
             />
-
+        </twig:block>
+        <twig:block name="secondaryActions">
+            <twig:Content:HelpLink key="import.status" />
+        </twig:block>
+        <twig:block name="trailingActions">
             <form
                 method="GET"
                 action="{{ path('app_import_index') }}"

@@ -170,19 +170,19 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 
 - **The title is never covered.** It keeps at least 18rem next to the actions. When the actions do not fit beside
   it, they wrap into a row of their own below the title; the title then uses the full width.
-- **Phones (below 768 px):** the actions always start their own, left-aligned row.
+- **Phones (below 768 px):** the actions always start their own row, right-aligned as on wider screens.
 - **Three action slots, in this order at every width:**
   - `actions`: the primary action (`btn-primary`) or, on pages without one, the filter drawer trigger.
   - `secondaryActions`: help, print, links to related views and mode switches such as "Compare". From xl (1200 px)
     they sit inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids
     `page-header-more-toggle` and `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows
     only an icon on phones.
-  - `trailingActions`: controls that set the page's context, such as the statistics scope and period selector.
+  - `trailingActions`: controls that set the page's context or content, such as the statistics scope and period
+    selector or the search field of a list.
 - **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
   unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
   `aria-label` as the entry's text, so give them one.
-- **Phones:** `FilterDrawerTrigger` and the "More" toggle show only their icon (and the filter count with its clear
-  button). Their names stay visually hidden for screen readers.
+- **Phones:** the "More" toggle shows only its icon; its name stays visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
 
 ### API
