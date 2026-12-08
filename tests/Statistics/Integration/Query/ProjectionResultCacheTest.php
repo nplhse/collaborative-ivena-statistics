@@ -121,6 +121,29 @@ final class ProjectionResultCacheTest extends KernelTestCase
         self::assertSame([[3, 1], [3, 1], 0, [4, 1]], [$first, $secondLater, $aggregatesOfSecond, $afterWrite]);
     }
 
+    public function testBenchmarkReportKeepsItsNumbersAndFollowsAWrite(): void
+    {
+        $provider = self::getContainer()->get(BenchmarkAggregationProviderInterface::class);
+        $totals = static function (string $now) use ($provider): array {
+            $result = $provider->aggregate(
+                new StatisticsScopeCriteria([7]),
+                new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable($now)),
+                StatisticsScopeCriteria::public(),
+                new StatisticsPeriodBounds(null),
+            );
+
+            return [$result->primary->total, $result->comparison->total];
+        };
+
+        $first = $totals(self::NOW);
+        [$secondLater, $aggregatesOfSecond] = $this->countingAggregates(static fn (): array => $totals('2025-03-21 10:00:01'));
+        $this->insertRow(5, '2025-03-21 09:00:00');
+        $afterWrite = $totals('2025-03-21 10:00:02');
+
+        // Primary: rows 2, 3 and 4 of hospital 7 since 2025; comparison: all rows of all time (#2316).
+        self::assertSame([[3, 4], [3, 4], 0, [4, 5]], [$first, $secondLater, $aggregatesOfSecond, $afterWrite]);
+    }
+
     public function testSelfBenchmarkOfTwoEmptyScopesReadsNothing(): void
     {
         $provider = self::getContainer()->get(BenchmarkAggregationProviderInterface::class);
