@@ -46,6 +46,15 @@ final class RefreshMaterializedViewsCommandTest extends TestCase
         self::assertStringContainsString('Refreshing materialized views for group(s): overview', $output);
     }
 
+    public function testWithoutApplyNoViewIsRefreshed(): void
+    {
+        [$exitCode, $output] = $this->execute(overview: true, apply: false);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertSame([], $this->statements);
+        self::assertStringContainsString('Dry run: would refresh materialized views for group(s): overview.', (string) preg_replace('/\s+(?:!\s+)?/', ' ', $output));
+    }
+
     /**
      * One failing view fails the command; the other views are still refreshed.
      */
@@ -62,7 +71,7 @@ final class RefreshMaterializedViewsCommandTest extends TestCase
     /**
      * @return array{int, string}
      */
-    private function execute(bool $overview, ?string $failingView = null): array
+    private function execute(bool $overview, ?string $failingView = null, bool $apply = true): array
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('executeStatement')->willReturnCallback(function (string $sql) use ($failingView): int {
@@ -76,7 +85,7 @@ final class RefreshMaterializedViewsCommandTest extends TestCase
         $output = new BufferedOutput();
         $command = new RefreshMaterializedViewsCommand(new MaterializedViewRefresher($connection, new NullLogger(), 'test'));
 
-        $exitCode = $command(new SymfonyStyle(new ArrayInput([]), $output), $overview);
+        $exitCode = $command(new SymfonyStyle(new ArrayInput([]), $output), $overview, $apply);
 
         return [$exitCode, (string) preg_replace('/\s+/', ' ', $output->fetch())];
     }

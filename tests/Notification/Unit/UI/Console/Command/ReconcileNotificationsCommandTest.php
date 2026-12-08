@@ -36,7 +36,7 @@ final class ReconcileNotificationsCommandTest extends TestCase
     #[DataProvider('ranges')]
     public function testReconcilesTheRange(array $options, string $from, string $to): void
     {
-        $this->tester()->execute($options);
+        $this->tester()->execute([...$options, '--apply' => true]);
 
         self::assertSame([[$from, $to]], $this->reconciler->ranges);
     }
@@ -60,11 +60,31 @@ final class ReconcileNotificationsCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('3 outcome(s) published again', $this->flat($tester->getDisplay()));
         self::assertStringContainsString('4 pending delivery job(s) resumed', $this->flat($tester->getDisplay()));
+    }
+
+    public function testWithoutApplyTheRangeIsCheckedButNothingIsPublished(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute(['--from' => '2026-10-21 08:00', '--to' => '2026-10-22 08:00']);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertSame([], $this->reconciler->ranges);
+        self::assertStringContainsString('Dry run: would publish the outcomes of 2026-10-21 08:00:00 to 2026-10-22 08:00:00 again', $this->flat($tester->getDisplay()));
+        self::assertStringNotContainsString('pending delivery job(s) resumed', $this->flat($tester->getDisplay()));
+    }
+
+    public function testWithoutApplyAnInvalidRangeIsStillRejected(): void
+    {
+        $tester = $this->tester();
+
+        self::assertSame(Command::INVALID, $tester->execute(['--from' => '2026-10-21 08:00', '--to' => '2026-10-20 08:00']));
+        self::assertStringContainsString('must be before its end', $this->flat($tester->getDisplay()));
     }
 
     /**
@@ -75,7 +95,7 @@ final class ReconcileNotificationsCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute($options);
+        $exitCode = $tester->execute([...$options, '--apply' => true]);
 
         self::assertSame(Command::INVALID, $exitCode);
         self::assertStringContainsString($message, $this->flat($tester->getDisplay()));
@@ -103,8 +123,9 @@ final class ReconcileNotificationsCommandTest extends TestCase
         return new CommandTester($command);
     }
 
+    /** Collapses line breaks, including the ` ! ` that continues a wrapped note. */
     private function flat(string $display): string
     {
-        return (string) preg_replace('/\s+/', ' ', $display);
+        return (string) preg_replace('/\s+(?:!\s+)?/', ' ', $display);
     }
 }

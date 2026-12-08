@@ -96,7 +96,7 @@ If a request is marked failed, the table is empty although closures were importe
 failed with that error, rebuild once (it also returns the closure burden cache to the new data):
 
 ```bash
-php bin/console app:statistics:rebuild-closure-volume-projection
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
 php bin/console app:statistics:closure-rebuild-requests --retry-failed
 ```
 
@@ -111,7 +111,7 @@ those closures keep the old bounds until the next rebuild. Rebuild once after th
 #2301 above):
 
 ```bash
-php bin/console app:statistics:rebuild-closure-volume-projection
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
 ```
 
 Other closures keep their numbers.
@@ -126,11 +126,12 @@ aggregated again. The scheduled job only re-aggregates yesterday and today. Re-a
 (30, 90 and 365 days):
 
 ```bash
-php bin/console app:kpi:aggregate --days=365
+php bin/console app:kpi:aggregate --days=365          # preview: lists the days
+php bin/console app:kpi:aggregate --days=365 --apply
 ```
 
-The command writes at once (there is no preview) and is idempotent per day, so it can be repeated. Days older than
-365 days are re-aggregated one by one with `--date=YYYY-MM-DD` if needed
+The command is idempotent per day, so it can be repeated. Older days are re-aggregated with
+`--from=YYYY-MM-DD --to=YYYY-MM-DD --apply` if needed
 ([Manual command](../04-features/kpi/kpi-aggregation.md#manual-command)).
 
 ### Console commands: removed one-time commands (#953)
@@ -152,6 +153,25 @@ without replacement; nothing scheduled calls them. Scripts or notes of your own 
 | `app:import:repair-lost-line-breaks` | repair of #1006 |
 | `app:statistics:closure-volume-snapshot` | comparison runs during the closure volume rework (ADR 015) |
 | `app:content:analyze-page-images` and the Deployer task `content:analyze-page-images` | migration of page image sizes |
+
+### Console commands: preview by default (#953)
+
+These commands now only preview what they would do and change nothing unless `--apply` is given. Add `--apply` to
+scripts, cron jobs or notes of your own that run them. Deployer (`research:grant-export-access` after the
+migrations), the Make targets and the composer scripts already pass it; the scheduled jobs do not use the commands.
+
+| Command | What changed |
+|---|---|
+| `app:kpi:aggregate` | needs `--apply`; `--date=YYYY-MM-DD` is replaced by `--from` and `--to` (both inclusive); `--days` stays |
+| `app:analytics:aggregate` | needs `--apply`, which replaces `--dry-run`; `--date` is replaced by `--from` and `--to` |
+| `app:storage:analyze` | `--apply` replaces `--persist` |
+| `app:notification:reconcile` | needs `--apply` |
+| `app:statistics:rebuild-projection` | needs `--apply` |
+| `app:statistics:rebuild-closure-volume-projection` | needs `--apply` |
+| `app:statistics:refresh-mviews` | needs `--apply` |
+| `app:research:grant-export-access` | needs `--apply`, which replaces `--dry-run` |
+
+Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.
 
 ### Console commands: renamed diagnostics (#953)
 

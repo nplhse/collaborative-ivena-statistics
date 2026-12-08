@@ -74,7 +74,7 @@ The first three thresholds are configurable (`app.storage.thresholds.*`, see [co
 | Trigger | What happens |
 |---|---|
 | Scheduler, daily 03:30 Europe/Berlin | `MeasureStorageMessage` (queue `async_priority_low`) → measure, store the day's row, dispatch `StorageMeasured` |
-| `php bin/console app:storage:analyze --persist` | the same, by hand; add `--no-notify` to skip `StorageMeasured` (no alert, no report) |
+| `php bin/console app:storage:analyze --apply` | the same, by hand; add `--no-notify` to skip `StorageMeasured` (no alert, no report) |
 | `php bin/console app:storage:analyze` | dry run: measure and print, nothing is stored |
 
 A second run on the same day replaces that day's row. The lock `storage-measurement` keeps the job and the command from walking the disk at the same time; a scheduled run that finds the lock held is skipped. No HTTP request ever walks the filesystem: dashboard, Disk Usage page and health read the stored rows.
@@ -85,10 +85,10 @@ A second run on the same day replaces that day's row. The lock `storage-measurem
 php bin/console app:storage:analyze            # dry run, tables by category and location
 php bin/console app:storage:analyze -v         # also every contributor with status and hints
 php bin/console app:storage:analyze --format=json
-php bin/console app:storage:analyze --persist  # store today's row and announce it
+php bin/console app:storage:analyze --apply    # store today's row and announce it
 ```
 
-Exit code `1` when files or database could not be measured, `2` for invalid options (unknown format, `--no-notify` without `--persist`) and `1` while another measurement holds the lock.
+Exit code `1` when files or database could not be measured, `2` for invalid options (unknown format, `--no-notify` without `--apply`) and `1` while another measurement holds the lock.
 
 ## Admin backend
 
@@ -119,7 +119,7 @@ The daily report (key `storage.daily_report:{measured_on}`) contains usage, capa
 
 | Symptom | Check |
 |---|---|
-| Health `stale` or `unavailable` | Is the Messenger worker consuming `scheduler_default` and `async_priority_low`? Run `app:storage:analyze --persist` once. |
+| Health `stale` or `unavailable` | Is the Messenger worker consuming `scheduler_default` and `async_priority_low`? Run `app:storage:analyze --apply` once. |
 | Level `unknown` | Is `STORAGE_BUDGET_BYTES` set? Did files or database fail (`app:storage:analyze -v` lists failures)? |
 | Old releases are large | Look for `leftover_in_release` on the Disk Usage page; lower Deployer's `keep_releases` or remove the leftover directories by hand. |
 | Usage differs from the hosting quota | Expected: the quota counts the whole account (mail, other apps), the measurement only the deploy path and the database. |

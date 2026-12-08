@@ -38,13 +38,13 @@ curl -sS https://<host>/health | jq
 
 | `two_factor` | no | Two-factor key (ADR 040), at most two queries: `ok`, `disabled` without `APP_TWO_FACTOR_KEY` and without users of it (healthy), `missing_key users=<n>` or `key_mismatch` when accounts use two-factor authentication but their secrets cannot be decrypted (degraded; their codes fail, backup codes work) |
 | `maintenance` | no | Maintenance mode flag (#1680, [ADR 046](../02-architecture/decisions/046-maintenance-mode-by-flag-file.md)), no query: `off` (healthy) or `on` (degraded), so a mode left on after a deploy shows up. `/health` stays reachable during the maintenance ([maintenance mode](deployment.md#maintenance-mode)) |
-| `research_export` | no | Export connection of data extract requests (ADR 045), one query: `read_only` or `disabled` without `RESEARCH_DATABASE_URL` (healthy), `writable` when its role could change data, `unrestricted` when it can read more than the allowlist (run `app:research:grant-export-access`, #1636) or `unreachable` when it fails (degraded). Details: [data extract requests](../04-features/research/README.md#export-connection) |
+| `research_export` | no | Export connection of data extract requests (ADR 045), one query: `read_only` or `disabled` without `RESEARCH_DATABASE_URL` (healthy), `writable` when its role could change data, `unrestricted` when it can read more than the allowlist (run `app:research:grant-export-access --apply`, #1636) or `unreachable` when it fails (degraded). Details: [data extract requests](../04-features/research/README.md#export-connection) |
 
 Further checks come from services implementing `App\Shared\Application\Health\HealthCheckContributorInterface` (autoconfigured tag `app.health_check_contributor`). They run after the database check, in container order, and only mark themselves public when their value is a plain status string.
 
 ### Storage states
 
-The storage check reads the latest row of `storage_measurement`, written daily at 03:30 Europe/Berlin by the scheduler or by hand with `php bin/console app:storage:analyze --persist`.
+The storage check reads the latest row of `storage_measurement`, written daily at 03:30 Europe/Berlin by the scheduler or by hand with `php bin/console app:storage:analyze --apply`.
 
 | `checks.storage` | Health | Meaning |
 |------------------|--------|---------|
@@ -139,7 +139,7 @@ If failures keep reappearing, escalate as an incident and keep the failed queue 
 2. Measure by hand and look at the output for failed parts:
    ```bash
    cd <deploy_path>/current
-   php bin/console app:storage:analyze --persist
+   php bin/console app:storage:analyze --apply
    ```
 3. Re-check `curl -sS https://<host>/health | jq`.
 

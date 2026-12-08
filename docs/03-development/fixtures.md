@@ -25,8 +25,8 @@ make reset
 symfony composer load-fixtures
 # equivalent:
 php bin/console doctrine:fixtures:load --group=dev --no-interaction --no-debug
-php bin/console app:statistics:rebuild-closure-volume-projection
-php bin/console app:statistics:refresh-mviews
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
+php bin/console app:statistics:refresh-mviews --apply
 ```
 
 `make fixtures`, `make reset` and `make install-dev` run the load and the rebuilds with `XDEBUG_MODE=off` (the closure rebuild of `realistic` took 221 s instead of 383 s with `xdebug.mode=develop`). To debug a fixture run on purpose, set the mode yourself: `XDEBUG_MODE=debug make reset`. Calling `composer load-fixtures` directly keeps your PHP's Xdebug mode; tests and coverage targets are not affected.
@@ -142,7 +142,7 @@ This brings in the real hospitals as well. To keep fictional hospitals, for exam
 After bulk allocation fixture loads, the projection table is rebuilt automatically when `rebuild_projection` is enabled; `composer load-fixtures` then rebuilds the closure analysis, the closure volume projection and the materialized views (`SyntheticDataPipeline`). The fixture also aggregates the daily KPIs of every upload day; unlike the closure rebuild this works inside the fixture transaction. `app:generate:imports` and `app:generate:scenario` run all of this for the imports they add, including the KPIs of their upload days. Manual rebuild:
 
 ```bash
-php bin/console app:statistics:rebuild-projection
+php bin/console app:statistics:rebuild-projection --apply
 ```
 
 See [../04-features/statistics/projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md) for the relationship between the projection table and materialized views.

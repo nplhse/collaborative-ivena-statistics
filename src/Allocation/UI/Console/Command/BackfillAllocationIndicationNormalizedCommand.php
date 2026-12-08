@@ -86,7 +86,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
                 $output->writeln('');
             }
         } else {
-            $io->writeln('<comment>Projection not rebuilt. Use --rebuild-projection or <info>app:statistics:rebuild-projection</info> so Top indications reflect the backfill.</comment>');
+            $io->writeln('<comment>Projection not rebuilt. Use --rebuild-projection or <info>app:statistics:rebuild-projection --apply</info> so Top indications reflect the backfill.</comment>');
         }
 
         $io->success(sprintf('Backfill finished in %.2fs.', $this->durations->elapsedSeconds($started)));

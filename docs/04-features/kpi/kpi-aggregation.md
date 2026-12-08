@@ -29,15 +29,18 @@ Requires a running worker consuming `scheduler_default`. Locally: `make consume`
 ## Manual command
 
 ```bash
-php bin/console app:kpi:aggregate
-php bin/console app:kpi:aggregate --date=2025-06-01
-php bin/console app:kpi:aggregate --days=30
+php bin/console app:kpi:aggregate                                       # preview: which days it would aggregate
+php bin/console app:kpi:aggregate --apply                               # last 30 days ending yesterday
+php bin/console app:kpi:aggregate --from=2025-06-01 --to=2025-06-01 --apply
+php bin/console app:kpi:aggregate --days=365 --apply
 ```
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `--date` | — | Single date (`YYYY-MM-DD`) |
-| `--days` | 30 | Range ending yesterday (1–366); use 365 to backfill every admin dashboard period (30, 90, 365 days) |
+| `--from` | — | First day (`YYYY-MM-DD`, Europe/Berlin); without `--to` the range runs through yesterday |
+| `--to` | — | Last day, inclusive; needs `--from` |
+| `--days` | 30 | Without `--from`: range ending yesterday (1–366); use 365 to backfill every admin dashboard period (30, 90, 365 days) |
+| `--apply` | false | Write the aggregates; without it the command only lists the days |
 
 ## Message handler
 
@@ -75,7 +78,7 @@ when another period than 30 days is selected, and has no comparison line (#2111)
 - Cancelled imports are left out of every card and chart: they are not counted as imports, and their rows count
   neither as read nor as rejected (#1912). A day or a hospital with only cancelled imports gets no `kpi_daily` row.
   Days aggregated before this rule still contain cancelled imports until they are aggregated again
-  (`app:kpi:aggregate --days=365` covers every dashboard period, older days with `--date`; see
+  (`app:kpi:aggregate --days=365 --apply` covers every dashboard period, older days with `--from`/`--to`; see
   [Manual command](#manual-command)).
 - Hospitals that do not participate can still import; they count towards "Records imported" and "Rejection rate",
   but not towards "Active hospitals".

@@ -132,7 +132,7 @@ How it behaves:
   originals.
 
 Afterwards: run the migrations if the command asks for it, `php bin/console cache:clear`,
-`php bin/console app:research:grant-export-access` (the restore drops privileges, so the export role reads nothing
+`php bin/console app:research:grant-export-access --apply` (the restore drops privileges, so the export role reads nothing
 until then, #1636), start the Messenger worker, and check the application (see [Restore runbook](#restore-runbook)).
 
 ### Backups from before v0.3
@@ -377,7 +377,7 @@ this host). Check `pull.log` from time to time, or after a failed run, which `la
 
    ```bash
    php bin/console cache:clear --env=prod
-   php bin/console app:research:grant-export-access --env=prod
+   php bin/console app:research:grant-export-access --apply --env=prod
    systemctl --user start messenger
    ```
 

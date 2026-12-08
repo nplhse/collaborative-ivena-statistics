@@ -189,14 +189,14 @@ and DAMA shares the test transaction with it (`connection_keys` in `dama_doctrin
 the application user.
 
 - **Column privileges** (#1636, [ADR 049](../../02-architecture/decisions/049-column-privileges-for-the-export-role.md)):
-  `bin/console app:research:grant-export-access` limits the role of `RESEARCH_DATABASE_URL` to the allowlist. It runs
+  `bin/console app:research:grant-export-access --apply` limits the role of `RESEARCH_DATABASE_URL` to the allowlist. It runs
   as the application user, which owns the tables, revokes every privilege of the role on them, and grants `USAGE` on
   `public` and `SELECT` on the columns of the allowlisted tables minus the blocked ones (`ExportAllowlist`). The
   internal-only hospital IDs are granted, because joins and counts need them; the `EXPLAIN` check keeps them out of the
   result. A query that touches anything else, even only in a filter, fails with "permission denied", which the check
   reports as `column_not_granted`. Deployer runs the command after the migrations, so columns of later migrations stay
   closed until the allowlist names them. A restore drops the privileges (`--no-acl`); run the command afterwards.
-  `--dry-run` shows the statements. The command refuses the application user itself, so it never runs in the test
+  Without `--apply` it only lists the statements. The command refuses the application user itself, so it never runs in the test
   environment. PostGIS' `spatial_ref_sys` belongs to another user, is readable by everyone and holds no application
   data; it stays as it is.
 - **Local development:** the role `app_ro` stands in for the hosting's `_ro` user. `docker/db/init/10-research-readonly.sql`

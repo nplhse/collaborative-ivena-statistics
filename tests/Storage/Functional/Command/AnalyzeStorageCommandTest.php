@@ -62,7 +62,7 @@ final class AnalyzeStorageCommandTest extends DatabaseKernelTestCase
         $tester = $this->tester();
         $announced = $this->announcedDays();
 
-        $tester->execute(['--persist' => true, '--format' => 'json']);
+        $tester->execute(['--apply' => true, '--format' => 'json']);
 
         $payload = json_decode($tester->getDisplay(), true, 16, \JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);

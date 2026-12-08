@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="RscB128AFF9" resname="data_request.query.violation.connection_unrestricted">
         <source>data_request.query.violation.connection_unrestricted</source>
-        <target>The export connection can read more than the released data set. Run bin/console app:research:grant-export-access before checking or running queries.</target>
+        <target>The export connection can read more than the released data set. Run bin/console app:research:grant-export-access --apply before checking or running queries.</target>
       </trans-unit>
       <trans-unit id="Rsc0BB34DF4" resname="data_request.query.violation.column_not_granted">
         <source>data_request.query.violation.column_not_granted</source>
@@ -1287,7 +1287,7 @@
       </trans-unit>
       <trans-unit id="RscA5C95F2B" resname="data_request.export.connection.unrestricted">
         <source>data_request.export.connection.unrestricted</source>
-        <target>The export connection can read more than the released data set. Run bin/console app:research:grant-export-access.</target>
+        <target>The export connection can read more than the released data set. Run bin/console app:research:grant-export-access --apply.</target>
       </trans-unit>
       <trans-unit id="RscBF21F670" resname="data_request.export.connection.unreachable">
         <source>data_request.export.connection.unreachable</source>

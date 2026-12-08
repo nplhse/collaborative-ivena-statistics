@@ -13,6 +13,7 @@ use App\Statistics\Application\Message\WarmBenchmarkingCache;
 use App\Statistics\Application\Message\WarmCaseFlowCache;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -21,7 +22,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsCommand(
     name: 'app:statistics:rebuild-projection',
-    description: 'Rebuild allocation_stats_projection from existing allocations.',
+    description: 'Rebuild allocation_stats_projection from existing allocations (preview unless --apply).',
 )]
 final readonly class RebuildAllocationStatsProjectionCommand
 {
@@ -37,8 +38,21 @@ final readonly class RebuildAllocationStatsProjectionCommand
     ) {
     }
 
-    public function __invoke(SymfonyStyle $io, OutputInterface $output): int
-    {
+    public function __invoke(
+        SymfonyStyle $io,
+        OutputInterface $output,
+        #[Option(description: 'Truncate and rebuild the projection; without it the command only counts the imports it would rebuild')]
+        bool $apply = false,
+    ): int {
+        if (!$apply) {
+            $io->note(sprintf(
+                'Dry run: would truncate allocation_stats_projection, rebuild it from %d import(s) with allocations and refresh the overview materialized views. Nothing was changed. Re-run with --apply to rebuild.',
+                \count($this->importIds->importIdsWithAllocations()),
+            ));
+
+            return Command::SUCCESS;
+        }
+
         $io->title('Rebuilding allocation_stats_projection');
 
         $started = $this->durations->start();

@@ -14,7 +14,7 @@
             {% if ops_storage is null %}
                 <div class="ea-storage-empty text-secondary">
                     <p class="mb-1">{{ 'storage.empty.title'|trans({}, 'storage') }}</p>
-                    <p class="small mb-0">{{ 'storage.empty.hint'|trans({}, 'storage') }} <code>bin/console app:storage:analyze --persist</code></p>
+                    <p class="small mb-0">{{ 'storage.empty.hint'|trans({}, 'storage') }} <code>bin/console app:storage:analyze --apply</code></p>
                 </div>
             {% else %}
                 <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
