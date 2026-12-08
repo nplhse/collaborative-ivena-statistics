@@ -49,7 +49,7 @@ created and includes failed imports ([kpi-aggregation.md](../kpi/kpi-aggregation
 
 There is no stored reason code and no backfill; old and new rejects are read the same way.
 
-**Values shown (privacy):** values are shown only for catalog and code fields (hospital, dispatch area and its state,
+**Values shown (privacy):** values are shown only for catalog and code fields (hospital, dispatch area, the dispatch area name of `state for dispatchArea`,
 speciality, department, department closed, assignment, occasion, secondary transport, infection, PZC, indication and
 secondary indication, gender, transport type and the yes/no fields). For every other field (free text `notes`, case
 number `caseId`, dates and times, age, unknown fields) the page shows only *value present* or *(empty)*. Masking

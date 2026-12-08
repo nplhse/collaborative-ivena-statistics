@@ -33,7 +33,8 @@ final readonly class RejectReasonClassifier
     private const array VALUE_FIELDS = [
         'hospital',
         'dispatchArea',
-        'state',
+        // The state of a dispatch area is looked up by the dispatch area name, so the value is that name.
+        'state for dispatchArea',
         'speciality',
         'department',
         'departmentWasClosed',
