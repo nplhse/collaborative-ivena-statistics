@@ -71,6 +71,14 @@ If it is still 4 MB and the server has memory to spare, 16 to 32 MB usually keep
 applies per sort and hash operation of every connection, so size it against `max_connections`. This is a database
 setting, not part of the deploy; nothing in the application depends on it.
 
+### Deploy: format profile of import files (#1993)
+
+The migration `Version20261208163709` adds the nullable column `import.format_profile`; it changes no data. Every run
+that reads a source file records its [format profile](../04-features/import/format-profile.md) from then on. Existing
+imports show *Not recorded yet* on the admin import detail page and count as "without a format profile" in
+`app:import:format-profiles` until they run again. Reprocessing them is optional and only needed to see the variants
+of older files; a reprocess also re-imports the rows, so do it at a quiet time if at all.
+
 ### After the deploy: re-aggregate the daily KPIs (#1912)
 
 Cancelled imports no longer count in the daily KPIs: neither as imports nor with their rows

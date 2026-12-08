@@ -47,7 +47,7 @@ final class ImportFileStructureCheckTest extends TestCase
     {
         $file = $this->writeFile(self::CLOSURE_HEADER, array_fill(0, 20, 14));
 
-        $problem = $this->check->check($file, ImportType::CLOSURE);
+        $problem = $this->check->inspect($file, ImportType::CLOSURE)->problem;
 
         self::assertNull($problem);
     }
@@ -57,7 +57,7 @@ final class ImportFileStructureCheckTest extends TestCase
         $header = array_values(array_diff(self::CLOSURE_HEADER, ['Fachbereich', 'Typ']));
         $file = $this->writeFile($header, array_fill(0, 3, 12));
 
-        $problem = $this->check->check($file, ImportType::CLOSURE);
+        $problem = $this->check->inspect($file, ImportType::CLOSURE)->problem;
 
         self::assertInstanceOf(ImportFileStructureProblem::class, $problem);
         self::assertSame(['fachbereich', 'typ'], $problem->missingHeaders);
@@ -70,7 +70,7 @@ final class ImportFileStructureCheckTest extends TestCase
         // 100 records, 10 of them with 3 fields (records 2–11 count from the header as record 1).
         $file = $this->writeFile(self::CLOSURE_HEADER, [...array_fill(0, 10, 3), ...array_fill(0, 90, 14)]);
 
-        $problem = $this->check->check($file, ImportType::CLOSURE);
+        $problem = $this->check->inspect($file, ImportType::CLOSURE)->problem;
 
         self::assertInstanceOf(ImportFileStructureProblem::class, $problem);
         self::assertSame([100, 14, 10, 2], [$problem->records, $problem->headerColumns, $problem->mismatchedRecords, $problem->firstMismatchedRecord]);
@@ -88,7 +88,7 @@ final class ImportFileStructureCheckTest extends TestCase
     {
         $file = $this->writeFile(self::CLOSURE_HEADER, $fieldsPerRecord);
 
-        $problem = $this->check->check($file, ImportType::CLOSURE);
+        $problem = $this->check->inspect($file, ImportType::CLOSURE)->problem;
 
         self::assertNull($problem);
     }
@@ -106,7 +106,7 @@ final class ImportFileStructureCheckTest extends TestCase
     {
         $file = $this->writeFile(self::CLOSURE_HEADER, [14]);
 
-        $problem = $this->check->check($file, ImportType::ALLOCATION);
+        $problem = $this->check->inspect($file, ImportType::ALLOCATION)->problem;
 
         self::assertInstanceOf(ImportFileStructureProblem::class, $problem);
         self::assertContains('pzc', $problem->missingHeaders);

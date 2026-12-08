@@ -11,6 +11,7 @@ use App\Import\Domain\Entity\ImportReject;
 use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -19,6 +20,9 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
  * Ends a run before any row is mapped when its source file has a layout the importer does not understand (#1005).
  * Like a missing file, this happens before the rows of an earlier run are removed. The facts go into one reject, so
  * they show in the reject list of the import.
+ *
+ * Either way the format profile of the file (#1993) is put on the import: on the loaded import when the file passes
+ * (the handler writes it with the start of the run), with the failure otherwise.
  */
 final readonly class ImportFileStructureGuard
 {
@@ -33,12 +37,20 @@ final readonly class ImportFileStructureGuard
     }
 
     /**
+     * @param Import $import the import of the run, as the handler loaded it
+     *
      * @return bool|null null when the file passes; otherwise whether the run was ended as failed (false: superseded)
      */
-    public function failUnsupported(ImportRunContext $context, string $source, ImportType $type): ?bool
+    public function failUnsupported(ImportRunContext $context, string $source, ImportType $type, Import $import): ?bool
     {
-        $problem = $this->check->check($source, $type);
+        $result = $this->check->inspect($source, $type);
+        $profile = $result->profile;
+        $problem = $result->problem;
         if (!$problem instanceof ImportFileStructureProblem) {
+            if ($profile instanceof ImportFileFormatProfile) {
+                $import->applyFormatProfile($profile);
+            }
+
             return null;
         }
 
@@ -55,7 +67,8 @@ final readonly class ImportFileStructureGuard
         return $this->runLifecycle->fail(
             $context,
             ImportRunReasonCode::FormatUnsupported,
-            function (Import $import) use ($problem): void {
+            function (Import $import) use ($problem, $profile): void {
+                $import->applyFormatProfile($profile);
                 $import->setStatus(ImportStatus::FAILED);
                 $import->incrementRunCount();
 

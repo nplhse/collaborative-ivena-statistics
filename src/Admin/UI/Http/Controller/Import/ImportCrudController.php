@@ -15,6 +15,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportExportPeriodSource;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -40,6 +41,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Twig\Component\Option\BadgeVariant;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCrudController<Import>
@@ -53,6 +55,7 @@ final class ImportCrudController extends AbstractCrudController
         private readonly ImportExportPeriodDeriver $exportPeriodDeriver,
         private readonly ManagerRegistry $managerRegistry,
         private readonly ImportTypeExtensionRegistry $typeExtensions,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -229,6 +232,8 @@ final class ImportCrudController extends AbstractCrudController
         yield TextField::new('fileChecksum', new TranslatableMessage('admin.import.field.checksum', domain: 'admin'))
             ->onlyOnDetail();
 
+        yield from $this->formatProfileFields($pageName);
+
         yield from $this->typeExtensionFields($pageName);
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
@@ -241,6 +246,98 @@ final class ImportCrudController extends AbstractCrudController
             ->onlyOnDetail();
         yield AssociationField::new('updatedBy', new TranslatableMessage('label.updated_by', domain: 'messages'))
             ->onlyOnDetail();
+    }
+
+    /**
+     * The format profile of the source file (#1993), only on the detail page.
+     *
+     * @return iterable<FormField|TextField>
+     */
+    private function formatProfileFields(string $pageName): iterable
+    {
+        if (Crud::PAGE_DETAIL !== $pageName) {
+            return;
+        }
+        $import = $this->getContext()?->getEntity()->getInstance();
+        if (!$import instanceof Import) {
+            return;
+        }
+
+        yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.file_format', domain: 'admin'))
+            ->setHelp(new TranslatableMessage('admin.import.format_profile.help', domain: 'admin'));
+
+        $profile = $import->getFormatProfile();
+        if (!$profile instanceof ImportFileFormatProfile) {
+            yield $this->detailLine('formatProfileMissing', 'admin.import.format_profile.field.profile', $this->trans('admin.import.format_profile.not_recorded'));
+
+            return;
+        }
+
+        $lines = [
+            'encoding' => $this->trans('admin.import.format_profile.value.encoding', [
+                'encoding' => $profile->encoding,
+                'bom' => $profile->byteOrderMark ? 'yes' : 'no',
+            ]),
+            'line_endings' => $this->trans('admin.import.format_profile.value.line_endings', [
+                'style' => strtoupper($profile->lineEnding()),
+                'crlf' => $profile->recordEndings['crlf'],
+                'lf' => $profile->recordEndings['lf'],
+                'cr' => $profile->recordEndings['cr'],
+                'in_fields' => $profile->lineBreaksInFields,
+            ]),
+            'quoting' => $this->trans('admin.import.format_profile.value.quoting', [
+                'style' => $profile->quoting(),
+                'quoted' => $profile->quotedFields,
+                'total' => $profile->quotedFields + $profile->unquotedFields,
+            ]),
+            'records' => $this->trans('admin.import.format_profile.value.records', [
+                'records' => $profile->records,
+                'multi_line' => $profile->multiLineRecords,
+                'max_lines' => $profile->maxLinesPerRecord,
+                'longest' => $profile->longestRecord ?? 0,
+                'bytes' => $profile->longestRecordBytes,
+            ]),
+        ];
+        $layout = $profile->closureLayout();
+        if (null !== $layout) {
+            $lines['closure_layout'] = $this->trans('admin.import.format_profile.value.closure_layout', [
+                'layout' => $layout,
+                'grouped' => $profile->groupedRecords ?? 0,
+            ]);
+        }
+        $lines['columns'] = $this->trans('admin.import.format_profile.value.columns', [
+            'columns' => $profile->headerColumns,
+            'other' => $profile->recordsWithOtherColumnCount,
+        ]);
+        $lines['unread_columns'] = [] === $profile->unreadColumns
+            ? $this->trans('admin.import.format_profile.value.no_unread_columns')
+            : implode(', ', $profile->unreadColumns);
+
+        foreach ($lines as $key => $value) {
+            yield $this->detailLine('formatProfile_'.$key, 'admin.import.format_profile.field.'.$key, $value);
+        }
+    }
+
+    /**
+     * @param array<string, int|string> $parameters
+     */
+    private function trans(string $key, array $parameters = []): string
+    {
+        return $this->translator->trans($key, $parameters, 'admin');
+    }
+
+    private function detailLine(string $property, string $labelKey, string $value): TextField
+    {
+        $escaped = htmlspecialchars($value, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
+
+        // formatValue() output is rendered unescaped; the value is escaped above.
+        return TextField::new($property, new TranslatableMessage($labelKey, domain: 'admin'))
+            ->onlyOnDetail()
+            ->setVirtual(true)
+            ->setSortable(false)
+            ->renderAsHtml()
+            ->setValue('')
+            ->formatValue(static fn (): string => $escaped);
     }
 
     /**

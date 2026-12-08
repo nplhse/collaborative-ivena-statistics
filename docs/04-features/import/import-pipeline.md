@@ -144,6 +144,9 @@ them. The facts go into one reject (`FORMAT_UNSUPPORTED | Unsupported file layou
 | header columns … | records with another column count … | first at record …`, records counted with the header as
 record 1), which shows in the reject list of the import. Empty files keep the existing `no_rows` result.
 
+The same read records the [format profile](format-profile.md) of the file on the import (#1993), whether the check
+passes or not.
+
 ## Allocation rows: incomplete source values
 
 Some IVENA exports leave fields empty (#127). The allocation mapper and `AllocationRowDTO` handle them as follows:
