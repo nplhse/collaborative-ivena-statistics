@@ -51,23 +51,4 @@ final class UserUsernameConstraints
 
         return $trimmed ?? $username;
     }
-
-    public static function proposeNormalized(string $username): string
-    {
-        $trimmed = self::trim($username);
-        $replaced = preg_replace('/[\s\p{Z}]+/u', '-', $trimmed);
-
-        return $replaced ?? $trimmed;
-    }
-
-    public static function isValid(string $username): bool
-    {
-        $length = mb_strlen($username);
-        if ($length < self::MIN_LENGTH || $length > self::MAX_LENGTH) {
-            return false;
-        }
-
-        return 1 === preg_match(self::PATTERN, $username)
-            && 1 !== preg_match(self::DIGITS_ONLY_PATTERN, $username);
-    }
 }

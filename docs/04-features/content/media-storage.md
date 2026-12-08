@@ -32,8 +32,8 @@ them.
 | `/media/<YYYY>/<MM>/<uuid>.<ext>` | the file of a public media item, `Cache-Control: public, max-age=31536000, immutable`, `ETag`, inline with the original name |
 
 The route is stateless (no session, no cookie, no usage tracking) and answers `404` for anything that is not a public
-media item with an existing file. `MediaPublicUrlResolver` builds the URL of a media item and reads a storage key back
-from a URL found in content; the snippets of the media library use it. The old URLs `/uploads/media/<filename>` of
+media item with an existing file. `MediaPublicUrlResolver` builds the URL of a media item; the snippets of the media
+library use it. The old URLs `/uploads/media/<filename>` of
 releases before v0.3 answer `404` since v0.4-beta (#1450).
 
 An image snippet pasted into a rich-text field (page rich text, highlight, cards, accordion, blog post) is stored as it
