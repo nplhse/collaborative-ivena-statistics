@@ -17,79 +17,68 @@
 
 {% block page_header %}
     {% set can_explore = is_granted('ROLE_PARTICIPANT') %}
-    <div class="container-xl">
-        {% if can_explore %}
-            <twig:Breadcrumbs
-                :items="[
+    <twig:PageHeader data-testid="user-profile-header">
+        <twig:block name="breadcrumbs">
+            {% if can_explore %}
+                <twig:Breadcrumbs
+                    :items="[
                         { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
                         { label: t('link.users', {}, 'shared'), path: path('app_explore_user_list') },
                         { label: user_display_name(profile.displayName, profile.username) }
                     ]"
-            />
-        {% else %}
-            <twig:Breadcrumbs :items="[{ label: user_display_name(profile.displayName, profile.username) }]" />
-        {% endif %}
-
-        <div class="row align-items-center" data-testid="user-profile-header">
-            <div class="col-auto">
-                <twig:UserAvatar :userId="profile.userId" :displayName="profile.displayName" :username="profile.username" size="xl" data-testid="user-profile-avatar" />
-            </div>
-            <div class="col">
-                {% set profileName = user_display_name(profile.displayName, profile.username) %}
-                <h1 id="user-username" class="fw-bold mb-1">{{ profileName }}</h1>
-                {% if profileName != profile.username %}
-                    <div class="text-secondary mb-1" data-testid="user-profile-username">@{{ profile.username }}</div>
-                {% endif %}
-                <div class="list-inline list-inline-dots text-secondary">
-                    <twig:AdminObjectId :id="profile.userId" />
-                    {% if profile.isSelf %}
-                        <div class="list-inline-item">
-                            <twig:Badge variant="green" data-testid="user-badge-self">{{ 'label.user.self_profile'|trans({}, 'user') }}</twig:Badge>
-                        </div>
-                    {% endif %}
-                    {% if profile.isAdmin %}
-                        <div class="list-inline-item">
-                            <twig:Badge variant="red" data-testid="user-badge-admin">{{ 'label.user.badge.admin'|trans({}, 'user') }}</twig:Badge>
-                        </div>
-                    {% endif %}
-                    {% if profile.isParticipant %}
-                        <div class="list-inline-item">
-                            <twig:Badge variant="azure" data-testid="user-badge-participant">{{ 'label.user.badge.participant'|trans({}, 'user') }}</twig:Badge>
-                        </div>
-                    {% endif %}
-                    {% if profile.isBoardMember %}
-                        <div class="list-inline-item">
-                            <twig:Badge variant="purple" data-testid="user-badge-board-member">{{ 'label.user.badge.board_member'|trans({}, 'user') }}</twig:Badge>
-                        </div>
-                    {% endif %}
-                    {% if profile.isUserOnly %}
-                        <div class="list-inline-item">
-                            <twig:Badge variant="secondary" data-testid="user-badge-user">{{ 'label.user.badge.user'|trans({}, 'user') }}</twig:Badge>
-                        </div>
-                    {% endif %}
-                    {% for hospital in profile.hospitals %}
-                        <div class="list-inline-item">
-                            {% if can_explore %}
-                                <a href="{{ path('app_explore_hospital_show', {publicId: hospital.publicId}) }}" class="link-secondary">{{ hospital.name }}</a>
-                            {% else %}
-                                {{ hospital.name }}
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% if can_explore %}
-                <div class="col-auto ms-auto">
-                    <div class="btn-list">
-                        <a class="btn" href="{{ path('app_explore_user_list') }}" data-testid="user-profile-back-to-list">
-                            <twig:ux:icon name="tabler:chevron-left" class="me-2" width="1em" height="1em" />
-                            {{ 'label.back_to_list'|trans({}, 'messages') }}
-                        </a>
-                    </div>
-                </div>
+                />
+            {% else %}
+                <twig:Breadcrumbs :items="[{ label: user_display_name(profile.displayName, profile.username) }]" />
             {% endif %}
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="leading">
+            <twig:UserAvatar :userId="profile.userId" :displayName="profile.displayName" :username="profile.username" size="xl" data-testid="user-profile-avatar" />
+        </twig:block>
+        <twig:block name="title">
+            {% set profileName = user_display_name(profile.displayName, profile.username) %}
+            <h1 id="user-username" class="fw-bold mb-1">{{ profileName }}</h1>
+            {% if profileName != profile.username %}
+                <div class="text-secondary mb-1" data-testid="user-profile-username">@{{ profile.username }}</div>
+            {% endif %}
+            <div class="list-inline list-inline-dots text-secondary">
+                <twig:AdminObjectId :id="profile.userId" />
+                {% if profile.isSelf %}
+                    <div class="list-inline-item">
+                        <twig:Badge variant="green" data-testid="user-badge-self">{{ 'label.user.self_profile'|trans({}, 'user') }}</twig:Badge>
+                    </div>
+                {% endif %}
+                {% if profile.isAdmin %}
+                    <div class="list-inline-item">
+                        <twig:Badge variant="red" data-testid="user-badge-admin">{{ 'label.user.badge.admin'|trans({}, 'user') }}</twig:Badge>
+                    </div>
+                {% endif %}
+                {% if profile.isParticipant %}
+                    <div class="list-inline-item">
+                        <twig:Badge variant="azure" data-testid="user-badge-participant">{{ 'label.user.badge.participant'|trans({}, 'user') }}</twig:Badge>
+                    </div>
+                {% endif %}
+                {% if profile.isBoardMember %}
+                    <div class="list-inline-item">
+                        <twig:Badge variant="purple" data-testid="user-badge-board-member">{{ 'label.user.badge.board_member'|trans({}, 'user') }}</twig:Badge>
+                    </div>
+                {% endif %}
+                {% if profile.isUserOnly %}
+                    <div class="list-inline-item">
+                        <twig:Badge variant="secondary" data-testid="user-badge-user">{{ 'label.user.badge.user'|trans({}, 'user') }}</twig:Badge>
+                    </div>
+                {% endif %}
+                {% for hospital in profile.hospitals %}
+                    <div class="list-inline-item">
+                        {% if can_explore %}
+                            <a href="{{ path('app_explore_hospital_show', {publicId: hospital.publicId}) }}" class="link-secondary">{{ hospital.name }}</a>
+                        {% else %}
+                            {{ hospital.name }}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

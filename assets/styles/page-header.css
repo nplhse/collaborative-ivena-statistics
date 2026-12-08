@@ -21,6 +21,18 @@
     min-width: min(18rem, 100%);
 }
 
+/* With a leading avatar the title column shares its row with it; the avatar never shrinks. Phones hide it, so the
+   title gets the full width. */
+.page-header__row > .page-header__leading {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 767.98px) {
+    .page-header__row > .page-header__leading {
+        display: none;
+    }
+}
+
 .page-header__row > .page-header__actions {
     flex: 0 1 auto;
     max-width: 100%;

@@ -192,6 +192,9 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
   action shares the row; its icon, count and clear button stay. Both names
   stay visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
+- **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the
+  `leading` slot and their `h1` with the meta line into `title`. Below 768 px the avatar is hidden, so the title gets
+  the full width. Detail pages have no "Back to list" button: the breadcrumbs lead back to the list.
 
 ### API
 
@@ -205,7 +208,7 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 | `actionsClass` | `btn-list` | Class of the actions wrapper |
 | `actionsTestId` | `null` | `data-testid` on the actions wrapper |
 
-Slots: `breadcrumbs`, `meta`, `title`, `context`, `actions`, `secondaryActions`, `utilityActions`, `trailingActions`, `primaryActions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` and `utilityActions` are empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger) for `actions`, `@Statistics/_header_secondary_actions.html.twig` (related views, compare) for `secondaryActions`, `@Statistics/_header_utility_actions.html.twig` (print, help) for `utilityActions` and `@Statistics/_header_scope_actions.html.twig` (scope and period) for `trailingActions`. `@Statistics/_header_actions.html.twig` renders all four in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
+Slots: `breadcrumbs`, `meta`, `leading`, `title`, `context`, `actions`, `secondaryActions`, `utilityActions`, `trailingActions`, `primaryActions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` and `utilityActions` are empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger) for `actions`, `@Statistics/_header_secondary_actions.html.twig` (related views, compare) for `secondaryActions`, `@Statistics/_header_utility_actions.html.twig` (print, help) for `utilityActions` and `@Statistics/_header_scope_actions.html.twig` (scope and period) for `trailingActions`. `@Statistics/_header_actions.html.twig` renders all four in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
 
 ```twig
 <twig:PageHeader

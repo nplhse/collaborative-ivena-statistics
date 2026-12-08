@@ -19,70 +19,62 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
-            { label: t('stats.closure.title', {}, 'statistics'), path: path('app_stats_closure_analytics', app.request.query.all) },
-            { label: eventTitle }
-        ]" />
-        <div class="row align-items-center">
-            <div class="col-auto">
-                <span class="avatar avatar-lg rounded">
-                    <twig:ux:icon name="tabler:calendar-off" width="36px" height="36px" />
-                </span>
-            </div>
-            <div class="col">
-                <h1 class="fw-bold" data-testid="closure-event-title">{{ eventTitle }}</h1>
-                <div class="list-inline list-inline-dots text-muted mb-0">
-                    <div class="list-inline-item">
-                        {% if event.hospitalPublicId %}
-                            <a href="{{ path('app_explore_hospital_show', {publicId: event.hospitalPublicId}) }}" data-testid="closure-event-hospital">{{ event.hospitalName }}</a>
-                        {% else %}
-                            <span data-testid="closure-event-hospital">{{ event.hospitalName }}</span>
-                        {% endif %}
-                    </div>
-                    <div class="list-inline-item" data-testid="closure-event-window">
-                        {{ event.startsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
-                        –
-                        {{ event.endsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
-                    </div>
-                    <div class="list-inline-item" data-testid="closure-event-duration">
-                        {{ 'stats.closure.event.meta.duration'|trans({}, 'statistics') }}
-                        {{ event.actualMinutes|closure_duration }}
-                    </div>
-                    <div class="list-inline-item">
-                        <span class="badge {{ event.grouped ? 'bg-blue-lt text-blue' : (event.clustered ? 'bg-azure-lt text-azure' : 'bg-purple-lt') }}">
-                            {{ ('stats.closure.events.' ~ event.type.value)|trans({}, 'statistics') }}
-                        </span>
-                        {{ include('@Statistics/closure_analytics/_provisional_badge.html.twig', {reason: event.provisionalReason}) }}
-                    </div>
-                    {% if event.grouped and localGroups|length == 1 and localGroups[0].showSourceGroupId %}
-                        <div class="list-inline-item small text-muted" data-testid="closure-event-source-group-id">{{ localGroups[0].sourceGroupId }}</div>
+    <twig:PageHeader>
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.closure.title', {}, 'statistics'), path: path('app_stats_closure_analytics', app.request.query.all) },
+                { label: eventTitle }
+            ]" />
+        </twig:block>
+        <twig:block name="leading">
+            <span class="avatar avatar-lg rounded">
+                <twig:ux:icon name="tabler:calendar-off" width="36px" height="36px" />
+            </span>
+        </twig:block>
+        <twig:block name="title">
+            <h1 class="fw-bold" data-testid="closure-event-title">{{ eventTitle }}</h1>
+            <div class="list-inline list-inline-dots text-muted mb-0">
+                <div class="list-inline-item">
+                    {% if event.hospitalPublicId %}
+                        <a href="{{ path('app_explore_hospital_show', {publicId: event.hospitalPublicId}) }}" data-testid="closure-event-hospital">{{ event.hospitalName }}</a>
+                    {% else %}
+                        <span data-testid="closure-event-hospital">{{ event.hospitalName }}</span>
                     {% endif %}
-                    {% if localGroups is not empty and not event.grouped %}
-                        {% for group in localGroups %}
-                            <div class="list-inline-item" data-testid="closure-event-header-local-group">
-                                {% if group.eventKey %}
-                                    <a href="{{ path('app_stats_closure_analytics_event', app.request.query.all|merge({eventKey: group.eventKey})) }}">{{ group.label }}</a>
-                                {% else %}
-                                    {{ group.label }}
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                    <div class="list-inline-item small" data-testid="closure-event-id">{{ event.key }}</div>
                 </div>
-            </div>
-            <div class="col-auto ms-auto">
-                <div class="btn-list">
-                    <a class="btn" href="{{ path('app_stats_closure_analytics_events', app.request.query.all) }}">
-                        <twig:ux:icon name="tabler:chevron-left" class="me-2" width="1em" height="1em" />
-                        {{ 'label.back_to_list'|trans({}, 'messages') }}
-                    </a>
+                <div class="list-inline-item" data-testid="closure-event-window">
+                    {{ event.startsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
+                    –
+                    {{ event.endsAt|date('d.m.Y H:i', 'Europe/Berlin') }}
                 </div>
+                <div class="list-inline-item" data-testid="closure-event-duration">
+                    {{ 'stats.closure.event.meta.duration'|trans({}, 'statistics') }}
+                    {{ event.actualMinutes|closure_duration }}
+                </div>
+                <div class="list-inline-item">
+                    <span class="badge {{ event.grouped ? 'bg-blue-lt text-blue' : (event.clustered ? 'bg-azure-lt text-azure' : 'bg-purple-lt') }}">
+                        {{ ('stats.closure.events.' ~ event.type.value)|trans({}, 'statistics') }}
+                    </span>
+                    {{ include('@Statistics/closure_analytics/_provisional_badge.html.twig', {reason: event.provisionalReason}) }}
+                </div>
+                {% if event.grouped and localGroups|length == 1 and localGroups[0].showSourceGroupId %}
+                    <div class="list-inline-item small text-muted" data-testid="closure-event-source-group-id">{{ localGroups[0].sourceGroupId }}</div>
+                {% endif %}
+                {% if localGroups is not empty and not event.grouped %}
+                    {% for group in localGroups %}
+                        <div class="list-inline-item" data-testid="closure-event-header-local-group">
+                            {% if group.eventKey %}
+                                <a href="{{ path('app_stats_closure_analytics_event', app.request.query.all|merge({eventKey: group.eventKey})) }}">{{ group.label }}</a>
+                            {% else %}
+                                {{ group.label }}
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                <div class="list-inline-item small" data-testid="closure-event-id">{{ event.key }}</div>
             </div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
