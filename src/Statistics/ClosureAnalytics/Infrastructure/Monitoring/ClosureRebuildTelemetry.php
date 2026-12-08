@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Monitoring;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholds;
@@ -48,6 +49,7 @@ final class ClosureRebuildTelemetry
         private readonly HubInterface $hub,
         #[Target('closure_rebuild')]
         private readonly LoggerInterface $closureRebuildLogger,
+        private readonly DurationClockInterface $durations,
     ) {
     }
 
@@ -72,6 +74,7 @@ final class ClosureRebuildTelemetry
 
         $this->trace = JobRunTrace::start(
             $this->hub,
+            $this->durations,
             self::TRANSACTION,
             self::OP,
             ['trigger' => $trigger, 'scope' => $this->full ? 'full' : 'hospitals'],

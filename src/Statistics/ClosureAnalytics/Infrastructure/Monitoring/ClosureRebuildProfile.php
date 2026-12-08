@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Monitoring;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
+
 /**
  * Seconds and SQL statements per rebuild step. The rebuilder issues every statement itself,
  * so counting them where they are sent gives the query count of a run without a DBAL middleware.
@@ -12,6 +14,11 @@ final class ClosureRebuildProfile
 {
     /** @var array<string, array{seconds: float, queries: int}> */
     private array $steps = [];
+
+    public function __construct(
+        private readonly DurationClockInterface $durations,
+    ) {
+    }
 
     public function reset(): void
     {
@@ -27,11 +34,11 @@ final class ClosureRebuildProfile
      */
     public function time(string $step, callable $work, int $queries = 0): mixed
     {
-        $started = microtime(true);
+        $started = $this->durations->start();
         try {
             return $work();
         } finally {
-            $this->record($step, microtime(true) - $started, $queries);
+            $this->record($step, $this->durations->elapsedSeconds($started), $queries);
         }
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Console\Command;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -20,6 +21,7 @@ final readonly class ClosureRebuildRequestsCommand
     public function __construct(
         private ClosureRebuildRequestInterface $requests,
         private ClosureVolumeProjectionRebuildInterface $rebuild,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -39,9 +41,9 @@ final readonly class ClosureRebuildRequestsCommand
             $io->success(sprintf('%d failed requests re-queued.', $count));
         }
         if ($run) {
-            $started = microtime(true);
+            $started = $this->durations->start();
             $this->rebuild->consume(true, 'console');
-            $io->success(sprintf('Open requests processed (%.1fs).', microtime(true) - $started));
+            $io->success(sprintf('Open requests processed (%.1fs).', $this->durations->elapsedSeconds($started)));
             $steps = $this->rebuild->lastProfile();
             if ([] !== $steps) {
                 $io->table(['Step', 'Seconds', 'Queries'], array_map(

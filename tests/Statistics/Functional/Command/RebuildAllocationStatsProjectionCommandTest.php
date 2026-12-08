@@ -21,6 +21,7 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Query\AllocationImportIdsQuery;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
@@ -180,6 +181,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
             $rebuilder ?? $container->get(AllocationStatsProjectionRebuildInterface::class),
             $refresher ?? $container->get(MaterializedViewRefresherInterface::class),
             $container->get(AllocationProjectionRunTelemetryInterface::class),
+            $container->get(DurationClockInterface::class),
         );
     }
 

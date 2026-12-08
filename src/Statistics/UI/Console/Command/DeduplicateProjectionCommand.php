@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Console\Command;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Projection\AllocationProjectionDeduplicator;
 use App\Statistics\Application\Projection\DeduplicationProgressCallback;
 use App\Statistics\Application\Projection\Dto\DeduplicationReport;
@@ -31,6 +32,7 @@ final readonly class DeduplicateProjectionCommand
         private AllocationProjectionDeduplicator $deduplicator,
         private MaterializedViewRefresher $materializedViewRefresher,
         private Connection $connection,
+        private DurationClockInterface $durations,
     ) {
     }
 
@@ -47,7 +49,7 @@ final readonly class DeduplicateProjectionCommand
             $io->note('Dry run: no rows will be deleted.');
         }
 
-        $startedAt = microtime(true);
+        $started = $this->durations->start();
         $progress = new ConsoleDeduplicationProgress($output, $io, self::PROGRESS_BAR_THRESHOLD);
 
         try {
@@ -80,7 +82,7 @@ final readonly class DeduplicateProjectionCommand
             }
 
             $remainingAllocations = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM allocation');
-            $durationSeconds = microtime(true) - $startedAt;
+            $durationSeconds = $this->durations->elapsedSeconds($started);
 
             $io->success(sprintf(
                 'Deduplication finished in %.2fs. Removed %d projection row(s), %d allocation(s), %d assessment(s), %d orphan projection row(s). Remaining allocations: %d.',

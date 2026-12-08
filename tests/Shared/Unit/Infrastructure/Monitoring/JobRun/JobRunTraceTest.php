@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Unit\Infrastructure\Monitoring\JobRun;
 
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunTrace;
+use App\Tests\Support\DateTime\ClockDurationClock;
 use PHPUnit\Framework\TestCase;
 use Sentry\State\HubInterface;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\SpanStatus;
 use Sentry\Tracing\Transaction;
 use Sentry\Tracing\TransactionContext;
+use Symfony\Component\Clock\MockClock;
 
 final class JobRunTraceTest extends TestCase
 {
@@ -62,6 +64,17 @@ final class JobRunTraceTest extends TestCase
         self::assertSame(['status' => 'failed'], $transaction->getTags());
     }
 
+    /** The run's duration comes from the duration clock (#1755), not from the Sentry timestamps. */
+    public function testTheDurationOfTheRunFollowsTheDurationClock(): void
+    {
+        $clock = new MockClock('2026-12-08 10:00:00.000000', 'UTC');
+        $trace = $this->trace($this->transaction(), $clock);
+
+        $clock->sleep(2.5);
+
+        self::assertSame([2.5, 2500], [$trace->seconds(), $trace->durationMs()]);
+    }
+
     private function transaction(): Transaction
     {
         $transaction = new Transaction(TransactionContext::make()->setName('import_run')->setSampled(true));
@@ -70,12 +83,12 @@ final class JobRunTraceTest extends TestCase
         return $transaction;
     }
 
-    private function trace(Transaction $transaction): JobRunTrace
+    private function trace(Transaction $transaction, ?MockClock $clock = null): JobRunTrace
     {
         $hub = $this->createStub(HubInterface::class);
         $hub->method('startTransaction')->willReturn($transaction);
 
-        return JobRunTrace::start($hub, 'import_run', 'import.allocations');
+        return JobRunTrace::start($hub, new ClockDurationClock($clock ?? new MockClock()), 'import_run', 'import.allocations');
     }
 
     /**
