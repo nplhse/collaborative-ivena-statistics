@@ -124,20 +124,6 @@ php bin/console app:analytics:aggregate --cleanup-only --dry-run
 
 First deploy: run `app:analytics:aggregate --days=…` to backfill existing history, then let the scheduler catch up and purge.
 
-`app:analytics:classify-accesses` marks raw requests recorded before the counted-access flag existed ([usage-analytics.md](usage-analytics.md#rows-recorded-before-the-flag)). Run it soon after the deploy that adds the flag: raw rows older than the retention period are deleted and cannot be classified later.
-
-To count accesses for the days that still have raw rows, classify them and then aggregate those
-days again (already aggregated days are rebuilt from their raw rows; days whose raw rows are gone
-stay unchanged):
-
-```bash
-php bin/console app:analytics:classify-accesses --apply
-php bin/console app:analytics:aggregate --days=31 --no-cleanup
-```
-
-`--days` should cover the retention period plus one day. The counting then starts at the oldest day
-that still had raw rows.
-
 ## Configuration
 
 `app.analytics.raw_retention_days` (default `30`) in `config/packages/app.yaml`, a project rule without an

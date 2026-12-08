@@ -28,33 +28,9 @@ final readonly class MediaPublicUrlResolver
         return '';
     }
 
-    /** Storage key of a URL of the form `/media/<YYYY>/<MM>/<name>`, or null for any other URL. */
-    public function storageKeyFromUrl(string $url): ?string
-    {
-        $path = $this->path($url) ?? '';
-        if (!str_starts_with($path, self::URI_PREFIX)) {
-            return null;
-        }
-
-        return self::storageKeyFromPath(substr($path, \strlen(self::URI_PREFIX)));
-    }
-
     /** Storage key of the part after `/media/`, for example `2026/11/<name>`. */
     public static function storageKeyFromPath(string $path): ?string
     {
         return 1 === preg_match(self::STORED_PATH_PATTERN, $path) ? self::ORIGINALS_PREFIX.$path : null;
-    }
-
-    /** Path of a URL that is relative to this site; absolute URLs of other sites give null. */
-    private function path(string $url): ?string
-    {
-        $url = trim($url);
-        if ('' === $url || !str_starts_with($url, '/') || str_starts_with($url, '//')) {
-            return null;
-        }
-
-        $path = parse_url($url, \PHP_URL_PATH);
-
-        return \is_string($path) ? $path : null;
     }
 }

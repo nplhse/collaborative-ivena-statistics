@@ -4,7 +4,7 @@ What the audit log (`audit_log`) records, who writes it, how entries belong toge
 them. The audit log is a record of individual events: entries are only appended, never changed
 or merged by the application. It is supplementary and not an operational source (ADR 016).
 
-Related: [audit-log-maintenance.md](audit-log-maintenance.md) (purge of historical import noise),
+Related: [audit-log-maintenance.md](audit-log-maintenance.md) (why imports suppress bulk entities),
 [observability-sentry.md](observability-sentry.md), [ADR 025](../02-architecture/decisions/025-audit-log-correlation-and-timeline-grouping.md)
 (correlation and grouping for the audit timeline, issue #955).
 
@@ -33,8 +33,8 @@ Indexes: `request_id`, `(entity_class, entity_id)`, `actor_id`, `(occurred_at, i
 `(actor_id, occurred_at, id)`, `intent`, `session_ref`.
 
 `intent` and `outcome` are set when an entry is written ([`AuditEntry`](../../src/Shared/Infrastructure/Audit/Entity/AuditEntry.php)
-`intentFrom()` / `outcomeFrom()`). For older entries, `app:audit:backfill-derived` copies them from
-the stored metadata with the same rules; see [Backfill of older entries](#backfill-of-older-entries).
+`intentFrom()` / `outcomeFrom()`). Entries written before ADR 025 got them once from the stored metadata with the
+same rules (v0.3-beta).
 
 ### Metadata keys
 
@@ -210,21 +210,7 @@ Each request and intent counts once. Every event links to its request (`/admin/a
   `user.settings.profile_updated` when the user saves it in the account settings). Exception messages in
   `intent_metadata.reason` may contain technical details.
 - Session cookies, session ids and authentication tokens are not stored.
-- Entries are not deleted automatically; the only deletion is the one-time purge in
-  [audit-log-maintenance.md](audit-log-maintenance.md).
-
-## Backfill of older entries
-
-`app:audit:backfill-derived` copies `intent` and `outcome` of entries written before ADR 025 from their
-stored metadata. It previews by default and writes only with `--apply`. It touches only empty
-columns, so a second run changes nothing. It never sets `session_ref` and changes no other field.
-
-```bash
-php bin/console app:audit:backfill-derived
-php bin/console app:audit:backfill-derived --apply
-```
-
-`request_id_kind = legacy` needs no command: the migration sets it as column default for existing rows.
+- Entries are not deleted automatically.
 
 ## Known gaps
 

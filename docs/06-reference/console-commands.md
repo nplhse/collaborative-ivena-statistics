@@ -21,9 +21,9 @@ Examples: `app:import:start`, `app:statistics:rebuild-projection`. Geographic en
 |---|---|---|
 | Positional argument | Single required entity ID for a one-entity command | `app:import:start <importId>` |
 | `--<entity>-id` | Optional or filter scoping | `--hospital-id`, `--user-id`, `--only-id`, `--page-id` |
-| `--dry-run` | Preview destructive or write operations without persisting | Backfill, requeue, deduplicate, content migration |
+| `--dry-run` | Preview destructive or write operations without persisting | Backfill, requeue, deduplicate |
 
-**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:audit:purge-import-assessments` (`--execute` to delete), `app:user:backfill-created-at`, `app:user-activity:backfill`, `app:hospital:backfill-participating-since`, `app:audit:backfill-derived`, `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:user:normalize-usernames`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location` and `app:geo:apply-prepared-location` (`--apply` to write).
+**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location` and `app:geo:apply-prepared-location` (`--apply` to write).
 
 ### Output
 
@@ -57,7 +57,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 | `app:import:derive-data-coverage` | Calculate the data coverage summary of completed imports that have none yet. Dry run by default; `--apply` writes. `--hospital=<id>` limits the scope, `--all` recalculates stored summaries too. See [../04-features/import/data-coverage.md](../04-features/import/data-coverage.md). |
 | `app:import:format-profiles` | Summarise the file format variants (encoding, line endings, quoting, …) of allocation and closure imports per hospital and import type, from the stored format profiles. Read only. `--hospital=<id>` and `--type=allocation\|closure` limit the scope. See [../04-features/import/format-profile.md](../04-features/import/format-profile.md). |
 | `app:import:analyze-rejects` | Aggregate and export import rejects for transformer planning. See [../04-features/import/reject-analysis.md](../04-features/import/reject-analysis.md). |
-| `app:import:repair-indication-corruption` | One-time issue 521 repair: merge quote/stub/`\OMI\""` IndicationRaws, then requeue quote-broken imports whose source CSV still exists. Production runbook: [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
 
 ### Reference catalog
 
@@ -81,8 +80,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 |---|---|
 | `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use). After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
 | `app:allocation:audit-indication-review` | Health check for indication raw review data consistency. |
-| `app:explore:backfill-public-ids` | Backfill `public_id` UUID v4 values for explore detail resources. See [../04-features/allocation/explore-public-ids.md](../04-features/allocation/explore-public-ids.md). |
-| `app:hospital:backfill-participating-since` | One-time tool: fill `Hospital.participatingSince` for currently participating hospitals that have no timestamp. Prefer the earliest `audit_log` evidence of becoming participating, otherwise the first successful import (`Completed`/`Partial`). Does **not** fall back to `created_at`. Default: dry-run preview. Writes only with `--apply`. See [../04-features/content/dashboard-overview.md](../04-features/content/dashboard-overview.md). |
 
 ### Geographic data
 
@@ -101,7 +98,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 |---|---|
 | `app:statistics:rebuild-projection` | Truncate and rebuild `allocation_stats_projection` per import. Recorded as one `job_run` (job `allocation_projection_full_rebuild`, trigger `console`). See [../04-features/statistics/projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md). |
 | `app:statistics:rebuild-closure-volume-projection` | Rebuild closure analysis and `closure_volume_hour` for every hospital, or only `--hospital=<id>` (repeatable). `--reference-window=backward` uses all reference weeks before the event instead of the symmetric window, for comparison runs only. Prints duration, the retained partition heap and the process peak memory; `job_run.metrics` records the window. See [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md). |
-| `app:statistics:closure-volume-snapshot <action> [name]` | `save`, `compare`, `list` or `drop` named copies of `closure_volume_hour` (table `closure_volume_snapshot_<name>`). `compare` reports missing, extra and changed rows per column (`--tolerance`, default 0.0001) and exits 1 on differences. `--hospital=<id>` limits save and compare. A snapshot taken before ADR 015 (urgency × stratum) is compared on department rows of the urgency metrics the event closed. Used to verify refactorings against ADR 015. |
 | `app:statistics:closure-rebuild-requests` | List unconsumed closure rebuild requests with hospital, changed range (or whole hospital) and state. `--hospital=<id>` filters, `--retry-failed` re-queues parked requests, `--run` processes the open requests now as the worker does (incremental where they carry a range) and prints the step profile. |
 | `app:statistics:closure-volume-diagnostics` | Read-only checks for ADR 015: reference quality per scope, derived coverage and gaps, closures at export boundaries, and events that would be provisional with a symmetric window (`--weeks`, default 4). `--hospital=<id>` limits the scope. |
 | `app:statistics:refresh-mviews` | Refresh materialized views manually. |
@@ -132,7 +128,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 
 | Command | Purpose |
 |---|---|
-| `app:content:analyze-page-images` | Analyze CMS page images; optional dimension backfill and layout migration. Runs on deploy via Deployer. |
 | `app:media:check` | Check the media files against the media library (existence, size, rolling SHA-256; `--full` hashes all) and delete files no media item refers to after 24 hours (`--dry-run` only reports). Exit code `1` when files are missing or damaged. The scheduler runs it daily. See [../04-features/content/media-storage.md](../04-features/content/media-storage.md). |
 
 ### User
@@ -144,16 +139,6 @@ Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `co
 | `app:user:demote-admin` | Remove `ROLE_ADMIN` from an existing user identified by **username**. Asks for confirmation. Refuses to demote the last remaining administrator. |
 | `app:user:delete` | Delete an existing user identified by **username**. Asks for confirmation. Refuses when the user is the last administrator, still owns hospitals, or other records still reference the account. |
 | `app:user:reset-two-factor` | Switch off two-factor authentication (#1357, ADR 040) of a user identified by **username**, for an administrator who lost the authenticator app and the backup codes and has no other administrator to reset it. Asks for confirmation, writes an audit entry (`user.two_factor.reset_by_console`) and tells the user by mail. |
-| `app:user:normalize-usernames` | Rename usernames that break the username policy (`UserUsernameConstraints`), for example by replacing whitespace with hyphens. Renames only when the proposal is valid and unique; collisions and still invalid names (such as usernames of digits only, reserved for IDs since #1354) are listed for an administrator to rename by hand. Default: dry-run preview. Writes only with `--apply`. |
-| `app:user:backfill-created-at` | One-time legacy tool: reconstruct `User.createdAt` from the earliest successful own import, otherwise the earliest successful import of an **owned** hospital. Access-grant users are not backfilled from hospital imports. Default: dry-run preview. Writes only with `--apply`. Removable after the production run. |
-| `app:user-activity:backfill` | One-time backfill of the `user_activity` profile projection from historical imports, posts, comments, and hospital relations. Default: dry-run preview. Writes only with `--apply`. Idempotent via unique deduplication keys. See [ADR 014](../02-architecture/decisions/014-persisted-user-activity-projection.md). |
-
-### Audit
-
-| Command | Purpose |
-|---|---|
-| `app:audit:backfill-derived` | One-time tool: copy `intent` and `outcome` of audit entries written before ADR 025 from their stored metadata. Only empty columns are filled; never sets `session_ref`. Default: preview. Writes only with `--apply`. See [../05-operations/audit-log.md](../05-operations/audit-log.md#backfill-of-older-entries). |
-| `app:audit:purge-import-assessments` | One-time cleanup of import-generated `Assessment` `create` entries in `audit_log`. Default: dry-run preview. See [../05-operations/audit-log-maintenance.md](../05-operations/audit-log-maintenance.md). |
 
 ### Doctrine / ad-hoc SQL
 

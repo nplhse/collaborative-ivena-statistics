@@ -133,7 +133,7 @@ The `Import` entity itself remains audited (status updates and run intents such 
 
 Assessments are created when a CSV row has valid ABCD values (`AllocationAssessmentResolver`). Empty placeholders (`A-`, `B-`, …) skip assessment creation entirely.
 
-To clean up historical import-generated `Assessment` `create` audit entries, see [../../05-operations/audit-log-maintenance.md](../../05-operations/audit-log-maintenance.md).
+Why import-generated assessments are not audited: [../../05-operations/audit-log-maintenance.md](../../05-operations/audit-log-maintenance.md).
 
 ## File layout pre-check
 

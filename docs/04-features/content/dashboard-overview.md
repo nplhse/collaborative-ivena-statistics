@@ -46,17 +46,8 @@ The 30-day delta is **platform growth** (records added to the project), not the 
 
 For `ROLE_PARTICIPANT`, the hospitals card links to Explore with `participating=1` so the list matches the KPI total. The dashboard next-steps tile “View all Hospitals” stays unfiltered.
 
-#### Backfill (`app:hospital:backfill-participating-since`)
-
-Existing participating hospitals with a null `participatingSince` can be filled once. Default is a dry-run preview; `--apply` writes. Candidates are only `is_participating = true` and `participating_since IS NULL`.
-
-| Priority | Source | Used when |
-|---|---|---|
-| 1 | Earliest `audit_log` evidence | Hospital `create` with `isParticipating.new = true`, or `update` `false → true` |
-| 2 | First successful import | `MIN(import.created_at)` where status is `Completed` or `Partial` |
-| 3 | Leave null | No automatic `created_at` (catalog age is not participation start). Set the EasyAdmin field by hand. |
-
-Audit of the flag exists only since the `audit_log` table (~March 2026). Earlier joins therefore fall through to the first successful import or stay empty. Reconstructed timestamps are written with SQL so the backfill does not bump `updated_at` or add audit rows.
+Hospitals that were participating before the column existed were filled once from audit evidence or their first
+successful import (v0.2-beta); the one-time command was removed in v0.4-beta (#953).
 
 The column can later support “new participating hospitals per month” and a cumulative first-join series without another schema change. A true stock series (“how many were participating on date X”) would also need leave dates and is out of scope.
 

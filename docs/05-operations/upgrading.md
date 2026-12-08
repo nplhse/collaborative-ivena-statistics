@@ -133,6 +133,26 @@ The command writes at once (there is no preview) and is idempotent per day, so i
 365 days are re-aggregated one by one with `--date=YYYY-MM-DD` if needed
 ([Manual command](../04-features/kpi/kpi-aggregation.md#manual-command)).
 
+### Console commands: removed one-time commands (#953)
+
+These commands served upgrades and repairs that are complete on every supported installation. They are removed
+without replacement; nothing scheduled calls them. Scripts or notes of your own that call them must be updated.
+
+| Removed command | Was used for |
+|---|---|
+| `app:user:normalize-usernames` | v0.1-beta → v0.2-beta |
+| `app:hospital:backfill-participating-since` | v0.1-beta → v0.2-beta |
+| `app:user:backfill-created-at` | v0.1-beta → v0.2-beta |
+| `app:user-activity:backfill` | v0.1-beta → v0.2-beta |
+| `app:explore:backfill-public-ids` and `bin/backfill-public-ids-until-done` | v0.1-beta → v0.2-beta |
+| `app:audit:purge-import-assessments` | v0.1-beta → v0.2-beta |
+| `app:analytics:classify-accesses` | v0.2.7-beta → v0.3-beta |
+| `app:audit:backfill-derived` | v0.2.7-beta → v0.3-beta |
+| `app:import:repair-indication-corruption` | repair of issue 521 |
+| `app:import:repair-lost-line-breaks` | repair of #1006 |
+| `app:statistics:closure-volume-snapshot` | comparison runs during the closure volume rework (ADR 015) |
+| `app:content:analyze-page-images` and the Deployer task `content:analyze-page-images` | migration of page image sizes |
+
 ## v0.3.3-beta → v0.3.4-beta
 
 Security hotfix: spomky-labs/otphp 11.5.2 for the advisory of 2026-12-05, and two npm security updates. No

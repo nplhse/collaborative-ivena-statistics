@@ -100,7 +100,7 @@ class AuditEntry
     }
 
     /**
-     * The backfill (`AuditDerivedColumnsBackfillQuery`) applies the same rule in SQL.
+     * Entries written before these columns existed were filled once with the same rule in SQL (v0.3-beta).
      *
      * @param array<string, mixed>|null $metadata
      */
