@@ -9,10 +9,13 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Tests\Allocation\Contract\HospitalLocationWriterContract;
 use App\Tests\Allocation\Doubles\InMemoryHospitalLocationWriter;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
-final class InMemoryHospitalLocationWriterTest extends HospitalLocationWriterContract
+final class InMemoryHospitalLocationWriterTest extends TestCase
 {
+    use HospitalLocationWriterContract;
+
     private InMemoryHospitalLocationWriter $writer;
 
     protected function setUp(): void

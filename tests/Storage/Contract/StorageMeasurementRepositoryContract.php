@@ -8,13 +8,12 @@ use App\Storage\Application\Contract\StorageMeasurementRepositoryInterface;
 use App\Storage\Domain\Entity\StorageMeasurement;
 use App\Storage\Domain\Enum\CapacityLevel;
 use App\Tests\Support\Storage\StorageMeasurementBuilder;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Expectations every StorageMeasurementRepositoryInterface meets (ADR 017, "Persistence"): one measurement per day,
  * a second save on the same day replaces the values of the stored measurement.
  */
-abstract class StorageMeasurementRepositoryContract extends KernelTestCase
+trait StorageMeasurementRepositoryContract
 {
     public function testHasNoLatestMeasurementBeforeTheFirst(): void
     {

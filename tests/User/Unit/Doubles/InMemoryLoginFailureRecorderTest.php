@@ -8,10 +8,13 @@ use App\Tests\User\Contract\LoginFailureRecorderContract;
 use App\Tests\User\Doubles\InMemoryLoginFailureRecorder;
 use App\User\Application\Contract\LoginFailureRecorderInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
-final class InMemoryLoginFailureRecorderTest extends LoginFailureRecorderContract
+final class InMemoryLoginFailureRecorderTest extends TestCase
 {
+    use LoginFailureRecorderContract;
+
     private InMemoryLoginFailureRecorder $recorder;
 
     protected function setUp(): void

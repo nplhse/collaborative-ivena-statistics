@@ -6,12 +6,11 @@ namespace App\Tests\User\Contract;
 
 use App\User\Application\Contract\AccountLockWriterInterface;
 use App\User\Domain\Entity\User;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Expectations every AccountLockWriterInterface meets; see LoginFailureRecorderContract.
  */
-abstract class AccountLockWriterContract extends KernelTestCase
+trait AccountLockWriterContract
 {
     public function testASavedLockIsKept(): void
     {

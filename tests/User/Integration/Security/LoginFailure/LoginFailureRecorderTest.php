@@ -11,13 +11,16 @@ use App\User\Infrastructure\Security\LoginFailure\LoginFailureRecorder;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Psr\Log\AbstractLogger;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[CoversClass(LoginFailureRecorder::class)]
 #[ResetDatabase]
-final class LoginFailureRecorderTest extends LoginFailureRecorderContract
+final class LoginFailureRecorderTest extends KernelTestCase
 {
+    use LoginFailureRecorderContract;
+
     private Connection $connection;
 
     protected function setUp(): void

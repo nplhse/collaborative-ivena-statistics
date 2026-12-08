@@ -9,10 +9,13 @@ use App\Import\Domain\Entity\Import;
 use App\Tests\Import\Contract\RejectWriterContract;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
-final class InMemoryRejectWriterTest extends RejectWriterContract
+final class InMemoryRejectWriterTest extends TestCase
 {
+    use RejectWriterContract;
+
     private InMemoryRejectWriter $writer;
 
     private Import $import;
