@@ -39,6 +39,8 @@ What it does, from the main checkout (or the checkout given as second argument):
 
 Existing files in the worktree are kept; `--force` replaces them. The script is safe to run again. The caches help most when the source checkout is up to date.
 
+Run the script as a normal user. As root (for example in a container), Composer disables its plugins in the non-interactive `composer install`, the install does not complete and the worktree has no usable `vendor/`. If it has to run as root, set `COMPOSER_ALLOW_SUPERUSER=1` for that call (`COMPOSER_ALLOW_SUPERUSER=1 bin/worktree-init ../my-topic`) (#2339).
+
 The same steps apply to people and to coding agents that work in parallel worktrees.
 
 A worktree shares the development database of its source checkout (from the copied `.env.local`), but has its own test databases. Test database names are `DATABASE_URL` from `.env` (or `.env.test.local`; the test environment does not read `.env.local`) plus `_test`, `TEST_DATABASE_SUFFIX` and, per ParaTest worker, `TEST_TOKEN`: in the worktree `../my-topic` that gives `app_test_my_topic`, and `app_test_my_topic1` … `4` for `make test-database`. In practice:
