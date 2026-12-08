@@ -86,7 +86,7 @@ final class ImportFileStructureGuardTest extends DatabaseKernelTestCase
         self::assertSame(['crlf' => 0, 'lf' => 4, 'cr' => 0], $profile->recordEndings);
         self::assertSame([4 * 14, 0], [$profile->quotedFields, $profile->unquotedFields]);
         self::assertSame(14, $profile->headerColumns);
-        self::assertSame([], $profile->unreadColumns);
+        self::assertSame([], $profile->unknownColumns);
         self::assertSame(ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT, $profile->closureLayout());
     }
 

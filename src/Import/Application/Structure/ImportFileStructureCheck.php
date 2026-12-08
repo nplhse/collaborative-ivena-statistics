@@ -61,7 +61,7 @@ final readonly class ImportFileStructureCheck
 
     /**
      * Normalized headers the importer of the type reads besides the required ones (mappers, dispatch area source,
-     * row type detection). Any other column of the file is listed as unread in the format profile.
+     * row type detection).
      */
     private const array OPTIONAL_HEADERS = [
         ImportType::ALLOCATION->value => [
@@ -96,6 +96,25 @@ final readonly class ImportFileStructureCheck
             'gruppen_schliessungs_id',
             'bemerkung',
             'krankenhausinterne_bemerkung',
+        ],
+    ];
+
+    /**
+     * Normalized headers of IVENA exports that the importer leaves out on purpose (closure-import.md, "Ignored
+     * columns"). They are neither read nor unknown, so the format profile does not list them. Any column that is
+     * neither read nor listed here is an unknown column of the format profile.
+     */
+    private const array KNOWN_IGNORED_HEADERS = [
+        ImportType::ALLOCATION->value => [
+            'krankenhaus',
+            'khs_versorgungsgebiet',
+        ],
+        ImportType::CLOSURE->value => [
+            'krankenhaus',
+            'khs_versorgungsgebiet',
+            'art_der_einrichtung',
+            'eingetragen_von',
+            'geaendert_von',
         ],
     ];
 
@@ -149,11 +168,11 @@ final readonly class ImportFileStructureCheck
             }
         }
 
-        $read = [...self::requiredHeaders($type), ...self::OPTIONAL_HEADERS[$type->value] ?? []];
+        $known = [...self::requiredHeaders($type), ...self::OPTIONAL_HEADERS[$type->value] ?? [], ...self::KNOWN_IGNORED_HEADERS[$type->value] ?? []];
         $profile = $collector->profile(
             $columns,
             $mismatched,
-            array_values(array_diff($header, $read)),
+            array_values(array_diff($header, $known)),
             ImportType::CLOSURE === $type ? $grouped : null,
         );
 

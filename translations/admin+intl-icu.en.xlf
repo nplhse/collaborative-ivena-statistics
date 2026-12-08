@@ -2613,9 +2613,9 @@
         <source>admin.import.format_profile.field.columns</source>
         <target>Columns</target>
       </trans-unit>
-      <trans-unit id="admImportFormatProfileFieldUnreadColumns" resname="admin.import.format_profile.field.unread_columns">
-        <source>admin.import.format_profile.field.unread_columns</source>
-        <target>Columns the import does not read</target>
+      <trans-unit id="admImportFormatProfileFieldUnknownColumns" resname="admin.import.format_profile.field.unknown_columns">
+        <source>admin.import.format_profile.field.unknown_columns</source>
+        <target>Unknown columns</target>
       </trans-unit>
       <trans-unit id="admImportFormatProfileValueEncoding" resname="admin.import.format_profile.value.encoding">
         <source>admin.import.format_profile.value.encoding</source>
@@ -2631,7 +2631,7 @@
       </trans-unit>
       <trans-unit id="admImportFormatProfileValueRecords" resname="admin.import.format_profile.value.records">
         <source>admin.import.format_profile.value.records</source>
-        <target>{records, plural, one {# record} other {# records}}, {multi_line} of them over several lines (up to {max_lines} lines); longest: record {longest} with {bytes} bytes</target>
+        <target>{records, plural, one {# record} other {# records}}, {multi_line} of them over several lines (up to {max_lines, plural, one {# line} other {# lines}}); longest: record {longest} with {bytes} bytes</target>
       </trans-unit>
       <trans-unit id="admImportFormatProfileValueClosureLayout" resname="admin.import.format_profile.value.closure_layout">
         <source>admin.import.format_profile.value.closure_layout</source>
@@ -2641,8 +2641,8 @@
         <source>admin.import.format_profile.value.columns</source>
         <target>{columns} columns; {other, plural, =0 {no record with another column count} one {# record with another column count} other {# records with another column count}}</target>
       </trans-unit>
-      <trans-unit id="admImportFormatProfileValueNoUnreadColumns" resname="admin.import.format_profile.value.no_unread_columns">
-        <source>admin.import.format_profile.value.no_unread_columns</source>
+      <trans-unit id="admImportFormatProfileValueNoUnknownColumns" resname="admin.import.format_profile.value.no_unknown_columns">
+        <source>admin.import.format_profile.value.no_unknown_columns</source>
         <target>None</target>
       </trans-unit>
       <trans-unit id="admCrudImportRejectFieldLine" resname="admin.import_reject.field.line">

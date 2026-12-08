@@ -170,18 +170,29 @@ final class ImportFileFormatProfileCollectionTest extends TestCase
         self::assertNull($profile->closureLayout());
     }
 
-    public function testColumnCountUnreadColumnsAndRecordsWithAnotherColumnCount(): void
+    public function testColumnCountUnknownColumnsAndRecordsWithAnotherColumnCount(): void
     {
-        // 13 required allocation columns, two columns the importer does not read and the optional "freitext": 16.
-        $header = $this->allocationHeader().';krankenhaus;khs_versorgungsgebiet;freitext';
-        $record = self::RECORD.';X;Y;Z';
+        // 13 required allocation columns, two IVENA columns the importer leaves out on purpose, the optional
+        // "freitext" and one column nobody knows: 17. Only the last one is unknown.
+        $header = $this->allocationHeader().';krankenhaus;khs_versorgungsgebiet;freitext;neue_spalte';
+        $record = self::RECORD.';X;Y;Z;W';
         $short = 'KH;A;B';
 
         $profile = $this->profile($header."\n".$record."\n".$short."\n".$record."\n", ImportType::ALLOCATION);
 
-        self::assertSame(16, $profile->headerColumns);
-        self::assertSame(['krankenhaus', 'khs_versorgungsgebiet'], $profile->unreadColumns);
+        self::assertSame(17, $profile->headerColumns);
+        self::assertSame(['neue_spalte'], $profile->unknownColumns);
         self::assertSame([3, 1], [$profile->records, $profile->recordsWithOtherColumnCount]);
+    }
+
+    public function testKnownIgnoredClosureColumnsAreNotUnknown(): void
+    {
+        $file = $this->write('krankenhaus_kurzname;krankenhaus;art_der_einrichtung;eingetragen_von;geaendert_von;wochentag'."\n".'KH;X;Klinik;a;b;Mo'."\n");
+
+        $result = $this->check->inspect($file, ImportType::CLOSURE);
+
+        self::assertInstanceOf(ImportFileFormatProfile::class, $result->profile);
+        self::assertSame(['wochentag'], $result->profile->unknownColumns);
     }
 
     public function testTheProfileIsCollectedForAFileWithAStructureProblem(): void
@@ -192,7 +203,7 @@ final class ImportFileFormatProfileCollectionTest extends TestCase
 
         self::assertNotNull($result->problem);
         self::assertInstanceOf(ImportFileFormatProfile::class, $result->profile);
-        self::assertSame(['extra'], $result->profile->unreadColumns);
+        self::assertSame(['extra'], $result->profile->unknownColumns);
     }
 
     public function testAFileWithoutHeaderHasNoProfile(): void
@@ -209,7 +220,7 @@ final class ImportFileFormatProfileCollectionTest extends TestCase
         $profile = $this->profile("\u{FEFF}".self::CLOSURE_HEADER.";extra\r\n".$long.";X\r\n");
 
         self::assertSame(
-            'UTF-8 with BOM | line endings CRLF | quoting partial | multi-line records | flat | 14 columns | unread: extra',
+            'UTF-8 with BOM | line endings CRLF | quoting partial | multi-line records | flat | 14 columns | unknown: extra',
             $profile->variant(),
         );
     }

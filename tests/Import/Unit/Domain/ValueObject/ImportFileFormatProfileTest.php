@@ -49,7 +49,7 @@ final class ImportFileFormatProfileTest extends TestCase
         yield 'record endings without cr' => [['record_endings' => ['crlf' => 1, 'lf' => 0]]];
         yield 'count as string' => [['records' => '3']];
         yield 'negative count' => [['quoted_fields' => -1]];
-        yield 'unread column not a string' => [['unread_columns' => [1]]];
+        yield 'unread column not a string' => [['unknown_columns' => [1]]];
         yield 'grouped records as string' => [['grouped_records' => 'yes']];
     }
 

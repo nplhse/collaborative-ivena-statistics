@@ -45,7 +45,7 @@ final class ImportAllocationsMessageHandlerFormatTest extends ImportAllocationsM
 
         $profile = $this->storedProfile($id);
         self::assertSame([1, 27, ImportFileFormatProfile::LINE_ENDING_LF, ImportFileFormatProfile::QUOTING_PARTIAL], [$profile->records, $profile->headerColumns, $profile->lineEnding(), $profile->quoting()]);
-        self::assertSame(['khs_versorgungsgebiet', 'krankenhaus', 'datum', 'uhrzeit'], $profile->unreadColumns);
+        self::assertSame(['datum', 'uhrzeit'], $profile->unknownColumns, 'krankenhaus and khs_versorgungsgebiet are known IVENA columns the importer leaves out.');
 
         // A reprocess of the same import reads the file again and replaces the profile.
         file_put_contents($csvPath, str_replace("\n", "\r\n", $this->singleRowCsv()));

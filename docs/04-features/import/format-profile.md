@@ -34,7 +34,7 @@ means "not recorded yet"; a profile of an unknown version reads as `null` too.
 | Multi-line records | `multi_line_records`, `max_lines_per_record` | Records that span several physical lines, and the most lines of one record. |
 | Longest record | `longest_record`, `longest_record_bytes` | Record number (header = record 1, as in reject line numbers) and length in bytes (UTF-8, without the line break). The first of equally long records. |
 | Column count | `header_columns`, `records_with_other_column_count` | Columns of the header, and data records with another number of fields. |
-| Unknown extra columns | `unread_columns` | Normalized header names that the importer of the type does not read: neither a required column nor one of the optional columns the mappers, the dispatch area source or the row type detection read (`ImportFileStructureCheck`). Calendar helper columns such as weekday or month name of a closure export show up here. |
+| Unknown columns | `unknown_columns` | Normalized header names that the importer of the type neither reads (a required column or one of the optional columns the mappers, the dispatch area source or the row type detection read) nor leaves out on purpose (`ImportFileStructureCheck::KNOWN_IGNORED_HEADERS`: `krankenhaus` and `khs_versorgungsgebiet` of both types, `art_der_einrichtung`, `eingetragen_von` and `geaendert_von` of closure exports). The derived calendar, practice and accessibility columns of closure exports are not in that list yet because their exact header names are not known in the repository; until they are added they show up as unknown. |
 | Closure layout | `grouped_records` | Closure imports only (`null` otherwise): records whose `Fachgebiet`, `Fachbereich` or `Behandlungsdringlichkeit` hold several lines, i.e. several departments in one record ([closure-import.md](closure-import.md), #1003). *Grouped* when at least one record is grouped, otherwise *flat*. |
 
 ## Where it is shown
@@ -43,7 +43,7 @@ means "not recorded yet"; a profile of an unknown version reads as `null` too.
   fact, or *Not recorded yet*. Not in the admin import list.
 - **Console report** `app:import:format-profiles`: the variants in use per hospital and import type. A variant is
   the combination of encoding and byte order mark, line ending style, quoting, single- or multi-line records, closure
-  layout, column count and unread columns; counts that differ from file to file (records, longest record) are left
+  layout, column count and unknown columns; counts that differ from file to file (records, longest record) are left
   out. For each variant the report shows the number of imports and the latest import with its date, and at the end
   the number of imports without a profile. Read only; `--hospital=<id>` and `--type=allocation|closure` limit it.
 
