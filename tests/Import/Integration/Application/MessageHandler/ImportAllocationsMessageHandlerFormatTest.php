@@ -85,6 +85,24 @@ final class ImportAllocationsMessageHandlerFormatTest extends ImportAllocationsM
         self::assertSame(ImportFileFormatProfile::LINE_ENDING_CRLF, $this->storedProfile($id)->lineEnding());
     }
 
+    /**
+     * #2338: a file that ends its lines with CR only was read as one line and failed; it now imports its row, and the
+     * profile still reports CR.
+     */
+    public function testAFileWithCrLineEndingsImportsItsRows(): void
+    {
+        ['id' => $id, 'csvPath' => $csvPath] = $this->arrangeSingleRowSuccessfulCsvImport();
+        file_put_contents($csvPath, str_replace("\n", "\r", $this->singleRowCsv()));
+
+        $this->processInNewRun($id);
+
+        $this->em->clear();
+        self::assertSame(ImportStatus::COMPLETED, $this->imports->find($id)?->getStatus());
+        self::assertSame(1, $this->countAllocationsForImport($id));
+        $profile = $this->storedProfile($id);
+        self::assertSame([1, ImportFileFormatProfile::LINE_ENDING_CR, 0], [$profile->records, $profile->lineEnding(), $profile->lineBreaksInFields]);
+    }
+
     private function storedProfile(int $id): ImportFileFormatProfile
     {
         $this->em->clear();

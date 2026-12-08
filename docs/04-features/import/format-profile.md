@@ -27,8 +27,8 @@ means "not recorded yet"; a profile of an unknown version reads as `null` too.
 |---|---|---|
 | Encoding | `encoding` | The encoding the reader converts from: `UTF-8` or `ISO-8859-1` (`EncodingDetector`, first 8 KB). A file with only ASCII characters reads as `UTF-8`. |
 | Byte order mark | `byte_order_mark` | The file starts with the UTF-8 byte order mark `EF BB BF`. |
-| Line endings | `record_endings` (`crlf`, `lf`, `cr`) | How the header and each data record end. A last record without a line break is not counted. Shown as one style, `mixed` when several occur, or `none`. |
-| Line breaks inside fields | `line_breaks_in_fields` | Line breaks inside the header and the data records, i.e. inside quoted fields. A file that only uses `CR` is read as one line, so its breaks show up here. |
+| Line endings | `record_endings` (`crlf`, `lf`, `cr`) | How the header and each data record end. A last record without a line break is not counted. Shown as one style, `mixed` when several occur, or `none`. A file with CR line endings is read with CR converted to LF (#2338); the profile still counts the file's own CRs (an LF in such a file would be counted as CR as well). |
+| Line breaks inside fields | `line_breaks_in_fields` | Line breaks inside the header and the data records, i.e. inside quoted fields. |
 | Quoting | `quoted_fields`, `unquoted_fields` | Fields of the header and the data records that start with `"`. A quoted field ends at the first run of quotes that is followed by `;` or the end of the record, so unescaped inner quotes (`"STEMI "OMI""`) do not split it. Shown as *all*, *partial* or *none*. |
 | Records | `records` | Data records the reader returns (blank records are skipped), as the pre-check counts them. |
 | Multi-line records | `multi_line_records`, `max_lines_per_record` | Records that span several physical lines, and the most lines of one record. |

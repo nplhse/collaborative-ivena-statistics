@@ -216,6 +216,24 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame([1, ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT], [$profile?->records, $profile?->closureLayout()]);
     }
 
+    /**
+     * #2338: a closure list that ends its lines with CR only imports like any other file.
+     */
+    public function testAFileWithCrLineEndingsImportsItsRows(): void
+    {
+        $secondRow = str_replace(['01.01.2026', '00:10:00', '01:10:00', '00:20:22'], ['03.01.2026', '10:00:00', '11:00:00', '10:05:00'], self::VALID_ROW);
+        ['id' => $id, 'path' => $path] = $this->arrangeRunnableImport(self::VALID_ROW.$secondRow);
+        \file_put_contents($path, \str_replace("\n", "\r", (string) \file_get_contents($path)));
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
+
+        $this->handler->__invoke($this->messageFor($id, $run));
+
+        self::assertSame(ImportRunStatus::Completed, $this->storedRun($run)->getStatus());
+        self::assertSame(2, $this->storedRun($run)->getRowsTotal());
+        self::assertSame(2, $this->intervalCount($id));
+        self::assertSame(ImportFileFormatProfile::LINE_ENDING_CR, $this->imports->find($id)?->getFormatProfile()?->lineEnding());
+    }
+
     public function testRedeliveredMessageOfAFinishedRunIsAcknowledgedWithoutProcessing(): void
     {
         ['id' => $id] = $this->arrangeRunnableImport();
