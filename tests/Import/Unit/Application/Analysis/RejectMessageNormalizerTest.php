@@ -50,6 +50,16 @@ final class RejectMessageNormalizerTest extends TestCase
         self::assertSame('Innere Medizin', $result['rejected_value']);
     }
 
+    public function testValueWithQuotesAndPipesIsReadUpToTheLastQuote(): void
+    {
+        $message = 'REF_NOT_FOUND | Reference not found for "occasion" | field=occasion | value="A | "B""';
+
+        $result = $this->normalizer->normalize($message, []);
+
+        self::assertSame('occasion', $result['field']);
+        self::assertSame('A | "B"', $result['rejected_value']);
+    }
+
     public function testRowKeyResolvedFromDtoFieldMap(): void
     {
         $message = 'REF_NOT_FOUND | field=speciality | value="Unknown"';

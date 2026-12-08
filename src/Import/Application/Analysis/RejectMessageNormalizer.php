@@ -92,7 +92,8 @@ final readonly class RejectMessageNormalizer
      */
     private function extractRejectedValue(string $message, string $field, array $row): string
     {
-        if (preg_match('/\bvalue="([^"]*)"/', $message, $matches)) {
+        // ImportException::summarize() puts the value last and does not escape quotes in it (#2335).
+        if (preg_match('/\|\s*value="(.*)"\s*$/s', $message, $matches) || preg_match('/\bvalue="([^"]*)"/', $message, $matches)) {
             return $this->normalizeScalarValue($matches[1], $message);
         }
 
