@@ -57,7 +57,11 @@ environment `InpatientStayStatisticsController` of the test bundle
 - the scope and period picker: `AnalysisContextViewModelFactory::create()` (passed as `statsAnalysisContext`;
   `AnalysisContextScopeMode::AssignedHospital` with the page's own hospitals for one-hospital pages) and
   `OverviewPeriodViewModelFactory` for the heading;
-- in the template: `@Statistics/_header_controls.html.twig` in the page header and the statistics sidebar
+- in the template: `PageHeader` with `@Statistics/_header_primary_actions.html.twig` in `actions`,
+  `@Statistics/_header_secondary_actions.html.twig` in `secondaryActions`,
+  `@Statistics/_header_utility_actions.html.twig` in `utilityActions` and
+  `@Statistics/_header_scope_actions.html.twig` in `trailingActions` (or `@Statistics/_header_controls.html.twig` on pages
+  that have not moved to `PageHeader`), and the statistics sidebar
   (`<twig:Navigation:Sidebar menu="statistics" />`).
 
 The sidebar entry comes from the page's own [navigation provider](#navigation-tree): encounter schema pages go

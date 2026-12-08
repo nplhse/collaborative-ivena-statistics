@@ -72,7 +72,7 @@ final class ReportsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-monthly-report-empty"] a[href="/import/new"]');
         $this->assertSelectorNotExists('[data-testid="stats-monthly-report-closed-department"]');
         $this->assertSelectorExists('[data-testid="stats-heading-title"]');
-        $this->assertSelectorExists('[data-testid="stats-heading-title"] .ps-2');
+        $this->assertSelectorExists('[data-testid="stats-heading-title"] [data-testid="stats-heading-period"]');
         $this->assertSelectorNotExists('[data-testid="stats-reports-print"]');
         $this->assertStringContainsString('Monthly report', $crawler->filter('[data-testid="stats-heading-title"]')->text());
     }

@@ -1,0 +1,180 @@
+/*
+ * Page header (`PageHeader` component, #954). Loaded after Tabler.
+ *
+ * - The title never gets squeezed or covered: it keeps at least 18rem next to the actions; when the actions do not
+ *   fit beside it, they wrap into a row of their own below the title.
+ * - Below md the actions always start their own row, right-aligned like on wider screens.
+ * - Secondary actions sit inline from xl and in a "More" dropdown below. Utility actions (print, help) follow them,
+ *   in the menu below a divider. The toggle reads "More" with a caret on
+ *   tablets and is an icon only on phones.
+ * - Phones: "More" shows only its icon. The filter drawer trigger drops its label only when a primary action shares
+ *   its row; the count and the clear button stay. Both names stay available to screen readers.
+ */
+
+/* Tabler's .page-header is a wrapping column flexbox, which sizes the row to its content; keep it at full width. */
+.page-header > .page-header__row {
+    width: 100%;
+}
+
+.page-header__row > .page-header__heading {
+    flex: 1 1 18rem;
+    min-width: min(18rem, 100%);
+}
+
+.page-header__row > .page-header__actions {
+    flex: 0 1 auto;
+    max-width: 100%;
+}
+
+.page-header__actions > .btn-list {
+    justify-content: flex-end;
+}
+
+@media (max-width: 767.98px) {
+    .page-header__row > .page-header__actions {
+        flex: 1 1 100%;
+        margin-inline-start: 0 !important;
+    }
+}
+
+/* From xl the "More" menu dissolves: its toggle is hidden and its items join the action row. */
+@media (min-width: 1200px) {
+    .page-header__more,
+    .page-header__more > .page-header__more-menu,
+    .page-header__more-group {
+        display: contents;
+    }
+
+    /* Utility actions (print, help) form one button group in the row. */
+    .page-header__more-group--utility {
+        display: inline-flex;
+    }
+
+    .page-header__more > .page-header__more-toggle {
+        display: none;
+    }
+}
+
+/* Tablets: "More" with a caret, no icon. Phones: the icon only, without caret; the label stays for screen readers. */
+.page-header__more-icon {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .page-header__more-icon {
+        display: inline-block;
+        margin: 0 !important;
+    }
+
+    .page-header__more-toggle {
+        padding-inline: 0.5rem;
+    }
+
+    .page-header__actions:has(> .btn-list > .btn-primary) .btn:has(> .filter-drawer-trigger__label) > svg {
+        margin: 0;
+    }
+
+    .page-header__more-toggle::after {
+        display: none;
+    }
+
+    .page-header__more-label,
+    .page-header__actions:has(> .btn-list > .btn-primary) .filter-drawer-trigger__label {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+}
+
+/*
+ * print.css hides the print action on pages without lazily loaded sections. A menu group with nothing else in it,
+ * and a "More" menu left without entries, are hidden with it.
+ */
+.page:not(:has(.page-body turbo-frame[src][loading])) .page-header__more-group:not(:has(> :not(.print-action))),
+.page:not(:has(.page-body turbo-frame[src][loading]))
+    .page-header__more:not(:has(.page-header__more-group > :not(.print-action))) {
+    display: none;
+}
+
+/* With the print action hidden, help is the group's only visible button: give it its own rounded corners. */
+.page:not(:has(.page-body turbo-frame[src][loading])) .page-header__more-group--utility > .print-action + .btn {
+    margin-inline-start: 0;
+    border-start-start-radius: var(--tblr-btn-border-radius);
+    border-end-start-radius: var(--tblr-btn-border-radius);
+}
+
+/* Below xl the secondary actions are menu entries: full width, left aligned, without button chrome. */
+@media (max-width: 1199.98px) {
+    /* Utility actions (print, help) come last, below a divider like Bootstrap's .dropdown-divider. */
+    .page-header__more-group + .page-header__more-group--utility {
+        margin-top: var(--tblr-dropdown-divider-margin-y, 0.25rem);
+        padding-top: var(--tblr-dropdown-divider-margin-y, 0.25rem);
+        border-top: var(--tblr-border-width) solid var(--tblr-dropdown-divider-bg, var(--tblr-border-color));
+    }
+
+    .page-header__more-menu {
+        min-width: 14rem;
+        max-width: calc(100vw - 2rem);
+    }
+
+    .page-header__more-menu .btn-group {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    /* Bootstrap pulls grouped buttons 1px to the left to overlap their borders; menu entries have none. */
+    .page-header__more > .page-header__more-menu .btn-group > .btn {
+        margin-inline-start: 0;
+    }
+
+    .page-header__more-menu .btn {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 2.5rem;
+        padding: 0.5rem 1rem;
+        margin: 0;
+        font-weight: var(--tblr-font-weight-normal);
+        color: var(--tblr-dropdown-link-color);
+        text-align: start;
+        white-space: normal;
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .page-header__more-menu .btn:hover,
+    .page-header__more-menu .btn:focus-visible {
+        color: var(--tblr-dropdown-link-hover-color);
+        background: var(--tblr-dropdown-link-hover-bg);
+    }
+
+    .page-header__more-menu .btn.btn-outline-danger {
+        color: var(--tblr-danger);
+    }
+
+    /* Icon-only buttons (help, print) show their accessible name as the entry's label. */
+    .page-header__more-menu .btn-icon::after {
+        content: attr(aria-label);
+    }
+
+    .page-header__more-menu .btn.btn-icon {
+        width: 100%;
+        padding: 0.5rem 1rem;
+    }
+
+    .page-header__more-menu .btn-icon .icon {
+        margin: 0;
+    }
+}

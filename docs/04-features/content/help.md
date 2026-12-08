@@ -98,7 +98,9 @@ Page headers of the application link their help article with a borderless questi
 
 The component renders nothing when the article is missing or hidden from the viewer (`help_link()` returns null), so
 a page never shows an empty link. Extra classes are added to the button (`class="btn-sm"`); the tooltip and the accessible name say "Help for this area". Statistics pages that
-use the shared header controls pass the key as `statsHelpKey` to `@Statistics/_header_controls.html.twig`. For other
+use the shared header controls pass the key as `statsHelpKey`; `@Statistics/_header_utility_actions.html.twig` renders
+the link as the last header action (in the `PageHeader` slot `utilityActions`, or through
+`@Statistics/_header_controls.html.twig`). For other
 uses, `help_link()` returns the URL or null.
 
 Help keys the application links; an article needs exactly this key to be linked:

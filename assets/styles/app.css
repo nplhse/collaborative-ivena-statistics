@@ -314,6 +314,13 @@
     margin-left: auto;
 }
 
+/* The list's search field (DataTable `search` block, #954): at the start of the header, sorting and columns stay on its right. */
+.data-table-header > .data-table-search {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 20rem;
+}
+
 /* Same vertical pull as Tabler's .card-actions, so the header keeps its height when rows get selected. */
 .data-table-header .data-table-bulk-selection {
     margin-block: -0.5rem;
@@ -332,26 +339,15 @@
     margin: 0;
 }
 
+/* Header buttons have the regular size, the same height as the search field next to them (#954). */
 .data-table-toolbar > .btn,
 .data-table-toolbar > .btn-group > .btn,
 .data-table-toolbar > .btn-group > .btn-group > .btn,
 .data-table-bulk-actions .btn,
 .data-table-bulk-selection .btn {
-    font-size: 0.75rem;
-    padding: 0.125rem 0.4rem;
-    min-height: 1.5rem;
-    line-height: 1.2;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-}
-
-.data-table-toolbar > .btn .icon,
-.data-table-toolbar > .btn-group > .btn .icon,
-.data-table-toolbar > .btn-group > .btn-group > .btn .icon,
-.data-table-bulk-actions .btn .icon {
-    width: 0.8125rem;
-    height: 0.8125rem;
 }
 
 .data-table-toolbar .dropdown-toggle-no-caret::after {
@@ -3208,6 +3204,25 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
 .analysis-context-period {
     flex: 0 0 auto;
     white-space: nowrap;
+}
+
+/* Phones: in the PageHeader action row the scope and period take the full width, so the scope is not cut (#954). */
+@media (max-width: 767.98px) {
+    .page-header__actions [data-controller='statistics-analysis-context'] {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .page-header__actions .analysis-context-triggers {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page-header__actions .analysis-context-location {
+        flex: 1 1 auto;
+        max-width: none;
+    }
 }
 
 /* Notification dropdown (ADR 016): hover actions stay reachable for keyboard users. */
