@@ -103,6 +103,12 @@ Rules:
 - **What stays outside the cache.** Permission checks and the resolved hospital scope come before the cache and are
   part of the key. Privacy rules that depend on the viewer (`CatalogCoverageQuery::forHospital()` without View
   permission) and the current year are applied after it.
+- **Warming the benchmarking page (#2327).** After every projection rebuild of an import and after
+  `app:statistics:rebuild-projection`, `WarmBenchmarkingCache` (`async_priority_low`) runs `BenchmarkingCacheWarmer`.
+  It builds the default view of `/statistics/benchmarking` ("my hospitals, last 12 months" against "hospital cohort,
+  all time") for every user who may use the benchmarking scope, and the public default, through the same
+  `BenchmarkPageReportBuilder` as the page, so the first visitor after an import finds the result. Other selections
+  stay lazy. A run stops when the projection changes again (the next change queues its own run) and after 100 users.
 - Entries expire after 24 hours (old versions are never read again; this bounds their space and covers a reset of a
   single table's counters). The pools live in `var/cache`, which every deploy starts empty. Raise the `KEY_VERSION`
   constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with

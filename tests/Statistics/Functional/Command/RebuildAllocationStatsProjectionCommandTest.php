@@ -33,6 +33,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -182,6 +183,7 @@ final class RebuildAllocationStatsProjectionCommandTest extends KernelTestCase
             $refresher ?? $container->get(MaterializedViewRefresherInterface::class),
             $container->get(AllocationProjectionRunTelemetryInterface::class),
             $container->get(DurationClockInterface::class),
+            $container->get(MessageBusInterface::class),
         );
     }
 

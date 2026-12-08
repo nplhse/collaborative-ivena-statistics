@@ -13,9 +13,12 @@ use App\Statistics\Application\Contract\ProjectionOverviewChangeDetectorInterfac
 use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
 use App\Statistics\Application\DTO\ImportAllocationRange;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
+use App\Statistics\Application\Message\WarmBenchmarkingCache;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
 {
@@ -53,6 +56,7 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             $this->importRange(new ImportAllocationRange(15, new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00'))),
             $this->createStub(LoggerInterface::class),
             $this->telemetry(),
+            $this->bus(),
         );
         $handler(new RebuildAllocationStatsProjection($importId));
     }
@@ -102,6 +106,7 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             $this->importRange(new ImportAllocationRange(15, new \DateTimeImmutable('2026-03-01 00:00:00'), new \DateTimeImmutable('2026-04-01 00:00:00'))),
             $logger,
             $this->telemetry(),
+            $this->bus(),
         );
         $handler(new RebuildAllocationStatsProjection($importId));
     }
@@ -128,6 +133,7 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             $this->importRange(null),
             $logger,
             $telemetry,
+            $this->bus(),
         );
         $handler(new RebuildAllocationStatsProjection(903));
     }
@@ -146,6 +152,7 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
             $this->importRange(null),
             $this->createStub(LoggerInterface::class),
             $this->telemetry(),
+            $this->bus(),
         );
 
         $handler(new RebuildAllocationStatsProjection(904));
@@ -165,5 +172,43 @@ final class RebuildAllocationStatsProjectionHandlerTest extends TestCase
         $reader->method('forImport')->willReturn($range);
 
         return $reader;
+    }
+
+    public function testARebuildQueuesTheBenchmarkingCacheWarmUp(): void
+    {
+        $rebuilder = $this->createStub(AllocationStatsProjectionRebuildInterface::class);
+        $rebuilder->method('rebuildForImport')->willReturn(new AllocationStatsProjectionRebuildResult(0, 3));
+        $dispatched = [];
+        $handler = new RebuildAllocationStatsProjectionHandler(
+            $rebuilder,
+            $this->createStub(ProjectionOverviewChangeDetectorInterface::class),
+            $this->createStub(OverviewMaterializedViewsInterface::class),
+            $this->createStub(ClosureRebuildRequestInterface::class),
+            $this->importRange(null),
+            $this->createStub(LoggerInterface::class),
+            $this->telemetry(),
+            $this->bus($dispatched),
+        );
+
+        $handler(new RebuildAllocationStatsProjection(905));
+
+        self::assertEquals([new WarmBenchmarkingCache()], $dispatched);
+    }
+
+    /**
+     * A bus that records the dispatched messages; the handler queues the benchmarking cache warm-up (#2327).
+     *
+     * @param list<object> $dispatched
+     */
+    private function bus(array &$dispatched = []): MessageBusInterface
+    {
+        $bus = $this->createStub(MessageBusInterface::class);
+        $bus->method('dispatch')->willReturnCallback(static function (object $message) use (&$dispatched): Envelope {
+            $dispatched[] = $message;
+
+            return new Envelope($message);
+        });
+
+        return $bus;
     }
 }
