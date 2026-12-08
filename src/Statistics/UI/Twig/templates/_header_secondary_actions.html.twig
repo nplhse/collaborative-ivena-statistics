@@ -6,7 +6,7 @@
 {% set showIndicationTopList = statsIndicationTopListUrl|default(null) %}
 {% set showInsightCompareLaunch = statsShowCompareLaunchButton|default(false) %}
 
-{# Help comes first, before print and every other action. #}
+{# Help leads the secondary actions, before print and every other one (#954: the filter precedes them). #}
 {% if statsHelpKey|default(null) %}
     <twig:Content:HelpLink :key="statsHelpKey" />
 {% endif %}
