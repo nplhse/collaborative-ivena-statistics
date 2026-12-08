@@ -45,6 +45,11 @@
         display: contents;
     }
 
+    /* Utility actions (print, help) form one button group in the row. */
+    .page-header__more-group--utility {
+        display: inline-flex;
+    }
+
     .page-header__more > .page-header__more-toggle {
         display: none;
     }
@@ -97,6 +102,13 @@
     display: none;
 }
 
+/* With the print action hidden, help is the group's only visible button: give it its own rounded corners. */
+.page:not(:has(.page-body turbo-frame[src][loading])) .page-header__more-group--utility > .print-action + .btn {
+    margin-inline-start: 0;
+    border-start-start-radius: var(--tblr-btn-border-radius);
+    border-end-start-radius: var(--tblr-btn-border-radius);
+}
+
 /* Below xl the secondary actions are menu entries: full width, left aligned, without button chrome. */
 @media (max-width: 1199.98px) {
     /* Utility actions (print, help) come last, below a divider like Bootstrap's .dropdown-divider. */
@@ -115,6 +127,13 @@
         display: flex;
         flex-direction: column;
         width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    /* Bootstrap pulls grouped buttons 1px to the left to overlap their borders; menu entries have none. */
+    .page-header__more > .page-header__more-menu .btn-group > .btn {
+        margin-inline-start: 0;
     }
 
     .page-header__more-menu .btn {
@@ -150,9 +169,12 @@
         content: attr(aria-label);
     }
 
+    .page-header__more-menu .btn.btn-icon {
+        width: 100%;
+        padding: 0.5rem 1rem;
+    }
+
     .page-header__more-menu .btn-icon .icon {
-        width: 1.25rem !important;
-        height: 1.25rem !important;
         margin: 0;
     }
 }

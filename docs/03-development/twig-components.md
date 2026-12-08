@@ -176,7 +176,8 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
   - `secondaryActions`: links to related views and mode switches such as "Compare". From xl (1200 px) they sit
     inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids `page-header-more-toggle` and
     `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows only an icon on phones.
-  - `utilityActions`: print and help, in that order. They follow the secondary actions: inline from xl, and at the
+  - `utilityActions`: print and help, in that order. They follow the secondary actions: inline from xl as one button
+    group, and at the
     end of the "More" menu below xl, separated by a divider (test id `page-header-more-utilities`). A group that holds
     only the print action, which `print.css` hides on pages without lazily loaded sections, is hidden with it, and so
     is a "More" menu left without entries.

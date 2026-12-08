@@ -103,7 +103,7 @@ final class PageHeaderComponentTest extends KernelTestCase
             '/data-testid="page-header-more-secondary".*data-testid="secondary-link".*data-testid="page-header-more-utilities".*data-testid="help"/s',
             $html,
         );
-        self::assertStringContainsString('page-header__more-group page-header__more-group--utility', $html);
+        self::assertStringContainsString('btn-group page-header__more-group page-header__more-group--utility', $html);
     }
 
     public function testUtilityActionsAloneStillGetTheMoreMenu(): void
