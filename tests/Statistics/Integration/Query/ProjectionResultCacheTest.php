@@ -121,6 +121,17 @@ final class ProjectionResultCacheTest extends KernelTestCase
         self::assertSame([[3, 1], [3, 1], 0, [4, 1]], [$first, $secondLater, $aggregatesOfSecond, $afterWrite]);
     }
 
+    public function testSelfBenchmarkOfTwoEmptyScopesReadsNothing(): void
+    {
+        $provider = self::getContainer()->get(BenchmarkAggregationProviderInterface::class);
+        $empty = new StatisticsScopeCriteria([]);
+        $period = new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable(self::NOW));
+
+        [$result, $aggregates] = $this->countingAggregates(static fn () => $provider->aggregateForOverview($empty, $period, $empty, $period));
+
+        self::assertSame([0, 0, 0], [$result->primary->total, $result->comparison->total, $aggregates]);
+    }
+
     public function testIndicationCoverageKeepsItsNumbersAndFollowsAWrite(): void
     {
         $query = self::getContainer()->get(CatalogCoverageQuery::class);
