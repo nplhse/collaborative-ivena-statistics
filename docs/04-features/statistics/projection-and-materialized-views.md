@@ -87,6 +87,7 @@ Some aggregates read many projection rows on every request and are cached until 
 | Benchmarking page (`aggregate`, #2316) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
 | Catalog coverage (indication, group, other dimensions, hospital) | `CatalogCoverageQuery` (Allocation) | `cache.allocation.catalog_coverage` |
 | Case Flow public baseline (#581) | `CaseFlowBaselineQuery` | `cache.statistics.projection_results` |
+| Case Flow regional metrics, destination structure, origins, transport times and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `CaseFlowTransportDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
 | Cases per scope and hospital for the scope choice (`ScopeChoiceEligibility`, #581) | `ScopeCasesPerHospitalQuery` | `cache.statistics.projection_results` |
 
 Rules:
@@ -97,6 +98,10 @@ Rules:
   leads to new keys, whether it comes from an import, a cleanup, `app:statistics:rebuild-projection` or plain SQL, so
   a cached result never outlives the rows it was computed from. PostgreSQL may publish the counters of another
   connection's write a few seconds after its commit; for that long a page can still show the result before the write.
+- **Other tables a query reads.** A query that also reads another table passes it to `ProjectionResultCache::get()`
+  (`alsoReads`, #2346), and that table's write version becomes part of the key as well. Case Flow passes `hospital`
+  (dispatch area, size, name and coordinates of the destination) and, for the origins, `dispatch_area`, so moving or
+  renaming a hospital or renaming a dispatch area shows at once.
 - **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
   keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
   request a second later hits the same entry exactly when it selects the same rows.
@@ -109,6 +114,11 @@ Rules:
   all time") for every user who may use the benchmarking scope, and the public default, through the same
   `BenchmarkPageReportBuilder` as the page, so the first visitor after an import finds the result. Other selections
   stay lazy. A run stops when the projection changes again (the next change queues its own run) and after 100 users.
+- **Warming Case Flow (#2346).** The same two places queue `WarmCaseFlowCache` (`async_priority_low`).
+  `CaseFlowCacheWarmer` builds the public view of `/statistics/case-flow` for the last 12 months and for all time
+  through the page's criteria factory and dashboard service; its results do not depend on the viewer. Other scopes
+  stay lazy. A write to `hospital` or `dispatch_area` also makes new Case Flow keys and is not warmed; the next
+  visitor pays for it once.
 - Entries expire after 24 hours (old versions are never read again; this bounds their space and covers a reset of a
   single table's counters). The pools live in `var/cache`, which every deploy starts empty. Raise the `KEY_VERSION`
   constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
