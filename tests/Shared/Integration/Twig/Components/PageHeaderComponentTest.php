@@ -47,6 +47,53 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('data-testid="page-header-action"', $html);
     }
 
+    public function testSecondaryActionsRenderOnceInAMoreMenuBeforeThePrimaryActions(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'Insight',
+            ],
+            null,
+            [
+                'secondaryActions' => '<a class="btn" href="/details" data-testid="secondary-link">Details</a>',
+                'actions' => '<button type="button" class="btn" data-testid="primary-action">Filter</button>',
+            ],
+        );
+
+        self::assertSame(1, substr_count($html, 'data-testid="secondary-link"'));
+        self::assertSame(1, substr_count($html, 'data-testid="primary-action"'));
+        self::assertStringContainsString('data-testid="page-header-more-toggle"', $html);
+        self::assertStringContainsString('data-bs-toggle="dropdown"', $html);
+        self::assertStringContainsString('aria-expanded="false"', $html);
+
+        $menu = strpos($html, 'data-testid="page-header-more-menu"');
+        $secondary = strpos($html, 'data-testid="secondary-link"');
+        $primary = strpos($html, 'data-testid="primary-action"');
+        self::assertNotFalse($menu);
+        self::assertNotFalse($secondary);
+        self::assertNotFalse($primary);
+        self::assertGreaterThan($menu, $secondary, 'Secondary actions sit inside the More menu.');
+        self::assertGreaterThan($secondary, $primary, 'Primary actions follow the More menu.');
+    }
+
+    public function testOmitsMoreMenuWithoutSecondaryActions(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'List',
+            ],
+            null,
+            [
+                'actions' => '<button type="button" class="btn">Filter</button>',
+            ],
+        );
+
+        self::assertStringContainsString('btn-list', $html);
+        self::assertStringNotContainsString('page-header-more', $html);
+    }
+
     public function testOmitsBreadcrumbRowAndActionsWhenEmpty(): void
     {
         $html = (string) $this->renderTwigComponent('PageHeader', [
@@ -56,6 +103,7 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('Only title', $html);
         self::assertStringNotContainsString('d-flex align-items-start', $html);
         self::assertStringNotContainsString('btn-list', $html);
+        self::assertStringNotContainsString('page-header__actions', $html);
         self::assertStringNotContainsString('page-pretitle', $html);
     }
 

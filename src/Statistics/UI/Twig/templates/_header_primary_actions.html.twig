@@ -1,0 +1,14 @@
+{# Primary statistics header actions: always visible (#954). Secondary actions: _header_secondary_actions.html.twig. #}
+{% if statsShowFilterDrawer|default(false) %}
+    <twig:FilterDrawerTrigger
+        drawerId="statistics-filters-drawer"
+        :activeCount="statsFilterDrawer.activeCount|default(0)"
+        resetUrl="{{ statsFilterDrawer.activeCount|default(0) > 0 and statsFilterDrawerResetUrl is defined ? statsFilterDrawerResetUrl : null }}"
+        openTestId="statistics-filters-drawer-trigger"
+        clearTestId="statistics-filters-clear"
+    />
+{% endif %}
+
+{% if not statsHideScopeControls|default(false) and statsAnalysisContext|default(null) %}
+    {{ component('Statistics:AnalysisContext', {context: statsAnalysisContext}) }}
+{% endif %}

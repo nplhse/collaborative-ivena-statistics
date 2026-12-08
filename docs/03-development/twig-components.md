@@ -164,6 +164,23 @@ Use for analysis pages and Explore/Import DataTable lists instead of copying `.p
 
 The `actions` slot contains only the buttons. The component wraps them in `col-auto ms-auto d-print-none` and `btn-list`. Set `actionsClass` when the toolbar needs a different layout, as the Analysis Explorer does.
 
+### Layout on small screens
+
+Since #954 the header follows one set of rules at every width. The CSS is in `assets/styles/page-header.css`.
+
+- **The title is never covered.** It keeps at least 18rem next to the actions. When the actions do not fit beside
+  it, they wrap into a row of their own below the title; the title then uses the full width.
+- **Phones (below 768 px):** the actions always start their own, left-aligned row.
+- **Primary and secondary actions:** put actions that must stay visible in `actions`: filters, the scope/period
+  selector, a primary button (`btn-primary`). Put everything else in `secondaryActions`: help, print, links to related
+  views, mode switches such as "Compare". From xl (1200 px) the secondary actions sit inline before the primary
+  ones, as on desktop before. Below xl they move into a labelled "More" dropdown (`page_header.more`, test ids
+  `page-header-more-toggle` and `page-header-more-menu`).
+- **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
+  unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
+  `aria-label` as the entry's text, so give them one.
+- Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
+
 ### API
 
 | Property | Default | Notes |
@@ -176,7 +193,7 @@ The `actions` slot contains only the buttons. The component wraps them in `col-a
 | `actionsClass` | `btn-list` | Class of the actions wrapper |
 | `actionsTestId` | `null` | `data-testid` on the actions wrapper |
 
-Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is omitted when both slots are empty. Statistics header buttons live in `@Statistics/_header_actions.html.twig`; `@Statistics/_header_controls.html.twig` is that partial plus the column wrapper for pages that have not moved to `PageHeader`.
+Slots: `breadcrumbs`, `meta`, `title`, `context`, `secondaryActions`, `actions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` is empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger, scope and period) for `actions` and `@Statistics/_header_secondary_actions.html.twig` (help, print, related views, compare) for `secondaryActions`. `@Statistics/_header_actions.html.twig` renders both in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
 
 ```twig
 <twig:PageHeader
@@ -187,8 +204,11 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
     <twig:block name="breadcrumbs">
         <twig:Breadcrumbs :items="[{ label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') }]" />
     </twig:block>
+    <twig:block name="secondaryActions">
+        {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+    </twig:block>
     <twig:block name="actions">
-        {{ include('@Statistics/_header_actions.html.twig') }}
+        {{ include('@Statistics/_header_primary_actions.html.twig') }}
     </twig:block>
 </twig:PageHeader>
 ```

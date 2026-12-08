@@ -3210,6 +3210,25 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     white-space: nowrap;
 }
 
+/* Phones: in the PageHeader action row the scope and period take the full width, so the scope is not cut (#954). */
+@media (max-width: 767.98px) {
+    .page-header__actions [data-controller='statistics-analysis-context'] {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .page-header__actions .analysis-context-triggers {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page-header__actions .analysis-context-location {
+        flex: 1 1 auto;
+        max-width: none;
+    }
+}
+
 /* Notification dropdown (ADR 016): hover actions stay reachable for keyboard users. */
 .list-group-hoverable .list-group-item-actions:focus-visible {
     opacity: 1;

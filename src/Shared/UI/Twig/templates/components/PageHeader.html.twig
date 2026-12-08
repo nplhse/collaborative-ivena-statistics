@@ -15,8 +15,8 @@
     {% endif %}
 
     <div class="{{ this.pageHeaderClass }}">
-        <div class="row g-2 align-items-center">
-            <div class="col min-w-0">
+        <div class="row g-2 align-items-center page-header__row">
+            <div class="col min-w-0 page-header__heading">
                 {% if pretitle %}
                     <div class="page-pretitle"{% if pretitleTestId %} data-testid="{{ pretitleTestId }}"{% endif %}>{{ pretitle }}</div>
                 {% endif %}
@@ -32,9 +32,27 @@
                 {% endif %}
             </div>
             {% set actionsHtml %}{% block actions %}{% endblock %}{% endset %}
-            {% if actionsHtml|trim is not empty %}
-                <div class="col-auto ms-auto d-print-none">
+            {% set secondaryActionsHtml %}{% block secondaryActions %}{% endblock %}{% endset %}
+            {% if actionsHtml|trim is not empty or secondaryActionsHtml|trim is not empty %}
+                <div class="col-auto ms-auto d-print-none page-header__actions">
                     <div class="{{ actionsClass }}"{% if actionsTestId %} data-testid="{{ actionsTestId }}"{% endif %}>
+                        {% if secondaryActionsHtml|trim is not empty %}
+                            {# Secondary actions: inline from xl, a "More" menu below (#954). Rendered once, so ids and test ids stay unique. #}
+                            <div class="dropdown page-header__more" data-testid="page-header-more">
+                                <button type="button"
+                                        class="btn dropdown-toggle page-header__more-toggle"
+                                        data-bs-toggle="dropdown"
+                                        data-bs-display="static"
+                                        aria-expanded="false"
+                                        data-testid="page-header-more-toggle">
+                                    <twig:ux:icon name="tabler:dots-vertical" class="icon icon-sm" aria-hidden="true" />
+                                    {{ 'page_header.more'|trans({}, 'shared') }}
+                                </button>
+                                <div class="dropdown-menu page-header__more-menu" data-testid="page-header-more-menu">
+                                    {{ secondaryActionsHtml|raw }}
+                                </div>
+                            </div>
+                        {% endif %}
                         {{ actionsHtml|raw }}
                     </div>
                 </div>
