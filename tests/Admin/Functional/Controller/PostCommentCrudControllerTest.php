@@ -8,6 +8,8 @@ use App\Content\Domain\Entity\PostComment;
 use App\Content\Infrastructure\Factory\PostCommentFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -78,6 +80,33 @@ final class PostCommentCrudControllerTest extends WebTestCase
         $values = implode(' | ', $crawler->filter('.field-value')->each(static fn (Crawler $node): string => trim($node->text())));
         $expected = ['Glad it helps', 'Release notes', 'PostComment #'.$parent->getId(), '21.11.26 10:00'];
         self::assertSame($expected, array_values(array_filter($expected, static fn (string $value): bool => str_contains($values, $value))), $values);
+    }
+
+    /**
+     * #2303: a comment whose author was deleted names "Deleted user" on the index and the detail page.
+     */
+    public function testACommentOfADeletedUserShowsDeletedUserAsAuthor(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'blog-admin']));
+        $comment = $this->comment();
+        // What the foreign key does when the account is deleted.
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE post_comment SET author_id = NULL WHERE id = :id', ['id' => $comment->getId()]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/post-comment');
+
+        self::assertResponseIsSuccessful();
+        $row = trim($crawler->filter('tbody tr')->first()->text());
+        self::assertStringContainsString('Deleted user', $row);
+        self::assertStringNotContainsString('—', $row);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/post-comment/'.$comment->getId());
+
+        self::assertResponseIsSuccessful();
+        $author = $crawler->filter('.field-group')->reduce(static fn (Crawler $node): bool => str_contains($node->text(), 'Author'));
+        self::assertCount(1, $author);
+        self::assertStringContainsString('Deleted user', $author->text());
     }
 
     #[DataProvider('writeActions')]
