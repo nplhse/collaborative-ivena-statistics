@@ -339,26 +339,15 @@
     margin: 0;
 }
 
+/* Header buttons have the regular size, the same height as the search field next to them (#954). */
 .data-table-toolbar > .btn,
 .data-table-toolbar > .btn-group > .btn,
 .data-table-toolbar > .btn-group > .btn-group > .btn,
 .data-table-bulk-actions .btn,
 .data-table-bulk-selection .btn {
-    font-size: 0.75rem;
-    padding: 0.125rem 0.4rem;
-    min-height: 1.5rem;
-    line-height: 1.2;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-}
-
-.data-table-toolbar > .btn .icon,
-.data-table-toolbar > .btn-group > .btn .icon,
-.data-table-toolbar > .btn-group > .btn-group > .btn .icon,
-.data-table-bulk-actions .btn .icon {
-    width: 0.8125rem;
-    height: 0.8125rem;
 }
 
 .data-table-toolbar .dropdown-toggle-no-caret::after {
