@@ -18,6 +18,7 @@ use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -27,7 +28,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
  * #1005: the file layout pre-check ends a run before any row is mapped. The closure header below has the 13 required
- * columns plus "Bemerkung".
+ * columns plus "Bemerkung". #1993: the same read puts the format profile on the import.
  */
 final class ImportFileStructureGuardTest extends DatabaseKernelTestCase
 {
@@ -61,11 +62,46 @@ final class ImportFileStructureGuardTest extends DatabaseKernelTestCase
         $run = $this->register($importId);
         $file = $this->writeFile(self::CLOSURE_HEADER, 3, 14);
 
-        $result = $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE);
+        $result = $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE, $this->import($importId));
 
         self::assertNull($result);
         self::assertSame(ImportRunStatus::Queued, $this->reloadRun($run)->getStatus());
         self::assertSame([], $this->rejectsOf($importId));
+    }
+
+    public function testAFileThatPassesPutsItsFormatProfileOnTheLoadedImportForTheNextFlush(): void
+    {
+        $importId = $this->createImport();
+        $run = $this->register($importId);
+        $file = $this->writeFile(self::CLOSURE_HEADER, 3, 14);
+        $import = $this->import($importId);
+
+        $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE, $import);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $profile = $this->import($importId)->getFormatProfile();
+        self::assertInstanceOf(ImportFileFormatProfile::class, $profile);
+        // Header and 3 records, every field quoted, LF; 14 header columns of which only "Bemerkung" is read too.
+        self::assertSame(3, $profile->records);
+        self::assertSame(['crlf' => 0, 'lf' => 4, 'cr' => 0], $profile->recordEndings);
+        self::assertSame([4 * 14, 0], [$profile->quotedFields, $profile->unquotedFields]);
+        self::assertSame(14, $profile->headerColumns);
+        self::assertSame([], $profile->unreadColumns);
+        self::assertSame(ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT, $profile->closureLayout());
+    }
+
+    public function testAnUnsupportedLayoutStoresTheFormatProfileWithTheFailure(): void
+    {
+        $importId = $this->createImport();
+        $run = $this->register($importId);
+        $header = array_values(array_diff(self::CLOSURE_HEADER, ['Fachbereich', 'Typ']));
+        $file = $this->writeFile($header, 3, 12);
+
+        $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE, $this->import($importId));
+
+        $profile = $this->import($importId)->getFormatProfile();
+        self::assertInstanceOf(ImportFileFormatProfile::class, $profile);
+        self::assertSame([3, 12], [$profile->records, $profile->headerColumns]);
     }
 
     public function testAnUnsupportedLayoutFailsTheRunWithFormatUnsupported(): void
@@ -75,7 +111,7 @@ final class ImportFileStructureGuardTest extends DatabaseKernelTestCase
         $header = array_values(array_diff(self::CLOSURE_HEADER, ['Fachbereich', 'Typ']));
         $file = $this->writeFile($header, 3, 12);
 
-        $result = $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE);
+        $result = $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE, $this->import($importId));
 
         self::assertTrue($result);
         $stored = $this->reloadRun($run);
@@ -93,7 +129,7 @@ final class ImportFileStructureGuardTest extends DatabaseKernelTestCase
         $header = array_values(array_diff(self::CLOSURE_HEADER, ['Fachbereich', 'Typ']));
         $file = $this->writeFile($header, 3, 12);
 
-        $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE);
+        $this->guard()->failUnsupported(new ImportRunContext($importId, $run->getId()), $file, ImportType::CLOSURE, $this->import($importId));
 
         $rejects = $this->rejectsOf($importId);
         self::assertCount(1, $rejects);
@@ -113,7 +149,7 @@ final class ImportFileStructureGuardTest extends DatabaseKernelTestCase
         $header = array_values(array_diff(self::CLOSURE_HEADER, ['Fachbereich', 'Typ']));
         $file = $this->writeFile($header, 3, 12);
 
-        $result = $this->guard()->failUnsupported(new ImportRunContext($importId, $superseded->getId()), $file, ImportType::CLOSURE);
+        $result = $this->guard()->failUnsupported(new ImportRunContext($importId, $superseded->getId()), $file, ImportType::CLOSURE, $this->import($importId));
 
         self::assertFalse($result);
         self::assertSame(ImportRunStatus::Superseded, $this->reloadRun($superseded)->getStatus());

@@ -27,6 +27,7 @@ use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -175,6 +176,9 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportRunStatus::Completed, $storedRun->getStatus());
         self::assertSame(1, $storedRun->getRowsTotal());
         self::assertSame(1, $this->imports->find($id)?->getRunCount());
+        // #1993: the run stored the format profile of the file it read.
+        $profile = $this->imports->find($id)?->getFormatProfile();
+        self::assertSame([1, ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT], [$profile?->records, $profile?->closureLayout()]);
     }
 
     public function testRedeliveredMessageOfAFinishedRunIsAcknowledgedWithoutProcessing(): void
@@ -319,6 +323,8 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportRunStatus::Failed, $stored->getStatus());
         self::assertSame(ImportRunReasonCode::FormatUnsupported, $stored->getReasonCode());
         self::assertSame(1, $this->intervalCount($id), 'The earlier run\'s intervals stay.');
+        // #1993: the profile describes the file of the failed run.
+        self::assertSame(2, $this->imports->find($id)?->getFormatProfile()?->headerColumns);
     }
 
     public function testRunAboveTheRejectionLimitDiscardsItsIntervalsAndKeepsTheRejects(): void

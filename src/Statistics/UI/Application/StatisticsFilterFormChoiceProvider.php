@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Application;
 
+use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Infrastructure\Repository\DispatchAreaRepository;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
@@ -52,6 +53,7 @@ final class StatisticsFilterFormChoiceProvider
     public function __construct(
         private readonly HospitalRepository $hospitalRepository,
         private readonly HospitalAccessInterface $hospitalAccess,
+        private readonly HospitalPermissionAccess $hospitalPermissionAccess,
         private readonly HospitalCohortResolver $hospitalCohortResolver,
         private readonly HospitalCohortEligibilityChecker $hospitalCohortEligibilityChecker,
         private readonly HospitalCohortLabelResolver $hospitalCohortLabelResolver,
@@ -433,7 +435,10 @@ final class StatisticsFilterFormChoiceProvider
             return $this->hospitalDetailChoicesByKey[$cacheKey] = [];
         }
 
-        $hospitals = $this->hospitalRepository->findAccessibleParticipatingHospitalSummaries($user, $permission);
+        // The permission check stays in HospitalPermissionAccess, which memoizes it per request (#2313).
+        $hospitals = $this->hospitalRepository->findParticipatingHospitalSummariesByIds(
+            $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, $permission),
+        );
 
         if (\count($hospitals) <= 1) {
             return $this->hospitalDetailChoicesByKey[$cacheKey] = [];

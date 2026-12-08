@@ -2573,6 +2573,78 @@
         <source>admin.import.field.checksum</source>
         <target>Prüfsumme</target>
       </trans-unit>
+      <trans-unit id="admCrudImportFieldsetFileFormatDe" resname="admin.fieldset.file_format">
+        <source>admin.fieldset.file_format</source>
+        <target>Dateiformat</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileHelpDe" resname="admin.import.format_profile.help">
+        <source>admin.import.format_profile.help</source>
+        <target>Merkmale der Quelldatei, erfasst bei jedem Lauf, der die Datei liest. Sie zeigen, welche IVENA-Exportvariante das Krankenhaus liefert, und verändern den Import nicht.</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldProfileDe" resname="admin.import.format_profile.field.profile">
+        <source>admin.import.format_profile.field.profile</source>
+        <target>Formatprofil</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileNotRecordedDe" resname="admin.import.format_profile.not_recorded">
+        <source>admin.import.format_profile.not_recorded</source>
+        <target>Noch nicht erfasst; der nächste Lauf dieses Imports erfasst es, zum Beispiel eine erneute Verarbeitung.</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldEncodingDe" resname="admin.import.format_profile.field.encoding">
+        <source>admin.import.format_profile.field.encoding</source>
+        <target>Zeichenkodierung</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldLineEndingsDe" resname="admin.import.format_profile.field.line_endings">
+        <source>admin.import.format_profile.field.line_endings</source>
+        <target>Zeilenenden</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldQuotingDe" resname="admin.import.format_profile.field.quoting">
+        <source>admin.import.format_profile.field.quoting</source>
+        <target>Anführungszeichen</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldRecordsDe" resname="admin.import.format_profile.field.records">
+        <source>admin.import.format_profile.field.records</source>
+        <target>Datensätze</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldClosureLayoutDe" resname="admin.import.format_profile.field.closure_layout">
+        <source>admin.import.format_profile.field.closure_layout</source>
+        <target>Aufbau der Schließungen</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldColumnsDe" resname="admin.import.format_profile.field.columns">
+        <source>admin.import.format_profile.field.columns</source>
+        <target>Spalten</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldUnreadColumnsDe" resname="admin.import.format_profile.field.unread_columns">
+        <source>admin.import.format_profile.field.unread_columns</source>
+        <target>Vom Import nicht gelesene Spalten</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueEncodingDe" resname="admin.import.format_profile.value.encoding">
+        <source>admin.import.format_profile.value.encoding</source>
+        <target>{bom, select, yes {{encoding} mit Byte Order Mark} other {{encoding} ohne Byte Order Mark}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueLineEndingsDe" resname="admin.import.format_profile.value.line_endings">
+        <source>admin.import.format_profile.value.line_endings</source>
+        <target>{style, select, NONE {Keine Zeilenumbrüche} MIXED {Gemischt} other {{style}}} (Datensätze mit Ende CRLF: {crlf}, LF: {lf}, CR: {cr}); Zeilenumbrüche in Feldern: {in_fields}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueQuotingDe" resname="admin.import.format_profile.value.quoting">
+        <source>admin.import.format_profile.value.quoting</source>
+        <target>{style, select, all {Alle Felder in Anführungszeichen} none {Kein Feld in Anführungszeichen} other {Teilweise in Anführungszeichen}} ({quoted} von {total} Feldern)</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueRecordsDe" resname="admin.import.format_profile.value.records">
+        <source>admin.import.format_profile.value.records</source>
+        <target>{records, plural, one {# Datensatz} other {# Datensätze}}, davon {multi_line} über mehrere Zeilen (bis zu {max_lines} Zeilen); längster: Datensatz {longest} mit {bytes} Bytes</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueClosureLayoutDe" resname="admin.import.format_profile.value.closure_layout">
+        <source>admin.import.format_profile.value.closure_layout</source>
+        <target>{layout, select, grouped {Gruppiert: {grouped, plural, one {# Datensatz nennt} other {# Datensätze nennen}} mehrere Abteilungen} other {Flach: eine Abteilung je Datensatz}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueColumnsDe" resname="admin.import.format_profile.value.columns">
+        <source>admin.import.format_profile.value.columns</source>
+        <target>{columns} Spalten; {other, plural, =0 {kein Datensatz mit anderer Spaltenzahl} one {# Datensatz mit anderer Spaltenzahl} other {# Datensätze mit anderer Spaltenzahl}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueNoUnreadColumnsDe" resname="admin.import.format_profile.value.no_unread_columns">
+        <source>admin.import.format_profile.value.no_unread_columns</source>
+        <target>Keine</target>
+      </trans-unit>
       <trans-unit id="admCrudImportRejectFieldLineDe" resname="admin.import_reject.field.line">
         <source>admin.import_reject.field.line</source>
         <target>Zeile</target>

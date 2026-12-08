@@ -168,8 +168,9 @@ final readonly class ImportClosuresMessageHandler
             return;
         }
 
-        // #1005: a layout the importer does not understand ends the run before any row is mapped.
-        $unsupported = $this->structureGuard->failUnsupported($context, $source, ImportType::CLOSURE);
+        // #1005: a layout the importer does not understand ends the run before any row is mapped. The same read puts
+        // the format profile of the file on the import (#1993); a passing run writes it with markAsRunning() below.
+        $unsupported = $this->structureGuard->failUnsupported($context, $source, ImportType::CLOSURE, $import);
         if (null !== $unsupported) {
             $this->telemetry->end($unsupported ? ImportRunStatus::Failed->value : ImportRunStatus::Superseded->value);
 

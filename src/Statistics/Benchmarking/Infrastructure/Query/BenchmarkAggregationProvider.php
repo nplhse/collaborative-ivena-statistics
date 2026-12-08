@@ -17,6 +17,7 @@ use App\Statistics\Benchmarking\Application\Contract\BenchmarkAggregationProvide
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkDistributionRow;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
+use App\Statistics\Infrastructure\Query\GroupingSetMask;
 use App\Statistics\Infrastructure\Query\Privacy\DualSideHospitals;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
@@ -24,7 +25,7 @@ use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 /**
- * Dual-scope benchmark aggregation in at most two SQL round-trips.
+ * Dual-scope benchmark aggregation in at most two SQL round-trips (four with the hospitals behind the cells).
  */
 final readonly class BenchmarkAggregationProvider implements BenchmarkAggregationProviderInterface
 {
@@ -35,6 +36,11 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
     ) {
     }
 
+    /**
+     * Cached until the projection changes, like {@see aggregateForOverview()} (#2316): the comparison side often covers
+     * every projection row. Both periods are keyed by their first and last projection row
+     * ({@see ProjectionResultCache::periodKey()}).
+     */
     #[\Override]
     public function aggregate(
         StatisticsScopeCriteria $primaryScope,
@@ -48,6 +54,28 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
             return BenchmarkAggregationResult::empty();
         }
 
+        return $this->cache->get(
+            'benchmark_aggregation',
+            [
+                $primaryScope,
+                $this->cache->periodKey($primaryPeriod->from, $primaryPeriod->toExclusive),
+                $comparisonScope,
+                $this->cache->periodKey($comparisonPeriod->from, $comparisonPeriod->toExclusive),
+                $drawerFilter,
+                $withHospitals,
+            ],
+            fn (): BenchmarkAggregationResult => $this->compute($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+        );
+    }
+
+    private function compute(
+        StatisticsScopeCriteria $primaryScope,
+        StatisticsPeriodBounds $primaryPeriod,
+        StatisticsScopeCriteria $comparisonScope,
+        StatisticsPeriodBounds $comparisonPeriod,
+        ?StatisticsDrawerFilter $drawerFilter,
+        bool $withHospitals,
+    ): BenchmarkAggregationResult {
         [$primaryPred, $primaryParams, $primaryTypes] = BenchmarkSqlFilter::buildSidePredicate(
             $primaryScope,
             $primaryPeriod,
@@ -65,23 +93,15 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         $params = array_merge($primaryParams, $comparisonParams);
         $types = array_merge($primaryTypes, $comparisonTypes);
-        [$primaryPredAliased] = BenchmarkSqlFilter::buildSidePredicate($primaryScope, $primaryPeriod, 'primary', 'p');
-        [$comparisonPredAliased] = BenchmarkSqlFilter::buildSidePredicate($comparisonScope, $comparisonPeriod, 'comparison', 'p');
-        [$primaryPred, $comparisonPred, $primaryPredAliased, $comparisonPredAliased, $params] = $this->applyDrawer(
+        // No query of the full report joins another table, so it needs no predicates aliased to `p`.
+        [$primaryPred, $comparisonPred, , , $params] = $this->applyDrawer(
             $drawerFilter,
-            [$primaryPred, $comparisonPred, $primaryPredAliased, $comparisonPredAliased],
+            [$primaryPred, $comparisonPred, $primaryPred, $comparisonPred],
             $params,
         );
 
         $coreRow = $this->fetchCoreMetrics($primaryPred, $comparisonPred, $params, $types);
-        $distributionRows = $this->fetchDistributionRows(
-            $primaryPred,
-            $comparisonPred,
-            $primaryPredAliased,
-            $comparisonPredAliased,
-            $params,
-            $types,
-        );
+        [$distributionRows, $primaryRows, $comparisonRows] = $this->fetchDistributions($primaryPred, $comparisonPred, $params, $types, $withHospitals);
 
         if (!$withHospitals) {
             return new BenchmarkAggregationResult(
@@ -92,7 +112,6 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         }
 
         [$primaryCore, $comparisonCore] = $this->fetchCoreHospitals($this->coreMetricConditions(), $primaryPred, $comparisonPred, $params, $types);
-        [$primaryRows, $comparisonRows] = $this->fetchDistributionHospitals($primaryPred, $comparisonPred, $params, $types, false);
 
         return new BenchmarkAggregationResult(
             $this->mapSideCounts($coreRow, 'primary'),
@@ -193,7 +212,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
             array_flip(['total', 'with_physician', 'resus', 'night_daytime', 'weekend', 'age_80_plus']),
         );
         [$primaryCore, $comparisonCore] = $this->fetchCoreHospitals($conditions, $primaryPred, $comparisonPred, $params, $types);
-        [$primaryRows, $comparisonRows] = $this->fetchDistributionHospitals($primaryPred, $comparisonPred, $params, $types, true);
+        [$primaryRows, $comparisonRows] = $this->fetchIndicationHospitals($primaryPred, $comparisonPred, $params, $types);
 
         return new BenchmarkAggregationResult(
             $this->mapSideCounts($coreRow, 'primary'),
@@ -333,18 +352,27 @@ SQL;
     }
 
     /**
+     * All distributions of the report in one pass over the projection (#2316), with one grouping set per dimension
+     * instead of one scan per dimension. With the hospitals, every set is also grouped by hospital: the counts of a
+     * cell are the sums over its hospitals, and the hospitals of a side are those with a case on that side, so no
+     * second pass is needed.
+     *
+     * Same rows as one query per dimension: the four gender buckets always appear (0 when empty), the other dimensions
+     * only with cases; a missing key forms no bucket, except the day-time or shift code of a heatmap cell (its label),
+     * which then has no hospital cell.
+     *
      * @param array<string, mixed>                             $params
      * @param array<string, \Doctrine\DBAL\ArrayParameterType> $types
      *
-     * @return list<BenchmarkDistributionRow>
+     * @return array{list<BenchmarkDistributionRow>, array<string, list<int>>, array<string, list<int>>} rows, then the
+     *                                                                                                   hospitals per cell of each side
      */
-    private function fetchDistributionRows(
+    private function fetchDistributions(
         string $primaryPred,
         string $comparisonPred,
-        string $primaryPredAliased,
-        string $comparisonPredAliased,
         array $params,
         array $types,
+        bool $withHospitals,
     ): array {
         $unionWhere = sprintf('(%s OR %s)', $primaryPred, $comparisonPred);
         $ageBucketCase = StatisticsAgeGroupBucketSql::CASE_EXPRESSION;
@@ -353,123 +381,133 @@ SQL;
         $femaleCode = AllocationStatsGenderProjectionCode::Female->value;
         $otherCode = AllocationStatsGenderProjectionCode::Other->value;
 
+        $keys = ['gender_key', 'age_key', 'transport_time_key', 'transport_type_code', 'day_time_bucket_code', 'shift_bucket_code', 'created_weekday', 'urgency_code', 'indication_normalized_id'];
+        // Dimension => [key column, label column]; the heatmaps are keyed by weekday and labelled by the bucket code.
+        $dimensions = [
+            'gender' => ['gender_key', null],
+            'age_group' => ['age_key', null],
+            'transport_time' => ['transport_time_key', null],
+            'transport_type' => ['transport_type_code', null],
+            'day_time_bucket' => ['day_time_bucket_code', null],
+            'shift_bucket' => ['shift_bucket_code', null],
+            'urgency' => ['urgency_code', null],
+            'day_time_heatmap' => ['created_weekday', 'day_time_bucket_code'],
+            'shift_heatmap' => ['created_weekday', 'shift_bucket_code'],
+            'indication' => ['indication_normalized_id', 'indication_name'],
+        ];
+        $dimensionBySet = [];
+        $groupingSets = [];
+        foreach ($dimensions as $dimension => [$keyColumn, $labelColumn]) {
+            $columns = null === $labelColumn || 'indication_name' === $labelColumn ? [$keyColumn] : [$keyColumn, $labelColumn];
+            $dimensionBySet[GroupingSetMask::of($keys, $columns)] = $dimension;
+            $groupingSets[] = '('.implode(', ', $withHospitals ? ['hospital_id', ...$columns] : $columns).')';
+        }
+        $keyList = implode(', ', $keys);
+        $hospitalColumn = $withHospitals ? 'hospital_id,' : '';
+        $groupingSetList = implode(', ', $groupingSets);
+        $indicationSet = GroupingSetMask::of($keys, ['indication_normalized_id']);
+
         $sql = <<<SQL
-WITH scoped AS (
+WITH keyed AS (
     SELECT
-        indication_normalized_id,
-        gender_code,
-        age,
-        created_weekday,
+        hospital_id,
+        ({$primaryPred}) AS is_primary,
+        ({$comparisonPred}) AS is_comparison,
+        CASE
+            WHEN gender_code = {$maleCode} THEN 'male'
+            WHEN gender_code = {$femaleCode} THEN 'female'
+            WHEN gender_code = {$otherCode} THEN 'other'
+            WHEN gender_code IS NULL THEN 'unknown'
+        END AS gender_key,
+        {$ageBucketCase} AS age_key,
+        {$transportTimeBucketCase} AS transport_time_key,
+        transport_type_code,
         day_time_bucket_code,
         shift_bucket_code,
-        transport_time_minutes,
-        transport_type_code,
+        created_weekday,
         urgency_code,
-        ({$primaryPred}) AS is_primary,
-        ({$comparisonPred}) AS is_comparison
+        indication_normalized_id
     FROM allocation_stats_projection
     WHERE {$unionWhere}
+),
+grouped AS (
+    SELECT
+        GROUPING({$keyList}) AS grouping_set,
+        {$hospitalColumn}
+        {$keyList},
+        COUNT(*) FILTER (WHERE is_primary)::int AS primary_count,
+        COUNT(*) FILTER (WHERE is_comparison)::int AS comparison_count
+    FROM keyed
+    GROUP BY GROUPING SETS ({$groupingSetList})
 )
-SELECT 'gender' AS dimension, 'male' AS bucket_key, NULL::text AS bucket_label,
-    COUNT(*) FILTER (WHERE is_primary)::int AS primary_count,
-    COUNT(*) FILTER (WHERE is_comparison)::int AS comparison_count
-FROM scoped WHERE gender_code = {$maleCode}
-UNION ALL
-SELECT 'gender', 'female', NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped WHERE gender_code = {$femaleCode}
-UNION ALL
-SELECT 'gender', 'other', NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped WHERE gender_code = {$otherCode}
-UNION ALL
-SELECT 'gender', 'unknown', NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped WHERE gender_code IS NULL
-UNION ALL
-SELECT 'age_group', bucket, NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM (SELECT {$ageBucketCase} AS bucket, is_primary, is_comparison FROM scoped) grouped
-GROUP BY bucket
-UNION ALL
-SELECT 'transport_time', bucket, NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM (SELECT {$transportTimeBucketCase} AS bucket, is_primary, is_comparison FROM scoped) grouped
-GROUP BY bucket
-UNION ALL
-SELECT 'transport_type', transport_type_code::text, NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped
-WHERE transport_type_code IS NOT NULL
-GROUP BY transport_type_code
-UNION ALL
-SELECT 'day_time_bucket', day_time_bucket_code::text, NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped
-WHERE day_time_bucket_code IS NOT NULL
-GROUP BY day_time_bucket_code
-UNION ALL
-SELECT 'shift_bucket', shift_bucket_code::text, NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped
-WHERE shift_bucket_code IS NOT NULL
-GROUP BY shift_bucket_code
-UNION ALL
-SELECT 'urgency', urgency_code::text, NULL,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped
-GROUP BY urgency_code
-UNION ALL
-SELECT 'day_time_heatmap', created_weekday::text, day_time_bucket_code::text,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped
-GROUP BY created_weekday, day_time_bucket_code
-UNION ALL
-SELECT 'shift_heatmap', created_weekday::text, shift_bucket_code::text,
-    COUNT(*) FILTER (WHERE is_primary)::int,
-    COUNT(*) FILTER (WHERE is_comparison)::int
-FROM scoped
-GROUP BY created_weekday, shift_bucket_code
-UNION ALL
-SELECT 'indication', p.indication_normalized_id::text, n.name,
-    COUNT(*) FILTER (WHERE ({$primaryPredAliased}))::int,
-    COUNT(*) FILTER (WHERE ({$comparisonPredAliased}))::int
-FROM allocation_stats_projection p
-LEFT JOIN indication_normalized n ON n.id = p.indication_normalized_id
-WHERE ({$primaryPredAliased} OR {$comparisonPredAliased}) AND p.indication_normalized_id IS NOT NULL
-GROUP BY p.indication_normalized_id, n.name
+SELECT g.*, n.name AS indication_name
+FROM grouped g
+LEFT JOIN indication_normalized n ON g.grouping_set = {$indicationSet} AND n.id = g.indication_normalized_id
 SQL;
 
-        /** @var list<array{dimension:string,bucket_key:?string,bucket_label:?string,primary_count:int|string,comparison_count:int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);
 
-        $result = [];
+        /** @var array<string, array<array-key, array{string, ?string, int, int}>> $cells dimension => cell => [key, label, primary, comparison]; PHP turns numeric cell keys into integers */
+        $cells = array_fill_keys(array_keys($dimensions), []);
+        $cells['gender'] = ['male' => ['male', null, 0, 0], 'female' => ['female', null, 0, 0], 'other' => ['other', null, 0, 0], 'unknown' => ['unknown', null, 0, 0]];
+        $primaryHospitals = [];
+        $comparisonHospitals = [];
         foreach ($rows as $row) {
-            $bucketKey = $row['bucket_key'] ?? '';
-            if ('' === $bucketKey) {
+            $dimension = $dimensionBySet[(int) $row['grouping_set']] ?? null;
+            if (null === $dimension) {
                 continue;
             }
+            [$keyColumn, $labelColumn] = $dimensions[$dimension];
+            $key = null === $row[$keyColumn] ? '' : (string) $row[$keyColumn];
+            if ('' === $key || ('gender' === $dimension && !isset($cells['gender'][$key]))) {
+                continue;
+            }
+            $label = null === $labelColumn || null === $row[$labelColumn] ? null : (string) $row[$labelColumn];
+            $primary = (int) $row['primary_count'];
+            $comparison = (int) $row['comparison_count'];
+            $cellKey = $key.(null === $labelColumn || 'indication_name' === $labelColumn ? '' : "\0".($label ?? ''));
+            [, , $primarySum, $comparisonSum] = $cells[$dimension][$cellKey] ?? [$key, $label, 0, 0];
+            $cells[$dimension][$cellKey] = [$key, $label, $primarySum + $primary, $comparisonSum + $comparison];
 
-            $result[] = new BenchmarkDistributionRow(
-                $row['dimension'],
-                $bucketKey,
-                $row['bucket_label'] ?? null,
-                (int) $row['primary_count'],
-                (int) $row['comparison_count'],
-            );
+            $heatmap = str_ends_with($dimension, '_heatmap');
+            if (!$withHospitals || ($heatmap && null === $label)) {
+                continue;
+            }
+            $hospitalCell = $dimension.'.'.$key.($heatmap ? '.'.$label : '');
+            $primaryHospitals[$hospitalCell] ??= [];
+            $comparisonHospitals[$hospitalCell] ??= [];
+            $hospitalId = (int) $row['hospital_id'];
+            if ($primary > 0) {
+                $primaryHospitals[$hospitalCell][] = $hospitalId;
+            }
+            if ($comparison > 0) {
+                $comparisonHospitals[$hospitalCell][] = $hospitalId;
+            }
         }
 
-        return $result;
+        $result = [];
+        foreach ($cells as $dimension => $buckets) {
+            foreach ($buckets as [$key, $label, $primary, $comparison]) {
+                $result[] = new BenchmarkDistributionRow($dimension, $key, $label, $primary, $comparison);
+            }
+        }
+
+        return [$result, $this->sortedHospitals($primaryHospitals), $this->sortedHospitals($comparisonHospitals)];
+    }
+
+    /**
+     * @param array<string, list<int>> $cells
+     *
+     * @return array<string, list<int>>
+     */
+    private function sortedHospitals(array $cells): array
+    {
+        foreach ($cells as $cell => $hospitalIds) {
+            sort($hospitalIds);
+            $cells[$cell] = $hospitalIds;
+        }
+
+        return $cells;
     }
 
     /**
@@ -589,17 +627,13 @@ SQL;
      *
      * @return array{array<string, list<int>>, array<string, list<int>>}
      */
-    private function fetchDistributionHospitals(
+    private function fetchIndicationHospitals(
         string $primaryPred,
         string $comparisonPred,
         array $params,
         array $types,
-        bool $indicationOnly,
     ): array {
         $branches = ['indication' => ['indication_normalized_id::text', 'indication_normalized_id IS NOT NULL']];
-        if (!$indicationOnly) {
-            $branches = [...DualSideHospitals::standardBranches(), 'urgency' => ['urgency_code::text', null], ...$branches];
-        }
 
         return DualSideHospitals::distribution($this->connection, $branches, $primaryPred, $comparisonPred, $params, $types);
     }

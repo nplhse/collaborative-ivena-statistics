@@ -12,7 +12,7 @@ Legend: **Full** = create/edit/delete; **Read** = index/detail only; **—** = n
 | Hospital | `HospitalCrudController` | Full | coordinates, access grants and timestamps on detail |
 | HospitalAccessGrant | `HospitalAccessGrantCrudController` | Full | permission mask UI |
 | Allocation | `AllocationCrudController` | Full | secondary transport/indications, notes |
-| Import | `ImportCrudController` | Limited edit | no NEW (pipeline-created); file metadata and blame on detail; links to rejects, batch items and job runs |
+| Import | `ImportCrudController` | Limited edit | no NEW (pipeline-created); file metadata, [format profile](../04-features/import/format-profile.md) and blame on detail; links to rejects, batch items and job runs |
 | ImportReject | `ImportRejectCrudController` | Read | |
 | ImportBatchRun | `ImportBatchRunCrudController` | Read | |
 | ImportBatchRunItem | `ImportBatchRunItemCrudController` | Read | |
