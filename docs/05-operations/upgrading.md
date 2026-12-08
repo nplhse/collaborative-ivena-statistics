@@ -71,6 +71,29 @@ If it is still 4 MB and the server has memory to spare, 16 to 32 MB usually keep
 applies per sort and hash operation of every connection, so size it against `max_connections`. This is a database
 setting, not part of the deploy; nothing in the application depends on it.
 
+### After the deploy: rebuild the closure volume projection if it failed (#2301)
+
+Before v0.4-beta, `app:statistics:rebuild-closure-volume-projection` failed when a closure or one of its comparison
+windows reached exactly 02:00 in the night the clocks go back (last Sunday of October), with
+`could not create unique index "uniq_closure_volume_hour_build_grain"`. The rebuild is all or nothing, so
+`closure_volume_hour` then kept its previous content, or stayed empty after a first build, and the volume burden cards
+showed "unavailable". Failed scheduled rebuilds are parked after three attempts. Check after the deploy:
+
+```bash
+php bin/console app:statistics:closure-rebuild-requests
+php bin/console dbal:run-sql "SELECT COUNT(*) FROM closure_volume_hour"
+```
+
+If a request is marked failed, the table is empty although closures were imported, or the last rebuild in the job log
+failed with that error, rebuild once (it also returns the closure burden cache to the new data):
+
+```bash
+php bin/console app:statistics:rebuild-closure-volume-projection
+php bin/console app:statistics:closure-rebuild-requests --retry-failed
+```
+
+A projection that was built without that error has no such hour and keeps the same numbers.
+
 ### After the deploy: re-aggregate the daily KPIs (#1912)
 
 Cancelled imports no longer count in the daily KPIs: neither as imports nor with their rows

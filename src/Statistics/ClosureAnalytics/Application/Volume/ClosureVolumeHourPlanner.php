@@ -143,7 +143,54 @@ final readonly class ClosureVolumeHourPlanner
             }
         }
 
-        return $ranges;
+        return $this->joinRepeatedHour($ranges);
+    }
+
+    /**
+     * Keeps the repeated hour of the night the clocks go back in one bucket, as {@see ClosureVolumeClock::split()}
+     * does within one range (#2301). A range boundary or window edge exactly at the start of the second pass
+     * (02:00 CET) would otherwise start a second bucket with the same wall-clock start as the first pass (02:00 CEST),
+     * and the projection grain holds one row per wall-clock start. Such a piece is added to the bucket of the first
+     * pass, which keeps its range (in or out of the closure): no new bucket starts at 02:00 CET.
+     *
+     * @param list<array{0: bool, 1: list<ClosureVolumeBucket>}> $ranges
+     *
+     * @return list<array{0: bool, 1: list<ClosureVolumeBucket>}>
+     */
+    private function joinRepeatedHour(array $ranges): array
+    {
+        /** @var list<array{int, bool, ClosureVolumeBucket}> $pieces range index, in closure, bucket */
+        $pieces = [];
+        foreach ($ranges as $range => [$inClosure, $buckets]) {
+            foreach ($buckets as $bucket) {
+                $previous = array_key_last($pieces);
+                if (null !== $previous) {
+                    [$previousRange, $previousInClosure, $last] = $pieces[$previous];
+                    if ($last->startKey() === $bucket->startKey() && $last->end == $bucket->start) {
+                        $pieces[$previous] = [$previousRange, $previousInClosure, new ClosureVolumeBucket(
+                            $last->start,
+                            $bucket->end,
+                            $last->weekday,
+                            $last->hour,
+                            $last->dayTimeBucket,
+                            $last->seconds + $bucket->seconds,
+                        )];
+
+                        continue;
+                    }
+                }
+                $pieces[] = [$range, $inClosure, $bucket];
+            }
+        }
+
+        /** @var array<int, array{0: bool, 1: list<ClosureVolumeBucket>}> $joined */
+        $joined = [];
+        foreach ($pieces as [$range, $inClosure, $bucket]) {
+            $joined[$range] ??= [$inClosure, []];
+            $joined[$range][1][] = $bucket;
+        }
+
+        return array_values($joined);
     }
 
     /**

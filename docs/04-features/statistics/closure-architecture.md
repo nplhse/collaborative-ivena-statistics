@@ -179,6 +179,16 @@ A pre-aggregated full hour is used only when the piece is exactly that hour.
 The detail allocation list uses the same half-open bound. Europe/Berlin wall
 time and absolute seconds are unchanged, including daylight-saving days.
 
+Pieces are keyed by their wall-clock start, like the stored timestamps. When
+the clocks go back, the repeated hour (02:00–03:00 on the last Sunday of
+October) is one piece that measures both passes, up to 7200 seconds. This also
+holds when a range boundary or a window edge falls exactly at the start of the
+second pass (02:00 CET): the second pass joins the piece of the first one and
+keeps its range, in or out of the closure (`ClosureVolumeHourPlanner`, #2301).
+A naive time in the repeated hour is read as CET, so a closure that ends at
+"02:00" that night keeps the whole repeated hour. When the clocks go forward,
+the hour 02:00 does not exist and has no piece.
+
 ## Build, memory, and publish
 
 Analysis is built per hospital in PostgreSQL. PHP does not materialise every

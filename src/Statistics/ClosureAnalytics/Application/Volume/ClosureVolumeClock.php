@@ -49,7 +49,8 @@ final class ClosureVolumeClock
 
     /**
      * Buckets are keyed by their wall-clock hour, like the stored timestamps. When the clocks go back,
-     * the repeated hour (e.g. 02:00–03:00) is one bucket that measures both passes (up to 7200 seconds).
+     * the repeated hour (e.g. 02:00–03:00) is one bucket that measures both passes (up to 7200 seconds). Across
+     * separate calls the planner joins the passes the same way ({@see ClosureVolumeHourPlanner::ranges()}, #2301).
      *
      * @return list<ClosureVolumeBucket>
      */

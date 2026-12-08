@@ -529,6 +529,59 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         );
     }
 
+    /**
+     * The rebuild around both daylight-saving switches of 2026 in Europe/Berlin (#2301), one closure per department:
+     *
+     * - 25 October 01:00–04:00: across the repeated hour, 4 hours; 02:00 is one bucket of 7200 seconds.
+     * - 25 October 05:00–06:00: the −3 h window starts at 02:00 CET; before #2301 this gave a second 02:00 bucket and
+     *   the rebuild failed on the unique grain index.
+     * - 24 October 20:00 until "02:00" (read as CET): the closure keeps the repeated hour as one bucket.
+     * - 29 March 01:00–04:00: across the missing hour, 2 hours, no bucket at 02:00.
+     */
+    public function testTheRebuildKeepsOneBucketPerWallClockHourAcrossDaylightSavingSwitches(): void
+    {
+        self::bootKernel();
+        self::mockTime(new \DateTimeImmutable('2026-11-30 12:00:00', new \DateTimeZone('Europe/Berlin')));
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $closures = [
+            'across' => ['2026-10-25 01:00:00', '2026-10-25 04:00:00'],
+            'edge' => ['2026-10-25 05:00:00', '2026-10-25 06:00:00'],
+            'ambiguous_end' => ['2026-10-24 20:00:00', '2026-10-25 02:00:00'],
+            'spring' => ['2026-03-29 01:00:00', '2026-03-29 04:00:00'],
+        ];
+        $events = [];
+        foreach ($closures as $name => [$startsAt, $endsAt]) {
+            $department = DepartmentFactory::createOne(['name' => 'DST '.$name]);
+            $events[$name] = $this->insertClosure($connection, $seed, (int) $department->getId(), $startsAt, $endsAt, 'dst-'.$name);
+        }
+        $this->rebuildAllocations($seed['importId']);
+        $this->rebuildClosureAnalysis();
+
+        self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
+
+        self::assertSame(0, (int) $connection->fetchOne(
+            'SELECT COUNT(*) FROM (SELECT 1 FROM closure_volume_hour GROUP BY event_id, scope, speciality_id, department_id, metric_kind, bucket_start HAVING COUNT(*) > 1) duplicated',
+        ));
+        $hours = function (string $name, bool $inClosure) use ($connection, $events): array {
+            /** @var array<string, int|string> $rows */
+            $rows = $connection->fetchAllKeyValue(
+                "SELECT TO_CHAR(bucket_start, 'YYYY-MM-DD HH24:MI'), bucket_seconds FROM closure_volume_hour
+                WHERE event_id = :event AND scope = 'department' AND metric_kind = 'emergency' AND in_closure = :in_closure ORDER BY bucket_start",
+                ['event' => $this->eventIdForClosure($connection, $events[$name]), 'in_closure' => $inClosure],
+                ['in_closure' => \Doctrine\DBAL\ParameterType::BOOLEAN],
+            );
+
+            return array_map(static fn (int|string $seconds): int => (int) $seconds, $rows);
+        };
+
+        self::assertSame(['2026-10-25 01:00' => 3600, '2026-10-25 02:00' => 7200, '2026-10-25 03:00' => 3600], $hours('across', true));
+        self::assertSame(7200, $hours('edge', false)['2026-10-25 02:00'] ?? null);
+        self::assertSame(7200, $hours('ambiguous_end', true)['2026-10-25 02:00'] ?? null);
+        self::assertArrayNotHasKey('2026-10-25 02:00', $hours('ambiguous_end', false));
+        self::assertSame(['2026-03-29 01:00' => 3600, '2026-03-29 03:00' => 3600], $hours('spring', true));
+    }
+
     public function testOngoingClosureHasNoFollowUpAndDoesNotTreatTheFutureAsZero(): void
     {
         self::bootKernel();
