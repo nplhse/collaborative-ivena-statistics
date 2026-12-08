@@ -38,7 +38,7 @@ final class ImportBatchRunCrudController extends AbstractCrudController
         return $crud
             ->setEntityLabelInSingular(new TranslatableMessage('admin.import_batch_run.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.import_batch_run.entity.plural', domain: 'admin'))
-            ->setDefaultSort(['startedAt' => 'DESC']);
+            ->setDefaultSort(['startedAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

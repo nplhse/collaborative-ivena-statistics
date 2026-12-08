@@ -37,7 +37,7 @@ final class UserOnboardingStepCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.user_onboarding_step.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.user_onboarding_step.entity.plural', domain: 'admin'))
             ->setSearchFields(['user.username', 'user.email'])
-            ->setDefaultSort(['completedAt' => 'DESC']);
+            ->setDefaultSort(['completedAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

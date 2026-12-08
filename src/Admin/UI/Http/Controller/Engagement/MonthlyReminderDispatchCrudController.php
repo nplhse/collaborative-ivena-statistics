@@ -63,7 +63,7 @@ final class MonthlyReminderDispatchCrudController extends AbstractCrudController
             ->setEntityLabelInPlural(new TranslatableMessage('admin.monthly_reminder_dispatch.entity.plural', domain: 'admin'))
             ->setPageTitle(Crud::PAGE_INDEX, new TranslatableMessage('ops.reminder_dispatch.title', domain: 'admin'))
             ->setSearchFields(['reportingPeriod', 'trigger', 'hospital.name'])
-            ->setDefaultSort(['sentAt' => 'DESC']);
+            ->setDefaultSort(['sentAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

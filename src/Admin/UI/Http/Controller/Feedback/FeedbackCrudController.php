@@ -73,7 +73,7 @@ final class FeedbackCrudController extends AbstractCrudController
             )
             ->setPageTitle(Crud::PAGE_DETAIL, static fn (Feedback $f): string => 'Feedback #'.($f->getId() ?? '?'))
             ->setSearchFields(['message', 'guestEmail', 'routeName', 'appVersion'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     /** The default list shows normal feedback only; quarantined entries are reviewed separately. */
