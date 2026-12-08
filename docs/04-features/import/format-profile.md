@@ -15,8 +15,8 @@ observer of `SplCsvRowReader`); there is no second pass over the file. `ImportFi
   kept as well.
 
 Every run that reads the file writes the profile again, so a reprocess fills it for imports from before v0.4-beta.
-Runs that never read the file (missing source file, superseded run, a legacy message without run id) leave the stored
-profile as it is. A file without a readable header has no profile.
+Runs that never read the file (missing source file, superseded run) leave the stored profile as it is. A legacy
+message without run id reads the file like a run and writes the profile too (#2337). A file without a readable header has no profile.
 
 ## Stored facts
 

@@ -144,6 +144,10 @@ them. The facts go into one reject (`FORMAT_UNSUPPORTED | Unsupported file layou
 | header columns … | records with another column count … | first at record …`, records counted with the header as
 record 1), which shows in the reject list of the import. Empty files keep the existing `no_rows` result.
 
+A legacy message without run id ([import-runs.md](import-runs.md#legacy-messages-and-deployment)) runs the same check
+(#2337): the import fails with the same reject before the rows of an earlier run are removed, only without an
+`ImportRun`.
+
 The same read records the [format profile](format-profile.md) of the file on the import (#1993), whether the check
 passes or not.
 

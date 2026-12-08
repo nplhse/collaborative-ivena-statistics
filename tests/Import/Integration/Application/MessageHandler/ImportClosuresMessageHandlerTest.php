@@ -108,6 +108,41 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertFalse($coverage->isEmpty());
     }
 
+    public function testLegacyMessageStoresTheFormatProfile(): void
+    {
+        ['id' => $id] = $this->arrangeRunnableImport();
+
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+
+        // #2337: a legacy message reads the file through the same structure check as a run.
+        $profile = $this->imports->find($id)?->getFormatProfile();
+        self::assertSame([1, ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT], [$profile?->records, $profile?->closureLayout()]);
+    }
+
+    public function testLegacyMessageWithAnUnsupportedLayoutFailsAndKeepsTheEarlierIntervals(): void
+    {
+        ['id' => $id, 'path' => $path] = $this->arrangeRunnableImport();
+        // The first message stores one interval.
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+        // #2337: a file of another layout (two columns only) is stopped before the earlier intervals are removed.
+        \file_put_contents($path, "\"Spalte A\";\"Spalte B\"\n\"1\";\"2\"\n");
+        $this->listenForOutcomes();
+
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+
+        self::assertSame([$id], $this->failed);
+        self::assertSame([], $this->completed);
+        $this->em->clear();
+        $import = $this->imports->find($id);
+        self::assertInstanceOf(Import::class, $import);
+        self::assertSame(ImportStatus::FAILED, $import->getStatus());
+        self::assertSame(1, $this->intervalCount($id), 'The earlier intervals stay.');
+        self::assertSame(2, $import->getFormatProfile()?->headerColumns);
+        $messages = $this->em->getConnection()->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id', ['id' => $id]);
+        self::assertCount(1, $messages);
+        self::assertStringContainsString('FORMAT_UNSUPPORTED', (string) $messages[0]);
+    }
+
     public function testSecondLegacyMessageReplacesTheIntervalsOfTheFirst(): void
     {
         ['id' => $id] = $this->arrangeRunnableImport();

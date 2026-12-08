@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Import\Application\Message\ImportAllocationsMessage;
+use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 
@@ -34,6 +35,36 @@ final class ImportAllocationsMessageHandlerFormatTest extends ImportAllocationsM
         $messages = $connection->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id', ['id' => $id]);
         self::assertCount(1, $messages);
         self::assertStringContainsString('FORMAT_UNSUPPORTED | Unsupported file layout | missing columns: fachbereich', (string) $messages[0]);
+    }
+
+    public function testALegacyMessageWithAnUnsupportedLayoutFailsBeforeTheRowsOfTheEarlierRunAreRemoved(): void
+    {
+        // #2337: a message without a run goes through the same structure check as a run.
+        ['id' => $id, 'csvPath' => $csvPath] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $this->handler()->__invoke(new ImportAllocationsMessage($id));
+        file_put_contents($csvPath, $this->singleRowCsv(['Fachbereich' => null]));
+
+        $this->handler()->__invoke(new ImportAllocationsMessage($id));
+
+        $this->em->clear();
+        $import = $this->imports->find($id);
+        self::assertInstanceOf(Import::class, $import);
+        self::assertSame(ImportStatus::FAILED, $import->getStatus());
+        self::assertSame(1, $this->countAllocationsForImport($id), 'the rows of the earlier run stay');
+        self::assertSame(26, $import->getFormatProfile()?->headerColumns, 'the profile describes the file that failed');
+        $messages = $this->em->getConnection()->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id', ['id' => $id]);
+        self::assertCount(1, $messages);
+        self::assertStringContainsString('FORMAT_UNSUPPORTED | Unsupported file layout | missing columns: fachbereich', (string) $messages[0]);
+    }
+
+    public function testALegacyMessageStoresTheFormatProfile(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+
+        $this->handler()->__invoke(new ImportAllocationsMessage($id));
+
+        self::assertSame(ImportStatus::COMPLETED, $this->imports->find($id)?->getStatus());
+        self::assertSame(27, $this->storedProfile($id)->headerColumns);
     }
 
     public function testEveryRunStoresTheFormatProfileOfTheFileItRead(): void
