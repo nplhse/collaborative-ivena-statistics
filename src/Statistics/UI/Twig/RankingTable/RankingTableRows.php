@@ -137,7 +137,7 @@ final readonly class RankingTableRows
 
     /**
      * @param list<TopListComparisonRow>                        $rows
-     * @param string                                            $locale share in the reader's locale (#2003)
+     * @param string                                            $locale           share in the reader's locale (#2003)
      * @param callable(StatisticWidgetNavigationTarget): string $url
      * @param (callable(CellSuppressionReason): string)|null    $suppressionLabel text of a hidden cell (#1858)
      *
