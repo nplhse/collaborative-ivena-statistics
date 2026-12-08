@@ -80,9 +80,9 @@ final class FileFormatProfileCollector implements CsvRecordObserverInterface
     }
 
     /**
-     * @param list<string> $unreadColumns
+     * @param list<string> $unknownColumns
      */
-    public function profile(int $headerColumns, int $recordsWithOtherColumnCount, array $unreadColumns, ?int $groupedRecords): ImportFileFormatProfile
+    public function profile(int $headerColumns, int $recordsWithOtherColumnCount, array $unknownColumns, ?int $groupedRecords): ImportFileFormatProfile
     {
         return new ImportFileFormatProfile(
             $this->encoding,
@@ -98,7 +98,7 @@ final class FileFormatProfileCollector implements CsvRecordObserverInterface
             $this->longestRecord,
             $headerColumns,
             $recordsWithOtherColumnCount,
-            $unreadColumns,
+            $unknownColumns,
             $groupedRecords,
         );
     }

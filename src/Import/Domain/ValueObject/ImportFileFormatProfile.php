@@ -15,7 +15,7 @@ namespace App\Import\Domain\ValueObject;
  *   break is not counted. Line breaks inside quoted fields are counted separately in `line_breaks_in_fields`.
  * - `quoted_fields` / `unquoted_fields`: fields of the header and the data records that start with a quote.
  * - `longest_record`: record number of the longest record, the header is record 1 (as in reject line numbers).
- * - `unread_columns`: normalized header names that the importer of the type does not read.
+ * - `unknown_columns`: normalized header names that the importer of the type does not read.
  * - `grouped_records`: closure records with several departments in one record (one value per line, #1003);
  *   null for other import types.
  *
@@ -34,7 +34,7 @@ namespace App\Import\Domain\ValueObject;
  *     longest_record: int|null,
  *     header_columns: int,
  *     records_with_other_column_count: int,
- *     unread_columns: list<string>,
+ *     unknown_columns: list<string>,
  *     grouped_records: int|null,
  * }
  */
@@ -57,7 +57,7 @@ final readonly class ImportFileFormatProfile
 
     /**
      * @param array{crlf: int, lf: int, cr: int} $recordEndings
-     * @param list<string>                       $unreadColumns
+     * @param list<string>                       $unknownColumns
      */
     public function __construct(
         public string $encoding,
@@ -73,7 +73,7 @@ final readonly class ImportFileFormatProfile
         public ?int $longestRecord,
         public int $headerColumns,
         public int $recordsWithOtherColumnCount,
-        public array $unreadColumns,
+        public array $unknownColumns,
         public ?int $groupedRecords,
     ) {
         foreach ([$lineBreaksInFields, $quotedFields, $unquotedFields, $records, $multiLineRecords, $maxLinesPerRecord, $longestRecordBytes, $headerColumns, $recordsWithOtherColumnCount, $groupedRecords ?? 0, ...array_values($recordEndings)] as $count) {
@@ -134,8 +134,8 @@ final readonly class ImportFileFormatProfile
             $parts[] = $layout;
         }
         $parts[] = \sprintf('%d columns', $this->headerColumns);
-        if ([] !== $this->unreadColumns) {
-            $parts[] = 'unread: '.implode(', ', $this->unreadColumns);
+        if ([] !== $this->unknownColumns) {
+            $parts[] = 'unknown: '.implode(', ', $this->unknownColumns);
         }
 
         return implode(' | ', $parts);
@@ -161,7 +161,7 @@ final readonly class ImportFileFormatProfile
             'longest_record' => $this->longestRecord,
             'header_columns' => $this->headerColumns,
             'records_with_other_column_count' => $this->recordsWithOtherColumnCount,
-            'unread_columns' => $this->unreadColumns,
+            'unknown_columns' => $this->unknownColumns,
             'grouped_records' => $this->groupedRecords,
         ];
     }
@@ -177,8 +177,8 @@ final readonly class ImportFileFormatProfile
         }
 
         $endings = $data['record_endings'] ?? null;
-        $unread = $data['unread_columns'] ?? null;
-        if (!\is_array($endings) || !\is_array($unread) || !\is_string($data['encoding'] ?? null) || !\is_bool($data['byte_order_mark'] ?? null)) {
+        $unknown = $data['unknown_columns'] ?? null;
+        if (!\is_array($endings) || !\is_array($unknown) || !\is_string($data['encoding'] ?? null) || !\is_bool($data['byte_order_mark'] ?? null)) {
             return null;
         }
         $recordEndings = [];
@@ -188,12 +188,12 @@ final readonly class ImportFileFormatProfile
             }
             $recordEndings[$key] = $endings[$key];
         }
-        $unreadColumns = [];
-        foreach ($unread as $column) {
+        $unknownColumns = [];
+        foreach ($unknown as $column) {
             if (!\is_string($column)) {
                 return null;
             }
-            $unreadColumns[] = $column;
+            $unknownColumns[] = $column;
         }
         $ints = [];
         foreach (['line_breaks_in_fields', 'quoted_fields', 'unquoted_fields', 'records', 'multi_line_records', 'max_lines_per_record', 'longest_record_bytes', 'header_columns', 'records_with_other_column_count'] as $key) {
@@ -223,7 +223,7 @@ final readonly class ImportFileFormatProfile
                 $longest,
                 $ints['header_columns'],
                 $ints['records_with_other_column_count'],
-                $unreadColumns,
+                $unknownColumns,
                 $grouped,
             );
         } catch (\InvalidArgumentException) {
