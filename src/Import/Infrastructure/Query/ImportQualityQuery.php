@@ -268,8 +268,8 @@ SQL;
                     null === $row['export_starts_at'] ? null : new \DateTimeImmutable($row['export_starts_at']),
                     null === $row['export_ends_at'] ? null : new \DateTimeImmutable($row['export_ends_at']),
                 ),
-                'in_period' => self::isTrue($row['in_period']),
-                'in_comparison' => self::isTrue($row['in_comparison']),
+                'in_period' => $this->isTrue($row['in_period']),
+                'in_comparison' => $this->isTrue($row['in_comparison']),
             ];
         }
 
@@ -317,7 +317,7 @@ SQL;
         }
     }
 
-    private static function isTrue(bool|string $value): bool
+    private function isTrue(bool|string $value): bool
     {
         return true === $value || 't' === $value || '1' === $value;
     }
