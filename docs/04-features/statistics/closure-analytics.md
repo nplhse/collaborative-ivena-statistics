@@ -472,6 +472,16 @@ period that runs until today the cards can therefore lag up to 24 hours behind
 the current time. After a manual change to the projection tables, clear it with
 `php bin/console cache:pool:clear cache.statistics.closure_volume`.
 
+After every successful volume rebuild the cache is warmed again (#1012): the rebuild queues
+`WarmClosureVolumeBurdenCache` with the hospitals it touched (`async_priority_low`, not inside the rebuild, so
+its lock and runtime stay the same). `ClosureVolumeBurdenWarmer` warms, for every user who may see one of
+these hospitals (owner and grants with the Statistics permission), the default overview, "my hospitals" and
+each touched hospital alone, without closure filters and in the default period. It builds the criteria like
+the frame does (scope redirect, statistics filter, closure filter), so the warmed keys are the ones the frame
+asks for; users with the same scope share an entry. It stops early while a closure rebuild is pending and
+after 100 distinct criteria, and logs `closure_volume_burden.warmed` with the counts, the duration and the peak
+memory. Other filter combinations stay lazy.
+
 The share divides the summed expectation during closures by the summed expected
 volume of the hospitals in scope (#1013). That denominator only counts time
 with closure data: per hospital, the selected period (or, for "all time", no
