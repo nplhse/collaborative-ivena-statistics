@@ -206,10 +206,11 @@ final class ImportCrudControllerTest extends WebTestCase
     public function testDetailUsesTheSingularForOneLinePerRecord(): void
     {
         $client = $this->createAdminClient();
-        $importId = $this->importWithFormatProfile(0, 1);
+        $importId = $this->importWithFormatProfile(0, 1, []);
 
-        $text = $client->request(Request::METHOD_GET, '/admin/import/'.$importId)->text();
-        self::assertStringContainsString('4 records, 0 of them over several lines (up to 1 line);', $text);
+        $crawler = $client->request(Request::METHOD_GET, '/admin/import/'.$importId);
+        self::assertStringContainsString('4 records, 0 of them over several lines (up to 1 line);', $crawler->text());
+        self::assertSame('None', trim($crawler->filter('dt:contains("Unknown columns") + dd, th:contains("Unknown columns") + td, .field-label:contains("Unknown columns") ~ *')->last()->text()));
     }
 
     public function testDetailUsesTheGermanSingularForOneLinePerRecord(): void
@@ -410,11 +411,14 @@ final class ImportCrudControllerTest extends WebTestCase
         ]);
     }
 
-    private function importWithFormatProfile(int $multiLineRecords = 2, int $maxLinesPerRecord = 3): int
+    /**
+     * @param list<string> $unknownColumns
+     */
+    private function importWithFormatProfile(int $multiLineRecords = 2, int $maxLinesPerRecord = 3, array $unknownColumns = ['gruppen_tag', '<b>x</b>']): int
     {
         $importId = (int) ImportFactory::createOne(['hospital' => HospitalFactory::createOne(), 'type' => ImportType::CLOSURE])->getId();
         $import = $this->storedImport($importId);
-        $import->applyFormatProfile(new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, $multiLineRecords, $maxLinesPerRecord, 180, 3, 13, 1, ['gruppen_tag', '<b>x</b>'], 1));
+        $import->applyFormatProfile(new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, $multiLineRecords, $maxLinesPerRecord, 180, 3, 13, 1, $unknownColumns, 1));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         return $importId;
