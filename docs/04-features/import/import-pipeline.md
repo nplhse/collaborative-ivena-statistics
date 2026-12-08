@@ -18,6 +18,13 @@ Source: CSV or plain-text files (`.csv`, `.txt`) uploaded through the import UI.
 
 Excel files (`.xls`, `.xlsx`) are **not** supported. The importer reads rows via `SplCsvRowReader`; users must export spreadsheet data as CSV first.
 
+The reader accepts UTF-8 (with or without byte order mark) and ISO-8859-1 (`EncodingDetector`), and LF, CRLF or CR
+line endings. A file that ends its lines with CR only (classic Mac, some macOS tools; #2338) is recognised by its first
+line break (`SplCsvStreamFactory::usesCrLineEndings()`, first 8 KB) and read through the stream filter
+`CrLineEndingFilter` after the conversion to UTF-8, which turns every lone CR into LF; a CR at the end of a read chunk
+waits for the next chunk, so a CRLF is never split. Files with LF or CRLF are read unchanged. The filtered stream is
+never rewound, because the filter keeps state between chunks.
+
 ## Who may upload
 
 The upload form (`/import/new`) is only offered to users who can submit it (#1351). `ImportUploadTargets` lists, per import type, the hospitals the user may upload to; the form offers only those hospitals and types, the type field shows only the types allowed for the chosen hospital (Stimulus controller `import-type-fields`), and the controller checks the submitted combination again. A participant without any upload right is sent to the import list with a notice.
