@@ -9,6 +9,7 @@ use App\Import\Domain\Enum\ImportExportPeriodSource;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Domain\Traits\Blamable;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
@@ -108,6 +109,16 @@ class Import implements \Stringable
     #[Audit\AuditIgnore]
     #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     private ?array $dataCoverage = null;
+
+    /**
+     * Format facts of the source file (see ImportFileFormatProfile, #1993), written whenever a run reads the file.
+     * Null until a run read the file with this feature.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    private ?array $formatProfile = null;
 
     /**
      * The target hospital was chosen through the development-only hospital override (#878).
@@ -472,6 +483,20 @@ class Import implements \Stringable
     public function getDataCoverage(): ?ImportDataCoverage
     {
         return ImportDataCoverage::fromArray($this->dataCoverage);
+    }
+
+    public function getFormatProfile(): ?ImportFileFormatProfile
+    {
+        return ImportFileFormatProfile::fromArray($this->formatProfile);
+    }
+
+    public function applyFormatProfile(?ImportFileFormatProfile $profile): void
+    {
+        $data = $profile?->toArray();
+        // Loose comparison: jsonb does not keep the key order, so an unchanged profile causes no update.
+        if ($data != $this->formatProfile) {
+            $this->formatProfile = $data;
+        }
     }
 
     /**
