@@ -11,32 +11,34 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <div class="d-flex align-items-start justify-content-between gap-3">
+    <twig:PageHeader
+        :pretitle="'stats.top_lists.index.pretitle'|trans({}, 'statistics')"
+        :title="'stats.top_lists.page_title'|trans({}, 'statistics')"
+        pretitleTestId="stats-heading-subtitle"
+        titleTestId="stats-heading-title"
+    >
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
                 { label: t('link.stats.top_lists', {}, 'shared') }
             ]" />
-
-            <div class="flex-shrink-0 d-print-none mt-2">
-                {{ include('@Statistics/_data_quality_indicator.html.twig') }}
-            </div>
-        </div>
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col">
-                    <div class="page-pretitle" data-testid="stats-heading-subtitle">
-                        {{ 'stats.top_lists.index.pretitle'|trans({}, 'statistics') }}
-                    </div>
-                    <h2 class="page-title" data-testid="stats-heading-title">
-                        {{ 'stats.top_lists.page_title'|trans({}, 'statistics') }}
-                    </h2>
-                </div>
-                {{ include('@Statistics/_header_controls.html.twig') }}
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="meta">
+            {{ include('@Statistics/_data_quality_indicator.html.twig') }}
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig') }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

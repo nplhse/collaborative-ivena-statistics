@@ -26,7 +26,6 @@
             {{ include('@Statistics/_data_quality_indicator.html.twig') }}
         </twig:block>
         <twig:block name="actions">
-            <twig:Content:HelpLink key="statistics.benchmarks" />
             <twig:FilterDrawerTrigger
                 drawerId="statistics-filters-drawer"
                 :activeCount="statsFilterDrawer.activeCount|default(0)"
@@ -34,6 +33,12 @@
                 openTestId="statistics-filters-drawer-trigger"
                 clearTestId="statistics-filters-clear"
             />
+        </twig:block>
+        <twig:block name="utilityActions">
+            <twig:Content:HelpLink key="statistics.benchmarks" />
+        </twig:block>
+        <twig:block name="trailingActions">
+            {# The benchmark selection sets the page's context, like scope and period elsewhere (#954). #}
             <button type="button"
                     class="btn btn-outline-primary"
                     data-bs-toggle="modal"
