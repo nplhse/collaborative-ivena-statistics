@@ -14,9 +14,11 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
+use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\Message\WarmClosureVolumeBurdenCache;
 use App\Statistics\Application\MessageHandler\WarmClosureVolumeBurdenCacheHandler;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenWarmer;
+use App\Tests\Statistics\Support\DenyingHospitalScopeAccess;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -160,6 +162,26 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
             "INSERT INTO closure_rebuild_request (kind, hospital_id, requested_at) VALUES ('volume', :hospital, :now)",
             ['hospital' => $this->northId, 'now' => self::NOW],
         );
+
+        $warmed = $this->warmer()->warm(null);
+
+        self::assertSame(0, $warmed);
+    }
+
+    public function testSkipsAHospitalThatNoLongerExists(): void
+    {
+        $this->rebuild();
+
+        $warmed = $this->warmer()->warm([$this->southId + 1000]);
+
+        self::assertSame(0, $warmed);
+    }
+
+    public function testSkipsUsersWhoMayNotSelectTheHospitalScope(): void
+    {
+        // Owner and grantee always pass this check today; the warmer still asks it, like the hospital scope of the page.
+        self::getContainer()->set(HospitalAccessInterface::class, new DenyingHospitalScopeAccess());
+        $this->rebuild();
 
         $warmed = $this->warmer()->warm(null);
 
