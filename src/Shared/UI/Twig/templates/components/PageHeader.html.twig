@@ -16,6 +16,13 @@
 
     <div class="{{ this.pageHeaderClass }}">
         <div class="row g-2 align-items-center page-header__row">
+            {% set leadingHtml %}{% block leading %}{% endblock %}{% endset %}
+            {% if leadingHtml|trim is not empty %}
+                {# Detail pages: an avatar or icon before the title (#954). #}
+                <div class="col-auto page-header__leading">
+                    {{ leadingHtml|raw }}
+                </div>
+            {% endif %}
             <div class="col min-w-0 page-header__heading">
                 {% if pretitle %}
                     <div class="page-pretitle"{% if pretitleTestId %} data-testid="{{ pretitleTestId }}"{% endif %}>{{ pretitle }}</div>
