@@ -21,7 +21,7 @@ final class ScopeCasesPerHospitalQueryTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
         $this->insertFixture($connection);
-        $query = new ScopeCasesPerHospitalQuery($connection);
+        $query = self::getContainer()->get(ScopeCasesPerHospitalQuery::class);
         $from = new \DateTimeImmutable('2025-12-01 00:00:00');
 
         self::assertSame(
@@ -39,6 +39,41 @@ final class ScopeCasesPerHospitalQueryTest extends KernelTestCase
                 $this->sortedRows($query->byLocationAndTier($from)),
             ],
         );
+    }
+
+    public function testCachedResultsFollowAWriteToTheProjection(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertFixture($connection);
+        $query = self::getContainer()->get(ScopeCasesPerHospitalQuery::class);
+        $from = new \DateTimeImmutable('2025-12-01 00:00:00');
+        $before = $this->sorted($query->byState($from));
+
+        $connection->executeStatement('UPDATE allocation_stats_projection SET created_at = :at WHERE id = 4', ['at' => '2025-12-02 08:00:00']);
+
+        // Case 4 moves into the window: state 2 has two cases of hospital 20 instead of one.
+        self::assertSame([[1 => [10 => 2], 2 => [20 => 1]], [1 => [10 => 2], 2 => [20 => 2]]], [$before, $this->sorted($query->byState($from))]);
+    }
+
+    public function testABoundaryWithTheSameFirstRowSharesTheCachedResult(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertFixture($connection);
+        $query = self::getContainer()->get(ScopeCasesPerHospitalQuery::class);
+        $query->byState(new \DateTimeImmutable('2026-01-01 00:00:00'));
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        $holder->reset();
+
+        // The first row since either boundary is case 2 (2026-03-15), so both select cases 2 and 3.
+        $cases = $this->sorted($query->byState(new \DateTimeImmutable('2026-02-01 00:00:00')));
+        $grouped = 0;
+        foreach ($holder->getData() as $queries) {
+            foreach ($queries as $sql) {
+                $grouped += str_contains((string) $sql['sql'], 'GROUP BY') ? 1 : 0;
+            }
+        }
+
+        self::assertSame([[1 => [10 => 1], 2 => [20 => 1]], 0], [$cases, $grouped]);
     }
 
     /**
