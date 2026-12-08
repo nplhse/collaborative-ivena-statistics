@@ -80,7 +80,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         $this->assertSelectorNotExists('[data-testid="stats-data-quality-dimensions-table"]');
     }
 
-    public function testHelpLinkLeadsTheSecondaryActionsAfterTheFilter(): void
+    public function testPrintAndHelpComeLastBeforeTheScope(): void
     {
         $client = $this->createClientAsRoleUser();
         HelpPages::article(HelpPages::root(), 'Statistics overview', '/help/statistics-overview', '<p>Text</p>', 0, ['helpKey' => 'statistics.overview']);
@@ -92,10 +92,10 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             static fn ($list): bool => $list->filter('[data-testid="print-action"]')->count() > 0,
         );
         self::assertCount(1, $actions);
-        // Header order (#954): the filter first, then the secondary actions led by help and print, then the scope.
+        // Header order (#954): the filter first, the utility actions print and help last before the scope.
         $html = $actions->html();
         $positions = [];
-        foreach (['statistics-filters-drawer-trigger', 'help-link', 'print-action', 'stats-analysis-context-trigger'] as $testId) {
+        foreach (['statistics-filters-drawer-trigger', 'print-action', 'help-link', 'stats-analysis-context-trigger'] as $testId) {
             $position = strpos($html, 'data-testid="'.$testId.'"');
             self::assertNotFalse($position, $testId);
             $positions[] = $position;

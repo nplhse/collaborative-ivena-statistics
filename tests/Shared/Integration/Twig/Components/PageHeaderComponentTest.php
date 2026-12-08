@@ -84,6 +84,45 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertSame($sorted, $positions, 'Primary action, More menu with the secondary actions, trailing action.');
     }
 
+    public function testUtilityActionsFollowTheSecondaryActionsInTheirOwnMenuGroup(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'Insight',
+            ],
+            null,
+            [
+                'secondaryActions' => '<a class="btn" href="/details" data-testid="secondary-link">Details</a>',
+                'utilityActions' => '<a class="btn btn-icon" href="/help" aria-label="Help" data-testid="help">?</a>',
+            ],
+        );
+
+        self::assertMatchesRegularExpression(
+            '/data-testid="page-header-more-secondary".*data-testid="secondary-link".*data-testid="page-header-more-utilities".*data-testid="help"/s',
+            $html,
+        );
+        self::assertStringContainsString('page-header__more-group page-header__more-group--utility', $html);
+    }
+
+    public function testUtilityActionsAloneStillGetTheMoreMenu(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'Imports',
+            ],
+            null,
+            [
+                'utilityActions' => '<a class="btn btn-icon" href="/help" aria-label="Help" data-testid="help">?</a>',
+            ],
+        );
+
+        self::assertStringContainsString('data-testid="page-header-more-toggle"', $html);
+        self::assertStringContainsString('data-testid="page-header-more-utilities"', $html);
+        self::assertStringNotContainsString('data-testid="page-header-more-secondary"', $html);
+    }
+
     public function testOmitsMoreMenuWithoutSecondaryActions(): void
     {
         $html = (string) $this->renderTwigComponent(

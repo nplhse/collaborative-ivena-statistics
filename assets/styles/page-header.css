@@ -4,7 +4,8 @@
  * - The title never gets squeezed or covered: it keeps at least 18rem next to the actions; when the actions do not
  *   fit beside it, they wrap into a row of their own below the title.
  * - Below md the actions always start their own row, right-aligned like on wider screens.
- * - Secondary actions sit inline from xl and in a "More" dropdown below. The toggle reads "More" with a caret on
+ * - Secondary actions sit inline from xl and in a "More" dropdown below. Utility actions (print, help) follow them,
+ *   in the menu below a divider. The toggle reads "More" with a caret on
  *   tablets and is an icon only on phones.
  * - Phones: "More" shows only its icon. The filter drawer trigger drops its label only when a primary action shares
  *   its row; the count and the clear button stay. Both names stay available to screen readers.
@@ -39,7 +40,8 @@
 /* From xl the "More" menu dissolves: its toggle is hidden and its items join the action row. */
 @media (min-width: 1200px) {
     .page-header__more,
-    .page-header__more > .page-header__more-menu {
+    .page-header__more > .page-header__more-menu,
+    .page-header__more-group {
         display: contents;
     }
 
@@ -85,8 +87,25 @@
     }
 }
 
+/*
+ * print.css hides the print action on pages without lazily loaded sections. A menu group with nothing else in it,
+ * and a "More" menu left without entries, are hidden with it.
+ */
+.page:not(:has(.page-body turbo-frame[src][loading])) .page-header__more-group:not(:has(> :not(.print-action))),
+.page:not(:has(.page-body turbo-frame[src][loading]))
+    .page-header__more:not(:has(.page-header__more-group > :not(.print-action))) {
+    display: none;
+}
+
 /* Below xl the secondary actions are menu entries: full width, left aligned, without button chrome. */
 @media (max-width: 1199.98px) {
+    /* Utility actions (print, help) come last, below a divider like Bootstrap's .dropdown-divider. */
+    .page-header__more-group + .page-header__more-group--utility {
+        margin-top: var(--tblr-dropdown-divider-margin-y, 0.25rem);
+        padding-top: var(--tblr-dropdown-divider-margin-y, 0.25rem);
+        border-top: var(--tblr-border-width) solid var(--tblr-dropdown-divider-bg, var(--tblr-border-color));
+    }
+
     .page-header__more-menu {
         min-width: 14rem;
         max-width: calc(100vw - 2rem);

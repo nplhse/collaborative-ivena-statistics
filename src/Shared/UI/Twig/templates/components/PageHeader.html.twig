@@ -33,13 +33,19 @@
             </div>
             {% set actionsHtml %}{% block actions %}{% endblock %}{% endset %}
             {% set secondaryActionsHtml %}{% block secondaryActions %}{% endblock %}{% endset %}
+            {% set utilityActionsHtml %}{% block utilityActions %}{% endblock %}{% endset %}
             {% set trailingActionsHtml %}{% block trailingActions %}{% endblock %}{% endset %}
-            {% if actionsHtml|trim is not empty or secondaryActionsHtml|trim is not empty or trailingActionsHtml|trim is not empty %}
-                {# Order at every width (#954): primary actions, secondary actions (a "More" menu below xl), trailing actions. #}
+            {% set hasSecondary = secondaryActionsHtml|trim is not empty %}
+            {% set hasUtility = utilityActionsHtml|trim is not empty %}
+            {% if actionsHtml|trim is not empty or hasSecondary or hasUtility or trailingActionsHtml|trim is not empty %}
+                {#
+                    Order at every width (#954): primary actions, then the "More" menu (secondary actions, a divider,
+                    utility actions such as print and help; inline from xl), then trailing actions.
+                #}
                 <div class="col-auto ms-auto d-print-none page-header__actions">
                     <div class="{{ actionsClass }}"{% if actionsTestId %} data-testid="{{ actionsTestId }}"{% endif %}>
                         {{ actionsHtml|raw }}
-                        {% if secondaryActionsHtml|trim is not empty %}
+                        {% if hasSecondary or hasUtility %}
                             {# Rendered once: from xl the menu dissolves into the row, so ids and test ids stay unique. #}
                             {% set moreLabel = 'page_header.more'|trans({}, 'shared') %}
                             <div class="dropdown page-header__more" data-testid="page-header-more">
@@ -54,7 +60,16 @@
                                     <span class="page-header__more-label">{{ moreLabel }}</span>
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end page-header__more-menu" data-testid="page-header-more-menu">
-                                    {{ secondaryActionsHtml|raw }}
+                                    {% if hasSecondary %}
+                                        <div class="page-header__more-group" data-testid="page-header-more-secondary">
+                                            {{ secondaryActionsHtml|raw }}
+                                        </div>
+                                    {% endif %}
+                                    {% if hasUtility %}
+                                        <div class="page-header__more-group page-header__more-group--utility" data-testid="page-header-more-utilities">
+                                            {{ utilityActionsHtml|raw }}
+                                        </div>
+                                    {% endif %}
                                 </div>
                             </div>
                         {% endif %}

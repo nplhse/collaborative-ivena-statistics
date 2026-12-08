@@ -173,10 +173,13 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 - **Phones (below 768 px):** the actions always start their own row, right-aligned as on wider screens.
 - **Three action slots, in this order at every width:**
   - `actions`: the primary action (`btn-primary`) or, on pages without one, the filter drawer trigger.
-  - `secondaryActions`: help, print, links to related views and mode switches such as "Compare". From xl (1200 px)
-    they sit inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids
-    `page-header-more-toggle` and `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows
-    only an icon on phones.
+  - `secondaryActions`: links to related views and mode switches such as "Compare". From xl (1200 px) they sit
+    inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids `page-header-more-toggle` and
+    `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows only an icon on phones.
+  - `utilityActions`: print and help, in that order. They follow the secondary actions: inline from xl, and at the
+    end of the "More" menu below xl, separated by a divider (test id `page-header-more-utilities`). A group that holds
+    only the print action, which `print.css` hides on pages without lazily loaded sections, is hidden with it, and so
+    is a "More" menu left without entries.
   - `trailingActions`: controls that set the page's context, such as the statistics scope and period selector. A
     list's search field belongs to the list, not here: see [DataTable](#search-field).
 - **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
@@ -199,7 +202,7 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 | `actionsClass` | `btn-list` | Class of the actions wrapper |
 | `actionsTestId` | `null` | `data-testid` on the actions wrapper |
 
-Slots: `breadcrumbs`, `meta`, `title`, `context`, `actions`, `secondaryActions`, `trailingActions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` is empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger) for `actions`, `@Statistics/_header_secondary_actions.html.twig` (help, print, related views, compare) for `secondaryActions` and `@Statistics/_header_scope_actions.html.twig` (scope and period) for `trailingActions`. `@Statistics/_header_actions.html.twig` renders all three in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
+Slots: `breadcrumbs`, `meta`, `title`, `context`, `actions`, `secondaryActions`, `utilityActions`, `trailingActions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` and `utilityActions` are empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger) for `actions`, `@Statistics/_header_secondary_actions.html.twig` (related views, compare) for `secondaryActions`, `@Statistics/_header_utility_actions.html.twig` (print, help) for `utilityActions` and `@Statistics/_header_scope_actions.html.twig` (scope and period) for `trailingActions`. `@Statistics/_header_actions.html.twig` renders all four in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
 
 ```twig
 <twig:PageHeader
@@ -215,6 +218,9 @@ Slots: `breadcrumbs`, `meta`, `title`, `context`, `actions`, `secondaryActions`,
     </twig:block>
     <twig:block name="secondaryActions">
         {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+    </twig:block>
+    <twig:block name="utilityActions">
+        {{ include('@Statistics/_header_utility_actions.html.twig') }}
     </twig:block>
     <twig:block name="trailingActions">
         {{ include('@Statistics/_header_scope_actions.html.twig') }}
