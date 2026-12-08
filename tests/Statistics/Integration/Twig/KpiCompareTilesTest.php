@@ -10,28 +10,42 @@ use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Contracts\Translation\LocaleAwareInterface;
+use Symfony\Component\Translation\LocaleSwitcher;
 use Twig\Environment;
 
 final class KpiCompareTilesTest extends KernelTestCase
 {
+    protected function tearDown(): void
+    {
+        if (self::$booted) {
+            self::getContainer()->get(LocaleSwitcher::class)->reset();
+        }
+
+        parent::tearDown();
+    }
+
     public function testShareDeltaIsLabelledAsPercentagePoints(): void
     {
-        // 25,0 % vs. 20,0 %: 5,0 percentage points apart, a relative change of +25 %.
+        // 25.0% vs. 20.0%: 5.0 percentage points apart, a relative change of +25%.
         $html = $this->render('en', [$this->physicianShare()]);
 
-        self::assertStringContainsString('25,0%', $html);
-        self::assertStringContainsString('20,0%', $html);
-        self::assertMatchesRegularExpression('/\+5,0\s+<span title="percentage points \(difference between two shares\)">/', $html);
+        self::assertStringContainsString('25.0%', $html);
+        self::assertStringContainsString('20.0%', $html);
+        self::assertMatchesRegularExpression('/\+5.0\s+<span title="percentage points \(difference between two shares\)">/', $html);
         self::assertStringContainsString('<span aria-hidden="true">pp</span>', $html);
         self::assertStringContainsString('<span class="visually-hidden">percentage points (difference between two shares)</span>', $html);
-        self::assertStringNotContainsString('+5,0%', $html);
+        self::assertStringNotContainsString('+5.0%', $html);
     }
 
     public function testShareDeltaUsesGermanUnit(): void
     {
         $html = $this->render('de', [$this->physicianShare()]);
 
+        // German separators (#2003): 25,0 % vs. 20,0 %, +5,0 percentage points, ratio 1,3 (1.25 rounded half up).
+        self::assertStringContainsString('25,0%', $html);
+        self::assertStringContainsString('20,0%', $html);
+        self::assertMatchesRegularExpression('/\+5,0\s+<span title="Prozentpunkte/', $html);
+        self::assertStringContainsString('1,3×', $html);
         self::assertStringContainsString('<span aria-hidden="true">%-Punkte</span>', $html);
         self::assertStringContainsString('title="Prozentpunkte (Differenz zweier Anteile)"', $html);
     }
@@ -55,7 +69,7 @@ final class KpiCompareTilesTest extends KernelTestCase
 
         self::assertStringContainsString('data-testid="test-total-ratio-unavailable"', $html);
         self::assertStringContainsString('<span class="visually-hidden">Ratio not computable: the comparison value is 0</span>', $html);
-        self::assertStringNotContainsString('0,0×', $html);
+        self::assertStringNotContainsString('0.0×', $html);
         self::assertStringContainsString('+5', $html);
     }
 
@@ -70,29 +84,64 @@ final class KpiCompareTilesTest extends KernelTestCase
 
     public function testMissingValueIsShownAsDashWithoutDifference(): void
     {
-        // #1788: an empty month has no median age; the comparison month has 40. No "0,0 vs 40", no difference.
+        // #1788: an empty month has no median age; the comparison month has 40. No "0.0 vs 40", no difference.
         $html = $this->render('en', [
             new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years),
         ]);
         $tile = new Crawler($html)->filter('[data-testid="test-median_age"]');
 
-        self::assertSame(['—', '40,0'], [
+        self::assertSame(['—', '40.0'], [
             trim($tile->filter('.h3')->eq(0)->text()),
             trim($tile->filter('.h3')->eq(1)->text()),
         ]);
-        self::assertStringNotContainsString('0,0', str_replace('40,0', '', $tile->html()));
+        self::assertStringNotContainsString('0.0', str_replace('40.0', '', $tile->html()));
         self::assertStringNotContainsString('ratio-unavailable', $tile->html());
     }
 
     public function testDefinedRatioIsShown(): void
     {
-        // 120 vs. 100 cases: ratio 1,2.
+        // 120 vs. 100 cases: ratio 1.2.
         $html = $this->render('en', [
             new BenchmarkMetric(BenchmarkMetricKey::Total, 120.0, 100.0, 20.0, 20.0, 1.2, BenchmarkMetricFormat::Count),
         ]);
 
-        self::assertStringContainsString('1,2×', $html);
+        self::assertStringContainsString('1.2×', $html);
         self::assertStringNotContainsString('ratio-unavailable', $html);
+    }
+
+    /**
+     * Same digits in both languages, only the separators change (#2003): 1234 vs. 1000 cases is +234, ratio 1.234 → 1.2.
+     */
+    public function testCountsUseTheReadersThousandsSeparator(): void
+    {
+        $metric = new BenchmarkMetric(BenchmarkMetricKey::Total, 1234.0, 1000.0, 234.0, 23.4, 1.234, BenchmarkMetricFormat::Count);
+
+        $english = new Crawler($this->render('en', [$metric]))->filter('[data-testid="test-total"]');
+        $german = new Crawler($this->render('de', [$metric]))->filter('[data-testid="test-total"]');
+
+        foreach (['1,234', '1,000', '+234'] as $englishValue) {
+            self::assertStringContainsString($englishValue, $english->text());
+        }
+        foreach (['1.234', '1.000', '+234'] as $germanValue) {
+            self::assertStringContainsString($germanValue, $german->text());
+        }
+        self::assertStringContainsString('1.2×', $english->html());
+        self::assertStringContainsString('1,2×', $german->html());
+    }
+
+    /**
+     * A difference that rounds to zero from below stays "0.0", as before; format_number alone would print "-0.0".
+     */
+    public function testANegativeDifferenceThatRoundsToZeroHasNoMinusSign(): void
+    {
+        // Physician share 19.96% vs. 20.0%: -0.04 pp, shown as 0.0.
+        $metric = new BenchmarkMetric(BenchmarkMetricKey::WithPhysician, 19.96, 20.0, -0.04, -0.2, 0.998, BenchmarkMetricFormat::Percent);
+
+        $english = new Crawler($this->render('en', [$metric]))->filter('[data-testid="test-with_physician"] .h2');
+        $german = new Crawler($this->render('de', [$metric]))->filter('[data-testid="test-with_physician"] .h2');
+
+        self::assertMatchesRegularExpression('/^0\.0\s/', trim($english->text()));
+        self::assertMatchesRegularExpression('/^0,0\s/', trim($german->text()));
     }
 
     /**
@@ -148,9 +197,8 @@ final class KpiCompareTilesTest extends KernelTestCase
     private function render(string $locale, array $metrics): string
     {
         self::bootKernel();
-        $translator = self::getContainer()->get('translator');
-        self::assertInstanceOf(LocaleAwareInterface::class, $translator);
-        $translator->setLocale($locale);
+        // The switcher sets the translator and the PHP default locale, which format_number reads (#2003).
+        self::getContainer()->get(LocaleSwitcher::class)->setLocale($locale);
 
         $twig = self::getContainer()->get(Environment::class);
 

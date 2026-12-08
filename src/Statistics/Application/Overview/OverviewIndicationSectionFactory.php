@@ -78,7 +78,7 @@ final readonly class OverviewIndicationSectionFactory
                 $previousCount = $previousCounts[$row['indicationId']] ?? 0;
             }
 
-            [$trendDisplay, $trendTone] = $this->formatTrend($count, $previousCount);
+            [$trendDisplay, $trendTone] = $this->formatTrend($count, $previousCount, $request->getLocale());
 
             $rows[] = new OverviewIndicationRow(
                 $rank,
@@ -180,7 +180,7 @@ final readonly class OverviewIndicationSectionFactory
     /**
      * @return array{?string, ?string}
      */
-    private function formatTrend(int $current, ?int $previous): array
+    private function formatTrend(int $current, ?int $previous, string $locale): array
     {
         if (null === $previous) {
             return [null, null];
@@ -197,6 +197,6 @@ final readonly class OverviewIndicationSectionFactory
 
         $tone = $delta > 0 ? 'success' : 'danger';
 
-        return [($delta >= 0 ? '+' : '').number_format($delta, 1, ',', '.').'%', $tone];
+        return [LocaleNumberFormat::percent($delta, 1, $locale, signed: true), $tone];
     }
 }

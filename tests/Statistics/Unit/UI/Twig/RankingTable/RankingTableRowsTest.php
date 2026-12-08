@@ -71,7 +71,7 @@ final class RankingTableRowsTest extends TestCase
 
     public function testFromInsightValuesFormatsRankCountShareAndExploreAction(): void
     {
-        $rows = $this->rows()->fromInsightValues([
+        $rows = $this->rows('de')->fromInsightValues([
             new InsightValueRow(
                 id: 4,
                 label: 'STEMI',
@@ -217,7 +217,7 @@ final class RankingTableRowsTest extends TestCase
         $rows = RankingTableRows::fromComparisonSide([
             $this->comparisonRow(rankA: null, countA: null, shareA: null, labelTarget: $target),
             $this->comparisonRow(rankA: 2, countA: 8, shareA: 12.5),
-        ], false, 'stats-top-lists-comparison-table-a', static fn (StatisticWidgetNavigationTarget $navigationTarget): string => '/'.$navigationTarget->route);
+        ], false, 'stats-top-lists-comparison-table-a', 'de', static fn (StatisticWidgetNavigationTarget $navigationTarget): string => '/'.$navigationTarget->route);
 
         self::assertSame('—', $rows[0]->rank);
         self::assertSame('—', $rows[0]->count);
@@ -237,14 +237,14 @@ final class RankingTableRowsTest extends TestCase
         $rows = RankingTableRows::fromComparisonSide([
             $this->comparisonRow(rankB: 1, countB: 9, shareB: 4.0, deltaCount: 3, deltaShare: -1.5, rankMovement: 2),
             $this->comparisonRow(identity: 'new', rankB: 4, countB: 1, shareB: 0.4, deltaCount: 1, deltaShare: 0.4, rankMovement: 4, onlyInB: true),
-        ], true, 'stats-top-lists-comparison-table-b', static fn (): string => '/label');
+        ], true, 'stats-top-lists-comparison-table-b', 'en', static fn (): string => '/label');
 
         self::assertNotNull($rows[0]->rankShift);
         self::assertFalse($rows[0]->rankShift->entered);
         self::assertSame(2, $rows[0]->rankShift->rankDelta);
         self::assertSame(3, $rows[0]->countDelta);
         self::assertSame(-1.5, $rows[0]->shareDelta);
-        self::assertSame('4,0%', $rows[0]->share);
+        self::assertSame('4.0%', $rows[0]->share);
         self::assertNotNull($rows[1]->rankShift);
         self::assertTrue($rows[1]->rankShift->entered);
         self::assertNull($rows[1]->countDelta);
@@ -326,11 +326,26 @@ final class RankingTableRowsTest extends TestCase
         self::assertSame(['40', null, null], [$sideB->count, $sideB->countDelta, $sideB->shareDelta]);
     }
 
-    private function rows(): RankingTableRows
+    public function testFromInsightValuesFormatsTheCountInTheReadersLocale(): void
     {
+        $row = new InsightValueRow(id: 4, label: 'STEMI', count: 1200, url: '/statistics/insights/indications/4', shareDisplay: '12.5%', rank: 2);
+
+        self::assertSame('1.200', $this->rows('de')->fromInsightValues([$row], 'explore')[0]->count);
+        self::assertSame('1,200', $this->rows('en')->fromInsightValues([$row], 'explore')[0]->count);
+    }
+
+    private function rows(?string $locale = null): RankingTableRows
+    {
+        $requestStack = new RequestStack();
+        if (null !== $locale) {
+            $request = Request::create('/statistics/insights');
+            $request->setLocale($locale);
+            $requestStack->push($request);
+        }
+
         return new RankingTableRows(
             new StatisticsNavigationUrlBuilder($this->createStub(UrlGeneratorInterface::class)),
-            new RequestStack(),
+            $requestStack,
             new CellSuppressionLabel(new IdentityTranslator()),
         );
     }

@@ -61,19 +61,19 @@
                 {% if profile.phase.lineSuppressed %}
                     <div class="h3 mb-0">—</div>
                 {% else %}
-                    <div class="h3 mb-0" data-testid="closure-profile-phase-rate">{{ profile.phase.observedMean is null ? '—' : profile.phase.observedMean|number_format(2, ',', '.') }}</div>
+                    <div class="h3 mb-0" data-testid="closure-profile-phase-rate">{{ profile.phase.observedMean is null ? '—' : profile.phase.observedMean|format_number({fraction_digit: 2, rounding_mode: 'halfup'}) }}</div>
                     <div class="text-muted small">
                         {{ 'stats.closure.profile.phase.deviation'|trans({}, 'statistics') }}
-                        {{ profile.phase.rateDeviation is null ? '—' : profile.phase.rateDeviation|number_format(2, ',', '.') }}
+                        {{ profile.phase.rateDeviation is null ? '—' : (profile.phase.rateDeviation|round(2) + 0)|format_number({fraction_digit: 2, rounding_mode: 'halfup'}) }}
                     </div>
                 {% endif %}
             </div>
             <div class="col-md-4">
                 <div class="subheader">{{ 'stats.closure.profile.phase.volume'|trans({}, 'statistics') }}</div>
-                <div class="h3 mb-0" data-testid="closure-profile-phase-volume">{{ profile.phase.dedupedObserved is null ? '—' : profile.phase.dedupedObserved|number_format(1, ',', '.') }}</div>
+                <div class="h3 mb-0" data-testid="closure-profile-phase-volume">{{ profile.phase.dedupedObserved is null ? '—' : profile.phase.dedupedObserved|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}</div>
                 <div class="text-muted small">
                     {{ 'stats.closure.profile.phase.deviation'|trans({}, 'statistics') }}
-                    {{ profile.phase.volumeDeviation is null ? '—' : profile.phase.volumeDeviation|number_format(1, ',', '.') }}
+                    {{ profile.phase.volumeDeviation is null ? '—' : (profile.phase.volumeDeviation|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                 </div>
             </div>
         </div>

@@ -24,7 +24,7 @@
                                     <td>
                                         <a href="{{ row.url }}" class="text-reset">{{ row.label }}</a>
                                     </td>
-                                    <td class="text-end">{{ row.count|number_format(0, ',', '.') }}</td>
+                                    <td class="text-end">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                     <td class="text-end">{{ row.shareDisplay }}</td>
                                 </tr>
                             {% endfor %}

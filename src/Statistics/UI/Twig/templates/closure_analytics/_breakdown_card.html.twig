@@ -32,7 +32,7 @@
                     {{ labelKey ? labelKey|trans({}, 'statistics') : row.name }}
                 {% endif %}
             </span>
-            <strong class="text-nowrap">{{ percent|number_format(1, ',', '.') }}%</strong>
+            <strong class="text-nowrap">{{ percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</strong>
         </div>
         <div class="progress progress-sm mt-1 mb-1" aria-hidden="true">
             <div class="progress-bar bg-primary" style="width: {{ min(100, percent) }}%"></div>

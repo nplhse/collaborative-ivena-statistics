@@ -4,7 +4,7 @@
             <div class="card-body">
                 <div class="subheader">{{ 'stats.closed_department.kpi.closed_count'|trans({}, 'statistics') }}</div>
                 {# #1858: a hidden count hides its share and its departments. #}
-                <div class="h1 mt-2 mb-0">{{ dashboard.kpis.closedCountSuppressionLabel ?? dashboard.kpis.closedCount|number_format(0, ',', '.') }}</div>
+                <div class="h1 mt-2 mb-0">{{ dashboard.kpis.closedCountSuppressionLabel ?? dashboard.kpis.closedCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                 {% if dashboard.allClosedExploreUrl %}
                     <a class="small" href="{{ dashboard.allClosedExploreUrl }}" data-testid="stats-closed-department-explore-all">
                         {{ 'stats.closed_department.explore.cases'|trans({}, 'statistics') }}
@@ -19,7 +19,7 @@
                 <div class="subheader">{{ 'stats.closed_department.kpi.share'|trans({}, 'statistics') }}</div>
                 <div class="h1 mt-2 mb-0" data-testid="stats-closed-department-kpi-share">
                     {% if dashboard.kpis.sharePercent is not null %}
-                        {{ dashboard.kpis.sharePercent|number_format(1, ',', '.') }} %
+                        {{ dashboard.kpis.sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %
                     {% else %}
                         —
                     {% endif %}
@@ -28,7 +28,7 @@
                     {% if dashboard.kpis.totalCountSuppressionLabel ?? null %}
                         {{ dashboard.kpis.totalCountSuppressionLabel }}
                     {% else %}
-                        {{ 'stats.closed_department.kpi.share_hint'|trans({total: dashboard.kpis.totalCount|number_format(0, ',', '.')}, 'statistics') }}
+                        {{ 'stats.closed_department.kpi.share_hint'|trans({total: dashboard.kpis.totalCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'})}, 'statistics') }}
                     {% endif %}
                 </div>
             </div>
@@ -38,9 +38,9 @@
         <div class="card">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.closed_department.kpi.departments'|trans({}, 'statistics') }}</div>
-                <div class="h1 mt-2 mb-0" data-testid="stats-closed-department-kpi-departments">{{ (dashboard.kpis.closedCountSuppressionLabel ?? null) ? '—' : dashboard.kpis.departmentCount|number_format(0, ',', '.') }}</div>
+                <div class="h1 mt-2 mb-0" data-testid="stats-closed-department-kpi-departments">{{ (dashboard.kpis.closedCountSuppressionLabel ?? null) ? '—' : dashboard.kpis.departmentCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                 <div class="text-secondary small">
-                    {{ 'stats.closed_department.kpi.departments_hint'|trans({total: dashboard.kpis.totalDepartmentCount|number_format(0, ',', '.')}, 'statistics') }}
+                    {{ 'stats.closed_department.kpi.departments_hint'|trans({total: dashboard.kpis.totalDepartmentCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'})}, 'statistics') }}
                 </div>
             </div>
         </div>
@@ -51,7 +51,7 @@
                 <div class="subheader">{{ 'stats.closed_department.kpi.mean_transport'|trans({}, 'statistics') }}</div>
                 <div class="h1 mt-2 mb-0">
                     {% if dashboard.kpis.meanTransportMinutes is not null %}
-                        {{ dashboard.kpis.meanTransportMinutes|number_format(1, ',', '.') }}
+                        {{ dashboard.kpis.meanTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                         {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
                     {% else %}
                         —

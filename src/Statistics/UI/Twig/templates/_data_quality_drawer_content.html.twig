@@ -213,27 +213,27 @@
                                 <tbody>
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.total'|trans({}, 'statistics') }}</th>
-                                        <td class="text-end">{{ allocation.totalAllocations|number_format(0, ',', '.') }}</td>
+                                        <td class="text-end">{{ allocation.totalAllocations|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                     </tr>
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.participating_hospitals'|trans({}, 'statistics') }}</th>
-                                        <td class="text-end">{{ allocation.participantHospitalCount|number_format(0, ',', '.') }}</td>
+                                        <td class="text-end">{{ allocation.participantHospitalCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                     </tr>
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.mean'|trans({}, 'statistics') }}</th>
-                                        <td class="text-end">{{ allocation.meanAllocationsPerHospital|number_format(1, ',', '.') }}</td>
+                                        <td class="text-end">{{ allocation.meanAllocationsPerHospital|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}</td>
                                     </tr>
                                     {# Median, sufficient share and histogram describe single hospitals in a small scope (#1860). #}
                                     {% if dataQualityReport.showsHospitalVolumes %}
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.median'|trans({}, 'statistics') }}</th>
-                                        <td class="text-end">{{ allocation.medianAllocationsPerHospital|number_format(0, ',', '.') }}</td>
+                                        <td class="text-end">{{ allocation.medianAllocationsPerHospital|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                     </tr>
                                     <tr>
                                         <th scope="row">{{ 'stats.data_quality.allocation.sufficient_volume'|trans(({threshold: allocation.minAllocationsPerHospital}), 'statistics') }}</th>
                                         <td class="text-end">
                                             {{ (allocation.shareHospitalsWithSufficientAllocations * 100)|round(0) }} %
-                                            <span class="text-secondary small">({{ hospitalsWithSufficientVolume|number_format(0, ',', '.') }} / {{ allocation.participantHospitalCount|number_format(0, ',', '.') }})</span>
+                                            <span class="text-secondary small">({{ hospitalsWithSufficientVolume|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} / {{ allocation.participantHospitalCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }})</span>
                                         </td>
                                     </tr>
                                     {% endif %}
@@ -262,7 +262,7 @@
                                                     <span class="badge bg-green-lt ms-1">{{ 'stats.data_quality.allocation.histogram.sufficient'|trans({}, 'statistics') }}</span>
                                                 {% endif %}
                                             </td>
-                                            <td class="text-end">{{ bucket.hospitalCount|number_format(0, ',', '.') }}</td>
+                                            <td class="text-end">{{ bucket.hospitalCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                             <td class="text-end">
                                                 {% if allocation.participantHospitalCount > 0 %}
                                                     {{ ((bucket.hospitalCount / allocation.participantHospitalCount) * 100)|round(1) }} %

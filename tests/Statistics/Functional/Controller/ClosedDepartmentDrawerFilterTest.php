@@ -31,7 +31,7 @@ final class ClosedDepartmentDrawerFilterTest extends DashboardControllerTestCase
 
         $client->request(Request::METHOD_GET, self::PAGE);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '57,1');
+        self::assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '57.1');
 
         // departmentWasClosed=0 is not offered on this page, so it sets no filter.
         $crawler = $client->request(Request::METHOD_GET, self::PAGE.'&urgency=1&departmentWasClosed=0');
@@ -40,7 +40,7 @@ final class ClosedDepartmentDrawerFilterTest extends DashboardControllerTestCase
         self::assertSelectorNotExists('[data-testid="statistics-filter-department-was-closed"]');
         self::assertSelectorTextContains('[data-testid="statistics-filters-drawer-trigger"]', '1');
         self::assertSelectorExists('[data-testid="statistics-filters-active"]');
-        self::assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '100,0');
+        self::assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '100.0');
         self::assertStringContainsString(
             'urgency=1',
             (string) $crawler->filter('[data-testid="stats-closed-department-rankings-frame"]')->attr('src'),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\UI\Twig\Components;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
@@ -101,12 +102,13 @@ final class DeltaIndicator
     private function format(?string $percentagePointUnit): string
     {
         $value = (float) ($this->value ?? 0);
+        $locale = $this->translator->getLocale();
         $magnitude = match ($this->unit) {
-            'count' => number_format($value, 0, ',', '.'),
-            'decimal' => number_format($value, 1, ',', '.'),
-            'minutes' => number_format($value, 1, ',', '.').' '.$this->translator->trans('stats.reports.monthly.kpi.minutes', [], 'statistics'),
-            'pp' => number_format($value, 1, ',', '.').' '.$percentagePointUnit,
-            default => number_format($value, 1, ',', '.').'%',
+            'count' => LocaleNumberFormat::decimal($value, 0, $locale),
+            'decimal' => LocaleNumberFormat::decimal($value, 1, $locale),
+            'minutes' => LocaleNumberFormat::decimal($value, 1, $locale).' '.$this->translator->trans('stats.reports.monthly.kpi.minutes', [], 'statistics'),
+            'pp' => LocaleNumberFormat::decimal($value, 1, $locale).' '.$percentagePointUnit,
+            default => LocaleNumberFormat::percent($value, 1, $locale),
         };
 
         return $value > 0 ? '+'.$magnitude : $magnitude;

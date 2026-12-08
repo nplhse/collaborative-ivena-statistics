@@ -1,16 +1,16 @@
 {% macro format_int(value) %}
-    {{ value is not null ? value|number_format(0, ',', '.') : '–' }}
+    {{ value is not null ? value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) : '–' }}
 {% endmacro %}
 
 {% macro format_decimal(value, decimals) %}
-    {{ value is not null ? value|number_format(decimals, ',', '.') : '–' }}
+    {{ value is not null ? value|format_number({fraction_digit: decimals, rounding_mode: 'halfup'}) : '–' }}
 {% endmacro %}
 
 {% macro format_range(minimum, maximum) %}
     {%- if minimum is null or maximum is null -%}
         –
     {%- else -%}
-        {{ (maximum - minimum)|number_format(0, ',', '.') }}
+        {{ (maximum - minimum)|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
     {%- endif -%}
 {% endmacro %}
 
@@ -18,7 +18,7 @@
     {%- if p25 is null or p75 is null -%}
         –
     {%- else -%}
-        {{ (p75 - p25)|number_format(1, ',', '.') }}
+        {{ (p75 - p25)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
     {%- endif -%}
 {% endmacro %}
 

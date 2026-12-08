@@ -22,12 +22,12 @@
                     {% if row.suppressionLabel ?? null %}
                     {{ row.suppressionLabel }}
                     {% else %}
-                    {{ row.count|number_format(0, ',', '.') }}
-                    &nbsp;·&nbsp;{{ (row.percent ?? 0)|number_format(1, ',', '.') }}%
+                    {{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+                    &nbsp;·&nbsp;{{ (row.percent ?? 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%
                     {% endif %}
                     {% if row.deltaPp is not null and row.deltaPp != 0 %}
                         {% set regularLabel = row.regularPercent is not null
-                            ? ('stats.closed_department.compare.regular'|trans({}, 'statistics') ~ ': ' ~ row.regularPercent|number_format(1, ',', '.') ~ ' %')
+                            ? ('stats.closed_department.compare.regular'|trans({}, 'statistics') ~ ': ' ~ row.regularPercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ ' %')
                             : null %}
                         <span class="small ms-1 fw-medium">
                             <twig:Statistics:DeltaIndicator
