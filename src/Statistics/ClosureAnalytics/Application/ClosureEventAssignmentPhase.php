@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Application;
 
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeClock;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 
 enum ClosureEventAssignmentPhase: string
@@ -25,9 +26,9 @@ enum ClosureEventAssignmentPhase: string
         $hours = ClosureVolumeReferenceConfig::CONTEXT_HOURS;
 
         return match ($this) {
-            self::Before => [$startsAt->modify(sprintf('-%d hours', $hours)), $startsAt],
+            self::Before => [ClosureVolumeClock::hoursBefore($startsAt, $hours), $startsAt],
             self::During => [$startsAt, $endsAt],
-            self::After => [$endsAt, $endsAt->modify(sprintf('+%d hours', $hours))],
+            self::After => [$endsAt, ClosureVolumeClock::hoursAfter($endsAt, $hours)],
         };
     }
 }

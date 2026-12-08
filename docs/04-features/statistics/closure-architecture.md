@@ -186,7 +186,9 @@ holds when a range boundary or a window edge falls exactly at the start of the
 second pass (02:00 CET): the second pass joins the piece of the first one and
 keeps its range, in or out of the closure (`ClosureVolumeHourPlanner`, #2301).
 A naive time in the repeated hour is read as CET, so a closure that ends at
-"02:00" that night keeps the whole repeated hour. When the clocks go forward,
+"02:00" that night keeps the whole repeated hour. A computed instant that is
+already in Europe/Berlin keeps its pass (`ClosureVolumeClock::wall()`), so a
+context bound 6 elapsed hours away can lie in the first pass (#2325). When the clocks go forward,
 the hour 02:00 does not exist and has no piece.
 
 ## Build, memory, and publish

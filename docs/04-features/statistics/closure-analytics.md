@@ -572,7 +572,10 @@ applies to the list, the KPIs, the profiles and the export; events without
 volume results match neither state.
 
 The context around an event is 6 hours before the start and 6 hours after the
-end. Overview figures are clipped to the selected period and to now. A clock
+end. The context, the 1, 3 and 6 hour windows and the ±6 hour assignment
+windows count elapsed hours, also in the nights the clocks change
+(`ClosureVolumeClock::hoursBefore()` / `hoursAfter()`, #2325): 6 hours before
+05:00 CET on the last Sunday of October is 00:00 CEST, not 23:00 CEST. Overview figures are clipped to the selected period and to now. A clock
 hour that the period cuts is weighted by the overlap inside that hour. Detail
 figures use the full closure and the cumulative 1, 3 and 6 hour windows before
 and after it, even when they extend beyond the overview period; the page says

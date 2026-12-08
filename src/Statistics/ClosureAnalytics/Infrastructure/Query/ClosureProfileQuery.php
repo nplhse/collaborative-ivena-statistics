@@ -25,6 +25,7 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileView;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileRow;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileTableQuery;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureCoverage;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeClock;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use Doctrine\DBAL\ArrayParameterType;
@@ -329,8 +330,8 @@ SQL, $params, $types);
             $coverage = $coverageByHospital[$hospitalId];
             $evaluable = $coverage instanceof ClosureCoverage
                 ? $coverage->covers(
-                    $this->wallTime((string) $row['starts_at'])->modify(sprintf('-%d hours', $hours)),
-                    $this->wallTime((string) $row['ends_at'])->modify(sprintf('+%d hours', $hours)),
+                    ClosureVolumeClock::hoursBefore($this->wallTime((string) $row['starts_at']), $hours),
+                    ClosureVolumeClock::hoursAfter($this->wallTime((string) $row['ends_at']), $hours),
                 )
                 : (int) $row['allocation_count'] > 0;
             if ($evaluable) {

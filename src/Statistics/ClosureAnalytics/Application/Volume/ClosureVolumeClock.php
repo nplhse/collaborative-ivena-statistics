@@ -29,9 +29,35 @@ final class ClosureVolumeClock
         return Clock::get()->now()->setTimezone(self::zone());
     }
 
+    /**
+     * Reads the wall-clock time of the instant in Europe/Berlin. An instant that already is in Europe/Berlin is kept as
+     * it is, so a computed instant in the first pass of the repeated hour (CEST) stays there (#2325); a naive wall
+     * time in the repeated hour is read as CET.
+     */
     public static function wall(\DateTimeImmutable $instant): \DateTimeImmutable
     {
+        if (self::TIMEZONE === $instant->getTimezone()->getName()) {
+            return $instant;
+        }
+
         return new \DateTimeImmutable($instant->format('Y-m-d H:i:s'), self::zone());
+    }
+
+    /**
+     * The instant the given number of elapsed hours earlier, in Europe/Berlin (#2325). Unlike
+     * `modify('-6 hours')`, which can move 7 or 5 hours across the nights the clocks change, this is always exact.
+     */
+    public static function hoursBefore(\DateTimeImmutable $instant, int $hours): \DateTimeImmutable
+    {
+        return self::hoursAfter($instant, -$hours);
+    }
+
+    /**
+     * The instant the given number of elapsed hours later, in Europe/Berlin (#2325).
+     */
+    public static function hoursAfter(\DateTimeImmutable $instant, int $hours): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('@'.(self::wall($instant)->getTimestamp() + $hours * 3600))->setTimezone(self::zone());
     }
 
     /**

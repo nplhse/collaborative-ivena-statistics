@@ -25,6 +25,7 @@ use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventRow;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureIntervalRow;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeClock;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReadModel;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeSeriesScope;
@@ -643,8 +644,8 @@ final class ClosureAnalyticsController extends AbstractController
                 $event->endsAt,
                 $population,
             ),
-            'assignmentBeforeFrom' => $event->startsAt->modify(sprintf('-%d hours', $contextHours)),
-            'assignmentAfterTo' => $event->endsAt->modify(sprintf('+%d hours', $contextHours)),
+            'assignmentBeforeFrom' => ClosureVolumeClock::hoursBefore($event->startsAt, $contextHours),
+            'assignmentAfterTo' => ClosureVolumeClock::hoursAfter($event->endsAt, $contextHours),
             'assignmentDuringFrom' => $event->startsAt,
             'assignmentDuringTo' => $event->endsAt,
             'assignments' => $assignments,

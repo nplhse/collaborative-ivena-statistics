@@ -51,8 +51,7 @@ final readonly class ClosureVolumeHourPlanner
         $now = ClosureVolumeClock::wall($now);
         $areaSeries = self::series($anchor->scope, $anchor->specialityId, $anchor->departmentId, $anchor->metric);
         $hospitalSeries = self::hospitalSeries($anchor->metric);
-        $context = sprintf('%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS);
-        $influencing = $neighbours->influencing($anchor, $anchor->startsAt->modify('-'.$context), $anchor->endsAt->modify('+'.$context));
+        $influencing = $neighbours->influencing($anchor, ClosureVolumeClock::hoursBefore($anchor->startsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS), ClosureVolumeClock::hoursAfter($anchor->endsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS));
         $drafts = [];
         foreach ($ranges ?? $this->ranges($anchor, $now) as [$inClosure, $buckets]) {
             foreach ($buckets as $bucket) {
@@ -106,13 +105,12 @@ final readonly class ClosureVolumeHourPlanner
      */
     public function ranges(ClosureVolumeAnchor $anchor, \DateTimeImmutable $now): array
     {
-        $context = sprintf('%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS);
-        if ($anchor->startsAt >= $now && $anchor->startsAt->modify('-'.$context) >= $now) {
+        $preStart = ClosureVolumeClock::hoursBefore($anchor->startsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
+        if ($anchor->startsAt >= $now && $preStart >= $now) {
             return [];
         }
 
         $ranges = [];
-        $preStart = $anchor->startsAt->modify('-'.$context);
         $preEnd = $anchor->startsAt < $now ? $anchor->startsAt : $now;
         if ($preStart < $preEnd) {
             $ranges[] = [false, $this->splitAtWindowEdges($preStart, $preEnd, $this->windowEdges($anchor->startsAt, '-'))];
@@ -134,7 +132,7 @@ final readonly class ClosureVolumeHourPlanner
         }
 
         if ($anchor->endsAt <= $now) {
-            $postEnd = $anchor->endsAt->modify('+'.$context);
+            $postEnd = ClosureVolumeClock::hoursAfter($anchor->endsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
             if ($postEnd > $now) {
                 $postEnd = $now;
             }
@@ -204,8 +202,7 @@ final readonly class ClosureVolumeHourPlanner
         $edges = [];
         foreach (ClosureVolumeReferenceConfig::WINDOW_HOURS as $hours) {
             if ($hours < ClosureVolumeReferenceConfig::CONTEXT_HOURS) {
-                $offset = new \DateInterval(sprintf('PT%dH', $hours));
-                $edges[] = '-' === $sign ? $at->sub($offset) : $at->add($offset);
+                $edges[] = '-' === $sign ? ClosureVolumeClock::hoursBefore($at, $hours) : ClosureVolumeClock::hoursAfter($at, $hours);
             }
         }
 

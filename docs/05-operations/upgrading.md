@@ -102,6 +102,20 @@ php bin/console app:statistics:closure-rebuild-requests --retry-failed
 
 A projection that was built without that error has no such hour and keeps the same numbers.
 
+### After the deploy: rebuild the closure volume projection once for elapsed context hours (#2325)
+
+The 6 hour context and the 1, 3 and 6 hour windows around a closure now count elapsed hours. Before, the 6 hour
+context and windows of closures within about 6 hours of a daylight-saving switch could cover 7 hours (autumn) or 5
+hours (spring). Stored rows of
+those closures keep the old bounds until the next rebuild. Rebuild once after the deploy (this also covers the step of
+#2301 above):
+
+```bash
+php bin/console app:statistics:rebuild-closure-volume-projection
+```
+
+Other closures keep their numbers.
+
 ### After the deploy: re-aggregate the daily KPIs (#1912)
 
 Cancelled imports no longer count in the daily KPIs: neither as imports nor with their rows
