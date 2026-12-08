@@ -47,7 +47,7 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('data-testid="page-header-action"', $html);
     }
 
-    public function testRendersPrimarySecondaryAndTrailingActionsOnceInThatOrder(): void
+    public function testRendersActionSlotsOnceWithThePrimaryActionLast(): void
     {
         $html = (string) $this->renderTwigComponent(
             'PageHeader',
@@ -59,10 +59,11 @@ final class PageHeaderComponentTest extends KernelTestCase
                 'actions' => '<button type="button" class="btn" data-testid="primary-action">Filter</button>',
                 'secondaryActions' => '<a class="btn" href="/details" data-testid="secondary-link">Details</a>',
                 'trailingActions' => '<button type="button" class="btn" data-testid="trailing-action">Scope</button>',
+                'primaryActions' => '<a class="btn btn-primary" href="/new" data-testid="main-action">New</a>',
             ],
         );
 
-        foreach (['primary-action', 'secondary-link', 'trailing-action'] as $testId) {
+        foreach (['primary-action', 'secondary-link', 'trailing-action', 'main-action'] as $testId) {
             self::assertSame(1, substr_count($html, 'data-testid="'.$testId.'"'), $testId.' is rendered once.');
         }
 
@@ -73,7 +74,7 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('<span class="page-header__more-label">More</span>', $html);
 
         $positions = [];
-        foreach (['primary-action', 'page-header-more-menu', 'secondary-link', 'trailing-action'] as $testId) {
+        foreach (['primary-action', 'page-header-more-menu', 'secondary-link', 'trailing-action', 'main-action'] as $testId) {
             $position = strpos($html, 'data-testid="'.$testId.'"');
             self::assertNotFalse($position, $testId);
             $positions[] = $position;
@@ -81,7 +82,7 @@ final class PageHeaderComponentTest extends KernelTestCase
 
         $sorted = $positions;
         sort($sorted);
-        self::assertSame($sorted, $positions, 'Primary action, More menu with the secondary actions, trailing action.');
+        self::assertSame($sorted, $positions, 'Leading action, More menu with the secondary actions, trailing action, primary action last.');
     }
 
     public function testUtilityActionsFollowTheSecondaryActionsInTheirOwnMenuGroup(): void

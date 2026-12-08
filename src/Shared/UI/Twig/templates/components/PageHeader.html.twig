@@ -35,12 +35,14 @@
             {% set secondaryActionsHtml %}{% block secondaryActions %}{% endblock %}{% endset %}
             {% set utilityActionsHtml %}{% block utilityActions %}{% endblock %}{% endset %}
             {% set trailingActionsHtml %}{% block trailingActions %}{% endblock %}{% endset %}
+            {% set primaryActionsHtml %}{% block primaryActions %}{% endblock %}{% endset %}
             {% set hasSecondary = secondaryActionsHtml|trim is not empty %}
             {% set hasUtility = utilityActionsHtml|trim is not empty %}
-            {% if actionsHtml|trim is not empty or hasSecondary or hasUtility or trailingActionsHtml|trim is not empty %}
+            {% if actionsHtml|trim is not empty or hasSecondary or hasUtility or trailingActionsHtml|trim is not empty or primaryActionsHtml|trim is not empty %}
                 {#
-                    Order at every width (#954): primary actions, then the "More" menu (secondary actions, a divider,
-                    utility actions such as print and help; inline from xl), then trailing actions.
+                    Order at every width (#954): leading actions (filter), the "More" menu (secondary actions, a
+                    divider, utility actions such as print and help; inline from xl), trailing actions (context such as
+                    scope and period), and the primary action last.
                 #}
                 <div class="col-auto ms-auto d-print-none page-header__actions">
                     <div class="{{ actionsClass }}"{% if actionsTestId %} data-testid="{{ actionsTestId }}"{% endif %}>
@@ -74,6 +76,7 @@
                             </div>
                         {% endif %}
                         {{ trailingActionsHtml|raw }}
+                        {{ primaryActionsHtml|raw }}
                     </div>
                 </div>
             {% endif %}

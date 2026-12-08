@@ -13,9 +13,6 @@
             {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
         </twig:block>
         <twig:block name="actions">
-            {% if canImport %}
-                <a class="btn btn-primary" href="{{ path('app_import_new') }}">{{ 'label.import.new'|trans({}, 'import') }}</a>
-            {% endif %}
             <twig:FilterDrawerTrigger
                 drawerId="import-filters"
                 :activeCount="activeFilterCount"
@@ -27,6 +24,11 @@
         </twig:block>
         <twig:block name="utilityActions">
             <twig:Content:HelpLink key="import.status" />
+        </twig:block>
+        <twig:block name="primaryActions">
+            {% if canImport %}
+                <a class="btn btn-primary" href="{{ path('app_import_new') }}">{{ 'label.import.new'|trans({}, 'import') }}</a>
+            {% endif %}
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
