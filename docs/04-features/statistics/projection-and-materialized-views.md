@@ -35,6 +35,10 @@ Typical flow:
 2. Scope resolution may use **materialized views** (e.g. `CountDistinctHospitalsForStateQuery`, `GetDistinctHospitalIdsByStateQuery`) to enforce rules such as “state scope requires at least three hospitals” (`ScopePrivacyPolicy::MIN_HOSPITALS`).
 3. Dashboard and overview queries often read from the views for performance.
 4. Deeper or legacy comparisons may still use `AllocationStatsProjectionScopeQuery`, which queries `allocation_stats_projection` directly.
+   The Explorer's state and dispatch-area choices (scope choice policy `AllocationStatistics`) read the table too, so
+   they are as fresh as the projection. They use a recursive skip scan over `idx_asp_state_hospital` and
+   `idx_asp_dispatch_area_hospital` that visits each (scope, hospital) pair once instead of grouping every row
+   (#1193); keep these indexes when changing the projection schema.
 
 Because of this split, **the projection table and the materialized views can disagree** until a refresh runs. The application refreshes overview materialized views automatically when structural projection changes occur (see below). Routine re-imports of existing hospitals do not trigger a refresh; a daily check repairs what they leave behind (see [Daily consistency check](#daily-consistency-check)).
 
