@@ -8,6 +8,6 @@ use Symfony\Component\Console\Attribute\Option;
 
 final class DeduplicateProjectionInput
 {
-    #[Option(description: 'Only report duplicates without deleting', name: 'dry-run')]
-    public bool $dryRun = false;
+    #[Option(description: 'Delete the duplicates; without it the command only reports them')]
+    public bool $apply = false;
 }

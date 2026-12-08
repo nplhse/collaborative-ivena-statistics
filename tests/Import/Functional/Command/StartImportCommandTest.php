@@ -83,7 +83,7 @@ final class StartImportCommandTest extends KernelTestCase
         self::assertNotNull($importId);
 
         $tester = $this->commandTester();
-        $exitCode = $tester->execute(['importId' => (string) $importId, '--notify-user' => 'start-import-admin']);
+        $exitCode = $tester->execute(['importId' => (string) $importId, '--notify-user' => (string) $admin->getId()]);
 
         self::assertSame(ImportDispatchExitCode::SUCCESS, $exitCode);
         $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId($importId);
@@ -122,10 +122,10 @@ final class StartImportCommandTest extends KernelTestCase
         self::assertNotNull($importId);
 
         $tester = $this->commandTester();
-        $exitCode = $tester->execute(['importId' => (string) $importId, '--notify-user' => 'nobody-'.bin2hex(random_bytes(3))]);
+        $exitCode = $tester->execute(['importId' => (string) $importId, '--notify-user' => '999999999']);
 
         self::assertSame(ImportDispatchExitCode::CRITICAL, $exitCode);
-        self::assertStringContainsString('No user found with username', $tester->getDisplay());
+        self::assertStringContainsString('No user found with ID 999999999.', $tester->getDisplay());
         self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId($importId));
     }
 

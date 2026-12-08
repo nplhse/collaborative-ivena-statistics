@@ -20,35 +20,48 @@ final class NotifyUserResolverTest extends DatabaseKernelTestCase
         self::assertNull($userId);
     }
 
-    public function testResolvesTheUsernameToTheUserId(): void
+    public function testResolvesTheIdOfAnExistingUser(): void
     {
         $user = UserFactory::createOne(['username' => 'requeue-admin']);
         $resolver = $this->resolver();
 
-        $userId = $resolver->resolve(' requeue-admin ');
+        $userId = $resolver->resolve(' '.$user->getId().' ');
 
         self::assertSame($user->getId(), $userId);
     }
 
-    #[DataProvider('unknownUsernames')]
-    public function testRejectsAUsernameWithoutUser(string $username, string $expectedMessage): void
+    public function testRejectsAnIdWithoutUser(): void
     {
-        UserFactory::createOne(['username' => 'requeue-admin']);
+        $user = UserFactory::createOne(['username' => 'requeue-admin']);
+        $missing = (int) $user->getId() + 1000;
+        $resolver = $this->resolver();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('No user found with ID %d.', $missing));
+
+        $resolver->resolve((string) $missing);
+    }
+
+    #[DataProvider('valuesThatAreNoId')]
+    public function testRejectsValuesThatAreNoId(string $value, string $expectedMessage): void
+    {
         $resolver = $this->resolver();
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($expectedMessage);
 
-        $resolver->resolve($username);
+        $resolver->resolve($value);
     }
 
     /**
      * @return iterable<string, array{string, string}>
      */
-    public static function unknownUsernames(): iterable
+    public static function valuesThatAreNoId(): iterable
     {
-        yield 'an unknown username' => ['nobody', 'No user found with username "nobody".'];
-        yield 'an empty username' => ['  ', 'No user found with username "".'];
+        yield 'a username' => ['requeue-admin', '--notify-user expects the ID of a user, not "requeue-admin".'];
+        yield 'empty' => ['  ', '--notify-user expects the ID of a user, not "".'];
+        yield 'zero' => ['0', '--notify-user expects the ID of a user, not "0".'];
+        yield 'negative' => ['-3', '--notify-user expects the ID of a user, not "-3".'];
     }
 
     private function resolver(): NotifyUserResolver

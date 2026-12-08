@@ -28,7 +28,8 @@ Navigation label: `link.stats.analysis_explorer` in `translations/shared+intl-ic
 System demo views are stored in `saved_explorer_view` (`SavedExplorerView` entity). Seed or refresh them with:
 
 ```bash
-bin/console app:statistics:explorer-views:sync
+bin/console app:statistics:explorer-views:sync          # preview: counts views to create, update or skip
+bin/console app:statistics:explorer-views:sync --apply
 ```
 
 The seeder assigns `createdBy` to the admin user (`username: admin`).

@@ -26,7 +26,7 @@ final class ExploreStatisticsStoryTest extends AcceptanceTestCase
 
     public function testAnOwnerNarrowsTheStatisticsAndDownloadsAnAnalysisAsCsv(): void
     {
-        // The explorer views are system data that the deployment syncs (app:statistics:explorer-views:sync).
+        // The explorer views are system data that the deployment syncs (app:statistics:explorer-views:sync --apply).
         $this->seedExplorerSystemViews();
         $hospital = $this->hospitalOwnedBy('alice');
         $browser = $this->loginWithConsent($this->browser(), 'alice');

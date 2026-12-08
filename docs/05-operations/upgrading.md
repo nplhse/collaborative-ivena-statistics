@@ -97,7 +97,7 @@ failed with that error, rebuild once (it also returns the closure burden cache t
 
 ```bash
 php bin/console app:statistics:rebuild-closure-volume-projection --apply
-php bin/console app:statistics:closure-rebuild-requests --retry-failed
+php bin/console app:statistics:closure-rebuild-requests --retry-failed --apply
 ```
 
 A projection that was built without that error has no such hour and keeps the same numbers.
@@ -170,6 +170,12 @@ migrations), the Make targets and the composer scripts already pass it; the sche
 | `app:statistics:rebuild-closure-volume-projection` | needs `--apply` |
 | `app:statistics:refresh-mviews` | needs `--apply` |
 | `app:research:grant-export-access` | needs `--apply`, which replaces `--dry-run` |
+| `app:import:requeue-all` | needs `--apply`, which replaces `--dry-run`; `--only-id` and `--only-ids` are replaced by `--import` (repeatable or comma-separated); `--notify-user` takes the user ID instead of the username. `bin/requeue-all-until-done` passes `--apply` |
+| `app:import:start` | `--notify-user` takes the user ID instead of the username (the command still dispatches at once) |
+| `app:import:discard-failed-rows` | `--apply` replaces `--force` |
+| `app:statistics:closure-rebuild-requests` | `--retry-failed` and `--run` need `--apply`; the list stays read-only |
+| `app:statistics:deduplicate-projection` | needs `--apply`, which replaces `--dry-run` |
+| `app:statistics:explorer-views:sync` | needs `--apply` |
 
 Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.
 

@@ -140,7 +140,7 @@ Export a partial package where the rows exist (`--types=occasion,infection`) and
 | File | Contents |
 |---|---|
 | `report.md` | Value, type, counts, example file |
-| `requeue-import-ids.txt` | Comma-separated import ids for `app:import:requeue-all --only-ids=` |
+| `requeue-import-ids.txt` | Comma-separated import ids for `app:import:requeue-all --import=` |
 | `requeue-imports.md` | Hospital, file, matching reject counts |
 
 Add the missing values through the admin pages, then requeue the listed imports:
@@ -148,7 +148,8 @@ Add the missing values through the admin pages, then requeue the listed imports:
 ```bash
 php bin/console app:reference:propose-from-rejects --output=var/export/reference-from-rejects
 # add the values from report.md through the admin pages
-php bin/console app:import:requeue-all --only-ids="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)" --dry-run
+php bin/console app:import:requeue-all --import="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)"           # preview
+php bin/console app:import:requeue-all --import="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)" --apply
 ```
 
 `app:import:requeue-all` dispatches allocation imports only; closure imports are restarted with `app:import:start <id>`.

@@ -139,6 +139,11 @@ final class ClosureVolumeToolingCommandTest extends KernelTestCase
 
         $tester->execute(['--retry-failed' => true]);
         $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('would re-queue 1 failed request(s)', $tester->getDisplay());
+        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM closure_rebuild_request WHERE failed_at IS NOT NULL'));
+
+        $tester->execute(['--retry-failed' => true, '--apply' => true]);
+        $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('1 failed requests re-queued.', $tester->getDisplay());
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM closure_rebuild_request WHERE failed_at IS NOT NULL'));
     }

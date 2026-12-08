@@ -85,7 +85,7 @@ final class DiscardFailedImportRowsCommandTest extends KernelTestCase
         $id = $this->failedImportWithRows(2);
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--force' => true]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(0, $exitCode);
         self::assertStringContainsString('Removed the rows of 1 import(s).', $tester->getDisplay());
@@ -97,7 +97,7 @@ final class DiscardFailedImportRowsCommandTest extends KernelTestCase
         $this->completedImportWithRows(1);
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--force' => true]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(0, $exitCode);
         self::assertStringContainsString('No failed import holds rows', $tester->getDisplay());
