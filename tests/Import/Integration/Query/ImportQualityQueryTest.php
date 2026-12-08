@@ -33,13 +33,13 @@ use Zenstruck\Foundry\Test\Factories;
  * | Import    | Hospital | Status    | Type       | Export period         | Rejected rows                                   |
  * |-----------|----------|-----------|------------|-----------------------|-------------------------------------------------|
  * | november  | A        | Completed | Allocation | 01.11.–30.11. (both)  | Geriatrie, Geriatrie, Palliativ + age 150       |
- * | december  | B        | Partial   | Allocation | 15.11.–05.12.         | Geriatrie, case id too long (ENR-4711)          |
+ * | december  | B        | Partial   | Allocation | 15.11.–05.12.         | Neurologie, case id too long (ENR-4711)         |
  * | failed    | A        | Failed    | Allocation | 15.11.–30.11.         | Xyz (not counted)                               |
  * | closure   | A        | Completed | Closure    | 15.11.–30.11.         | Xyz (not counted)                               |
  * | october   | A        | Completed | Allocation | 01.10.–31.10.         | Palliativ (comparison window)                   |
  * | july      | A        | Completed | Allocation | 01.07.–31.07.         | age 200 (before the comparison window)          |
  *
- * The november import overlaps both windows; it counts for the period only.
+ * The november import overlaps both windows; it counts for both, so its reasons and values are known.
  */
 #[ResetDatabase]
 final class ImportQualityQueryTest extends KernelTestCase
@@ -95,7 +95,7 @@ final class ImportQualityQueryTest extends KernelTestCase
 
         $department = $report->reasons[0];
         self::assertSame(
-            [['Geriatrie', false, 3, 2], ['Palliativ', false, 1, 1]],
+            [['Geriatrie', false, 2, 1], ['Neurologie', false, 1, 1], ['Palliativ', false, 1, 1]],
             array_map(static fn (ImportQualityValue $value): array => [$value->value, $value->masked, $value->rows, $value->importCount()], $department->values),
         );
         self::assertSame([(int) $this->imports['november']->getId() => 3, (int) $this->imports['december']->getId() => 1], $department->rowsPerImport);
@@ -105,13 +105,14 @@ final class ImportQualityQueryTest extends KernelTestCase
     {
         $reasons = $this->reasonsByField($this->query->report($this->scope()));
 
-        // Unknown departments were rejected in october already; "Geriatrie" was not, "Palliativ" was.
+        // Unknown departments were rejected in october and in november (which overlaps the comparison window too);
+        // "Neurologie" only occurs in december.
         self::assertFalse($reasons['department']->isNew);
-        self::assertSame(['Geriatrie' => true, 'Palliativ' => false], $this->newValues($reasons['department']));
-        // The age error of july lies before the comparison window, so it is new again.
-        self::assertTrue($reasons['age']->isNew);
+        self::assertSame(['Geriatrie' => false, 'Neurologie' => true, 'Palliativ' => false], $this->newValues($reasons['department']));
+        // The age error of november counts for the comparison window as well, so it is known.
+        self::assertFalse($reasons['age']->isNew);
         self::assertTrue($reasons['caseId']->isNew);
-        self::assertSame(3, $this->query->report($this->scope())->newReasonCount());
+        self::assertSame(2, $this->query->report($this->scope())->newReasonCount());
     }
 
     public function testValuesOfFreeTextCaseNumberAndAgeAreMasked(): void
@@ -150,7 +151,8 @@ final class ImportQualityQueryTest extends KernelTestCase
         $december = (int) $this->imports['december']->getId();
 
         self::assertSame([$december, $november], $this->query->importIdsWithReason($this->scope(), new RejectReasonFilter('department', self::DEPARTMENT_REASON)));
-        self::assertSame([$december, $november], $this->query->importIdsWithReason($this->scope(), new RejectReasonFilter('department', self::DEPARTMENT_REASON, 'Geriatrie')));
+        self::assertSame([$november], $this->query->importIdsWithReason($this->scope(), new RejectReasonFilter('department', self::DEPARTMENT_REASON, 'Geriatrie')));
+        self::assertSame([$december], $this->query->importIdsWithReason($this->scope(), new RejectReasonFilter('department', self::DEPARTMENT_REASON, 'Neurologie')));
         self::assertSame([$november], $this->query->importIdsWithReason($this->scope(), new RejectReasonFilter('department', self::DEPARTMENT_REASON, 'Palliativ')));
         // "Xyz" only occurs in the failed and the closure import.
         self::assertSame([], $this->query->importIdsWithReason($this->scope(), new RejectReasonFilter('department', self::DEPARTMENT_REASON, 'Xyz')));
@@ -223,7 +225,7 @@ final class ImportQualityQueryTest extends KernelTestCase
             [\sprintf(self::DEPARTMENT, 'Xyz'), []],
         ]);
         $this->createImport('december', $hospitalB, ImportStatus::PARTIAL, ImportType::ALLOCATION, '2026-11-15', '2026-12-05', '2026-12-06', [
-            [\sprintf(self::DEPARTMENT, 'Geriatrie'), []],
+            [\sprintf(self::DEPARTMENT, 'Neurologie'), []],
             [self::CASE_ID, ['enr' => 'ENR-4711']],
         ], rowCount: 50);
 

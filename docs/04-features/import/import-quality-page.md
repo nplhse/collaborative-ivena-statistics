@@ -19,7 +19,7 @@ use [reject-analysis.md](reject-analysis.md) (`app:import:analyze-rejects`).
 | Period | The last 30, 90 or 365 Berlin calendar days including today (switch, default 30) |
 | Period assignment | An import counts when its export period (`exportStartsAt` – `exportEndsAt`) overlaps the period. Its rejected rows count with it; the rows' own dates are not used (they are often the rejected field). Imports without an export period are not counted |
 | Hospital filter | Limits the period and the comparison window to one hospital |
-| Comparison window | The 90 days before the period. An import counts there when its export period overlaps those days and it does not count for the period itself (an import that overlaps both counts for the period only) |
+| Comparison window | The 90 days before the period. An import counts there when its export period overlaps those days. An import that overlaps both the period and these days counts for both, so its reasons are known and not shown as new |
 
 The numbers differ from the dashboard cards and chart on purpose: the dashboard counts imports on the day they were
 created and includes failed imports ([kpi-aggregation.md](../kpi/kpi-aggregation.md)).
