@@ -55,6 +55,22 @@ php bin/console dbal:run-sql "SELECT indexrelid::regclass, indisvalid FROM pg_in
 If `indisvalid` is false, drop it (`DROP INDEX CONCURRENTLY idx_allocation_created_at`) and run the migration again
 (`php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261207222811' --up`).
 
+### Optional: check `work_mem` (#1196)
+
+Some statistics aggregates sort more data than PostgreSQL's default `work_mem` of 4 MB holds and then sort on disk.
+On synthetic data (211,000 projection rows), the summary of the indication detail page spilled 5.6 MB
+(`Sort Method: external merge`) and took 245 ms. Since v0.4-beta these results are cached until the projection changes
+([projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)), so only the
+first request after an import pays for it. Check the setting of the production database:
+
+```bash
+php bin/console dbal:run-sql "SHOW work_mem"
+```
+
+If it is still 4 MB and the server has memory to spare, 16 to 32 MB usually keeps these sorts in memory. `work_mem`
+applies per sort and hash operation of every connection, so size it against `max_connections`. This is a database
+setting, not part of the deploy; nothing in the application depends on it.
+
 ### After the deploy: re-aggregate the daily KPIs (#1912)
 
 Cancelled imports no longer count in the daily KPIs: neither as imports nor with their rows
