@@ -78,6 +78,11 @@ final class SplCsvRowReaderCrLineEndingsTest extends TestCase
         yield 'no line break in the probe' => [str_repeat('a', 8192)."\r", false];
     }
 
+    public function testAFileThatCannotBeReadIsNotTreatedAsACrFile(): void
+    {
+        self::assertFalse($this->factory()->usesCrLineEndings(sys_get_temp_dir().'/missing-'.bin2hex(random_bytes(4)).'.csv'));
+    }
+
     public function testTheFormatProfileReportsCrForAConvertedFile(): void
     {
         $collector = new FileFormatProfileCollector();
