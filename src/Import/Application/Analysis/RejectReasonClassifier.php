@@ -81,11 +81,6 @@ final readonly class RejectReasonClassifier
         $normalized = $this->normalizer->normalize($message, $row);
         $field = $normalized['field'];
         $rawValue = $normalized['rejected_value'];
-        // ImportException::summarize() puts the value last; the normalizer stops at its first quote.
-        if (1 === preg_match('/\|\s*value="(.*)"\s*$/s', $message, $matches)) {
-            $rawValue = trim($matches[1]);
-        }
-
         $isEmpty = '' === $rawValue || self::NORMALIZER_EMPTY === $rawValue;
 
         if (self::showsValue($field)) {
