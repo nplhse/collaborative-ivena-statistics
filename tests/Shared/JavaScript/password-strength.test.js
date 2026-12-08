@@ -28,6 +28,20 @@ describe('password strength: levels', () => {
         });
     }
 
+    // Non-ASCII passwords: the server counts UTF-8 bytes, every byte from 128 on adds the pool of 128 (#2266).
+    const nonAscii = [
+        // password, level, entropy worked out by hand
+        ['ä', 0, 'bytes C3 A4: 2 × log2(128) = 14.0'],
+        ['äbcdefgh', 1, '9 bytes (C3 A4 + 7 lower): 9 × log2(154) = 65.4'],
+        ['abcdef😀', 1, '10 bytes (6 lower + F0 9F 98 80): 10 × log2(154) = 72.7'],
+    ];
+
+    for (const [password, level, entropy] of nonAscii) {
+        it(`rates "${password}" as level ${level} like the server (${entropy})`, () => {
+            assert.equal(estimateStrength(password), level);
+        });
+    }
+
     it('counts repeated characters with log2 of the distinct ones', () => {
         // 13 × log2(26) + 13 × log2(13) = 61.1 + 48.1 = 109.2
         assert.equal(estimateStrength('abcdefghijklmabcdefghijklm'), 3);
@@ -40,6 +54,9 @@ describe('password strength: policy hints', () => {
         ['Ab1!', false, false],
         ['aaaaaaaaaaaa', true, false],
         ['abcdefghijklm', true, true],
+        // Length counts characters like mb_strlen: 8 characters (9 bytes), 7 characters (8 UTF-16 code units).
+        ['äbcdefgh', true, true],
+        ['abcdef😀', false, true],
     ];
 
     for (const [password, minLength, strength] of hints) {

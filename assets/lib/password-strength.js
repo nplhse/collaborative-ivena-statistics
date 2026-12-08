@@ -3,23 +3,28 @@
  * `UserPasswordConstraints::clientConfig()`; the server checks the same rules with `Length` and `PasswordStrength`.
  */
 
+const utf8 = new TextEncoder();
+
 /**
  * Mirrors Symfony\Component\Validator\Constraints\PasswordStrengthValidator::estimateStrength().
+ *
+ * The server counts the bytes of the UTF-8 string (`strlen`, `count_chars`), so this counts UTF-8 bytes as well, not
+ * UTF-16 code units: `ä` is two bytes from 128 on (#2266).
  *
  * @param {string} password
  *
  * @returns {0|1|2|3|4}
  */
 export function estimateStrength(password) {
-    const length = password.length;
+    const bytes = utf8.encode(password);
+    const length = bytes.length;
 
     if (0 === length) {
         return 0;
     }
 
     const charCounts = {};
-    for (let index = 0; index < length; index += 1) {
-        const chr = password.charCodeAt(index);
+    for (const chr of bytes) {
         charCounts[chr] = (charCounts[chr] ?? 0) + 1;
     }
 
@@ -90,7 +95,8 @@ export function evaluatePassword(password, policy) {
     const strength = estimateStrength(password);
     const levelCount = policy.strengthLevelCount ?? 5;
     const checks = {
-        min_length: password.length >= policy.minLength,
+        // `Length` counts characters (`mb_strlen`), i.e. code points: an emoji counts once, not as two code units.
+        min_length: [...password].length >= policy.minLength,
         strength: strength >= policy.minStrengthScore,
     };
     const requirementsMet = checks.min_length && checks.strength;
