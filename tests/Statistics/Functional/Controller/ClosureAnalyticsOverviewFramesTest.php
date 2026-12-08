@@ -114,6 +114,35 @@ final class ClosureAnalyticsOverviewFramesTest extends WebTestCase
         self::assertStringStartsWith('/statistics/closure-analytics?', $sortLink);
     }
 
+    public function testAScopeOfSeveralHospitalsHasNoImportCoverageFrame(): void
+    {
+        $this->loginWithoutOwnHospital();
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('turbo-frame#stats-closure-data-coverage'));
+    }
+
+    public function testTheImportCoverageFrameOfAScopeOfSeveralHospitalsIsEmpty(): void
+    {
+        $this->loginWithoutOwnHospital();
+
+        $this->client->request(Request::METHOD_GET, '/statistics/closure-analytics/overview/coverage?scope=public&period=all');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('turbo-frame#stats-closure-data-coverage');
+        self::assertSelectorNotExists('[data-testid="stats-closure-data-coverage"]');
+    }
+
+    /**
+     * A participant with a hospital of their own is redirected to it; without one, the public scope stays.
+     */
+    private function loginWithoutOwnHospital(): void
+    {
+        $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT], 'locale' => 'en']));
+    }
+
     private function ownPageUrl(): string
     {
         return '/statistics/closure-analytics?scope=hospital&hospital='.$this->ownId.'&period=all';
