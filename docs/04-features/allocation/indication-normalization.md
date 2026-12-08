@@ -50,7 +50,7 @@ Business logic: `IndicationRawReviewService`
 
 `IndicationKey::normalizeText()` collapses whitespace, treats ASCII `"`, typographic `“”„`, leftover `\"`, and the mixed-quote leftover `\OMI\""` as the same quote, and removes spaces around `/`. Quote variants of the same PZC + label share one `IndicationRaw` hash.
 
-One-time repair of already imported stubs, quote variants, and the mixed-quote STEMI leftover (`\OMI\""`): production runbook in [repair-indication-corruption.md](../import/repair-indication-corruption.md).
+Background of the one-time repair of stubs, quote variants, and the mixed-quote STEMI leftover (`\OMI\""`): [repair-indication-corruption.md](../import/repair-indication-corruption.md).
 
 ## Permissions
 
@@ -102,4 +102,4 @@ php bin/console app:allocation:audit-indication-review
 
 - [../../02-architecture/permission-model.md](../../02-architecture/permission-model.md)
 - [explore-allocation-list.md](explore-allocation-list.md)
-- [Repair CSV indication corruption](../import/repair-indication-corruption.md)
+- [CSV indication corruption (issue 521)](../import/repair-indication-corruption.md)

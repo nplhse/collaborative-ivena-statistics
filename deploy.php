@@ -186,11 +186,3 @@ after('deploy:publish', 'maintenance:off-after-deploy');
 after('deploy:failed', 'messenger:restart-after-failure');
 after('deploy:failed', 'maintenance:report-after-failure');
 after('deploy:failed', 'deploy:unlock');
-
-set('content_analyze_page_images_options', '--backfill-dimensions --migrate-size');
-
-desc('Analyze page images, backfill media dimensions, and migrate layout sizes on the server');
-task('content:analyze-page-images', function () {
-    $options = get('content_analyze_page_images_options');
-    run('cd {{current_path}} && {{bin/console}} app:content:analyze-page-images '.$options.' {{console_options}}');
-});

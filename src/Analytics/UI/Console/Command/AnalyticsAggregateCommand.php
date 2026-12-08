@@ -100,7 +100,7 @@ final readonly class AnalyticsAggregateCommand
         );
 
         if ($daysWithoutAccessCounts > 0) {
-            $summary .= sprintf(' %d day(s) have unclassified requests and got no access counts; run app:analytics:classify-accesses --apply and aggregate them again.', $daysWithoutAccessCounts);
+            $summary .= sprintf(' %d day(s) have requests recorded before the counted-access flag existed and got no access counts.', $daysWithoutAccessCounts);
         }
 
         if ($daysKept > 0) {

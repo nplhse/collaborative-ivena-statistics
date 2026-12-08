@@ -4,8 +4,6 @@ deptrac:
       - App\Allocation\UI\Http\DTO\AllocationQueryParametersDTO
     App\Allocation\Application\Allocations\AllocationListHospitalScopeOptionsProvider:
       - App\Allocation\Infrastructure\Repository\HospitalRepository
-    App\Allocation\Application\Audit\ImportAssessmentAuditPurgeService:
-      - App\Allocation\Infrastructure\Query\ImportAssessmentAuditPurgeQuery
     App\Allocation\Application\Explore\Catalog\CatalogMappingQualityWarningFactory:
       - App\Allocation\Infrastructure\Query\IndicationRawReviewHealthCheckQuery # #1102 application uses own query/repository (ADR 009)
     App\Allocation\Application\Explore\ExploreFilterOptionsProvider:
@@ -224,19 +222,8 @@ deptrac:
       - App\Allocation\Infrastructure\Repository\StateRepository # #1102 UI uses own repository/query/voter (ADR 009)
     App\Allocation\UI\Http\Controller\States\ShowStateController:
       - App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery # #1102 UI uses own repository/query/voter (ADR 009)
-    App\Content\Application\Media\MediaDimensionsBackfillService:
-      - App\Content\Infrastructure\Media\LocalMediaFileLocator
-      - App\Content\Infrastructure\Media\MediaDimensionsExtractor
-      - App\Content\Infrastructure\Repository\MediaRepository
     App\Content\Application\Page\PageContentMediaResolver:
       - App\Content\Infrastructure\Repository\MediaRepository
-    App\Content\Application\Page\PageImageContentAnalyzer:
-      - App\Content\Infrastructure\Media\LocalMediaFileLocator
-      - App\Content\Infrastructure\Media\MediaDimensionsExtractor
-      - App\Content\Infrastructure\Repository\MediaRepository
-      - App\Content\Infrastructure\Repository\PageRepository
-    App\Content\Application\Page\PageImageContentMigrationService:
-      - App\Content\Infrastructure\Repository\PageRepository
     App\Content\Application\Page\PageNavigationProvider:
       - App\Content\Infrastructure\Repository\PageRepository
     App\Content\Application\Page\PageNavigationTreeProvider:

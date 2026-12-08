@@ -43,11 +43,9 @@ See [console-commands.md](console-commands.md) for the full list and conventions
 | `app:statistics:rebuild-projection` | Rebuild allocation statistics projection |
 | `app:statistics:deduplicate-projection` | Remove duplicate projection/allocation rows |
 | `app:allocation:backfill-indications` | Repair normalized indication fields on allocations |
-| `app:hospital:backfill-participating-since` | Fill participating-since timestamps for currently participating hospitals |
 | `app:allocation:audit-indication-review` | Health check for indication review data |
 | `app:kpi:aggregate` | Aggregate daily KPI metrics |
 | `app:reminder:preview` | Preview monthly submission reminder email |
-| `app:content:analyze-page-images` | Analyze and migrate CMS page images |
 | `app:env:check` | Validate deployment environment |
 | `app:user:create` | Create a user from the CLI (first admin after production setup) |
 | `app:user:promote-admin` | Grant `ROLE_ADMIN` to an existing user by username |

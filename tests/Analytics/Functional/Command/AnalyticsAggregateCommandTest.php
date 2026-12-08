@@ -45,7 +45,7 @@ final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
 
         $this->tester->assertCommandIsSuccessful();
         self::assertStringContainsString(
-            'Analytics aggregation finished: 3 aggregate row(s) written from 1 request(s); 1 of 1 day(s) with data (2026-05-10). 1 day(s) have unclassified requests and got no access counts',
+            'Analytics aggregation finished: 3 aggregate row(s) written from 1 request(s); 1 of 1 day(s) with data (2026-05-10). 1 day(s) have requests recorded before the counted-access flag existed and got no access counts',
             $this->display(),
         );
     }

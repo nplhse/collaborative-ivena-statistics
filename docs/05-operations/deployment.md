@@ -41,14 +41,6 @@ Once v0.4 runs, `shared/public/uploads/media` (on the demo host `shared/public/u
 show up in the admin dashboard and `/health` (check `media`) and are sent to administrators; files no media item refers
 to are deleted after 24 hours ([media storage](../04-features/content/media-storage.md)).
 
-**Post-deploy maintenance** (requires the `app:content:analyze-page-images` console
-command in the deployed release):
-
-```bash
-vendor/bin/dep content:analyze-page-images coishub.uber.space
-vendor/bin/dep content:analyze-page-images coishub.uber.space -o content_analyze_page_images_options="--dry-run"
-```
-
 ### Data extract archives (shared across releases)
 
 Export runs of data extract requests write their `.tar.gz` archives to `var/research/exports`, which Deployer keeps in
