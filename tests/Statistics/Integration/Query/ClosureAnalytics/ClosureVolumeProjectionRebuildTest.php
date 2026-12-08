@@ -44,6 +44,7 @@ use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\ErrorHandler\BufferingLogger;
@@ -426,6 +427,38 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
             ['event_id' => $eventId],
         );
         self::assertGreaterThan($departmentObserved, $specialityObserved);
+    }
+
+    /**
+     * The build table is written with COPY only (pdo_pgsql). A connection through another driver, here a real one
+     * through ext-pgsql, is refused before anything is dropped or written.
+     */
+    public function testRefusesAConnectionWithoutPdoPgsql(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $pgsql = DriverManager::getConnection(['driver' => 'pgsql'] + $container->get(Connection::class)->getParams());
+        $rebuilder = new ClosureVolumeProjectionRebuilder(
+            $pgsql,
+            $container->get(ClosureVolumeAnchorBuilder::class),
+            $container->get(ClosureVolumeReferenceConfig::class),
+            $container->get(ClosureVolumeReferenceCalendar::class),
+            $container->get(ClosureVolumeHourPlanner::class),
+            $container->get(ClosureVolumeReferenceSelector::class),
+            $container->get(ClosureCoverageQuery::class),
+            $container->get(ClosureRebuildTelemetry::class),
+            new BufferingLogger(),
+            $container->get(DurationClockInterface::class),
+        );
+
+        try {
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage('The closure volume rebuild writes with COPY and needs the pdo_pgsql driver, not PgSql\Connection.');
+
+            $rebuilder->rebuild();
+        } finally {
+            $pgsql->close();
+        }
     }
 
     public function testFailureInsideAnAbortedTransactionKeepsTheOriginalException(): void

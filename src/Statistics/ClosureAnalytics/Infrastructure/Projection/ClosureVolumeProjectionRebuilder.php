@@ -42,8 +42,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class ClosureVolumeProjectionRebuilder
 {
-    private const int INSERT_BATCH = 200;
-
     /** Rows per COPY; large enough to amortise the round trip, small enough to keep drafts out of the peak. */
     private const int COPY_BATCH = 2000;
 
@@ -119,6 +117,8 @@ final class ClosureVolumeProjectionRebuilder
         ?ClosureVolumeReferenceWindow $window = null,
         array $eventScope = [],
     ): int {
+        // Fails before anything is dropped or written when the connection cannot COPY.
+        $this->pgsql();
         $this->window = $window ?? $this->config->window;
         $this->eventScope = null === $hospitalIds ? [] : $eventScope;
         $this->telemetry->referenceWindow($this->window);
@@ -430,7 +430,7 @@ SQL,
                 $pending[] = $draft;
             }
             unset($drafts, $ranges);
-            if (\count($pending) >= $this->batchSize()) {
+            if (\count($pending) >= self::COPY_BATCH) {
                 $pending = $this->flush($pending, false);
             }
         }
@@ -927,7 +927,7 @@ SQL,
      */
     private function flush(array $pending, bool $force): array
     {
-        $size = $this->batchSize();
+        $size = self::COPY_BATCH;
         while (\count($pending) >= $size || ($force && [] !== $pending)) {
             $batch = \array_splice($pending, 0, $size);
             $this->insertBatch($batch);
@@ -946,72 +946,21 @@ SQL,
             return;
         }
         $this->telemetry->countHoursWritten(\count($batch));
-        $native = $this->connection->getNativeConnection();
-        if ($native instanceof \Pdo\Pgsql) {
-            $this->copyBatch($native, $batch);
-
-            return;
-        }
-        $values = [];
-        $params = [];
-        $types = [];
-        foreach ($batch as $index => $draft) {
-            $row = [
-                'e' => [$draft->eventId, ParameterType::INTEGER],
-                'sc' => [$draft->scope, ParameterType::STRING],
-                'h' => [$draft->hospitalId, ParameterType::INTEGER],
-                'sp' => [$draft->specialityId, ParameterType::INTEGER],
-                'd' => [$draft->departmentId, ParameterType::INTEGER],
-                'mk' => [$draft->metric->value, ParameterType::STRING],
-                'bs' => [$draft->bucketStart->format('Y-m-d H:i:s'), ParameterType::STRING],
-                'be' => [$draft->bucketEnd->format('Y-m-d H:i:s'), ParameterType::STRING],
-                'ic' => [$draft->inClosure, ParameterType::BOOLEAN],
-                'oa' => $this->numeric($draft->observedArea),
-                'ea' => $this->numeric($draft->expectedArea),
-                'oh' => $this->numeric($draft->observedHospital),
-                'eh' => $this->numeric($draft->expectedHospital),
-                'es' => [$draft->evaluableSeconds, ParameterType::INTEGER],
-                'sec' => [$draft->bucketSeconds, ParameterType::INTEGER],
-                'rs' => [$draft->referenceSlotCount, ParameterType::INTEGER],
-                'bl' => [$draft->blockedSlotCount, ParameterType::INTEGER],
-                'ra' => [$draft->referenceAssignmentCount, ParameterType::INTEGER],
-                'rm' => [$draft->referenceMode, ParameterType::STRING],
-                'inf' => [$draft->influenced, ParameterType::BOOLEAN],
-                'q' => [$draft->quality, ParameterType::STRING],
-                'rel' => [$draft->relevance->value, ParameterType::STRING],
-                'cd' => [$draft->closedDepartmentCount, ParameterType::INTEGER],
-                'pv' => [$draft->provisional, ParameterType::BOOLEAN],
-                'pr' => null === $draft->provisionalReason ? [null, ParameterType::NULL] : [$draft->provisionalReason->value, ParameterType::STRING],
-                'rc' => [$draft->referenceCutoff->format('Y-m-d H:i:s'), ParameterType::STRING],
-            ];
-            $placeholders = [];
-            foreach ($row as $name => [$value, $type]) {
-                $placeholders[] = ':'.$name.$index;
-                $params[$name.$index] = $value;
-                $types[$name.$index] = $type;
-            }
-            $values[] = '('.implode(', ', $placeholders).')';
-        }
-        $started = $this->durations->start();
-        /** @psalm-suppress InvalidArgument Doctrine DBAL parameter types include SQL NULL */
-        $this->connection->executeStatement(
-            'INSERT INTO closure_volume_hour_build ('
-            .'event_id, scope, hospital_id, speciality_id, department_id, metric_kind, '
-            .'bucket_start, bucket_end, in_closure, observed_area, expected_area, '
-            .'observed_hospital, expected_hospital, evaluable_seconds, bucket_seconds, '
-            .'reference_slot_count, blocked_slot_count, reference_assignment_count, reference_mode, influenced, quality, '
-            .'closure_relevance, closed_department_count, provisional, provisional_reason, reference_cutoff'
-            .') VALUES '.implode(', ', $values),
-            $params,
-            $types,
-        );
-        $this->profile->record('insert', $this->durations->elapsedSeconds($started), 1);
-        $this->forgetDebugQueries();
+        $this->copyBatch($this->pgsql(), $batch);
     }
 
-    private function batchSize(): int
+    /**
+     * The native PostgreSQL connection. The build table is written with COPY only, so the rebuild needs pdo_pgsql, the
+     * driver of every DATABASE_URL of the project (postgresql://).
+     */
+    private function pgsql(): \Pdo\Pgsql
     {
-        return $this->connection->getNativeConnection() instanceof \Pdo\Pgsql ? self::COPY_BATCH : self::INSERT_BATCH;
+        $native = $this->connection->getNativeConnection();
+        if (!$native instanceof \Pdo\Pgsql) {
+            throw new \LogicException(\sprintf('The closure volume rebuild writes with COPY and needs the pdo_pgsql driver, not %s.', get_debug_type($native)));
+        }
+
+        return $native;
     }
 
     /**
@@ -1070,14 +1019,6 @@ SQL,
     private function copyNumeric(?float $value): string
     {
         return null === $value ? '\N' : sprintf('%.4F', $value);
-    }
-
-    /**
-     * @return array{0: string|null, 1: ParameterType}
-     */
-    private function numeric(?float $value): array
-    {
-        return null === $value ? [null, ParameterType::NULL] : [sprintf('%.4F', $value), ParameterType::STRING];
     }
 
     /**
