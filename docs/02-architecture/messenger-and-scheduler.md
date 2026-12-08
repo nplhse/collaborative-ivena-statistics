@@ -27,6 +27,7 @@ Default DSN: `doctrine://default?auto_setup=0` (PostgreSQL `messenger_messages` 
 | `DeleteImportsMessage` (bulk deletion from the import list) | `async_priority_low` |
 | `RebuildAllocationStatsProjection` | `async_priority_low` |
 | `WarmHospitalDataSnapshot` (My Hospitals cache, one hospital; see [my-hospitals.md](../04-features/allocation/my-hospitals.md#cache)) | `async_priority_low` |
+| `WarmClosureVolumeBurdenCache` (closure volume burden cache after a volume rebuild; see [closure-analytics.md](../04-features/statistics/closure-analytics.md#expected-assignment-volume)) | `async_priority_low` |
 | `GenerateDailyKpisMessage` | `async_priority_low` |
 | `SendMonthlySubmissionRemindersMessage` | `async_priority_low` |
 | `AggregateDailyAnalyticsMessage` | `async_priority_low` |
