@@ -84,6 +84,7 @@ Some aggregates read many projection rows on every request and are cached until 
 |--------|-------|------|
 | Overview dashboard metrics | `GetOverviewDashboardMetricsQuery` | `cache.statistics.projection_results` |
 | Self benchmark of the overview (`aggregateForOverview`) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
+| Benchmarking page (`aggregate`, #2316) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
 | Catalog coverage (indication, group, other dimensions, hospital) | `CatalogCoverageQuery` (Allocation) | `cache.allocation.catalog_coverage` |
 | Case Flow public baseline (#581) | `CaseFlowBaselineQuery` | `cache.statistics.projection_results` |
 | Cases per scope and hospital for the scope choice (`ScopeChoiceEligibility`, #581) | `ScopeCasesPerHospitalQuery` | `cache.statistics.projection_results` |
