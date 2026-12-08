@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\UI\Http\DTO;
 
+use App\Import\Application\Quality\RejectReasonFilter;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\UI\Twig\ImportListColumns;
@@ -73,6 +74,17 @@ final readonly class ListImportQueryParametersDTO
     )]
     public ?int $batch;
 
+    /** Only imports with rejected rows of this field + reason (import quality page, #2113). */
+    #[Assert\Length(max: 100)]
+    public ?string $rejectField;
+
+    #[Assert\Length(max: 1000)]
+    public ?string $rejectReason;
+
+    /** Optional value of the reason, as the import quality page shows it. */
+    #[Assert\Length(max: 255)]
+    public ?string $rejectValue;
+
     public function __construct(
         #[Assert\GreaterThan(0)]
         public int $page = 1,
@@ -105,6 +117,12 @@ final readonly class ListImportQueryParametersDTO
         ?string $periodFrom = null,
 
         ?string $periodUntil = null,
+
+        ?string $rejectField = null,
+
+        ?string $rejectReason = null,
+
+        ?string $rejectValue = null,
     ) {
         $this->search = $this->emptyStringToNull($search);
         $this->hospitalId = $this->normalizePositiveInt($hospitalId);
@@ -116,6 +134,14 @@ final readonly class ListImportQueryParametersDTO
         $this->type = $this->emptyStringToNull($type);
         $this->periodFrom = $this->emptyStringToNull($periodFrom);
         $this->periodUntil = $this->emptyStringToNull($periodUntil);
+        $this->rejectField = $this->emptyStringToNull($rejectField);
+        $this->rejectReason = $this->emptyStringToNull($rejectReason);
+        $this->rejectValue = $this->emptyStringToNull($rejectValue);
+    }
+
+    public function rejectReasonFilter(): ?RejectReasonFilter
+    {
+        return RejectReasonFilter::fromParameters($this->rejectField, $this->rejectReason, $this->rejectValue);
     }
 
     public static function defaultCreatedUntil(): string

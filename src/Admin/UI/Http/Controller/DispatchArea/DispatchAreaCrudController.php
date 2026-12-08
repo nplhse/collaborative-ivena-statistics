@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\DispatchArea;
 
+use App\Admin\UI\Http\Controller\CatalogNamePrefill;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\District;
 use App\Allocation\Infrastructure\Query\DispatchAreaShapeStatusQuery;
@@ -35,6 +36,18 @@ final class DispatchAreaCrudController extends AbstractCrudController
     public static function getEntityFqcn(): string
     {
         return DispatchArea::class;
+    }
+
+    #[\Override]
+    public function createEntity(string $entityFqcn): DispatchArea
+    {
+        $dispatchArea = new DispatchArea();
+        $name = CatalogNamePrefill::fromRequest($this->getContext()?->getRequest());
+        if (null !== $name) {
+            $dispatchArea->setName($name);
+        }
+
+        return $dispatchArea;
     }
 
     #[\Override]

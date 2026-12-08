@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Assignment;
 
+use App\Admin\UI\Http\Controller\CatalogNamePrefill;
 use App\Allocation\Domain\Entity\Assignment;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -26,6 +27,18 @@ final class AssignmentCrudController extends AbstractCrudController
     public static function getEntityFqcn(): string
     {
         return Assignment::class;
+    }
+
+    #[\Override]
+    public function createEntity(string $entityFqcn): Assignment
+    {
+        $assignment = new Assignment();
+        $name = CatalogNamePrefill::fromRequest($this->getContext()?->getRequest());
+        if (null !== $name) {
+            $assignment->setName($name);
+        }
+
+        return $assignment;
     }
 
     #[\Override]

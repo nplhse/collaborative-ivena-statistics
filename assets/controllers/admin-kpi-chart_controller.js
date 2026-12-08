@@ -9,6 +9,7 @@ export default class extends Controller {
     static values = {
         chart: Object,
         labels: Object,
+        url: String,
     };
 
     static targets = ['chart'];
@@ -59,6 +60,10 @@ export default class extends Controller {
                 fontFamily: 'inherit',
                 zoom: { enabled: false },
                 background: 'transparent',
+                events: {
+                    // The chart opens the import quality page (#2113); the legend keeps toggling series.
+                    click: (event) => this.openDetails(event),
+                },
             },
             series: [
                 { name: names.imported ?? 'Imported', type: 'column', data: imported },
@@ -149,5 +154,13 @@ export default class extends Controller {
             this.chartInstance = new ApexCharts(this.chartTarget, options);
             await this.chartInstance.render();
         }
+    }
+
+    openDetails(event) {
+        if (!this.urlValue || event?.target?.closest?.('.apexcharts-legend')) {
+            return;
+        }
+
+        window.location.assign(this.urlValue);
     }
 }

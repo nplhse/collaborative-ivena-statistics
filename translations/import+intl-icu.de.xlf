@@ -777,6 +777,10 @@
         <source>import.batch_run_item.status.superseded</source>
         <target>Ersetzt</target>
       </trans-unit>
+      <trans-unit id="DeImpFltRejReason01" resname="label.import.filter.reject_reason">
+        <source>label.import.filter.reject_reason</source>
+        <target>Ablehnungsgrund</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

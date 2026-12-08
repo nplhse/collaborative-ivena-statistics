@@ -3725,6 +3725,186 @@
         <source>admin.hospital.upload_cycle.observed</source>
         <target>about every {days, plural, one {# day} other {# days}}</target>
       </trans-unit>
+      <trans-unit id="impQual01" resname="import_quality.title">
+        <source>import_quality.title</source>
+        <target>Import quality</target>
+      </trans-unit>
+      <trans-unit id="impQual02" resname="import_quality.menu">
+        <source>import_quality.menu</source>
+        <target>Import quality</target>
+      </trans-unit>
+      <trans-unit id="impQual03" resname="import_quality.link">
+        <source>import_quality.link</source>
+        <target>Rejection reasons and import quality</target>
+      </trans-unit>
+      <trans-unit id="impQual04" resname="import_quality.filter.hospital">
+        <source>import_quality.filter.hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="impQual05" resname="import_quality.filter.all_hospitals">
+        <source>import_quality.filter.all_hospitals</source>
+        <target>All hospitals</target>
+      </trans-unit>
+      <trans-unit id="impQual06" resname="import_quality.filter.apply">
+        <source>import_quality.filter.apply</source>
+        <target>Apply</target>
+      </trans-unit>
+      <trans-unit id="impQual07" resname="import_quality.period.label">
+        <source>import_quality.period.label</source>
+        <target>Period</target>
+      </trans-unit>
+      <trans-unit id="impQual08" resname="import_quality.period.days">
+        <source>import_quality.period.days</source>
+        <target>{days, number} days</target>
+      </trans-unit>
+      <trans-unit id="impQual09" resname="import_quality.scope">
+        <source>import_quality.scope</source>
+        <target>Allocation imports with status Partial or Completed whose export period overlaps {from} – {until}. A reason or value is new when no such import of the {comparison, number} days before had it.</target>
+      </trans-unit>
+      <trans-unit id="impQual10" resname="import_quality.kpi.imports">
+        <source>import_quality.kpi.imports</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="impQual11" resname="import_quality.kpi.rows">
+        <source>import_quality.kpi.rows</source>
+        <target>Rows read</target>
+      </trans-unit>
+      <trans-unit id="impQual12" resname="import_quality.kpi.passed">
+        <source>import_quality.kpi.passed</source>
+        <target>Imported</target>
+      </trans-unit>
+      <trans-unit id="impQual13" resname="import_quality.kpi.rejected">
+        <source>import_quality.kpi.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="impQual14" resname="import_quality.kpi.rate">
+        <source>import_quality.kpi.rate</source>
+        <target>Rejection rate</target>
+      </trans-unit>
+      <trans-unit id="impQual15" resname="import_quality.kpi.new_reasons">
+        <source>import_quality.kpi.new_reasons</source>
+        <target>New reasons</target>
+      </trans-unit>
+      <trans-unit id="impQual16" resname="import_quality.section.reasons">
+        <source>import_quality.section.reasons</source>
+        <target>Most frequent rejection reasons</target>
+      </trans-unit>
+      <trans-unit id="impQual17" resname="import_quality.section.latest">
+        <source>import_quality.section.latest</source>
+        <target>Latest imports (up to {count, number})</target>
+      </trans-unit>
+      <trans-unit id="impQual18" resname="import_quality.empty.reasons">
+        <source>import_quality.empty.reasons</source>
+        <target>No rejected rows in this period.</target>
+      </trans-unit>
+      <trans-unit id="impQual19" resname="import_quality.empty.imports">
+        <source>import_quality.empty.imports</source>
+        <target>No imports in this period.</target>
+      </trans-unit>
+      <trans-unit id="impQual20" resname="import_quality.table.field">
+        <source>import_quality.table.field</source>
+        <target>Field</target>
+      </trans-unit>
+      <trans-unit id="impQual21" resname="import_quality.table.reason">
+        <source>import_quality.table.reason</source>
+        <target>Reason / value</target>
+      </trans-unit>
+      <trans-unit id="impQual22" resname="import_quality.table.rows">
+        <source>import_quality.table.rows</source>
+        <target>Rows</target>
+      </trans-unit>
+      <trans-unit id="impQual23" resname="import_quality.table.imports">
+        <source>import_quality.table.imports</source>
+        <target>Imports</target>
+      </trans-unit>
+      <trans-unit id="impQual24" resname="import_quality.table.hospitals">
+        <source>import_quality.table.hospitals</source>
+        <target>Hospitals</target>
+      </trans-unit>
+      <trans-unit id="impQual25" resname="import_quality.table.actions">
+        <source>import_quality.table.actions</source>
+        <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="impQual26" resname="import_quality.table.import">
+        <source>import_quality.table.import</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="impQual27" resname="import_quality.table.hospital">
+        <source>import_quality.table.hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="impQual28" resname="import_quality.table.status">
+        <source>import_quality.table.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="impQual29" resname="import_quality.table.export_period">
+        <source>import_quality.table.export_period</source>
+        <target>Export period</target>
+      </trans-unit>
+      <trans-unit id="impQual30" resname="import_quality.table.rows_read">
+        <source>import_quality.table.rows_read</source>
+        <target>Rows read</target>
+      </trans-unit>
+      <trans-unit id="impQual31" resname="import_quality.table.rows_passed">
+        <source>import_quality.table.rows_passed</source>
+        <target>Imported</target>
+      </trans-unit>
+      <trans-unit id="impQual32" resname="import_quality.table.rows_rejected">
+        <source>import_quality.table.rows_rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="impQual33" resname="import_quality.table.rejection_rate">
+        <source>import_quality.table.rejection_rate</source>
+        <target>Rejection rate</target>
+      </trans-unit>
+      <trans-unit id="impQual34" resname="import_quality.value.present">
+        <source>import_quality.value.present</source>
+        <target>value present</target>
+      </trans-unit>
+      <trans-unit id="impQual35" resname="import_quality.value.empty">
+        <source>import_quality.value.empty</source>
+        <target>(empty)</target>
+      </trans-unit>
+      <trans-unit id="impQual36" resname="import_quality.badge.new">
+        <source>import_quality.badge.new</source>
+        <target>New</target>
+      </trans-unit>
+      <trans-unit id="impQual37" resname="import_quality.badge.new_value">
+        <source>import_quality.badge.new_value</source>
+        <target>New value</target>
+      </trans-unit>
+      <trans-unit id="impQual38" resname="import_quality.action.create">
+        <source>import_quality.action.create</source>
+        <target>Create</target>
+      </trans-unit>
+      <trans-unit id="impQual39" resname="import_quality.action.imports">
+        <source>import_quality.action.imports</source>
+        <target>{count, plural, =1 {Affected import} other {# affected imports}}</target>
+      </trans-unit>
+      <trans-unit id="impQual40" resname="import_quality.action.reprocess">
+        <source>import_quality.action.reprocess</source>
+        <target>Reprocess all</target>
+      </trans-unit>
+      <trans-unit id="impQual41" resname="import_quality.action.reprocess_confirm">
+        <source>import_quality.action.reprocess_confirm</source>
+        <target>{count, plural, =1 {Reprocess the affected import?} other {Reprocess all # affected imports as one batch run?}} Creating a catalog entry does not start a reprocess on its own.</target>
+      </trans-unit>
+      <trans-unit id="impQual42" resname="import_quality.drilldown.summary">
+        <source>import_quality.drilldown.summary</source>
+        <target>{count, plural, =1 {Show the affected import} other {Show the # affected imports}}</target>
+      </trans-unit>
+      <trans-unit id="impQual43" resname="import_quality.drilldown.rows">
+        <source>import_quality.drilldown.rows</source>
+        <target>{count, plural, =1 {one rejected row} other {# rejected rows}}</target>
+      </trans-unit>
+      <trans-unit id="impQual44" resname="import_quality.footnote">
+        <source>import_quality.footnote</source>
+        <target>For administrators only. Values are shown for catalog and code fields; free text, case numbers, dates, times and age only show whether a value was present. The numbers on this page are not used in the statistics, the data quality drawer or the score.</target>
+      </trans-unit>
+      <trans-unit id="impQual45" resname="import_quality.flash.nothing_to_reprocess">
+        <source>import_quality.flash.nothing_to_reprocess</source>
+        <target>No import of this period has rejected rows with this reason any more.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

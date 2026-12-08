@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\UI\Http\Controller;
 
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Import\Application\Quality\RejectReasonFilter;
 use App\Import\Application\Service\ImportListAccess;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
@@ -179,6 +180,10 @@ final class ListImportController extends AbstractController
         }
 
         if (null !== $query->batch) {
+            ++$count;
+        }
+
+        if ($query->rejectReasonFilter() instanceof RejectReasonFilter) {
             ++$count;
         }
 
