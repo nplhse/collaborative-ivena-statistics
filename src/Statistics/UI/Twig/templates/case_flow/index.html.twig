@@ -38,7 +38,8 @@
     {{ include('@Statistics/_filter_active_badges.html.twig') }}
 
     <div data-controller="case-flow-charts"
-         data-case-flow-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}"
+         {# Only what the charts read; the map gets its data through its own attribute (#2334). #}
+         data-case-flow-charts-payload-value="{{ {mode: chartPayload.mode, originBar: chartPayload.originBar, transportTime: chartPayload.transportTime}|json_encode|e('html_attr') }}"
          data-case-flow-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}">
 
         {{ include('@Statistics/case_flow/_summary_deck.html.twig') }}

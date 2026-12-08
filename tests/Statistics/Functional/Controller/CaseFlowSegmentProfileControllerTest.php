@@ -131,9 +131,9 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
             'stats-case-flow-segment-profile-frame',
             $page->filter('[data-testid="stats-case-flow-segment-tab-overview"]')->attr('data-turbo-frame'),
         );
-        $payloadJson = (string) $page->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
-        $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame(['type' => 'travel_time_band', 'id' => '10_20'], $payload['geographicMap']['selectedSegment']);
+        $mapJson = (string) $page->filter('[data-geo-map-payload-value]')->first()->attr('data-geo-map-payload-value');
+        $map = json_decode(html_entity_decode($mapJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(['type' => 'travel_time_band', 'id' => '10_20'], $map['selectedSegment']);
     }
 
     public function testDispatchAreaOriginUsesCatchmentAndKeepsDrawerInFrameUrl(): void
