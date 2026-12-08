@@ -6,19 +6,37 @@ namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 final readonly class CaseFlowBaselineQuery
 {
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
+    }
+
+    /**
+     * Cached until the projection changes (#581); the period is keyed by its first and last projection row.
+     *
+     * @return array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}
+     */
+    public function fetchPublicBaseline(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+    ): array {
+        return $this->cache->get(
+            'case_flow_public_baseline',
+            [$this->cache->periodKey($from, $toExclusive)],
+            fn (): array => $this->computePublicBaseline($from, $toExclusive),
+        );
     }
 
     /**
      * @return array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}
      */
-    public function fetchPublicBaseline(
+    private function computePublicBaseline(
         ?\DateTimeImmutable $from,
         ?\DateTimeImmutable $toExclusive,
     ): array {
