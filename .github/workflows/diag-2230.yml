@@ -14,7 +14,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                run: [1, 2, 3, 4, 5, 6]
+                run: [1, 2]
         env:
             APP_SECRET: ci-test-placeholder-not-for-production
             DIAG_LOG: /tmp/diag-2230.log
@@ -39,6 +39,8 @@ jobs:
                   echo "== worker log"
                   grep "phpunit-wrapper" "$DIAG_LOG" | sed "s/argv=.*status-file //" || true
                   grep 'loaded=yes' "$DIAG_LOG" || echo "no process loaded MatchReviewQuery.php"
+                  echo "== traces"
+                  grep -A60 "^TRACE" "$DIAG_LOG" | head -80 || true
                   echo "== clover"
                   php -r '$x = simplexml_load_file("var/coverage/logs/clover-unit.xml"); foreach ($x->xpath("//file") as $f) { if (str_ends_with((string) $f["name"], "MatchReviewQuery.php")) { echo "MatchReviewQuery lines=", count($f->line), PHP_EOL; } }'
                   echo "== junit: worker of EdVisitBundleTest"
