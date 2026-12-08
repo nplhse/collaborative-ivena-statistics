@@ -72,7 +72,7 @@ final class ImportCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.import.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.import.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'name', 'hospital.name'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]
