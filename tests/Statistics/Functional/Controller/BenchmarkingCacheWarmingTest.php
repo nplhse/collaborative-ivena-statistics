@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\Controller;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\HospitalPermissionMask;
+use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Statistics\Application\Message\WarmBenchmarkingCache;
 use App\Statistics\Application\MessageHandler\WarmBenchmarkingCacheHandler;
@@ -92,6 +95,38 @@ final class BenchmarkingCacheWarmingTest extends WebTestCase
     public function testTheWarmerBuildsThePublicDefaultAndOneReportPerParticipant(): void
     {
         self::assertSame(3, self::getContainer()->get(BenchmarkingCacheWarmer::class)->warm());
+    }
+
+    public function testAGrantWithTheBenchmarkingPermissionIsWarmedToo(): void
+    {
+        $grantee = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT], 'locale' => 'en']);
+        HospitalAccessGrantFactory::createOne([
+            'hospital' => HospitalFactory::find(['name' => 'Bench North']),
+            'user' => $grantee,
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View, HospitalPermission::Statistics, HospitalPermission::Benchmarking]),
+            'createdBy' => $this->northOwner,
+        ]);
+
+        // Public default, both owners and the grantee.
+        self::assertSame(4, self::getContainer()->get(BenchmarkingCacheWarmer::class)->warm());
+    }
+
+    public function testAGrantWithoutTheBenchmarkingPermissionIsNotWarmed(): void
+    {
+        HospitalAccessGrantFactory::createOne([
+            'hospital' => HospitalFactory::find(['name' => 'Bench North']),
+            'user' => UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT], 'locale' => 'en']),
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View, HospitalPermission::Statistics]),
+            'createdBy' => $this->northOwner,
+        ]);
+
+        self::assertSame(3, self::getContainer()->get(BenchmarkingCacheWarmer::class)->warm());
+    }
+
+    public function testARunForAnOlderProjectionVersionStopsAtOnce(): void
+    {
+        // The projection changed after the message was queued: the next change's run warms instead.
+        self::assertSame(0, self::getContainer()->get(BenchmarkingCacheWarmer::class)->warm(version: 'an older version'));
     }
 
     public function testTheWarmerStopsAtItsLimit(): void

@@ -11,6 +11,7 @@ use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
+use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsFilterFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterInputFactory;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
@@ -53,16 +54,18 @@ final readonly class BenchmarkingCacheWarmer
     }
 
     /**
-     * @param positive-int $limit at most this many users per run (the public default counts as one)
+     * @param positive-int $limit   at most this many users per run (the public default counts as one)
+     * @param string|null  $version the projection write version to warm for; null for the current one. A run stops as
+     *                              soon as the projection is at another version.
      *
      * @return int the number of reports built, including those already in the cache
      *
      * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
-    public function warm(int $limit = self::MAX_USERS): int
+    public function warm(int $limit = self::MAX_USERS, ?string $version = null): int
     {
         $started = $this->durationClock->start();
-        $version = $this->tableWriteVersion->of(['allocation_stats_projection']);
+        $version ??= $this->tableWriteVersion->of(['allocation_stats_projection']);
         $users = [null, ...$this->benchmarkingUsers()];
 
         $built = 0;
@@ -98,22 +101,31 @@ final readonly class BenchmarkingCacheWarmer
     /**
      * The request of the default view after the page's redirects, and its filter as the value resolver reads it.
      *
-     * @return array{Request, \App\Statistics\Application\DTO\StatisticsFilter}
+     * @return array{Request, StatisticsFilter}
      */
     private function defaultRequest(?User $user): array
     {
         $request = new Request();
+        $filter = $this->filter($request, $user);
         for ($step = 0; $step < self::MAX_REDIRECT_STEPS; ++$step) {
-            $redirect = $this->defaultResolver->maybeRedirectPayload($request, $user);
-            $filter = $this->filterFactory->createFromInput($this->filterInputFactory->fromQuery($request->query, $user), $user);
-            $redirect ??= $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
+            $redirect = $this->defaultResolver->maybeRedirectPayload($request, $user)
+                ?? $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
             if (null === $redirect) {
-                return [$request, $filter];
+                break;
             }
             $request = new Request($redirect['query']);
+            $filter = $this->filter($request, $user);
         }
 
-        return [$request, $this->filterFactory->createFromInput($this->filterInputFactory->fromQuery($request->query, $user), $user)];
+        return [$request, $filter];
+    }
+
+    /**
+     * The filter of the request as {@see \App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver} reads it.
+     */
+    private function filter(Request $request, ?User $user): StatisticsFilter
+    {
+        return $this->filterFactory->createFromInput($this->filterInputFactory->fromQuery($request->query, $user), $user);
     }
 
     /**
