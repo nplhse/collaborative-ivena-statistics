@@ -22,6 +22,7 @@ use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventAllocationQuery;
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
+use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
@@ -44,6 +45,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     use ClockSensitiveTrait;
     use Factories;
     use InteractsWithAuthenticatedUser;
+    use LoadsLazyFrames;
     use RebuildsClosureAnalysis;
 
     public function testEmptyDashboardUsesSharedStatisticsControls(): void
@@ -53,6 +55,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('[data-testid="stats-closure-heading"]', 'Closure analytics');
         $this->assertSelectorExists('[data-testid="stats-closure-kpis"]');
         $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
@@ -93,6 +96,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=dispatch_area:99&period=all');
 
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
         self::assertStringNotContainsString('scope=public', (string) $client->getResponse()->headers->get('location'));
     }
@@ -172,6 +176,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?'.$scope);
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-units"] [data-testid="data-table-cards"].data-table-cards--lg');
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/closure-analytics/profiles?'.$scope);
@@ -399,6 +404,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('.col-xl-8 [data-closure-analytics-charts-target="timeSeriesChart"]');
         $this->assertSelectorExists('.col-xl-8 [data-closure-analytics-charts-target="heatmapChart"]');
         $this->assertSelectorTextNotContains('body', 'not a percentage');
@@ -447,12 +453,12 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('turbo-frame#stats-closure-details');
         $this->assertSelectorExists('[data-testid="stats-closure-tab-overview"].active');
         $this->assertSelectorExists('[data-testid="statistics-filters-drawer-trigger"]');
-        self::assertStringContainsString('closedHours', (string) $client->getResponse()->getContent());
-        self::assertStringNotContainsString('closedShares', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('closedHours', $client->getCrawler()->html());
+        self::assertStringNotContainsString('closedShares', $client->getCrawler()->html());
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=last_12_months');
         $this->assertResponseIsSuccessful();
-        $rollingChart = (string) $client->getResponse()->getContent();
+        $rollingChart = $this->loadLazyFrames($client)->html();
         $currentMonth = $this->currentMonthStart();
         self::assertStringContainsString($currentMonth->modify('-11 months')->format('Y-m'), $rollingChart);
         self::assertStringContainsString($currentMonth->format('Y-m'), $rollingChart);
@@ -462,6 +468,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '/statistics/closure-analytics?scope=public&period=last_12_months&unitsColumns=name&unitsColumnOrder=name',
         );
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $unitHeaders = $client->getCrawler()->filter('[data-testid="stats-closure-units"] th')->each(
             static fn ($node): string => trim($node->text()),
         );
@@ -486,6 +493,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '/statistics/closure-analytics?'.$hospitalScopeQuery,
         );
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="closure-filter-units"]');
         $this->assertSelectorNotExists('[data-testid="closure-filter-hospitals"]');
         $this->assertSelectorExists('[data-testid="closure-filter-units"] option[value="Functional unit"]');
@@ -514,6 +522,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '/statistics/closure-analytics?'.$hospitalScopeQuery.'&closureUnits[]=Functional%20unit',
         );
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="closure-filter-units"] option[value="Functional unit"][selected]');
         $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'Functional unit');
 
@@ -524,6 +533,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '/statistics/closure-analytics?scope=my_hospitals&period=all',
         );
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $myHospitalsUnitValue = $hospitalId.':Functional unit';
         $this->assertSelectorExists(sprintf(
             '[data-testid="closure-filter-units"] option[value="%s"]',
@@ -555,6 +565,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '/statistics/closure-analytics?scope=public&period=all&'.$filterQuery,
         );
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists(sprintf('[data-testid="closure-filter-departments"] option[value="%d"][selected]', $departmentId));
         $this->assertSelectorExists(sprintf('[data-testid="closure-filter-specialities"] option[value="%d"][selected]', $specialityId));
         $this->assertSelectorExists('[data-testid="closure-filter-care-levels"] option[value="emergency"][selected]');
@@ -634,6 +645,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '/statistics/closure-analytics?scope=public&period=all&'.$filterQuery.'&closureFrom=2026-03-01&closureTo=2026-03-15&closureEventTypes[]=source_group',
         );
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="closure-filter-from"][value="2026-03-01"]');
         $this->assertSelectorExists('[data-testid="closure-filter-to"][value="2026-03-15"]');
         $this->assertSelectorExists('[data-testid="closure-filter-event-types"] option[value="source_group"][selected]');
@@ -652,6 +664,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
             '/statistics/closure-analytics?scope=public&period=all&'.$filterQuery.'&closureHospitals[]='.$hospitalId,
         );
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         parse_str((string) parse_url((string) $client->getRequest()->getUri(), PHP_URL_QUERY), $narrowedHospitalQuery);
         self::assertSame('hospital', $narrowedHospitalQuery['scope'] ?? null);
         self::assertSame((string) $hospitalId, $narrowedHospitalQuery['hospital'] ?? null);
@@ -1533,6 +1546,7 @@ SQL,
         $client->request(Request::METHOD_GET, sprintf('/statistics/closure-analytics?scope=hospital&hospital=%d&period=all', $hospital->getId()));
 
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-data-coverage"]');
         $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations"]', '01.01.2026 – 30.04.2026');
         $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '01.02.2026 – 28.02.2026 (28 days)');
@@ -1543,6 +1557,7 @@ SQL,
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorNotExists('[data-testid="stats-closure-data-coverage"]', 'Two accessible hospitals: no single hospital to describe.');
     }
 

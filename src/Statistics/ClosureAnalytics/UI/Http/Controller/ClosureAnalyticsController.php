@@ -105,13 +105,53 @@ final class ClosureAnalyticsController extends AbstractController
         if ($redirect instanceof Response) {
             return $redirect;
         }
-        $criteria = $this->criteriaFactory->create(
-            $user,
-            $filter,
-            ClosureAnalyticsFilterRequestResolver::fromRequest($request),
-        );
-        $dashboard = $this->service->buildOverview($criteria);
+        $query = $request->query->all();
+        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
         $scopedHospitalIds = $criteria->scope->hospitalIds ?? [];
+
+        // The page is a shell; every block with a closure calculation loads in its own lazy frame (#1012).
+        return $this->render('@Statistics/closure_analytics/index.html.twig', [
+            ...$this->pageVariables($request, $user, $filter, 'app_stats_closure_analytics', 'overview'),
+            'durationFrameUrl' => $this->generateUrl('app_stats_closure_analytics_overview_duration', $query),
+            // The burden walks every closure hour of the scope; the frame keeps it from delaying the page (#1011).
+            'volumeBurdenFrameUrl' => $this->generateUrl('app_stats_closure_analytics_volume_burden', $query),
+            'analysisFrameUrl' => $this->generateUrl('app_stats_closure_analytics_overview_analysis', $query),
+            // Import gaps only make sense for one hospital; the scope already respects access rights.
+            'dataCoverageFrameUrl' => 1 === \count($scopedHospitalIds)
+                ? $this->generateUrl('app_stats_closure_analytics_overview_coverage', $query)
+                : null,
+        ]);
+    }
+
+    #[Route('/statistics/closure-analytics/overview/duration', name: 'app_stats_closure_analytics_overview_duration', methods: ['GET'])]
+    public function overviewDuration(
+        Request $request,
+        #[CurrentUser] ?User $user,
+        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+    ): Response {
+        $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_overview_duration');
+        if ($redirect instanceof Response) {
+            return $redirect;
+        }
+        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
+
+        return $this->render('@Statistics/closure_analytics/_overview_duration_frame.html.twig', [
+            'metrics' => $this->temporalQuery->fetchMetrics($criteria),
+        ]);
+    }
+
+    #[Route('/statistics/closure-analytics/overview/analysis', name: 'app_stats_closure_analytics_overview_analysis', methods: ['GET'])]
+    public function overviewAnalysis(
+        Request $request,
+        #[CurrentUser] ?User $user,
+        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+    ): Response {
+        $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_overview_analysis');
+        if ($redirect instanceof Response) {
+            return $redirect;
+        }
+        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
+        $dashboard = $this->service->buildOverview($criteria);
         $unitSchema = $this->unitTableColumns->preferenceSchema();
         $unitQueryPreferences = DataTablePreferenceQueryState::fromRequest(
             $request,
@@ -139,10 +179,10 @@ final class ClosureAnalyticsController extends AbstractController
             $unitTable->orderBy,
         );
 
-        return $this->render('@Statistics/closure_analytics/index.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, 'app_stats_closure_analytics', 'overview'),
+        return $this->render('@Statistics/closure_analytics/_overview_analysis_frame.html.twig', [
             'dashboard' => $dashboard,
             'chartPayload' => $this->chartPayloadFactory->dashboard($dashboard->timeSeries, $dashboard->heatmap),
+            'closureMissingHospitalAccess' => [] === $this->hospitalScope->allowedHospitalIds($user),
             'closureUnits' => $this->paginator
                 ->fromCallbacks(
                     static fn (int $offset, int $limit): array => \array_slice($unitRows, $offset, $limit),
@@ -156,10 +196,29 @@ final class ClosureAnalyticsController extends AbstractController
             'closureUnitPreferences' => $unitPreferences,
             'closureUnitPreferenceKey' => $unitSchema->key,
             'closureUnitPreferencesPersisted' => $user instanceof User,
-            // The burden walks every closure hour of the scope; the frame keeps it from delaying the page (#1011).
-            'volumeBurdenFrameUrl' => $this->generateUrl('app_stats_closure_analytics_volume_burden', $request->query->all()),
+            // Links in the frame lead to the page, not to the frame URL.
+            'overviewUrl' => $this->generateUrl('app_stats_closure_analytics', $request->query->all()),
+        ]);
+    }
+
+    #[Route('/statistics/closure-analytics/overview/coverage', name: 'app_stats_closure_analytics_overview_coverage', methods: ['GET'])]
+    public function overviewCoverage(
+        Request $request,
+        #[CurrentUser] ?User $user,
+        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+    ): Response {
+        $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_overview_coverage');
+        if ($redirect instanceof Response) {
+            return $redirect;
+        }
+        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
+        $scopedHospitalIds = $criteria->scope->hospitalIds ?? [];
+
+        return $this->render('@Statistics/closure_analytics/_overview_coverage_frame.html.twig', [
             // Import gaps only make sense for one hospital; the scope already respects access rights.
-            'dataCoverage' => 1 === \count($scopedHospitalIds) ? $this->coverage->imports($scopedHospitalIds[0]) : null,
+            'dataCoverage' => 1 === \count($scopedHospitalIds) && [] !== $this->hospitalScope->allowedHospitalIds($user)
+                ? $this->coverage->imports($scopedHospitalIds[0])
+                : null,
         ]);
     }
 

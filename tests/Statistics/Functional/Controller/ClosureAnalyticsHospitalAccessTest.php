@@ -10,6 +10,7 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -24,6 +25,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 {
+    use LoadsLazyFrames;
     use Factories;
     use RebuildsClosureAnalysis;
 
@@ -37,6 +39,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringContainsString('scope=hospital', (string) $client->getRequest()->getUri());
         self::assertStringContainsString('hospital='.$own['hospitalId'], (string) $client->getRequest()->getUri());
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdowns"]', 'Own Closure Hospital');
@@ -56,6 +59,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=state:1&period=year&year=2026');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringNotContainsString('scope=public', (string) $client->getRequest()->getUri());
         self::assertStringNotContainsString('scope=state', (string) $client->getRequest()->getUri());
         self::assertStringContainsString('period=year', (string) $client->getRequest()->getUri());
@@ -63,6 +67,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$foreign['hospitalId'].'&period=month&year=2026&month=5');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringContainsString('hospital='.$own['hospitalId'], (string) $client->getRequest()->getUri());
         self::assertStringContainsString('period=month', (string) $client->getRequest()->getUri());
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
@@ -73,6 +78,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
             $foreign['hospitalId'],
         ));
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdowns"]', 'Own Closure Hospital');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
         $client->request(Request::METHOD_GET, sprintf(
@@ -86,6 +92,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&closureHospitalsSubmitted=1&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-empty"]');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
 
@@ -121,6 +128,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Closure Hospital A');
         $this->assertSelectorTextContains('body', 'Closure Hospital B');
         $this->assertSelectorNotExists('[data-testid="stats-analysis-context-scope-group"]');
@@ -134,6 +142,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$first['hospitalId'].'&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Closure Hospital A');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-breakdowns"]', 'Closure Hospital B');
 
@@ -143,6 +152,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
             $second['hospitalId'],
         ));
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Closure Hospital A');
         $this->assertSelectorTextContains('body', 'Closure Hospital B');
     }
@@ -156,6 +166,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-no-hospitals"]');
         $this->assertSelectorTextNotContains('body', 'Hidden Closure Hospital');
@@ -187,6 +198,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         self::assertStringContainsString('scope=my_hospitals', (string) $client->getRequest()->getUri());
         $this->assertSelectorTextContains('body', 'Admin Visible Hospital A');
         $this->assertSelectorTextContains('body', 'Admin Visible Hospital B');
@@ -198,6 +210,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=hospital&hospital='.$second['hospitalId'].'&period=all');
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('body', 'Admin Visible Hospital B');
 
         $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
