@@ -330,8 +330,8 @@ final class DataTableComponentTest extends KernelTestCase
     public static function resultCounts(): iterable
     {
         yield 'one row' => [ResultCount::exact(1), '1 result across 1 page.'];
-        yield 'exact count' => [ResultCount::exact(195_172), '195.172 results across 7.807 pages.'];
-        yield 'lower bound' => [ResultCount::moreThan(10_000), 'More than 10.000 results.'];
+        yield 'exact count' => [ResultCount::exact(195_172), '195,172 results across 7,807 pages.'];
+        yield 'lower bound' => [ResultCount::moreThan(10_000), 'More than 10,000 results.'];
     }
 
     #[DataProvider('resultCounts')]
