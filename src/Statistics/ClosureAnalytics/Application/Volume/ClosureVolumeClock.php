@@ -45,7 +45,7 @@ final class ClosureVolumeClock
 
     /**
      * The instant the given number of elapsed hours earlier, in Europe/Berlin (#2325). Unlike
-     * `modify('-6 hours')`, which can move 7 hours across the night the clocks go back, this is always exact.
+     * `modify('-6 hours')`, which can move 7 or 5 hours across the nights the clocks change, this is always exact.
      */
     public static function hoursBefore(\DateTimeImmutable $instant, int $hours): \DateTimeImmutable
     {

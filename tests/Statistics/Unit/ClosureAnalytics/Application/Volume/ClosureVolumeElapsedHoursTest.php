@@ -17,7 +17,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The context and the windows of closure analytics count elapsed hours, also across the daylight-saving switches in
- * Europe/Berlin (#2325). Before, `modify('-6 hours')` moved 7 hours across the night the clocks go back.
+ * Europe/Berlin (#2325). Before, `modify('-6 hours')` moved 7 hours across the night the clocks go back and 5 hours
+ * across the night they go forward.
  *
  * 25 October 2026: 03:00 CEST becomes 02:00 CET. 29 March 2026: 02:00 CET becomes 03:00 CEST.
  */
