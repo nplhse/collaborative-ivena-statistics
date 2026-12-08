@@ -34,7 +34,7 @@
                         </div>
                         <div class="col">
                             <div class="font-weight-medium">
-                                {{ allocationCount|number_format(0, ',', '.') }} {{ 'link.allocations'|trans({}, 'shared') }}
+                                {{ allocationCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} {{ 'link.allocations'|trans({}, 'shared') }}
                             </div>
                         </div>
                     </div>
@@ -53,7 +53,7 @@
                         </div>
                         <div class="col">
                             <div class="font-weight-medium">
-                                {{ importCount|number_format(0, ',', '.') }} {{ 'link.imports'|trans({}, 'shared') }}
+                                {{ importCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} {{ 'link.imports'|trans({}, 'shared') }}
                             </div>
                         </div>
                     </div>

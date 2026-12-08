@@ -70,6 +70,22 @@ use Symfony\Component\Translation\TranslatableMessage;
 - Breadcrumb labels are either a translatable object or plain text (#1141). Pass a translation key with Symfony's `t()` function and its domain: `{ label: t('title.state.list', {}, 'allocation'), path: … }`. Pass names and other text that is not a key (hospital names, dates, an already translated heading) as a plain string: `{ label: hospital.name }`. The component translates `t()` labels with their own parameters and domain and prints strings as they are; it never guesses whether a string is a key. In PHP, use `new TranslatableMessage('key', [], 'domain')`.
 - Accordion section titles in templates: translate in Twig with an explicit domain rather than relying on the form’s `translation_domain`.
 
+### Numbers
+
+Numbers shown to people follow the reader's locale: DE `1.234` / `15,9%`, EN `1,234` / `15.9%` (#1242, #1608, #2003).
+Only the separators change; digits and rounding stay the same.
+
+- **Twig:** `value|format_number({fraction_digit: 1, rounding_mode: 'halfup'})`. Without `rounding_mode: 'halfup'`,
+  `NumberFormatter` rounds half-even and `2,45` would become `2,4`. Use `max_fraction_digit` only where trailing zeros
+  are dropped on purpose.
+- **PHP** (pre-built texts, labels in view models): `App\Shared\Application\Locale\LocaleNumberFormat::decimal()` /
+  `::percent()` with the locale of the request or translator.
+- `format_number` prints a value that rounds to zero from below as `-0,0`. For signed differences, round first:
+  `(delta|round(1) + 0)|format_number(…)`; `LocaleNumberFormat` handles this itself.
+- `format_number(null)` raises a deprecation; guard nullable values (`x is null ? '—' : …` or `(x ?? 0)`).
+- Do not use `number_format(…, ',', '.')` for text people read. Machine-readable values (data attributes, chart
+  data, CSV exports) keep a fixed format such as `number_format(x, 6, '.', '')`.
+
 ### Do not translate (domain terms)
 
 These are **displayed as-is** — never run them through the translator:
