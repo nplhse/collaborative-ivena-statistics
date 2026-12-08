@@ -27,10 +27,11 @@ Four project rules in `tests/PHPStan/Rules/` are registered in `phpstan.dist.neo
 | `wallClock.function` | `time()`, `date()` / `gmdate()` / `idate()` / `getdate()` / `localtime()` without a timestamp, `mktime()` / `gmmktime()` without a year, `strtotime()` with a relative constant string and no base timestamp |
 | `wallClock.createFromFormat` | `createFromFormat()` on `DateTimeImmutable`, `DateTime` and their subclasses, `date_create_from_format()` and `date_create_immutable_from_format()` with a constant format that neither starts with `!` nor ends with `|` |
 | `wallClock.consoleDateInput` | console `#[Option]` / `#[Argument]` parameters and properties (also in `#[MapInput]` classes) typed as `\DateTimeInterface` or a class implementing it: outside the framework `Application` Symfony resolves them from the system time (#2191) |
+| `wallClock.duration` | `microtime()` and `hrtime()` anywhere except in `HrtimeDurationClock` (durations, see the amendment of December 2026 below; #1755) |
 
 - A string is **absolute** when it starts with `@` (Unix timestamp) or `date_parse()` finds year, month and day in it (`'2026-05-01'`, `'2026-05-01 +1 day'`, `'2026-05'`). Everything else (`'now'`, `'today'`, `'midnight'`, `'10:00'`, `'Monday'`, `'-30 days'`, an empty string) is relative and reported.
 - Only constant strings are checked. Expressions such as `$row['created_at']` or `$date.' 00:00:00'` almost always carry an absolute value from the database or the request; reporting them would cause many false positives.
-- `microtime()` and `hrtime()` stay allowed: they measure durations, not calendar time (durations: see the amendment of December 2026 below). `->modify('-1 day')` stays allowed: it is relative to a given value.
+- `microtime()` and `hrtime()` were allowed at first because they measure durations; since #1755 they are reported too (`wallClock.duration`, see the amendment of December 2026 below). `->modify('-1 day')` stays allowed: it is relative to a given value.
 - Each error names the fix (`ClockInterface`, `Clock::get()->now()`). A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
 - `createFromFormat()` fills every field the format does not mention from the wall clock: `createFromFormat('Y-m-d', '2026-03-01')` returns the current time of day. Formats therefore always start with `!`, which resets those fields (`'!Y-m-d'` is always midnight). `|` at the end does the same and is accepted, but the code uses `!` throughout. Formats that are not constant are not checked (#821).
 
@@ -65,9 +66,9 @@ or a storage measurement, "finished in …s" in commands, job run traces and tel
   clock. `mockTime()` therefore decides durations as well: without `sleep()` every duration is 0, after
   `$clock->sleep(2)` it is exactly 2 s. Tests without `mockTime()` measure real time. Unit tests pass
   `new ClockDurationClock($mockClock)`.
-- Once every measurement uses the service, `NoWallClockFunctionCallRule` reports `microtime()` and `hrtime()` in
-  `src/` and `plugins/*/src`, except in `HrtimeDurationClock`. Until then the rule is unchanged; the call sites move
-  one bounded context at a time.
+- `NoWallClockFunctionCallRule` reports `microtime()` and `hrtime()` in `src/` and `plugins/*/src` with the
+  identifier `wallClock.duration`, except in `HrtimeDurationClock`. The call sites moved one bounded context at a
+  time (Shared and Storage, Import, Encounter, Statistics) before the rule was switched on; there is no baseline.
 
 ### Alternatives
 

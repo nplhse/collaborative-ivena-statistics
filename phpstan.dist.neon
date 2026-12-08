@@ -41,6 +41,14 @@ parameters:
                 - plugins/*/tests/*
             reportUnmatched: false
         -
+            identifier: wallClock.duration
+            paths:
+                - bin/*
+                - config/*
+                - tests/*
+                - plugins/*/tests/*
+            reportUnmatched: false
+        -
             identifier: wallClock.createFromFormat
             paths:
                 - bin/*
