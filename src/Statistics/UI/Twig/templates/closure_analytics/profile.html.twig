@@ -19,43 +19,48 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
-            { label: t('stats.closure.title', {}, 'statistics'), path: path('app_stats_closure_analytics', app.request.query.all) },
-            { label: profileTitle }
-        ]" />
-        <div class="row align-items-center">
-            <div class="col-auto">
-                <span class="avatar avatar-lg rounded">
-                    <twig:ux:icon name="tabler:repeat" width="36px" height="36px" />
-                </span>
-            </div>
-            <div class="col">
-                <div class="page-pretitle">{{ profilePretitleKey|trans({}, 'statistics') }}</div>
-                <h1 class="fw-bold mb-1" data-testid="closure-profile-title">{{ profile.title ? profile.title|nl2br : profileTitle }}</h1>
-                <div class="list-inline list-inline-dots text-muted mb-0">
-                    {% if profile.hospitalName and profileKind != 'hospital' %}
-                    <div class="list-inline-item">
-                        {% if profile.hospitalPublicId %}
-                            <a href="{{ path('app_explore_hospital_show', {publicId: profile.hospitalPublicId}) }}" data-testid="closure-profile-hospital">{{ profile.hospitalName }}</a>
-                        {% else %}
-                            <span data-testid="closure-profile-hospital">{{ profile.hospitalName }}</span>
-                        {% endif %}
-                    </div>
+    <twig:PageHeader>
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.closure.title', {}, 'statistics'), path: path('app_stats_closure_analytics', app.request.query.all) },
+                { label: profileTitle }
+            ]" />
+        </twig:block>
+        <twig:block name="leading">
+            <span class="avatar avatar-lg rounded">
+                <twig:ux:icon name="tabler:repeat" width="36px" height="36px" />
+            </span>
+        </twig:block>
+        <twig:block name="title">
+            <div class="page-pretitle">{{ profilePretitleKey|trans({}, 'statistics') }}</div>
+            <h1 class="fw-bold mb-1" data-testid="closure-profile-title">{{ profile.title ? profile.title|nl2br : profileTitle }}</h1>
+            <div class="list-inline list-inline-dots text-muted mb-0">
+                {% if profile.hospitalName and profileKind != 'hospital' %}
+                <div class="list-inline-item">
+                    {% if profile.hospitalPublicId %}
+                        <a href="{{ path('app_explore_hospital_show', {publicId: profile.hospitalPublicId}) }}" data-testid="closure-profile-hospital">{{ profile.hospitalName }}</a>
+                    {% else %}
+                        <span data-testid="closure-profile-hospital">{{ profile.hospitalName }}</span>
                     {% endif %}
-                    <div class="list-inline-item">{{ statisticsHeadingPeriod }}</div>
                 </div>
+                {% endif %}
+                <div class="list-inline-item">{{ statisticsHeadingPeriod }}</div>
             </div>
-            <div class="col-auto">
-                <a class="btn" href="{{ path('app_stats_closure_analytics', app.request.query.all) }}">
-                    <twig:ux:icon name="tabler:chevron-left" class="me-2" width="1em" height="1em" />
-                    {{ 'stats.closure.profile.back'|trans({}, 'statistics') }}
-                </a>
-            </div>
-            {{ include('@Statistics/_header_controls.html.twig') }}
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig') }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

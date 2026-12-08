@@ -100,7 +100,7 @@ final class ExploreUsersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="user-badge-self"]');
         self::assertSelectorTextContains('[data-testid="user-profile-hospitals"]', 'Grant Klinik');
-        self::assertSelectorNotExists('[data-testid="user-profile-back-to-list"]');
+        self::assertSelectorNotExists('.breadcrumb a[href="/explore/user"]');
         self::assertCount(0, $crawler->filter('a[href^="/explore/hospital"]'), 'hospital pages are Explore, which needs ROLE_PARTICIPANT');
         self::assertCount(0, $crawler->filter('.breadcrumb a[href="/explore"], .breadcrumb a[href="/explore/user"]'));
     }
@@ -124,7 +124,9 @@ final class ExploreUsersControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/user/'.$viewer->getUsername());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="user-profile-back-to-list"]');
+        // The breadcrumbs lead back to the user list; there is no separate back button (#954).
+        self::assertSelectorExists('.breadcrumb a[href="/explore/user"]');
+        self::assertSelectorNotExists('[data-testid="user-profile-back-to-list"]');
         self::assertGreaterThan(0, $crawler->filter('a[href^="/explore/hospital"]')->count());
     }
 
