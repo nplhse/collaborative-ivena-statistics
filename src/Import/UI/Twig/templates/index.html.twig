@@ -28,43 +28,6 @@
         <twig:block name="secondaryActions">
             <twig:Content:HelpLink key="import.status" />
         </twig:block>
-        <twig:block name="trailingActions">
-            <form
-                method="GET"
-                action="{{ path('app_import_index') }}"
-                data-controller="autosubmit query-state"
-                data-query-state-omit-value="{{ ['search']|json_encode }}"
-                data-turbo-frame="import-list"
-            >
-                {{ include('@Shared/components/data_table/_query_hidden_fields.html.twig', {omit: ['search']}) }}
-                <div class="input-icon">
-                    <input
-                        type="search"
-                        name="search"
-                        value="{{ app.request.query.get('search') }}"
-                        aria-label="{{ 'label.search'|trans({}, 'messages') }}"
-                        placeholder="{{ 'label.search'|trans({}, 'messages') }}"
-                        class="form-control d-inline-block w-9 me-3"
-                        data-action="autosubmit#debouncedSubmit"
-                        autofocus
-                    >
-                    <span class="input-icon-addon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="icon"
-                            width="24" height="24" viewBox="0 0 24 24"
-                            stroke-width="2" stroke="currentColor"
-                            fill="none"
-                            stroke-linecap="round" stroke-linejoin="round"
-                        >
-                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                            <circle cx="10" cy="10" r="7" />
-                            <line x1="21" y1="21" x2="15" y2="15" />
-                        </svg>
-                    </span>
-                </div>
-            </form>
-        </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
@@ -124,6 +87,46 @@
             :preferenceCsrfToken="csrf_token('data_table_preference_' ~ importPreferenceKey)"
             :preferenceReturnUrl="app.request.requestUri"
         >
+            <twig:block name="search">
+                <form
+                    id="import-search"
+                    method="GET"
+                    action="{{ path('app_import_index') }}"
+                    data-controller="autosubmit query-state data-table-search"
+                    data-turbo-permanent
+                    data-query-state-omit-value="{{ ['search']|json_encode }}"
+                    data-turbo-frame="import-list"
+                >
+                    {{ include('@Shared/components/data_table/_query_hidden_fields.html.twig', {omit: ['search']}) }}
+                    <div class="input-icon">
+                        <input
+                            type="search"
+                            name="search"
+                            data-data-table-search-target="input"
+                            value="{{ app.request.query.get('search') }}"
+                            aria-label="{{ 'label.search'|trans({}, 'messages') }}"
+                            placeholder="{{ 'label.search'|trans({}, 'messages') }}"
+                            class="form-control"
+                            data-action="autosubmit#debouncedSubmit"
+                            autofocus
+                        >
+                        <span class="input-icon-addon">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="icon"
+                                width="24" height="24" viewBox="0 0 24 24"
+                                stroke-width="2" stroke="currentColor"
+                                fill="none"
+                                stroke-linecap="round" stroke-linejoin="round"
+                            >
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                                <circle cx="10" cy="10" r="7" />
+                                <line x1="21" y1="21" x2="15" y2="15" />
+                            </svg>
+                        </span>
+                    </div>
+                </form>
+            </twig:block>
             <twig:block name="empty_actions">
                 {% if listIsFiltered %}
                     <a class="btn btn-primary" href="{{ path('app_import_index', data_table_view_query()) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>

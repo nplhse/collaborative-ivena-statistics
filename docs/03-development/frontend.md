@@ -76,6 +76,7 @@ Custom controllers live in `assets/controllers/*_controller.js`. Examples:
 | `encounter-overview-chart` | Bar and box plot charts of the encounter overview; suppressed counts arrive as `null` and are not drawn |
 | `catalog-orientation-map` | Explore allocation/hospital orientation map (Leaflet, Turf) |
 | `result-count-mirror` | Copies DataTable `#result-count` into the page header after Turbo frame loads |
+| `data-table-search` | Keeps a DataTable search field inside a reloading Turbo frame in step with the list (#954) |
 | `bulk-selection` | Row selection, count and toolbar for DataTable bulk actions and the notification inbox |
 | `geo-map`, `isochrone-origin-map` | Statistics hospital-scope travel-time isochrone heatmap (Leaflet, Turf); widgets use `geo-map` |
 

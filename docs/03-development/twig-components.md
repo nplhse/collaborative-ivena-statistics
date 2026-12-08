@@ -177,12 +177,14 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
     they sit inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids
     `page-header-more-toggle` and `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows
     only an icon on phones.
-  - `trailingActions`: controls that set the page's context or content, such as the statistics scope and period
-    selector or the search field of a list.
+  - `trailingActions`: controls that set the page's context, such as the statistics scope and period selector. A
+    list's search field belongs to the list, not here: see [DataTable](#search-field).
 - **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
   unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
   `aria-label` as the entry's text, so give them one.
-- **Phones:** the "More" toggle shows only its icon; its name stays visually hidden for screen readers.
+- **Phones:** the "More" toggle shows only its icon. `FilterDrawerTrigger` drops its label only when a primary
+  action (`btn-primary`, directly in the action row) shares the row; its icon, count and clear button stay. Both names
+  stay visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
 
 ### API
@@ -539,6 +541,28 @@ Matrices, heatmaps, and the Analysis Explorer results table stay on their own pa
 Without `columns`, the `content` block is the escape hatch for Admin Import Rejects only. Pagination still uses the DataTable footer when a paginator has rows.
 
 Not a Live Component: sort, page size, and page links are GET URLs so list state stays shareable.
+
+### Search field
+
+The list's search field goes into the `search` block. It is shown at the start of the table header, with sorting and
+columns on its right, at every width (#954). It does not go into the page header. The Import list is the first list
+that follows this; the other lists follow in the next #954 steps.
+
+When a Turbo frame around the table reloads on each search, the reload would replace the field and lose focus and
+characters typed in the meantime. Keep the form with `data-turbo-permanent` and an `id`, and add the
+`data-table-search` Stimulus controller with the input as its `input` target. The controller submits the form again
+when the user typed on during a request, and takes the search from the response when something else changed it.
+
+```twig
+<twig:block name="search">
+    <form id="import-search" method="GET" action="{{ path('app_import_index') }}"
+          data-controller="autosubmit query-state data-table-search" data-turbo-permanent
+          data-query-state-omit-value="{{ ['search']|json_encode }}" data-turbo-frame="import-list">
+        <input type="search" name="search" class="form-control" data-data-table-search-target="input"
+               data-action="autosubmit#debouncedSubmit" …>
+    </form>
+</twig:block>
+```
 
 ### Column config
 

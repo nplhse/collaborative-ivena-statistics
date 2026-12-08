@@ -314,6 +314,13 @@
     margin-left: auto;
 }
 
+/* The list's search field (DataTable `search` block, #954): at the start of the header, sorting and columns stay on its right. */
+.data-table-header > .data-table-search {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 20rem;
+}
+
 /* Same vertical pull as Tabler's .card-actions, so the header keeps its height when rows get selected. */
 .data-table-header .data-table-bulk-selection {
     margin-block: -0.5rem;
