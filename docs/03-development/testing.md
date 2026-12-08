@@ -220,7 +220,7 @@ Durations follow the clock in tests (#1755, ADR 021 "Durations"). With `mockTime
 
 PHPStan checks PHP only; in templates `'now'|date` reads the system time unnoticed.
 
-PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function`, `wallClock.createFromFormat` and `wallClock.consoleDateInput`; there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
+PHPStan reports violations in `src/` with the identifiers `wallClock.dateTime`, `wallClock.function`, `wallClock.createFromFormat`, `wallClock.consoleDateInput` and `wallClock.duration` (`microtime()` / `hrtime()` outside `HrtimeDurationClock`); there is no baseline for them. A deliberate exception needs `@phpstan-ignore wallClock.function (reason)`.
 
 ## Static analysis and linting
 
