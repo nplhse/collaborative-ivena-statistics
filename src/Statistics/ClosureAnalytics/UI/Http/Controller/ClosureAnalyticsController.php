@@ -108,6 +108,11 @@ final class ClosureAnalyticsController extends AbstractController
         $query = $request->query->all();
         $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
         $scopedHospitalIds = $criteria->scope->hospitalIds ?? [];
+        // Import gaps only make sense for one hospital; the scope already respects access rights.
+        $dataCoverageFrameUrl = null;
+        if (1 === \count($scopedHospitalIds)) {
+            $dataCoverageFrameUrl = $this->generateUrl('app_stats_closure_analytics_overview_coverage', $query);
+        }
 
         // The page is a shell; every block with a closure calculation loads in its own lazy frame (#1012).
         return $this->render('@Statistics/closure_analytics/index.html.twig', [
@@ -116,10 +121,7 @@ final class ClosureAnalyticsController extends AbstractController
             // The burden walks every closure hour of the scope; the frame keeps it from delaying the page (#1011).
             'volumeBurdenFrameUrl' => $this->generateUrl('app_stats_closure_analytics_volume_burden', $query),
             'analysisFrameUrl' => $this->generateUrl('app_stats_closure_analytics_overview_analysis', $query),
-            // Import gaps only make sense for one hospital; the scope already respects access rights.
-            'dataCoverageFrameUrl' => 1 === \count($scopedHospitalIds)
-                ? $this->generateUrl('app_stats_closure_analytics_overview_coverage', $query)
-                : null,
+            'dataCoverageFrameUrl' => $dataCoverageFrameUrl,
         ]);
     }
 
@@ -213,12 +215,14 @@ final class ClosureAnalyticsController extends AbstractController
         }
         $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
         $scopedHospitalIds = $criteria->scope->hospitalIds ?? [];
+        // Import gaps only make sense for one hospital; the scope already respects access rights.
+        $dataCoverage = null;
+        if (1 === \count($scopedHospitalIds) && [] !== $this->hospitalScope->allowedHospitalIds($user)) {
+            $dataCoverage = $this->coverage->imports($scopedHospitalIds[0]);
+        }
 
         return $this->render('@Statistics/closure_analytics/_overview_coverage_frame.html.twig', [
-            // Import gaps only make sense for one hospital; the scope already respects access rights.
-            'dataCoverage' => 1 === \count($scopedHospitalIds) && [] !== $this->hospitalScope->allowedHospitalIds($user)
-                ? $this->coverage->imports($scopedHospitalIds[0])
-                : null,
+            'dataCoverage' => $dataCoverage,
         ]);
     }
 
