@@ -44,16 +44,18 @@ final readonly class ProjectionResultCache
     /**
      * @template T
      *
-     * @param list<mixed>   $keyParts everything the result depends on besides the projection rows; must serialize
+     * @param list<mixed>   $keyParts  everything the result depends on besides the rows of the tables; must serialize
      * @param \Closure(): T $compute
+     * @param list<string>  $alsoReads further tables the query reads (for example `hospital`), whose writes also make
+     *                                 new keys (#2346)
      *
      * @return T
      */
-    public function get(string $name, array $keyParts, \Closure $compute): mixed
+    public function get(string $name, array $keyParts, \Closure $compute, array $alsoReads = []): mixed
     {
         $key = $name.'.'.hash('xxh128', serialize([
             self::KEY_VERSION,
-            $this->tableWriteVersion->of(['allocation_stats_projection']),
+            $this->tableWriteVersion->of(['allocation_stats_projection', ...$alsoReads]),
             $keyParts,
         ]));
 

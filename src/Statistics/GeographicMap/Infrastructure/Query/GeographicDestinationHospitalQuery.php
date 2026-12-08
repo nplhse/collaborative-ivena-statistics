@@ -7,16 +7,21 @@ namespace App\Statistics\GeographicMap\Infrastructure\Query;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowSqlFilter;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 final readonly class GeographicDestinationHospitalQuery
 {
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
     /**
+     * Cached until the projection or a hospital changes (#2346); names, coordinates and dispatch area come from
+     * `hospital`.
+     *
      * @return list<GeographicDestinationHospitalRow>
      */
     public function fetch(
@@ -30,6 +35,24 @@ final readonly class GeographicDestinationHospitalQuery
             return [];
         }
 
+        return $this->cache->get(
+            'geographic_destination_hospitals',
+            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter],
+            fn (): array => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter),
+            ['hospital'],
+        );
+    }
+
+    /**
+     * @return list<GeographicDestinationHospitalRow>
+     */
+    private function compute(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        ?int $originStateId,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
             $from,
             $toExclusive,

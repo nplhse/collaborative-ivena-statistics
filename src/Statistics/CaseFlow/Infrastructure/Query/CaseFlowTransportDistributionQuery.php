@@ -8,12 +8,14 @@ use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowBucketRow;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 final readonly class CaseFlowTransportDistributionQuery
 {
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
@@ -31,6 +33,8 @@ final readonly class CaseFlowTransportDistributionQuery
     }
 
     /**
+     * Cached until the projection or a hospital changes (#2346); the dispatch-area scope reads `hospital`.
+     *
      * @return list<CaseFlowBucketRow>
      */
     private function fetchBucketed(
@@ -45,6 +49,25 @@ final readonly class CaseFlowTransportDistributionQuery
             return [];
         }
 
+        return $this->cache->get(
+            'case_flow_transport_distribution',
+            [$this->cache->periodKey($from, $toExclusive), $scope, $bucketExpression, $originStateId, $drawerFilter],
+            fn (): array => $this->computeBucketed($from, $toExclusive, $scope, $bucketExpression, $originStateId, $drawerFilter),
+            ['hospital'],
+        );
+    }
+
+    /**
+     * @return list<CaseFlowBucketRow>
+     */
+    private function computeBucketed(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        string $bucketExpression,
+        ?int $originStateId,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
             $from,
             $toExclusive,
