@@ -16,6 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCrudController<PostComment>
@@ -23,6 +24,11 @@ use Symfony\Component\Translation\TranslatableMessage;
 #[IsGranted('ROLE_ADMIN')]
 final class PostCommentCrudController extends AbstractCrudController
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
     #[\Override]
     public static function getEntityFqcn(): string
     {
@@ -52,7 +58,10 @@ final class PostCommentCrudController extends AbstractCrudController
     {
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.identity', domain: 'admin'));
         yield AssociationField::new('post', 'label.post')->setDisabled();
-        yield AssociationField::new('author', 'label.author')->setDisabled();
+        // The author's account was deleted; the comment stays (#1676, #2303).
+        yield AssociationField::new('author', 'label.author')
+            ->formatValue(fn (mixed $value): mixed => $value ?? $this->translator->trans('blog.comments.deleted_author', [], 'content'))
+            ->setDisabled();
         yield AssociationField::new('parent', 'label.parent')->setDisabled()->onlyOnDetail();
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.content', domain: 'admin'));
