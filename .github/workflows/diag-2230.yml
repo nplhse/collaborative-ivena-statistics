@@ -1,0 +1,45 @@
+# Temporary diagnostics for #2230; this branch is never merged.
+name: Diagnose 2230
+
+on:
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    unit:
+        name: Unit coverage run ${{ matrix.run }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                run: [1, 2, 3, 4, 5, 6]
+        env:
+            APP_SECRET: ci-test-placeholder-not-for-production
+            DIAG_LOG: /tmp/diag-2230.log
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  coverage: pcov
+                  ini-values: pcov.directory=., pcov.exclude="~/(vendor|var|node_modules)/~", auto_prepend_file=${{ github.workspace }}/.github/diag/prepend.php
+                  extensions: "intl, mbstring, zip"
+                  php-version: '8.4'
+                  tools: composer:v2
+            - uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+            - name: Unit suite with coverage, as in tests.yml
+              run: make -s test-unit COVERAGE=1 JUNIT=1
+            - name: Report
+              if: always()
+              run: |
+                  echo "== nproc: $(nproc)"
+                  echo "== worker log"
+                  grep -v 'argv=bin/\|argv=vendor/bin/paratest ' "$DIAG_LOG" | sort | uniq -c || true
+                  grep 'loaded=yes' "$DIAG_LOG" || echo "no process loaded MatchReviewQuery.php"
+                  echo "== clover"
+                  php -r '$x = simplexml_load_file("var/coverage/logs/clover-unit.xml"); foreach ($x->xpath("//file") as $f) { if (str_ends_with((string) $f["name"], "MatchReviewQuery.php")) { echo "MatchReviewQuery lines=", count($f->line), PHP_EOL; } }'
+                  echo "== junit: worker of EdVisitBundleTest"
+                  grep -o 'EdVisitBundleTest[^"]*"[^>]*' junit-unit.xml | head -5 || true
