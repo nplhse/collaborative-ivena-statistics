@@ -41,6 +41,20 @@ php bin/console dbal:run-sql "SELECT import_id, COUNT(*) FROM allocation a JOIN 
 
 Reprocess them after the deploy; the reprocess also refreshes the projection and views.
 
+### Deploy: index on `allocation.created_at` (#1197)
+
+The migration `Version20261207222811` builds the index `idx_allocation_created_at` for the admin allocation list with
+`CREATE INDEX CONCURRENTLY`: imports can keep writing while it is built, and it runs outside a transaction. On 2.1
+million synthetic allocations it took about one second. If the migration is interrupted, PostgreSQL can leave an
+invalid index behind, which `IF NOT EXISTS` then skips; check after the deploy:
+
+```bash
+php bin/console dbal:run-sql "SELECT indexrelid::regclass, indisvalid FROM pg_index WHERE indexrelid = 'idx_allocation_created_at'::regclass"
+```
+
+If `indisvalid` is false, drop it (`DROP INDEX CONCURRENTLY idx_allocation_created_at`) and run the migration again
+(`php bin/console doctrine:migrations:execute 'DoctrineMigrations\Version20261207222811' --up`).
+
 ### After the deploy: re-aggregate the daily KPIs (#1912)
 
 Cancelled imports no longer count in the daily KPIs: neither as imports nor with their rows
