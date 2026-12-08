@@ -15,6 +15,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | Navigation through editorial pages (full tree or a section) | [`Content:PageNavigation`](../04-features/content/page-navigation.md) |
 | An empty result set | `EmptyState` |
 | Content that is withheld but keeps the page layout | [`Placeholder`](#placeholder) |
+| A block with an expensive calculation that loads after the page | [`LazyFrame`](#lazyframe) |
 | A notice, flash, or validation message | `Alert` |
 | A short status | `Badge` |
 | A user's generated avatar (initials or neutral icon) | [`UserAvatar`](#useravatar) (User context) |
@@ -754,6 +755,42 @@ Distinguish three reasons when a list or report has no rows:
 ```
 
 Statistics reports and the Analysis Explorer split "no source data" from "this scope or period is empty" and from extra filters. An import button appears only for the first of those, and only with import permission.
+
+## LazyFrame
+
+A block of a page that loads in its own request after the page has rendered (#1012): a lazy Turbo Frame
+(`loading="lazy"`) with a loading placeholder and an error state. Use it for blocks whose calculation is expensive
+(statistics that read many rows), so the page shell, the filters and cheap figures render at once, a slow block
+delays only itself, and a failing block shows a notice instead of a 500 for the whole page. Each frame request has
+its own time and memory budget and its own trace in Sentry.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `id` | — | Frame id; the response of `src` must render a `<turbo-frame>` with the same id |
+| `src` | — | Frame URL; pass the query of the page (`generateUrl(route, request.query.all)`) |
+| `target` | `_top` | Where links inside the frame navigate; `_top` keeps sort, page and filter links on the page URL. `null` navigates inside the frame |
+
+The slot is the placeholder shown while the block loads (a skeleton with the same titles as the block, `aria-busy`).
+Extra attributes (`class`, `data-testid`) go onto the frame. When the request fails or its response has no frame with
+the id (an error page), `lazy-frame_controller` replaces the placeholder with a warning (`label.lazy_frame.failed`,
+domain `shared`).
+
+Rules for the frame action:
+
+- **Same checks as the page.** The frame URL carries the full filter and scope query; the action resolves the filter
+  with the same value resolver, runs the same scope redirect and builds the same criteria as the page, so a frame
+  URL changed by hand gets no data the page would not show.
+- **Links lead to the page.** With `target="_top"` links leave the frame; build them for the page route, not for the
+  current (frame) route: `DataTable` takes `paginationRoute`, a return URL is the page URL.
+- **Tests:** request the frame URL as a functional test (permissions, empty state), and the page without its blocks.
+  `App\Tests\Statistics\Support\LoadsLazyFrames` loads the frames of a page like a browser, so page tests can keep
+  asserting on the whole page.
+
+```twig
+<twig:LazyFrame id="stats-closure-analysis" src="{{ analysisFrameUrl }}" class="d-block mt-3">
+    {{ include('@Statistics/closure_analytics/_overview_analysis_placeholder.html.twig') }}
+</twig:LazyFrame>
+```
 
 ## Placeholder
 

@@ -453,6 +453,23 @@ hospital. The three shares — none, exactly one, several — add up to the
 evaluable hospital time. “Per 24 h” multiplies a share by 24 hours and is a
 normalised average, not a claim about each calendar day.
 
+## Loading of the overview
+
+The overview page renders only the controls (filters, scope, tabs, period); every block with a closure calculation
+loads in its own lazy frame (`LazyFrame`, #1012), each with its own route in `ClosureAnalyticsController`:
+
+| Frame | Route | Content |
+|---|---|---|
+| `stats-closure-duration` | `app_stats_closure_analytics_overview_duration` | Actual closure duration |
+| `stats-closure-volume-burden` | `app_stats_closure_analytics_volume_burden` | Volume deviation and share (see below) |
+| `stats-closure-analysis` | `app_stats_closure_analytics_overview_analysis` | Development chart, heatmap, breakdowns, closure units, empty state |
+| `stats-closure-data-coverage` | `app_stats_closure_analytics_overview_coverage` | Import gaps; only with one hospital in scope |
+
+Every frame route takes the query of the page and runs the same scope redirect, filter and criteria as the page, so
+it applies the same hospital access. Links inside the frames leave the frame (`target="_top"`) and lead to the page.
+A failing block shows a notice in its place; the rest of the page stays. The filter drawer of all closure tabs still
+reads closure events for its choices on the page itself.
+
 ## Expected assignment volume
 
 The overview KPI row shows the deviation of observed and expected assignments

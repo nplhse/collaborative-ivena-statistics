@@ -749,6 +749,10 @@
         <source>email.fallback_link</source>
         <target>Falls der Button nicht funktioniert, öffnen Sie diesen Link:</target>
       </trans-unit>
+      <trans-unit id="lazyFrameFailed1" resname="label.lazy_frame.failed">
+        <source>label.lazy_frame.failed</source>
+        <target>Dieser Bereich konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

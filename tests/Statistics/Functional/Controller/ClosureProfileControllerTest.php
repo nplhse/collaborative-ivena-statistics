@@ -16,6 +16,7 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\Tests\Statistics\Support\ClosureVolumeHourRows;
+use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -30,6 +31,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosureProfileControllerTest extends WebTestCase
 {
+    use LoadsLazyFrames;
     use Factories;
     use RebuildsClosureAnalysis;
 
@@ -48,6 +50,7 @@ final class ClosureProfileControllerTest extends WebTestCase
         $query = '?scope=hospital&hospital='.$seed['hospitalId'].'&period=all';
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics'.$query);
         $this->assertResponseIsSuccessful();
+        $this->loadLazyFrames($client);
         $this->assertSelectorNotExists('[data-testid="closure-profile-groups"]');
         $hospitalHref = $client->getCrawler()->filter('[data-testid="stats-closure-breakdown-hospital"] [data-testid="stats-closure-breakdown-link"]')->attr('href');
         self::assertIsString($hospitalHref);

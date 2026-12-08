@@ -749,6 +749,10 @@
         <source>email.fallback_link</source>
         <target>If the button does not work, open this link:</target>
       </trans-unit>
+      <trans-unit id="lazyFrameFailed1" resname="label.lazy_frame.failed">
+        <source>label.lazy_frame.failed</source>
+        <target>This section could not be loaded. Reload the page to try again.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

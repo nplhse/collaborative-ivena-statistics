@@ -31,92 +31,23 @@
     {{ include('@Statistics/_filter_active_badges.html.twig') }}
     {{ include('@Statistics/closure_analytics/_tabs.html.twig') }}
 
-    <div data-controller="closure-analytics-charts"
-         data-closure-analytics-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}">
-        {% set metrics = dashboard.metrics %}
-        <div class="row row-deck row-cards g-3" data-testid="stats-closure-kpis">
-            <div class="col-12 col-lg-4">
-                <div class="card h-100"><div class="card-body">
-                    <div class="subheader">{{ 'stats.closure.kpi.actual_duration'|trans({}, 'statistics') }}</div>
-                    <div class="h1 mt-2 mb-0">{{ metrics.closedMinutes|closure_duration }}</div>
-                </div></div>
-            </div>
-            <turbo-frame id="stats-closure-volume-burden"
-                         src="{{ volumeBurdenFrameUrl }}"
-                         loading="lazy"
-                         class="col-12 col-lg-8"
-                         data-testid="stats-closure-volume-burden">
-                {{ include('@Statistics/closure_analytics/_volume_burden_placeholder.html.twig') }}
-            </turbo-frame>
-        </div>
-
-        {% if closureMissingHospitalAccess|default(false) %}
-            <div class="mt-3" data-testid="stats-closure-no-hospital-access">
-                <twig:EmptyState title="{{ 'stats.closure.no_hospital_access'|trans({}, 'statistics') }}" icon="tabler:building-hospital" />
-            </div>
-        {% elseif not dashboard.hasIntervals %}
-            <div class="mt-3" data-testid="stats-closure-empty">
-                <twig:EmptyState title="{{ 'stats.closure.empty'|trans({}, 'statistics') }}" icon="tabler:calendar-off" />
-            </div>
-        {% else %}
-            <div class="row g-3 mt-0 align-items-start">
-                <div class="col-12 col-xl-8">
-                    <div class="card">
-                        <div class="card-header"><h3 class="card-title">{{ 'stats.closure.development'|trans({}, 'statistics') }}</h3></div>
-                        <div class="card-body">
-                            <div data-closure-analytics-charts-target="timeSeriesChart" style="min-height: 280px"></div>
-                        </div>
-                    </div>
-                    <div class="card mt-3">
-                        <div class="card-header">
-                            <h3 class="card-title">{{ 'stats.closure.heatmap.title'|trans({}, 'statistics') }}</h3>
-                        </div>
-                        <div class="card-body">
-                            <div data-closure-analytics-charts-target="heatmapChart" style="min-height: 420px"></div>
-                            {{ include('@Statistics/closure_analytics/_heatmap_legend.html.twig') }}
-                        </div>
-                    </div>
-                </div>
-                <div class="col-12 col-xl-4">
-                    <div class="d-grid gap-3">
-                        {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
-                            kind: 'event_type',
-                            title: 'stats.closure.breakdown.event_type',
-                            rows: dashboard.breakdowns.event_type,
-                            totalMinutes: metrics.closedMinutes,
-                            totalClosures: metrics.eventCount,
-                            shareMode: 'count',
-                            countTranslation: 'stats.closure.breakdown.event_count',
-                        }, false) }}
-                        {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
-                            kind: 'reason',
-                            title: 'stats.closure.breakdown.reason',
-                            rows: dashboard.breakdowns.reason,
-                            totalMinutes: metrics.closedMinutes,
-                            totalClosures: metrics.closureCount,
-                            shareMode: 'count',
-                        }, false) }}
-                        {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
-                            kind: 'care_level',
-                            title: 'stats.closure.breakdown.care_level',
-                            rows: dashboard.breakdowns.care_level,
-                            totalMinutes: metrics.closedMinutes,
-                            totalClosures: metrics.closureCount,
-                            shareMode: 'count',
-                        }, false) }}
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-3">
-                {{ include('@Statistics/closure_analytics/_breakdowns.html.twig') }}
-            </div>
-        {% endif %}
-
-        {% if dataCoverage|default(null) and not closureMissingHospitalAccess|default(false) %}
-            {{ include('@Statistics/closure_analytics/_data_coverage.html.twig') }}
-        {% endif %}
+    {# Every block with a closure calculation loads in its own lazy frame (#1012); the page itself only renders the controls. #}
+    <div class="row row-deck row-cards g-3" data-testid="stats-closure-kpis">
+        <twig:LazyFrame id="stats-closure-duration" src="{{ durationFrameUrl }}" class="col-12 col-lg-4" data-testid="stats-closure-duration">
+            {{ include('@Statistics/closure_analytics/_overview_duration_placeholder.html.twig') }}
+        </twig:LazyFrame>
+        <twig:LazyFrame id="stats-closure-volume-burden" src="{{ volumeBurdenFrameUrl }}" class="col-12 col-lg-8" data-testid="stats-closure-volume-burden">
+            {{ include('@Statistics/closure_analytics/_volume_burden_placeholder.html.twig') }}
+        </twig:LazyFrame>
     </div>
+
+    <twig:LazyFrame id="stats-closure-analysis" src="{{ analysisFrameUrl }}" class="d-block mt-3" data-testid="stats-closure-analysis">
+        {{ include('@Statistics/closure_analytics/_overview_analysis_placeholder.html.twig') }}
+    </twig:LazyFrame>
+
+    {% if dataCoverageFrameUrl %}
+        <twig:LazyFrame id="stats-closure-data-coverage" src="{{ dataCoverageFrameUrl }}" class="d-block" data-testid="stats-closure-data-coverage-frame" />
+    {% endif %}
 
     {% if overviewPeriodViewModel is defined and overviewPeriodViewModel.showNavigation %}
         {{ include('@Statistics/dashboard/_overview_period_navigation.html.twig') }}
