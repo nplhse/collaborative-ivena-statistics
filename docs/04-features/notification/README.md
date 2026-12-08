@@ -132,10 +132,13 @@ Notifications are published after the business transaction commits. If the proce
 After a longer outage, reconcile a chosen range by hand. It may not reach further back than the shortest deduplication period (7 days by default):
 
 ```bash
-php bin/console app:notification:reconcile --from="2026-10-20 08:00" --to="2026-10-21 08:00"
+php bin/console app:notification:reconcile --from="2026-10-20 08:00" --to="2026-10-21 08:00"          # checks the range only
+php bin/console app:notification:reconcile --from="2026-10-20 08:00" --to="2026-10-21 08:00" --apply
 ```
 
-Without options the command covers the last 24 hours, like the job.
+Without `--from` and `--to` the command covers the last 24 hours, like the job. `--from` and `--to` are points in time
+(absolute or relative to the application clock, e.g. `-2 days`), not calendar days. Without `--apply` it only checks
+the range and publishes nothing.
 
 ## Adding a notification type
 

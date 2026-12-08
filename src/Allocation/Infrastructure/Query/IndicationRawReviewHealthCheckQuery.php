@@ -221,7 +221,7 @@ LEFT JOIN allocation a ON a.id = p.id
 WHERE a.id IS NULL
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Warn,
-                'app:statistics:rebuild-projection',
+                'app:statistics:rebuild-projection --apply',
             ),
             $this->result(
                 'projection_primary_mismatch',

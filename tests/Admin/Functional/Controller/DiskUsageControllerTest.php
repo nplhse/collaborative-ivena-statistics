@@ -37,7 +37,7 @@ final class DiskUsageControllerTest extends WebTestCase
         $text = $crawler->text();
         self::assertStringContainsString('Disk usage', $text);
         self::assertStringContainsString('No storage measurement yet', $text);
-        self::assertStringContainsString('bin/console app:storage:analyze --persist', $text);
+        self::assertStringContainsString('bin/console app:storage:analyze --apply', $text);
         self::assertCount(0, $crawler->filter('[data-controller="storage-history-chart"]'));
         self::assertGreaterThan(0, $crawler->filter('a[href*="/admin/operations/storage"]')->count(), 'the System menu links to the page');
     }

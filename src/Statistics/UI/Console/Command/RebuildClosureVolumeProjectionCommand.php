@@ -15,7 +15,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:statistics:rebuild-closure-volume-projection',
-    description: 'Rebuild the closure volume projection from closures and allocation statistics.',
+    description: 'Rebuild the closure volume projection from closures and allocation statistics (preview unless --apply).',
 )]
 final readonly class RebuildClosureVolumeProjectionCommand
 {
@@ -35,8 +35,20 @@ final readonly class RebuildClosureVolumeProjectionCommand
         array $hospital = [],
         #[Option(description: 'Reference window for comparison runs: symmetric (configured default) or backward (all weeks before the event)')]
         ?string $referenceWindow = null,
+        #[Option(description: 'Rebuild the projection; without it the command only shows the scope it would rebuild')]
+        bool $apply = false,
     ): int {
         $hospitalIds = [] === $hospital ? null : array_values(array_unique(array_map(intval(...), $hospital)));
+        if (!$apply) {
+            $io->note(sprintf(
+                'Dry run: would rebuild the closure analysis and closure_volume_hour for %s%s. Nothing was changed. Re-run with --apply to rebuild.',
+                null === $hospitalIds ? 'every hospital' : 'hospital(s) '.implode(', ', $hospitalIds),
+                null === $referenceWindow ? '' : sprintf(' with the %s reference window', $referenceWindow),
+            ));
+
+            return Command::SUCCESS;
+        }
+
         $io->title('Rebuilding closure volume projection');
         if (null !== $referenceWindow) {
             $io->note(sprintf('Reference window: %s.', $referenceWindow));

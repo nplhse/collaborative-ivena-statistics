@@ -135,7 +135,7 @@ logs: ## Show live logs
 
 db-readonly-role: ## Create the read-only role app_ro for the export connection and limit it to the allowlist (data extract requests)
 	@$(DOCKER) compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < docker/db/init/10-research-readonly.sql
-	@$(CONSOLE) app:research:grant-export-access
+	@$(CONSOLE) app:research:grant-export-access --apply
 
 ## —— Symfony 🎵 ———————————————————————————————————————————————————————————————
 compile: ## Execute some tasks before deployment
@@ -169,8 +169,8 @@ demo-install: ## Create the demo DB app_demo with synthetic data (DEMO_PRESET=la
 	@rm -rf var/demo/imports var/demo/media
 	@mkdir -p var/demo/imports/rejects var/demo/media
 	@$(FIXTURES_XDEBUG) FIXTURES_PROFILE=$(DEMO_PRESET) $(DEMO_CONSOLE) doctrine:fixtures:load --group=dev --no-interaction
-	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:rebuild-closure-volume-projection
-	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:refresh-mviews
+	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:rebuild-closure-volume-projection --apply
+	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:refresh-mviews --apply
 
 # Fails when app_demo already holds an installation and DEMO_CONFIRM is not "yes".
 demo-install-guard:

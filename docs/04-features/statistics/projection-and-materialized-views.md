@@ -73,7 +73,7 @@ once a day and not in `/health`.
 Manual refresh remains available for repair:
 
 ```bash
-php bin/console app:statistics:refresh-mviews --overview
+php bin/console app:statistics:refresh-mviews --overview --apply
 ```
 
 ## Result cache tied to the projection
@@ -131,7 +131,8 @@ Rules:
 After imports or loading allocation fixtures:
 
 ```bash
-php bin/console app:statistics:rebuild-projection
+php bin/console app:statistics:rebuild-projection           # preview: number of imports it would rebuild
+php bin/console app:statistics:rebuild-projection --apply
 ```
 
 Or rely on the async handler that calls `AllocationStatsProjectionRebuilder::rebuildForImport()` per import. When a hospital appears in the projection for the first time, the handler also refreshes overview materialized views.
@@ -144,10 +145,10 @@ For repair or after unusual operations (e.g. direct SQL on the projection table)
 
 ```bash
 # All registered groups (currently: overview)
-php bin/console app:statistics:refresh-mviews
+php bin/console app:statistics:refresh-mviews --apply
 
 # Overview group only
-php bin/console app:statistics:refresh-mviews --overview
+php bin/console app:statistics:refresh-mviews --overview --apply
 ```
 
 Implementation: `MaterializedViewRefresher` (DBAL `Connection`). The console command uses **`REFRESH MATERIALIZED VIEW CONCURRENTLY`** by default (requires the unique indexes from the migration).

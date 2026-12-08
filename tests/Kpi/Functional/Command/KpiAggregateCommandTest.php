@@ -10,6 +10,7 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Kpi\UI\Console\Command\KpiAggregateCommand;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
@@ -43,7 +44,7 @@ final class KpiAggregateCommandTest extends DatabaseKernelTestCase
             'status' => ImportStatus::COMPLETED,
         ]);
 
-        $this->tester->execute(['--date' => '2026-05-10']);
+        $this->tester->execute(['--from' => '2026-05-10', '--to' => '2026-05-10', '--apply' => true]);
 
         $this->tester->assertCommandIsSuccessful();
         self::assertStringContainsString('KPI aggregation finished: 2 row(s) written, 1 of 1 day(s) with data (2026-05-10).', $this->display());
@@ -52,13 +53,30 @@ final class KpiAggregateCommandTest extends DatabaseKernelTestCase
 
     public function testAggregatesTheLastDaysUpToYesterdayAndNotesWhenNoRowsWereWritten(): void
     {
-        $this->tester->execute(['--days' => '2']);
+        $this->tester->execute(['--days' => '2', '--apply' => true]);
 
         $this->tester->assertCommandIsSuccessful();
         self::assertStringContainsString(
             'KPI aggregation finished: 0 row(s) written, 0 of 2 day(s) with data (2026-11-17 … 2026-11-18). No rows written — only final imports count; Pending/Running are excluded.',
             $this->display(),
         );
+    }
+
+    public function testWithoutApplyOnlyShowsTheDaysAndWritesNothing(): void
+    {
+        $user = UserFactory::createOne(['username' => 'kpi-preview']);
+        ImportFactory::createOne([
+            'hospital' => HospitalFactory::createOne(['owner' => $user]),
+            'createdBy' => $user,
+            'createdAt' => new \DateTimeImmutable('2026-05-10 14:00:00', new \DateTimeZone('Europe/Berlin')),
+            'status' => ImportStatus::COMPLETED,
+        ]);
+
+        $this->tester->execute(['--from' => '2026-05-10', '--to' => '2026-05-11']);
+
+        $this->tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('Dry run: would aggregate 2 day(s) (2026-05-10 … 2026-05-11)', $this->display());
+        self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM kpi_daily'));
     }
 
     /**
@@ -69,7 +87,7 @@ final class KpiAggregateCommandTest extends DatabaseKernelTestCase
     {
         $exitCode = $this->tester->execute($options);
 
-        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertSame(Command::INVALID, $exitCode);
         self::assertStringContainsString($message, $this->display());
     }
 
@@ -78,7 +96,9 @@ final class KpiAggregateCommandTest extends DatabaseKernelTestCase
      */
     public static function provideInvalidOptions(): iterable
     {
-        yield 'no date' => [['--date' => 'not-a-date'], 'Invalid --date "not-a-date". Expected format YYYY-MM-DD.'];
+        yield 'no date' => [['--from' => 'not-a-date'], 'Invalid --from "not-a-date". Expected format YYYY-MM-DD.'];
+        yield 'to without from' => [['--to' => '2026-05-10'], 'The --to option needs --from.'];
+        yield 'days with from' => [['--from' => '2026-05-10', '--days' => '2'], 'The --days option cannot be combined with --from.'];
         yield 'zero days' => [['--days' => '0'], 'The --days option must be between 1 and 366.'];
         yield 'more than a year' => [['--days' => '367'], 'The --days option must be between 1 and 366.'];
     }

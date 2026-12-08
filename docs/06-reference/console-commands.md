@@ -23,7 +23,7 @@ Examples: `app:import:start`, `app:statistics:rebuild-projection`. Geographic en
 | `--<entity>-id` | Optional or filter scoping | `--hospital-id`, `--user-id`, `--only-id`, `--page-id` |
 | `--dry-run` | Preview destructive or write operations without persisting | Backfill, requeue, deduplicate |
 
-**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location` and `app:geo:apply-prepared-location` (`--apply` to write).
+**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location`, `app:geo:apply-prepared-location`, `app:kpi:aggregate`, `app:analytics:aggregate`, `app:storage:analyze`, `app:notification:reconcile`, `app:statistics:rebuild-projection`, `app:statistics:rebuild-closure-volume-projection`, `app:statistics:refresh-mviews` and `app:research:grant-export-access` (`--apply` to write). The remaining commands follow in #953.
 
 ### Output
 
@@ -100,10 +100,10 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 | Command | Purpose |
 |---|---|
-| `app:statistics:rebuild-projection` | Truncate and rebuild `allocation_stats_projection` per import. Recorded as one `job_run` (job `allocation_projection_full_rebuild`, trigger `console`). See [../04-features/statistics/projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md). |
-| `app:statistics:rebuild-closure-volume-projection` | Rebuild closure analysis and `closure_volume_hour` for every hospital, or only `--hospital=<id>` (repeatable). `--reference-window=backward` uses all reference weeks before the event instead of the symmetric window, for comparison runs only. Prints duration, the retained partition heap and the process peak memory; `job_run.metrics` records the window. See [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md). |
+| `app:statistics:rebuild-projection` | Truncate and rebuild `allocation_stats_projection` per import (with `--apply`; without it the command only counts the imports). Recorded as one `job_run` (job `allocation_projection_full_rebuild`, trigger `console`). See [../04-features/statistics/projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md). |
+| `app:statistics:rebuild-closure-volume-projection` | Rebuild closure analysis and `closure_volume_hour` for every hospital, or only `--hospital=<id>` (repeatable), with `--apply`; without it the command only shows the scope. `--reference-window=backward` uses all reference weeks before the event instead of the symmetric window, for comparison runs only. Prints duration, the retained partition heap and the process peak memory; `job_run.metrics` records the window. See [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md). |
 | `app:statistics:closure-rebuild-requests` | List unconsumed closure rebuild requests with hospital, changed range (or whole hospital) and state. `--hospital=<id>` filters, `--retry-failed` re-queues parked requests, `--run` processes the open requests now as the worker does (incremental where they carry a range) and prints the step profile. |
-| `app:statistics:refresh-mviews` | Refresh materialized views manually. |
+| `app:statistics:refresh-mviews` | Refresh materialized views manually (`--overview` for the overview group) with `--apply`; without it the command only names the views. |
 | `app:statistics:deduplicate-projection` | Detect and remove duplicate projection/allocation rows. Use `--dry-run` first. |
 | `app:statistics:explorer-views:sync` | Seed or update Analysis Explorer system demo views. See [../04-features/statistics/analysis-explorer.md](../04-features/statistics/analysis-explorer.md). |
 
@@ -111,21 +111,27 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 | Command | Purpose |
 |---|---|
-| `app:kpi:aggregate` | Aggregate daily KPIs into `kpi_daily`. Scheduler equivalent; see [../04-features/kpi/kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md). |
-| `app:analytics:aggregate` | Aggregate completed usage-analytics days and purge expired raw events. Scheduler equivalent; see [../04-features/analytics/aggregation-and-retention.md](../04-features/analytics/aggregation-and-retention.md). |
+| `app:kpi:aggregate` | Aggregate daily KPIs into `kpi_daily` for `--from`/`--to` or the last `--days` (default 30) ending yesterday, with `--apply`; without it the command only lists the days. Scheduler equivalent; see [../04-features/kpi/kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md). |
+| `app:analytics:aggregate` | Aggregate completed usage-analytics days (`--from`/`--to` or the last `--days`, default 1) and purge expired raw events, with `--apply`; without it both are previewed. Scheduler equivalent; see [../04-features/analytics/aggregation-and-retention.md](../04-features/analytics/aggregation-and-retention.md). |
 | `app:reminder:preview --hospital-id=ID` | Preview or send monthly submission reminder email. |
 
 ### Storage
 
 | Command | Purpose |
 |---|---|
-| `app:storage:analyze` | Measure storage usage now and print it by category and location. Dry run by default; `--persist` stores today's measurement like the scheduled job and triggers storage alerts and the daily report unless `--no-notify` is given. `--format=json`, `-v` lists every contributor. Exit code `1` when files or database could not be measured or another measurement is running. See [../04-features/storage/README.md](../04-features/storage/README.md). |
+| `app:storage:analyze` | Measure storage usage now and print it by category and location. Dry run by default; `--apply` stores today's measurement like the scheduled job and triggers storage alerts and the daily report unless `--no-notify` is given. `--format=json`, `-v` lists every contributor. Exit code `1` when files or database could not be measured or another measurement is running. See [../04-features/storage/README.md](../04-features/storage/README.md). |
 
 ### Notification
 
 | Command | Purpose |
 |---|---|
-| `app:notification:reconcile` | Publish the notifications of business outcomes in a time range again (`--from`, `--to` as absolute dates or relative to the application clock, e.g. `-2 days`; default: the last 24 hours) and dispatch deliveries that are still pending. Deduplication prevents duplicates. The range may not reach further back than the shortest deduplication period (7 days by default). The hourly scheduler job does the same for the default range. See [../04-features/notification/README.md](../04-features/notification/README.md#recovery). |
+| `app:notification:reconcile` | Publish the notifications of business outcomes in a time range again (`--from`, `--to` as absolute dates or relative to the application clock, e.g. `-2 days`; default: the last 24 hours) and dispatch deliveries that are still pending, with `--apply`; without it the command only checks the range. Deduplication prevents duplicates. The range may not reach further back than the shortest deduplication period (7 days by default). The hourly scheduler job does the same for the default range. See [../04-features/notification/README.md](../04-features/notification/README.md#recovery). |
+
+### Research
+
+| Command | Purpose |
+|---|---|
+| `app:research:grant-export-access` | Limit the export role of data extract requests (`RESEARCH_DATABASE_URL`) to `SELECT` on the allowlisted columns and revoke everything else, with `--apply`; without it the command only lists the statements. Deployer runs it with `--apply` after the migrations. See [../04-features/research/README.md](../04-features/research/README.md). |
 
 ### Content
 
@@ -177,10 +183,10 @@ Some commands mirror scheduled Messenger jobs:
 
 | Schedule | Message | CLI equivalent |
 |---|---|---|
-| Every 6 hours | `GenerateDailyKpisMessage` | `app:kpi:aggregate --days=2` (similar window) |
+| Every 6 hours | `GenerateDailyKpisMessage` | `app:kpi:aggregate --days=2 --apply` (similar window) |
 | Daily 08:00 Europe/Berlin | `SendMonthlySubmissionRemindersMessage` | `app:reminder:preview --hospital-id=ID --send` (per hospital) |
-| Daily 02:15 Europe/Berlin | `AggregateDailyAnalyticsMessage` | `app:analytics:aggregate` (yesterday + catch-up + cleanup) |
-| Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --persist` |
+| Daily 02:15 Europe/Berlin | `AggregateDailyAnalyticsMessage` | `app:analytics:aggregate --apply` (yesterday + cleanup; the job also catches up older days) |
+| Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --apply` |
 | Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:check` |
 | Daily 05:40 Europe/Berlin | `CleanUpReactionsMessage` | none ([reactions](../04-features/content/reactions.md#cleanup)) |
-| Hourly at minute 17 | `ReconcileNotificationsMessage` | `app:notification:reconcile` (last 24 hours) |
+| Hourly at minute 17 | `ReconcileNotificationsMessage` | `app:notification:reconcile --apply` (last 24 hours) |

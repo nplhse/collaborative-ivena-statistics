@@ -50,6 +50,21 @@ final readonly class NotificationReconciliation
      */
     public function reconcile(\DateTimeImmutable $from, \DateTimeImmutable $to): int
     {
+        $this->assertValidRange($from, $to);
+
+        $published = 0;
+        foreach ($this->reconcilers as $reconciler) {
+            $published += $reconciler->reconcile($from, $to);
+        }
+
+        return $published;
+    }
+
+    /**
+     * @throws \InvalidArgumentException when the range is empty or reaches beyond the deduplication period
+     */
+    public function assertValidRange(\DateTimeImmutable $from, \DateTimeImmutable $to): void
+    {
         if ($from >= $to) {
             throw new \InvalidArgumentException('The start of the range must be before its end.');
         }
@@ -58,13 +73,6 @@ final readonly class NotificationReconciliation
         if ($from < $earliest) {
             throw new \InvalidArgumentException(\sprintf('The range may not start before %s: older deduplication keys may already be deleted.', $earliest->format('Y-m-d H:i:s')));
         }
-
-        $published = 0;
-        foreach ($this->reconcilers as $reconciler) {
-            $published += $reconciler->reconcile($from, $to);
-        }
-
-        return $published;
     }
 
     /**

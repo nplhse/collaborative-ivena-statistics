@@ -255,7 +255,7 @@ synthetic data generator) holds the same lock through `whileRebuildsPaused()`:
 the worker waits instead of deadlocking with it on `closure_analysis_source`,
 and requests made in the writing process stay open for its own rebuild
 afterwards.
-`app:statistics:rebuild-closure-volume-projection` rebuilds analysis and volume
+`app:statistics:rebuild-closure-volume-projection --apply` rebuilds analysis and volume
 for every hospital, or for the hospitals given with `--hospital`. There is no
 projection version. `--reference-window=backward` uses all reference weeks
 before the event; it exists for comparison runs only, and `job_run.metrics`

@@ -19,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:notification:reconcile',
-    description: 'Re-publish notifications of outcomes from a time range (default: the last 24 hours).',
+    description: 'Re-publish notifications of outcomes from a time range (default: the last 24 hours; preview unless --apply).',
 )]
 final readonly class ReconcileNotificationsCommand
 {
@@ -35,6 +35,8 @@ final readonly class ReconcileNotificationsCommand
         ?string $from = null,
         #[Option(description: 'End of the range (default: now)')]
         ?string $to = null,
+        #[Option(description: 'Publish the outcomes and resume pending deliveries; without it the command only checks the range')]
+        bool $apply = false,
     ): int {
         $now = $this->clock->now();
 
@@ -48,12 +50,24 @@ final readonly class ReconcileNotificationsCommand
         }
 
         try {
-            $published = $this->reconciliation->reconcile($start, $end);
+            $this->reconciliation->assertValidRange($start, $end);
         } catch (\InvalidArgumentException $exception) {
             $io->error($exception->getMessage());
 
             return Command::INVALID;
         }
+
+        if (!$apply) {
+            $io->note(sprintf(
+                'Dry run: would publish the outcomes of %s to %s again (already delivered ones are skipped by deduplication) and resume pending delivery jobs regardless of the range. Nothing was published. Re-run with --apply to reconcile.',
+                $start->format('Y-m-d H:i:s'),
+                $end->format('Y-m-d H:i:s'),
+            ));
+
+            return Command::SUCCESS;
+        }
+
+        $published = $this->reconciliation->reconcile($start, $end);
 
         $resumed = $this->reconciliation->resumePendingDeliveries();
 

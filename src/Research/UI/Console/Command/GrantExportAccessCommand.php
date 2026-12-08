@@ -21,7 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:research:grant-export-access',
-    description: 'Grant the export role of data extract requests SELECT on the allowlisted columns only, and revoke everything else.',
+    description: 'Grant the export role of data extract requests SELECT on the allowlisted columns only, and revoke everything else (preview unless --apply).',
 )]
 final readonly class GrantExportAccessCommand
 {
@@ -34,8 +34,8 @@ final readonly class GrantExportAccessCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Show the statements without running them', name: 'dry-run')]
-        bool $dryRun = false,
+        #[Option(description: 'Run the statements; without it the command only lists them')]
+        bool $apply = false,
     ): int {
         $role = $this->exportConnection->role();
         if (null === $role) {
@@ -45,16 +45,16 @@ final readonly class GrantExportAccessCommand
         }
 
         try {
-            $statements = $dryRun ? $this->exportGrants->plan($role) : $this->exportGrants->apply($role);
+            $statements = $apply ? $this->exportGrants->apply($role) : $this->exportGrants->plan($role);
         } catch (\RuntimeException|DbalException $exception) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;
         }
 
-        if ($dryRun) {
+        if (!$apply) {
             $io->listing($statements);
-            $io->note(\sprintf('Dry run: %d statements for role "%s", nothing changed.', \count($statements), $role));
+            $io->note(\sprintf('Dry run: %d statements for role "%s", nothing changed. Re-run with --apply to run them.', \count($statements), $role));
 
             return Command::SUCCESS;
         }

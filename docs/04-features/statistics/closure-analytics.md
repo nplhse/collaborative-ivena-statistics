@@ -544,7 +544,7 @@ The reference for a closure is symmetric (ADR 015): 4 weeks before its start
 hour. The closure itself, including gaps between its segments, is never part of
 it. Only hours that lie fully inside one side of the window, inside import
 coverage and outside known closures of the same population are used.
-`app:statistics:rebuild-closure-volume-projection --reference-window=backward`
+`app:statistics:rebuild-closure-volume-projection --reference-window=backward --apply`
 rebuilds with all weeks before the closure, for comparisons only. A partly closed reference hour is dropped. At least 4 such
 hours are required (`app.closure_volume.minimum_reference_slots`). Otherwise the
 same weekday and the existing day-time bucket (night, morning, afternoon,
@@ -595,7 +595,7 @@ Overlapping hour pieces of the same population are united before summing. Event
 totals are not the sum of child totals. Several hospitals are summed as
 numerators and denominators; their percentages are not averaged.
 
-`app:statistics:rebuild-closure-volume-projection` rebuilds the analysis and
+`app:statistics:rebuild-closure-volume-projection --apply` rebuilds the analysis and
 then `closure_volume_hour`. A full rebuild swaps the side table. A hospital
 rebuild replaces only that hospital in one transaction. The previous table stays
 readable until commit. The projection stores no method version. Closure imports

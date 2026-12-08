@@ -20,7 +20,7 @@ final class ReconcileNotificationsCommandTest extends KernelTestCase
     {
         $tester = new CommandTester(new Application(self::bootKernel())->find('app:notification:reconcile'));
 
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('0 outcome(s)', $tester->getDisplay());

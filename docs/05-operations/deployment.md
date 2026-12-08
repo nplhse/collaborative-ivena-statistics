@@ -124,7 +124,7 @@ Manual checks that `app:check:environment` cannot perform:
 - [ ] Backups scheduled on Uberspace (cron — see [backup-restore.md](backup-restore.md))
 - [ ] Sentry Uptime Monitor on `GET /health` — see [health-check.md](health-check.md)
 - [ ] Storage budget set: `STORAGE_BUDGET_BYTES` in `shared/.env.local` — see [../06-reference/configuration.md](../06-reference/configuration.md#storage-monitoring)
-- [ ] First storage measurement stored, so health is not `unavailable` until the scheduled run at 03:30: `cd <deploy_path>/current && php bin/console app:storage:analyze --persist` — see [../04-features/storage/README.md](../04-features/storage/README.md)
+- [ ] First storage measurement stored, so health is not `unavailable` until the scheduled run at 03:30: `cd <deploy_path>/current && php bin/console app:storage:analyze --apply` — see [../04-features/storage/README.md](../04-features/storage/README.md)
 
 ### P1 - before first invite (beta)
 
@@ -186,7 +186,7 @@ Typical order (Symfony recipe plus project tasks):
 2. Asset map compile and cache warmup
 3. **`maintenance:on`** — `app:maintenance on` of the new release: from now on only administrators can use the application ([maintenance mode](#maintenance-mode))
 4. **`messenger:stop`** — `systemctl --user stop messenger.service`, so no worker or scheduler runs during the migrations. With the PHP extension `pcntl` the worker finishes its current message first (up to `TimeoutStopSec`); without it the message is interrupted and delivered again. If the deploy fails after this step, the worker is started again on the previous release
-5. Database migrations, then **`research:grant-export-access`** — `app:research:grant-export-access` limits the export role of data extract requests to the allowlisted columns (#1636, [ADR 049](../02-architecture/decisions/049-column-privileges-for-the-export-role.md)); without `RESEARCH_DATABASE_URL` it does nothing
+5. Database migrations, then **`research:grant-export-access`** — `app:research:grant-export-access --apply` limits the export role of data extract requests to the allowlisted columns (#1636, [ADR 049](../02-architecture/decisions/049-column-privileges-for-the-export-role.md)); without `RESEARCH_DATABASE_URL` it does nothing
 6. Symlink switch to the new release (`current`)
 7. **`messenger:restart`** — `systemctl --user restart messenger.service`
 8. **`maintenance:off-after-deploy`** — `app:maintenance off`, unless the deploy runs with `-o keep_maintenance=true`. A failed deploy leaves the maintenance mode on
