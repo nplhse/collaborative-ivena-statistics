@@ -26,8 +26,9 @@ use Doctrine\DBAL\ParameterType;
  * often the rejected field). Imports without an export period are not counted.
  *
  * A field + reason is new when no import of the comparison window (export period overlapping the 90 days before
- * the period, and not counted in the period itself) has it; a value is new in the same way. With a hospital
- * filter, both the period and the comparison window are limited to that hospital.
+ * the period) has it; a value is new in the same way. An import whose export period overlaps both counts for both,
+ * so its reasons are known and never new. With a hospital filter, both the period and the comparison window are
+ * limited to that hospital.
  *
  * Messages are classified by RejectReasonClassifier, which masks values of fields that are not catalogs or codes
  * before they are counted. Rows are read in chunks of imports, never all at once.
@@ -51,7 +52,9 @@ final readonly class ImportQualityQuery
         foreach ($this->importRows($scope) as $row) {
             if ($row['in_period']) {
                 $periodImports[$row['import']->id] = $row['import'];
-            } else {
+            }
+
+            if ($row['in_comparison']) {
                 $comparisonImportIds[] = $row['import']->id;
             }
         }
@@ -208,7 +211,7 @@ final readonly class ImportQualityQuery
      * Allocation imports with status Partial or Completed whose export period overlaps the period or the
      * comparison window, newest first.
      *
-     * @return list<array{import: ImportQualityImport, in_period: bool}>
+     * @return list<array{import: ImportQualityImport, in_period: bool, in_comparison: bool}>
      */
     private function importRows(ImportQualityScope $scope): array
     {
@@ -225,7 +228,8 @@ SELECT
     i.export_ends_at,
     h.id AS hospital_id,
     h.name AS hospital_name,
-    (i.export_starts_at < :untilExclusive AND i.export_ends_at >= :from) AS in_period
+    (i.export_starts_at < :untilExclusive AND i.export_ends_at >= :from) AS in_period,
+    (i.export_starts_at < :from AND i.export_ends_at >= :comparisonFrom) AS in_comparison
 FROM import i
 INNER JOIN hospital h ON h.id = i.hospital_id
 WHERE i.type = :type
@@ -249,7 +253,7 @@ SQL;
 
         $rows = [];
         foreach ($this->connection->fetchAllAssociative($sql.' ORDER BY i.created_at DESC, i.id DESC', $parameters, $types) as $row) {
-            /* @var array{id: int|string, name: string, status: string, row_count: int|string, rows_passed: int|string, rows_rejected: int|string, created_at: string, export_starts_at: ?string, export_ends_at: ?string, hospital_id: int|string, hospital_name: string, in_period: bool|string} $row */
+            /* @var array{id: int|string, name: string, status: string, row_count: int|string, rows_passed: int|string, rows_rejected: int|string, created_at: string, export_starts_at: ?string, export_ends_at: ?string, hospital_id: int|string, hospital_name: string, in_period: bool|string, in_comparison: bool|string} $row */
             $rows[] = [
                 'import' => new ImportQualityImport(
                     (int) $row['id'],
@@ -264,7 +268,8 @@ SQL;
                     null === $row['export_starts_at'] ? null : new \DateTimeImmutable($row['export_starts_at']),
                     null === $row['export_ends_at'] ? null : new \DateTimeImmutable($row['export_ends_at']),
                 ),
-                'in_period' => true === $row['in_period'] || 't' === $row['in_period'] || '1' === $row['in_period'],
+                'in_period' => self::isTrue($row['in_period']),
+                'in_comparison' => self::isTrue($row['in_comparison']),
             ];
         }
 
@@ -310,5 +315,10 @@ SQL;
                 yield [(int) $reject['import_id'], $classified];
             }
         }
+    }
+
+    private static function isTrue(bool|string $value): bool
+    {
+        return true === $value || 't' === $value || '1' === $value;
     }
 }
