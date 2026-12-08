@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Install\Functional\Command;
 
-use App\Install\UI\Console\Command\EnvCheckCommand;
+use App\Install\UI\Console\Command\CheckEnvironmentCommand;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-final class EnvCheckCommandTest extends KernelTestCase
+final class CheckEnvironmentCommandTest extends KernelTestCase
 {
     protected function setUp(): void
     {
@@ -51,15 +51,23 @@ final class EnvCheckCommandTest extends KernelTestCase
         self::assertStringContainsString('FAIL', $tester->getDisplay());
     }
 
+    public function testAnUnknownProfileIsRejected(): void
+    {
+        $tester = $this->createCommandTester();
+
+        self::assertSame(Command::INVALID, $tester->execute(['--check-profile' => 'staging', '--skip-database' => true]));
+        self::assertStringContainsString('Unknown profile "staging"', $tester->getDisplay());
+    }
+
     public function testCommandIsRegisteredUnderItsName(): void
     {
-        self::assertSame('app:env:check', new Application(self::$kernel)->find('app:env:check')->getName());
+        self::assertSame('app:check:environment', new Application(self::$kernel)->find('app:check:environment')->getName());
     }
 
     private function createCommandTester(): CommandTester
     {
-        /** @var EnvCheckCommand $command */
-        $command = self::getContainer()->get(EnvCheckCommand::class);
+        /** @var CheckEnvironmentCommand $command */
+        $command = self::getContainer()->get(CheckEnvironmentCommand::class);
 
         return new CommandTester($command);
     }

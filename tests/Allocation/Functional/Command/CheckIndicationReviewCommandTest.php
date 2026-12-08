@@ -15,7 +15,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
-final class AuditIndicationReviewCommandTest extends KernelTestCase
+final class CheckIndicationReviewCommandTest extends KernelTestCase
 {
     use Factories;
 
@@ -52,12 +52,12 @@ final class AuditIndicationReviewCommandTest extends KernelTestCase
         self::assertStringContainsString('FAIL', $tester->getDisplay());
     }
 
-    public function testJsonOptionReturnsStructuredResults(): void
+    public function testJsonFormatReturnsStructuredResults(): void
     {
         IndicationRawFactory::createOne(['code' => 88003, 'name' => 'Json Raw']);
 
         $tester = $this->commandTester();
-        $exitCode = $tester->execute(['--json' => true]);
+        $exitCode = $tester->execute(['--format' => 'json']);
 
         self::assertSame(Command::SUCCESS, $exitCode);
 
@@ -66,6 +66,14 @@ final class AuditIndicationReviewCommandTest extends KernelTestCase
         self::assertNotEmpty($decoded);
         self::assertSame('raw_total', $decoded[0]['id']);
         self::assertSame(1, $decoded[0]['count']);
+    }
+
+    public function testUnknownFormatIsRejected(): void
+    {
+        $tester = $this->commandTester();
+
+        self::assertSame(Command::INVALID, $tester->execute(['--format' => 'xml']));
+        self::assertStringContainsString('Unknown format "xml"', $tester->getDisplay());
     }
 
     public function testVerboseShowsSampleIdsForFailingCheck(): void
@@ -91,7 +99,7 @@ final class AuditIndicationReviewCommandTest extends KernelTestCase
         self::bootKernel();
 
         $application = new Application(self::$kernel);
-        $command = $application->find('app:allocation:audit-indication-review');
+        $command = $application->find('app:check:indication-review');
 
         return new CommandTester($command);
     }

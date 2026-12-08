@@ -153,6 +153,21 @@ without replacement; nothing scheduled calls them. Scripts or notes of your own 
 | `app:statistics:closure-volume-snapshot` | comparison runs during the closure volume rework (ADR 015) |
 | `app:content:analyze-page-images` and the Deployer task `content:analyze-page-images` | migration of page image sizes |
 
+### Console commands: renamed diagnostics (#953)
+
+Read-only diagnostics are grouped under `app:check:*`. The old names are gone; there are no aliases. Update scripts or
+notes of your own that call them; nothing scheduled calls them.
+
+| Old command | New command |
+|---|---|
+| `app:env:check` | `app:check:environment` (an unknown `--check-profile` now exits with `2`) |
+| `app:geo:check-dispatch-areas` | `app:check:dispatch-areas` |
+| `app:allocation:audit-indication-review` | `app:check:indication-review` (`--json` is now `--format=json`) |
+| `app:statistics:closure-volume-diagnostics` | `app:check:closure-volume` |
+
+New: `app:check:health` runs the checks of `GET /health` on the server and shows every result
+([health-check.md](health-check.md#console-appcheckhealth)).
+
 ## v0.3.3-beta → v0.3.4-beta
 
 Security hotfix: spomky-labs/otphp 11.5.2 for the advisory of 2026-12-05, and two npm security updates. No

@@ -102,12 +102,12 @@ Validate server configuration before going live:
 ```bash
 cd <deploy_path>/current
 set -a && source ../shared/.env.local && set +a
-php bin/console app:env:check --check-profile=prod
+php bin/console app:check:environment --check-profile=prod
 ```
 
-Use `--skip-database` only for a quick env-format check without a DB ping. See [../06-reference/configuration.md](../06-reference/configuration.md) for `app:env:check` profiles.
+Use `--skip-database` only for a quick env-format check without a DB ping. See [../06-reference/configuration.md](../06-reference/configuration.md) for `app:check:environment` profiles.
 
-Manual checks that `app:env:check` cannot perform:
+Manual checks that `app:check:environment` cannot perform:
 
 - [ ] `APP_ENV=prod` and `APP_DEBUG=0` in `shared/.env.local`
 - [ ] `APP_HASH_KEY` backed up together with `shared/.env.local`; a new installation generates it once, an existing one keeps its value (never change it, see [secrets and rotation](../06-reference/configuration.md#secrets-and-rotation))
@@ -135,14 +135,14 @@ Manual checks that `app:env:check` cannot perform:
 ## Bootstrap order on a new server
 
 1. Configure `shared/.env.local`
-2. `php bin/console app:env:check --check-profile=prod`
+2. `php bin/console app:check:environment --check-profile=prod`
 3. Deploy / migrate database
 4. Create the first administrative user: `php bin/console app:user:create` (interactive; grant administrator privileges when prompted)
 5. Start Messenger worker — see [messenger-workers.md](messenger-workers.md)
 
 Do not use demo-fixture accounts in production. After setup, existing users can be granted or stripped of `ROLE_ADMIN` with `php bin/console app:user:promote-admin` and `php bin/console app:user:demote-admin`, or removed with `php bin/console app:user:delete` (all identify the user by **username** and ask for confirmation). The last remaining administrator cannot be demoted or deleted. A user who still owns hospitals cannot be deleted until ownership is reassigned.
 
-`app:user:create` writes a user; `app:env:check` only validates configuration.
+`app:user:create` writes a user; `app:check:environment` only validates configuration.
 
 ## Local Deployer setup
 

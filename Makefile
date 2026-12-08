@@ -216,7 +216,7 @@ backup-restore: ## Restore the newest backup in BACKUP_DIR, or BACKUP=<directory
 	@BACKUP_PG_TOOLS=$${BACKUP_PG_TOOLS:-$$($(DOCKER) compose ps --status running --services 2>/dev/null | grep -qx database && echo docker || echo local)} $(CONSOLE) app:backup:restore $(BACKUP)
 
 env-check: ## Validate environment variables (dev profile; use --check-profile=beta on server)
-	@$(CONSOLE) app:env:check --skip-database
+	@$(CONSOLE) app:check:environment --skip-database
 
 fixtures: ## Purge the database and load dev demo fixtures
 	@$(FIXTURES_XDEBUG) $(SYMFONY) composer load-fixtures

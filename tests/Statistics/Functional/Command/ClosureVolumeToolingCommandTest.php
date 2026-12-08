@@ -20,8 +20,8 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\UI\Console\Command\DeriveImportExportPeriodsCommand;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
+use App\Statistics\UI\Console\Command\CheckClosureVolumeCommand;
 use App\Statistics\UI\Console\Command\ClosureRebuildRequestsCommand;
-use App\Statistics\UI\Console\Command\ClosureVolumeDiagnosticsCommand;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Test;
@@ -83,7 +83,7 @@ final class ClosureVolumeToolingCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $seed = $this->seed();
-        $tester = new CommandTester(self::getContainer()->get(ClosureVolumeDiagnosticsCommand::class));
+        $tester = new CommandTester(self::getContainer()->get(CheckClosureVolumeCommand::class));
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
 
         $tester->execute([]);
