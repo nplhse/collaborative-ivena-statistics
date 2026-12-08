@@ -130,9 +130,8 @@ final class ClosureVolumeDaylightSavingTest extends TestCase
     }
 
     /**
-     * The seconds from the start of the context before to the end of the context after; joining the repeated hour
-     * neither adds nor drops any. Like the planner, the context bounds are read as wall-clock times, so a context
-     * that ends in the ambiguous hour ends at its CET pass.
+     * The seconds from the start of the context before to the end of the context after: the closure plus 6 elapsed
+     * hours on each side (#2325). Joining the repeated hour neither adds nor drops any.
      */
     private function expectedSeconds(string $startsAt, string $endsAt): int
     {
@@ -142,8 +141,7 @@ final class ClosureVolumeDaylightSavingTest extends TestCase
             return 0;
         }
 
-        return ClosureVolumeClock::wall($end->modify('+6 hours'))->getTimestamp()
-            - ClosureVolumeClock::wall($start->modify('-6 hours'))->getTimestamp();
+        return $end->getTimestamp() - $start->getTimestamp() + 12 * 3600;
     }
 
     /**
