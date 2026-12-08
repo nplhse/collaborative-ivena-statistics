@@ -469,6 +469,28 @@ final class BlogControllerTest extends WebTestCase
     }
 
     /**
+     * #2104: a post whose author was deleted stays and shows "Deleted user" in the list and on its page.
+     */
+    public function testAPostOfADeletedUserShowsDeletedUserAsAuthor(): void
+    {
+        $client = self::createClient();
+        $post = $this->createPost('Orphaned post');
+        // What the foreign keys do when the account is deleted.
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE post SET created_by_id = NULL, updated_by_id = NULL WHERE id = :id', ['id' => $post->getId()]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $crawler = $client->request(Request::METHOD_GET, '/blog');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Deleted user', $this->postCard($crawler, 'Orphaned post')->text());
+
+        $client->request(Request::METHOD_GET, '/blog/orphaned-post');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1 + .list-inline', 'Author: Deleted user');
+    }
+
+    /**
      * #1676: a comment whose author was deleted stays and names no one.
      */
     public function testACommentOfADeletedUserIsShownWithoutAuthor(): void

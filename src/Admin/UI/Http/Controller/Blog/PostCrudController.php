@@ -177,7 +177,10 @@ final class PostCrudController extends AbstractCrudController
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
         yield IdField::new('id')->onlyOnDetail();
-        yield AssociationField::new('createdBy', 'label.created_by')->onlyOnDetail();
+        // The author's account was deleted; the post stays (#2104). An empty updatedBy can also mean "never edited".
+        yield AssociationField::new('createdBy', 'label.created_by')
+            ->formatValue(fn (mixed $value): mixed => $value ?? $this->translator->trans('blog.meta.deleted_author', [], 'content'))
+            ->onlyOnDetail();
         yield AssociationField::new('updatedBy', 'label.updated_by')->onlyOnDetail();
         yield DateTimeField::new('createdAt', 'label.created')->setFormat('dd.MM.yy HH:mm')->onlyOnDetail();
         yield DateTimeField::new('updatedAt', 'label.updated')->setFormat('dd.MM.yy HH:mm')->onlyOnDetail();

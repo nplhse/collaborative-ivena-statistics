@@ -369,9 +369,9 @@
         <source>blog.meta.author</source>
         <target>Author:</target>
       </trans-unit>
-      <trans-unit id="blog0065" resname="blog.meta.unknown_author">
-        <source>blog.meta.unknown_author</source>
-        <target>Unknown author</target>
+      <trans-unit id="blogPostDelAut" resname="blog.meta.deleted_author">
+        <source>blog.meta.deleted_author</source>
+        <target>Deleted user</target>
       </trans-unit>
       <trans-unit id="blog0066" resname="blog.meta.tags">
         <source>blog.meta.tags</source>
