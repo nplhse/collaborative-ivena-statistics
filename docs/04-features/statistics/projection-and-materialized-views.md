@@ -72,6 +72,35 @@ Manual refresh remains available for repair:
 php bin/console app:statistics:refresh-mviews --overview
 ```
 
+## Result cache tied to the projection
+
+Some aggregates read many projection rows on every request and are cached until the projection changes (#1196):
+
+| Result | Query | Pool |
+|--------|-------|------|
+| Overview dashboard metrics | `GetOverviewDashboardMetricsQuery` | `cache.statistics.projection_results` |
+| Self benchmark of the overview (`aggregateForOverview`) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
+| Catalog coverage (indication, group, other dimensions, hospital) | `CatalogCoverageQuery` (Allocation) | `cache.allocation.catalog_coverage` |
+
+Rules:
+
+- **Invalidation by key, not by event.** Every key contains the write version of `allocation_stats_projection`
+  (`TableWriteVersion`, Shared): PostgreSQL's insert/update/delete counters of the table, committed and of the current
+  transaction, its relfilenode (changes on `TRUNCATE`), the statistics reset time and the server start. Any write
+  leads to new keys, whether it comes from an import, a cleanup, `app:statistics:rebuild-projection` or plain SQL, so
+  a cached result never outlives the rows it was computed from. PostgreSQL may publish the counters of another
+  connection's write a few seconds after its commit; for that long a page can still show the result before the write.
+- **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
+  keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
+  request a second later hits the same entry exactly when it selects the same rows.
+- **What stays outside the cache.** Permission checks and the resolved hospital scope come before the cache and are
+  part of the key. Privacy rules that depend on the viewer (`CatalogCoverageQuery::forHospital()` without View
+  permission) and the current year are applied after it.
+- Entries expire after 24 hours (old versions are never read again; this bounds their space and covers a reset of a
+  single table's counters). The pools live in `var/cache`, which every deploy starts empty. Raise the `KEY_VERSION`
+  constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
+  `php bin/console cache:pool:clear cache.statistics.projection_results cache.allocation.catalog_coverage`.
+
 ## Production and development operations
 
 ### Rebuild projection data
@@ -207,6 +236,8 @@ self::getContainer()
 | Console command | `app:statistics:refresh-mviews` | Manual repair refresh |
 | Projection rebuilder | `AllocationStatsProjectionRebuilder` | Does not refresh MVs by itself; use handler or bulk command |
 | Test trait | `RefreshesStatisticsMaterializedViewsTrait` | `tests/Support/MaterializedView/` |
+| Result cache | `ProjectionResultCache` | Aggregates cached until the projection changes (#1196) |
+| Write version | `App\Shared\Infrastructure\Doctrine\TableWriteVersion` | Cache key part that changes with every write to a table |
 
 ## Related documentation
 

@@ -20,6 +20,7 @@ use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
 use App\Statistics\Infrastructure\Query\Privacy\DualSideHospitals;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -30,6 +31,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
     public function __construct(
         private Connection $connection,
         private ProjectionFeatureQuery $projectionFeatureQuery,
+        private ProjectionResultCache $cache,
     ) {
     }
 
@@ -101,6 +103,10 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         );
     }
 
+    /**
+     * Cached until the projection changes (#1196). Both periods end at "now" to the second, so each is keyed by its
+     * first and last projection row ({@see ProjectionResultCache::periodKey()}).
+     */
     #[\Override]
     public function aggregateForOverview(
         StatisticsScopeCriteria $primaryScope,
@@ -109,6 +115,32 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
         StatisticsPeriodBounds $comparisonPeriod,
         ?StatisticsDrawerFilter $drawerFilter = null,
         bool $withHospitals = false,
+    ): BenchmarkAggregationResult {
+        if ($this->isEmptyScope($primaryScope) && $this->isEmptyScope($comparisonScope)) {
+            return BenchmarkAggregationResult::empty();
+        }
+
+        return $this->cache->get(
+            'benchmark_overview_aggregation',
+            [
+                $primaryScope,
+                $this->cache->periodKey($primaryPeriod->from, $primaryPeriod->toExclusive),
+                $comparisonScope,
+                $this->cache->periodKey($comparisonPeriod->from, $comparisonPeriod->toExclusive),
+                $drawerFilter,
+                $withHospitals,
+            ],
+            fn (): BenchmarkAggregationResult => $this->computeForOverview($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+        );
+    }
+
+    private function computeForOverview(
+        StatisticsScopeCriteria $primaryScope,
+        StatisticsPeriodBounds $primaryPeriod,
+        StatisticsScopeCriteria $comparisonScope,
+        StatisticsPeriodBounds $comparisonPeriod,
+        ?StatisticsDrawerFilter $drawerFilter,
+        bool $withHospitals,
     ): BenchmarkAggregationResult {
         if ($this->isEmptyScope($primaryScope) && $this->isEmptyScope($comparisonScope)) {
             return BenchmarkAggregationResult::empty();

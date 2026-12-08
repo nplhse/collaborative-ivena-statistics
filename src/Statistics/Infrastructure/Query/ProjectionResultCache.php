@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Statistics\Infrastructure\Query;
+
+use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\Types;
+use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
+
+/**
+ * Caches results of expensive aggregate queries over `allocation_stats_projection` until the projection changes
+ * (#1196).
+ *
+ * Every key contains the write version of the projection ({@see TableWriteVersion}): any insert, update, delete or
+ * truncate of the table, by a rebuild, an import cleanup or plain SQL, leads to new keys, so a cached result never
+ * outlives the rows it was computed from (apart from the few seconds PostgreSQL may take to publish another
+ * connection's writes). Old entries are not deleted; they expire after the TTL.
+ *
+ * Periods of the statistics end at "now" to the second, so their bounds are no key on their own. A period selects
+ * exactly the projection rows between its first and its last row (`created_at`), so two periods with the same first
+ * and last row select the same rows; {@see periodKey()} keys a period by those two rows instead of its bounds.
+ */
+final readonly class ProjectionResultCache
+{
+    /** Bounds the life of entries whose version cannot change any more, and covers a reset of the table's counters. */
+    private const int TTL_SECONDS = 86400;
+
+    /** Raise when the shape of a cached result changes, so a running release does not read old entries. */
+    private const string KEY_VERSION = 'v1';
+
+    public function __construct(
+        private Connection $connection,
+        private TableWriteVersion $tableWriteVersion,
+        #[Autowire(service: 'cache.statistics.projection_results')]
+        private CacheInterface&CacheItemPoolInterface $cache,
+    ) {
+    }
+
+    /**
+     * @template T
+     *
+     * @param list<mixed>   $keyParts everything the result depends on besides the projection rows; must serialize
+     * @param \Closure(): T $compute
+     *
+     * @return T
+     */
+    public function get(string $name, array $keyParts, \Closure $compute): mixed
+    {
+        $key = $name.'.'.hash('xxh128', serialize([
+            self::KEY_VERSION,
+            $this->tableWriteVersion->of(['allocation_stats_projection']),
+            $keyParts,
+        ]));
+
+        return $this->cache->get($key, static function (ItemInterface $item) use ($compute): mixed {
+            $item->expiresAfter(self::TTL_SECONDS);
+
+            return $compute();
+        });
+    }
+
+    /**
+     * The first and the last `created_at` of the projection rows in `[from, toExclusive)`, or `empty` when the period
+     * has no rows. Two index lookups on `idx_asp_created_at`.
+     */
+    public function periodKey(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive): string
+    {
+        $conditions = [];
+        $params = [];
+        $types = [];
+        if ($from instanceof \DateTimeImmutable) {
+            $conditions[] = 'created_at >= :from';
+            $params['from'] = $from->format('Y-m-d H:i:s');
+            $types['from'] = Types::STRING;
+        }
+        if ($toExclusive instanceof \DateTimeImmutable) {
+            $conditions[] = 'created_at < :to_exclusive';
+            $params['to_exclusive'] = $toExclusive->format('Y-m-d H:i:s');
+            $types['to_exclusive'] = Types::STRING;
+        }
+        $where = [] === $conditions ? 'TRUE' : implode(' AND ', $conditions);
+
+        $row = $this->connection->fetchAssociative(<<<SQL
+SELECT
+    (SELECT MIN(created_at) FROM allocation_stats_projection WHERE {$where}) AS first_at,
+    (SELECT MAX(created_at) FROM allocation_stats_projection WHERE {$where}) AS last_at
+SQL, $params, $types);
+        $first = false === $row ? null : $row['first_at'];
+        $last = false === $row ? null : $row['last_at'];
+
+        return null === $first || null === $last ? 'empty' : (string) $first.'..'.(string) $last;
+    }
+}
