@@ -50,6 +50,16 @@ final class RejectMessageNormalizerTest extends TestCase
         self::assertSame('Innere Medizin', $result['rejected_value']);
     }
 
+    public function testFieldWithSpacesIsReadUpToTheNextSeparator(): void
+    {
+        $message = 'REF_NOT_FOUND | Reference not found for "state for dispatchArea" | field=state for dispatchArea | value="RD Nord"';
+
+        $result = $this->normalizer->normalize($message, []);
+
+        self::assertSame('state for dispatchArea', $result['field']);
+        self::assertSame('RD Nord', $result['rejected_value']);
+    }
+
     public function testRowKeyResolvedFromDtoFieldMap(): void
     {
         $message = 'REF_NOT_FOUND | field=speciality | value="Unknown"';

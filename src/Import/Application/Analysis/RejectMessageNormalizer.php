@@ -72,8 +72,9 @@ final readonly class RejectMessageNormalizer
 
     private function extractField(string $message): string
     {
-        if (preg_match('/\bfield=([A-Za-z0-9_\.]+)/', $message, $matches)) {
-            return $matches[1];
+        // The field runs up to the next " | " or the end; it may contain spaces ("state for dispatchArea", #2336).
+        if (preg_match('/\bfield=([^|]+)/', $message, $matches) && '' !== trim($matches[1])) {
+            return trim($matches[1]);
         }
 
         if (preg_match('/\bfor "([A-Za-z0-9_\.]+)"/', $message, $matches)) {

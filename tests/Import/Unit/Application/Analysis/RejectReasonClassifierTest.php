@@ -29,7 +29,7 @@ final class RejectReasonClassifierTest extends TestCase
     {
         yield 'unknown department keeps the value' => ['REF_NOT_FOUND | Reference not found for "department" | field=department | value="Geriatrie"', [], 'department', 'REF_NOT_FOUND | Reference not found for "department"', 'Geriatrie', false];
         yield 'value with quotes and pipes is cut off as a whole' => ['REF_NOT_FOUND | Reference not found for "occasion" | field=occasion | value="A | "B""', [], 'occasion', 'REF_NOT_FOUND | Reference not found for "occasion"', 'A | "B"', false];
-        yield 'dispatch area state message' => ['REF_NOT_FOUND | Reference not found for "state for dispatchArea" | field=state for dispatchArea | value="RD Nord"', [], 'state', 'REF_NOT_FOUND | Reference not found for "state for dispatchArea"', 'RD Nord', false];
+        yield 'dispatch area state message' => ['REF_NOT_FOUND | Reference not found for "state for dispatchArea" | field=state for dispatchArea | value="RD Nord"', [], 'state for dispatchArea', 'REF_NOT_FOUND | Reference not found for "state for dispatchArea"', 'RD Nord', false];
         yield 'validator message takes the value from the row' => ['assignment: This value should not be blank.', ['grund' => ''], 'assignment', 'This value should not be blank.', 'empty', true];
         yield 'PZC value from the row' => ['urgency: The value you selected is not a valid choice.', ['pzc' => '999'], 'urgency', 'The value you selected is not a valid choice.', '999', false];
         yield 'invalid date is masked' => ['INVALID_DATE | Invalid date/time for "createdAt" (expected d.m.Y H:i) | field=createdAt | value="31.02.2026 10:00"', [], 'createdAt', 'INVALID_DATE | Invalid date/time for "createdAt" (expected d.m.Y H:i)', 'present', true];
