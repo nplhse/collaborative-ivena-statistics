@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerSystemViewDefinitions;
 use App\Statistics\AnalysisExplorer\UI\Console\ExplorerSystemViewSyncCommand;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -48,6 +49,25 @@ final class ExplorerSystemViewSyncCommandTest extends KernelTestCase
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString(sprintf('Skipped %d', $count), $this->flat($tester));
         self::assertStringContainsString('Dry run: nothing to do', $this->flat($tester));
+    }
+
+    public function testWithoutApplyAnOutdatedViewIsCountedAsUpdateButKeptAsItIs(): void
+    {
+        $count = \count(ExplorerSystemViewDefinitions::all());
+        $tester = $this->tester();
+        $tester->execute(['--apply' => true]);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE saved_explorer_view SET category = 'outdated' WHERE id = (SELECT MIN(id) FROM saved_explorer_view WHERE is_system = true)");
+        // A later console run starts with an empty identity map.
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $tester->execute([]);
+
+        $tester->assertCommandIsSuccessful();
+        $display = $this->flat($tester);
+        self::assertStringContainsString('Updated 1', $display);
+        self::assertStringContainsString(sprintf('Skipped %d', $count - 1), $display);
+        self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM saved_explorer_view WHERE category = 'outdated'"));
     }
 
     private function tester(): CommandTester
