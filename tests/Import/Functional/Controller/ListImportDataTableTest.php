@@ -88,7 +88,7 @@ final class ListImportDataTableTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(['Name', 'Row count', 'File size', 'Run time', 'Export period'], $this->headers($crawler));
-        self::assertSame([['Big file', '12.000', '3,00 MB', '2,50 s', '01.01.2026 – 31.03.2026']], $this->cells($crawler));
+        self::assertSame([['Big file', '12,000', '3.00 MB', '2.50 s', '01.01.2026 – 31.03.2026']], $this->cells($crawler));
     }
 
     public function testBulkSelectionStaysTheFirstColumnWithAPickedView(): void
