@@ -11,29 +11,21 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <div class="d-flex align-items-start justify-content-between gap-3">
+    <twig:PageHeader
+        :pretitle="'stats.analysis_explorer.library.pretitle'|trans({}, 'statistics')"
+        :title="'stats.analysis_explorer.library.title'|trans({}, 'statistics')"
+        titleTestId="stats-analysis-explorer-library-title"
+    >
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
                 { label: t('stats.analysis_explorer.library.title', {}, 'statistics') }
             ]" />
-
-            <div class="flex-shrink-0 d-print-none mt-2">
-                {{ include('@Statistics/_data_quality_indicator.html.twig') }}
-            </div>
-        </div>
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col">
-                    <div class="page-pretitle">{{ 'stats.analysis_explorer.library.pretitle'|trans({}, 'statistics') }}</div>
-                    <h2 class="page-title" data-testid="stats-analysis-explorer-library-title">
-                        {{ 'stats.analysis_explorer.library.title'|trans({}, 'statistics') }}
-                    </h2>
-                </div>
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="meta">
+            {{ include('@Statistics/_data_quality_indicator.html.twig') }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

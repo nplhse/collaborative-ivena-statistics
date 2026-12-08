@@ -11,22 +11,20 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
-            { label: t('stats.hospital_population.title', {}, 'statistics'), path: path('app_stats_hospital_population') },
-            { label: t(section.labelKey(), {}, 'statistics') }
-        ]" />
-
-        <div class="page-header d-print-none mb-0">
-            <div class="row g-2 align-items-center">
-                <div class="col min-w-0">
-                    <div class="page-pretitle">{{ section.pretitleKey()|trans({}, 'statistics') }}</div>
-                    <h2 class="page-title mb-0" data-testid="stats-hospital-population-heading">{{ 'stats.hospital_population.title'|trans({}, 'statistics') }}</h2>
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader
+        :pretitle="section.pretitleKey()|trans({}, 'statistics')"
+        :title="'stats.hospital_population.title'|trans({}, 'statistics')"
+        titleTestId="stats-hospital-population-heading"
+        class="mb-0"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.hospital_population.title', {}, 'statistics'), path: path('app_stats_hospital_population') },
+                { label: t(section.labelKey(), {}, 'statistics') }
+            ]" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content_id %}stats-hospital-population{% endblock %}
