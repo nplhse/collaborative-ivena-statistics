@@ -31,7 +31,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * MTS glossary in Explore (#1056): definitions for every participant, counts of the initial triage
+ * MTS glossary in the help (#1056): definitions for every registered user (#1541), counts of the initial triage
  * only for users with encounter access (VIEW_CASES or VIEW_AGGREGATES, ADR 028) and only for their
  * hospitals, with small-cell suppression below 5 (ADR 012).
  *
@@ -335,12 +335,39 @@ final class MtsGlossaryControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testGlossaryNeedsTheParticipantRole(): void
+    /**
+     * #1541: every registered user reads the definitions; counts stay with encounter access, "Stored as" links with
+     * the data catalog (participants).
+     */
+    public function testARegisteredUserSeesDefinitionsWithoutCountsOrCatalogLinks(): void
     {
         $this->client->loginUser($this->user(['ROLE_USER']));
-        $this->client->request(Request::METHOD_GET, '/help/glossary/mts');
+        $crawler = $this->overview();
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertCount(5, $crawler->filter('[data-testid="mts-category"]'));
+        self::assertSelectorExists('[data-testid="mts-counts-none"]');
+        self::assertSelectorNotExists('[data-testid="mts-count"]');
+        self::assertSelectorNotExists('[data-testid="glossary-catalog-usage"]');
+
+        $this->diagram('thoraxschmerz');
+        self::assertSelectorNotExists('[data-testid="mts-diagram-total"]');
+    }
+
+    /**
+     * Encounter access without the participant role: the counts follow the encounter grants as before, the
+     * "Stored as" links stay hidden because the data catalog needs the participant role (#1541).
+     */
+    public function testACaseViewerWithoutParticipantRoleSeesCountsButNoCatalogLinks(): void
+    {
+        $viewer = $this->user(['ROLE_USER', 'ROLE_ENCOUNTER_BETA']);
+        $this->hospitalGrant($this->hospitalA, $viewer);
+        $this->encounterGrant($this->hospitalA, $viewer, [EncounterGrantAction::ViewCases]);
+        $this->client->loginUser($viewer);
+
+        $crawler = $this->overview();
+
+        self::assertSame('5', $this->shownCount($crawler, 'mts-category', 'orange'));
+        self::assertSelectorNotExists('[data-testid="glossary-catalog-usage"]');
     }
 
     private function overview(): Crawler

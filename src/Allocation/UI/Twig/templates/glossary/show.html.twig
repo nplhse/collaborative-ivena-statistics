@@ -73,7 +73,8 @@
                                         {% endif %}
                                     </td>
                                     <td class="text-end">
-                                        {% if term.hasFilter %}
+                                        {# The filter opens the Explore allocation list, which needs ROLE_PARTICIPANT (#1541). #}
+                                        {% if term.hasFilter and is_granted('ROLE_PARTICIPANT') %}
                                             <a
                                                 class="btn btn-sm btn-outline-primary"
                                                 href="{{ path(term.filterRoute, term.filterParams) }}"

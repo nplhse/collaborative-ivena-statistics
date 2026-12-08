@@ -1236,7 +1236,8 @@ Implemented in #1056. Help → Glossary → Manchester Triage System (`/help/glo
 per diagram under `/help/glossary/mts/diagram/{code}`), contributed through the glossary
 extension point ([explore-glossary.md](../allocation/explore-glossary.md)); Allocation does not depend
 on Encounter. The sections link to the triage and retriage variables of the data catalog that store their
-codes and back (#1507).
+codes and back (#1507). Every registered user reads the definitions (#1541); counts follow encounter access, and
+the links to the data catalog need the participant role.
 
 - **Catalog in the database.** Implemented in #1082 as decided in
   [ADR 032](../../02-architecture/decisions/032-mts-catalog-as-maintained-data.md). Tables of the Encounter

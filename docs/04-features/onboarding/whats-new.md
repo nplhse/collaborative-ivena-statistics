@@ -28,7 +28,7 @@ Of several releases, the newest one that is visible is shown.
 | Display name: "Choose a display name", or "Your display name: *name*" when one is set (by the user, an administrator or the system) | every user | account settings |
 | My Hospitals as an overview | users with clinic access (owner or access grant) | My Hospitals |
 | Export allocations in Tools (#1633) | users with the export permission (owner or grant with `Export`, administrators) | the export tool |
-| Glossary and data catalog in Help (#1529) | participants (the glossary needs `ROLE_PARTICIPANT`) | glossary |
+| Glossary and data catalog in Help (#1529) | participants (the item also announces the data catalog, which needs `ROLE_PARTICIPANT`; the glossary itself is open to every user since #1541) | glossary |
 | Sign-in with a second factor (#1357) | users without two-factor sign-in, when it is available (`TwoFactorAvailability::isAvailable()`) | two-factor settings |
 | All settings in one place (incl. notification settings) | every user | settings overview |
 

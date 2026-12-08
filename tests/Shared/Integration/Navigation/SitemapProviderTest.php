@@ -60,7 +60,8 @@ final class SitemapProviderTest extends KernelTestCase
     public static function sectionCases(): iterable
     {
         yield 'guest' => [[], ['blog', 'page-about', 'page-features', 'page-faq', 'footer-legal', 'footer-more', 'pages']];
-        yield 'user' => [['ROLE_USER'], ['statistics', 'blog', 'page-faq', 'footer-project', 'footer-legal', 'footer-more', 'pages']];
+        // The help column holds the glossary for every registered user (#1541).
+        yield 'user' => [['ROLE_USER'], ['statistics', 'blog', 'page-faq', 'footer-project', 'footer-help', 'footer-legal', 'footer-more', 'pages']];
         yield 'participant' => [self::PARTICIPANT, ['explore', 'statistics', 'import', 'tools', 'blog', 'page-faq', 'footer-project', 'footer-help', 'footer-legal', 'footer-more', 'pages']];
     }
 
@@ -77,6 +78,32 @@ final class SitemapProviderTest extends KernelTestCase
         $sections = $this->provider->getSections();
 
         self::assertSame($expectedKeys, $this->sectionKeys($sections));
+    }
+
+    /**
+     * #1541: the help column lists the glossary for every registered user, the data catalog only for participants.
+     *
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function helpCases(): iterable
+    {
+        yield 'user' => [['ROLE_USER'], ['Classifications']];
+        yield 'participant' => [self::PARTICIPANT, ['Classifications', 'Data catalog']];
+    }
+
+    /**
+     * @param list<string> $roles
+     * @param list<string> $expectedLabels
+     */
+    #[DataProvider('helpCases')]
+    public function testTheHelpColumnListsTheReferenceTheUserMayOpen(array $roles, array $expectedLabels): void
+    {
+        $this->seedContentPages();
+        $this->signInWith($roles);
+
+        $help = $this->section($this->provider->getSections(), 'footer-help');
+
+        self::assertSame($expectedLabels, $this->labels(array_merge(...array_map(static fn (SitemapGroup $group): array => $group->entries, $help->groups))));
     }
 
     /**

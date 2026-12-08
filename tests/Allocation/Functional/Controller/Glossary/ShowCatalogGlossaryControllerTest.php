@@ -46,6 +46,24 @@ final class ShowCatalogGlossaryControllerTest extends WebTestCase
     }
 
     /**
+     * #1541: a registered user without the participant role reads the definitions, but gets neither the "Stored as"
+     * links into the data catalog nor the filters into the Explore allocation list, which both need the role.
+     */
+    public function testARegisteredUserSeesTheDefinitionsWithoutLinksToParticipantPages(): void
+    {
+        $client = $this->createClientAsRoleUser();
+
+        $crawler = $client->request(Request::METHOD_GET, '/help/glossary/urgency');
+
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('[data-testid="glossary-term"]')->count());
+        self::assertSelectorNotExists('[data-testid="glossary-catalog-usages"]');
+        self::assertSelectorNotExists('[data-testid="glossary-term-filter"]');
+        self::assertStringNotContainsString('/help/data-catalog', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('/explore/allocation', (string) $client->getResponse()->getContent());
+    }
+
+    /**
      * @param list<array{string, string}> $expected variable key and data catalog link of every usage on the page
      */
     #[DataProvider('usageProvider')]
