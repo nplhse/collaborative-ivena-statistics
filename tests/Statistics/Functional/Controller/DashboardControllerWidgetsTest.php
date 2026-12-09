@@ -80,6 +80,26 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         $this->assertSelectorNotExists('[data-testid="stats-data-quality-dimensions-table"]');
     }
 
+    /**
+     * #2356: the overview's charts offer the PNG download; the image takes its context line from the analysis context.
+     */
+    public function testOverviewChartsOfferTheDownloadAction(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/');
+
+        $this->assertResponseIsSuccessful();
+        $titles = [];
+        foreach (['stats-overview-time-series', 'stats-overview-heatmap', 'stats-overview-transport-time'] as $id) {
+            $card = $crawler->filter(\sprintf('[data-testid="%s"]', $id));
+            self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
+            self::assertStringContainsString('chart-download', (string) $card->attr('data-controller'), $id);
+            $titles[] = $card->attr('data-chart-download-title-value');
+        }
+        self::assertSame(['Cases over time', 'Distribution of Cases', 'Transport time'], $titles);
+        self::assertNotSame('', (string) $crawler->filter('[data-chart-export-context]')->attr('data-chart-export-context'));
+    }
+
     public function testPrintAndHelpComeLastBeforeTheScope(): void
     {
         $client = $this->createClientAsRoleUser();

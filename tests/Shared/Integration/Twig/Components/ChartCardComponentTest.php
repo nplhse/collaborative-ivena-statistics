@@ -57,6 +57,77 @@ final class ChartCardComponentTest extends KernelTestCase
         );
     }
 
+    private const string DOWNLOAD_TEMPLATE = <<<'TWIG'
+        <twig:ChartCard title="Cases over time" :withheld="withheld" download data-testid="cases" data-controller="demo-chart">
+            <twig:block name="actions"><button type="button">Mode</button></twig:block>
+            <div class="chart-lg" data-demo-chart-target="chart"></div>
+        </twig:ChartCard>
+        <twig:ChartCard :withheld="withheld" download downloadTitle="Transport time" downloadContext="Hospital A · 2025" data-testid="linked">
+            <twig:block name="header"><h3 class="card-title mb-0"><a href="/insights">Transport time</a></h3></twig:block>
+            <div class="chart-sm"></div>
+        </twig:ChartCard>
+        <twig:ChartCard title="No download" data-testid="plain"><div class="chart-sm"></div></twig:ChartCard>
+        TWIG;
+
+    /**
+     * #2356: the download action sits next to the card's own actions, or after a custom header, and connects the
+     * card to the chart-download controller with the title and the "created on" text for the image.
+     */
+    public function testDownloadableCardOffersTheDownloadAction(): void
+    {
+        $crawler = $this->renderDownload(false);
+
+        $card = $crawler->filter('[data-testid="cases"]');
+        $linked = $crawler->filter('[data-testid="linked"]');
+        self::assertSame(
+            ['chart-download demo-chart', 'Cases over time', 'Created on {date}', null, 2, 'Download as image (PNG)'],
+            [
+                $card->attr('data-controller'),
+                $card->attr('data-chart-download-title-value'),
+                $card->attr('data-chart-download-created-value'),
+                $card->attr('data-chart-download-context-value'),
+                $card->filter('.card-actions button')->count(),
+                $card->filter('[data-testid="chart-card-download"]')->attr('aria-label'),
+            ],
+        );
+        self::assertSame(
+            ['chart-download', 'Transport time', 'Hospital A · 2025', 1, 1],
+            [
+                $linked->attr('data-controller'),
+                $linked->attr('data-chart-download-title-value'),
+                $linked->attr('data-chart-download-context-value'),
+                $linked->filter('.card-header .card-title a')->count(),
+                $linked->filter('.card-header .card-actions [data-testid="chart-card-download"]')->count(),
+            ],
+        );
+        self::assertCount(0, $crawler->filter('[data-testid="plain"] [data-testid="chart-card-download"]'));
+    }
+
+    public function testWithheldCardHasNoDownloadAction(): void
+    {
+        $crawler = $this->renderDownload(true);
+
+        foreach (['cases', 'linked'] as $id) {
+            $card = $crawler->filter(\sprintf('[data-testid="%s"]', $id));
+            self::assertSame(
+                [0, null, null],
+                [
+                    $card->filter('[data-testid="chart-card-download"]')->count(),
+                    $card->attr('data-controller'),
+                    $card->attr('data-chart-download-title-value'),
+                ],
+                $id,
+            );
+        }
+    }
+
+    private function renderDownload(bool $withheld): Crawler
+    {
+        $twig = self::getContainer()->get(Environment::class);
+
+        return new Crawler($twig->createTemplate(self::DOWNLOAD_TEMPLATE)->render(['withheld' => $withheld]));
+    }
+
     private function render(bool $withheld): Crawler
     {
         $twig = self::getContainer()->get(Environment::class);
