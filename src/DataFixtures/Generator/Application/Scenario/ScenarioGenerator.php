@@ -165,6 +165,23 @@ final readonly class ScenarioGenerator
     }
 
     /**
+     * What {@see remove()} would delete, without deleting it: the number of scenario imports per hospital.
+     *
+     * @return array<string, int> hospital name => imports
+     *
+     * @throws \DomainException when the scenario has no imports for the day
+     */
+    public function removalPreview(ScenarioDefinition $scenario, int $seed, \DateTimeImmutable $startDay): array
+    {
+        $imports = [];
+        foreach ($this->scenarioImports($scenario, $seed, $startDay) as $row) {
+            $imports[$row['name']] = ($imports[$row['name']] ?? 0) + 1;
+        }
+
+        return $imports;
+    }
+
+    /**
      * Deletes every import of the scenario with the seed and start day, through the regular import
      * deletion, then rebuilds what depended on them: closure volume, views and the KPIs of their upload days.
      *
@@ -174,16 +191,7 @@ final readonly class ScenarioGenerator
      */
     public function remove(ScenarioDefinition $scenario, int $seed, \DateTimeImmutable $startDay): array
     {
-        /** @var list<array{id: int, hospital_id: int, name: string, day: string}> $rows */
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT i.id, i.hospital_id, h.name, CAST(i.created_at AS date) AS day
-             FROM import i JOIN hospital h ON h.id = i.hospital_id
-             WHERE i.file_path LIKE :marker ORDER BY i.id',
-            ['marker' => SyntheticImportMarker::likeScenarioAnyHospital($scenario->name, $seed, $startDay->format('Y-m-d'))],
-        );
-        if ([] === $rows) {
-            throw new \DomainException(sprintf('No imports of the scenario "%s" with seed %d start on %s.', $scenario->name, $seed, $startDay->format('Y-m-d')));
-        }
+        $rows = $this->scenarioImports($scenario, $seed, $startDay);
 
         $refreshViews = false;
         foreach ($rows as $row) {
@@ -200,6 +208,27 @@ final readonly class ScenarioGenerator
         );
 
         return array_values(array_unique(array_column($rows, 'name')));
+    }
+
+    /**
+     * @return non-empty-list<array{id: int, hospital_id: int, name: string, day: string}>
+     *
+     * @throws \DomainException when the scenario has no imports for the day
+     */
+    private function scenarioImports(ScenarioDefinition $scenario, int $seed, \DateTimeImmutable $startDay): array
+    {
+        /** @var list<array{id: int, hospital_id: int, name: string, day: string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT i.id, i.hospital_id, h.name, CAST(i.created_at AS date) AS day
+             FROM import i JOIN hospital h ON h.id = i.hospital_id
+             WHERE i.file_path LIKE :marker ORDER BY i.id',
+            ['marker' => SyntheticImportMarker::likeScenarioAnyHospital($scenario->name, $seed, $startDay->format('Y-m-d'))],
+        );
+        if ([] === $rows) {
+            throw new \DomainException(sprintf('No imports of the scenario "%s" with seed %d start on %s.', $scenario->name, $seed, $startDay->format('Y-m-d')));
+        }
+
+        return $rows;
     }
 
     private function write(ScenarioDefinition $scenario, FixtureVolume $volume, ScenarioHospitalPlan $plan, string $mciId, \DateTimeImmutable $lastDay): ScenarioHospitalResult

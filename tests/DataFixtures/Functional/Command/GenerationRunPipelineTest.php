@@ -52,7 +52,7 @@ final class GenerationRunPipelineTest extends KernelTestCase
         [$hospital] = $this->hospitalsWithoutData(1);
         $tester = $this->command('app:generate:imports');
 
-        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => [$this->publicId($hospital)], '--month' => self::MONTH, '--notify' => true]));
+        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => [(string) $hospital], '--month' => self::MONTH, '--notify' => true, '--apply' => true]));
 
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
     }
@@ -63,7 +63,7 @@ final class GenerationRunPipelineTest extends KernelTestCase
         [$hospitalId, $publicId, $ownerId] = $this->hospitalWithoutTheMonth();
         $tester = $this->command('app:generate:imports');
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH, '--async' => true, '--notify' => true]), $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [(string) $hospitalId], '--month' => self::MONTH, '--async' => true, '--notify' => true, '--apply' => true]), $tester->getDisplay());
 
         self::assertStringContainsString('app:generate:run:show', $tester->getDisplay());
 
@@ -122,7 +122,7 @@ final class GenerationRunPipelineTest extends KernelTestCase
         $publicId = $this->publicId($hospital);
         $tester = $this->command('app:generate:imports');
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH]), $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [(string) $hospital], '--month' => self::MONTH, '--apply' => true]), $tester->getDisplay());
 
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM generation_run'));
         self::assertSame(0, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM notification WHERE type = 'generation.completed'"));
@@ -144,7 +144,7 @@ final class GenerationRunPipelineTest extends KernelTestCase
         [$hospital] = $this->hospitalsWithoutData(1);
         $publicId = $this->publicId($hospital);
         $tester = $this->command('app:generate:imports');
-        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH, '--async' => true]), $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [(string) $hospital], '--month' => self::MONTH, '--async' => true, '--apply' => true]), $tester->getDisplay());
 
         return $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH);
     }

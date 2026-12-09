@@ -19,7 +19,6 @@ final readonly class DemoProvisioning
         public DemoParticipant $participant,
         public int $hospitalId,
         public string $hospitalName,
-        public string $hospitalPublicId,
         public ?string $ownerName,
         public array $changes,
         public DatasetPlan $plan,

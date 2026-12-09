@@ -19,7 +19,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\When;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Uid\Uuid;
 
 #[AsCommand(
     name: 'app:generate:encounter-files',
@@ -44,20 +43,24 @@ final readonly class GenerateEncounterFilesCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Public id of the hospital whose synthetic allocations the visits belong to')]
+        #[Option(description: 'ID of the hospital whose synthetic allocations the visits belong to')]
         string $hospital = '',
         #[Option(description: 'Month (YYYY-MM)')]
         string $month = '',
         #[Option(description: 'Seed instead of the configured one')]
         ?int $seed = null,
-        #[Option(description: 'Directory for the files; default: var/encounter-synthetic/<hospital>/<month>')]
-        string $dir = '',
+        #[Option(description: 'Directory for the files; default: var/encounter-synthetic/<hospital public id>/<month>', name: 'output-dir')]
+        string $outputDir = '',
     ): int {
-        $entity = Uuid::isValid($hospital)
-            ? $this->entityManager->getRepository(Hospital::class)->findOneBy(['publicId' => Uuid::fromString($hospital)])
-            : null;
+        $id = trim($hospital);
+        if (!ctype_digit($id) || 0 === (int) $id) {
+            $io->error(sprintf('Pass --hospital=<id> of an existing hospital, not "%s".', $hospital));
+
+            return Command::INVALID;
+        }
+        $entity = $this->entityManager->find(Hospital::class, (int) $id);
         if (!$entity instanceof Hospital) {
-            $io->error('Pass --hospital=<public id> of an existing hospital.');
+            $io->error(sprintf('No hospital found with ID %d.', (int) $id));
 
             return Command::INVALID;
         }
@@ -80,7 +83,7 @@ final readonly class GenerateEncounterFilesCommand
         $publicId = (string) $entity->getPublicId();
         $generated = $this->loader->generate($entity, $seed, $month, $lastDay);
         $key = SyntheticEncounterKey::forHospital($seed, $publicId);
-        $dir = '' !== $dir ? $dir : sprintf('%s/var/encounter-synthetic/%s/%s', $this->projectDir, $publicId, $month);
+        $dir = '' !== $outputDir ? $outputDir : sprintf('%s/var/encounter-synthetic/%s/%s', $this->projectDir, $publicId, $month);
 
         $filesystem = new Filesystem();
         $written = [];

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\DataFixtures\Generator\UI\Console;
 
-use App\Allocation\Domain\Entity\Hospital;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\Catalog\CatalogCompatibility;
 use App\DataFixtures\Generator\Application\Catalog\CatalogMismatchException;
@@ -18,7 +17,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\When;
-use Symfony\Component\Uid\Uuid;
 
 #[AsCommand(
     name: 'app:demo:csv',
@@ -42,20 +40,24 @@ final readonly class ExportDemoCsvCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Public id of the hospital')]
+        #[Option(description: 'ID of the hospital')]
         string $hospital = '',
         #[Option(description: 'Month to export (YYYY-MM); default: the first month after the hospital\'s data')]
         string $month = '',
         #[Option(description: 'Seed instead of the configured one')]
         ?int $seed = null,
-        #[Option(description: 'Directory for the files; default: var/demo/csv')]
-        string $dir = '',
+        #[Option(description: 'Directory for the files; default: var/demo/csv', name: 'output-dir')]
+        string $outputDir = '',
     ): int {
-        $entity = Uuid::isValid($hospital)
-            ? $this->entityManager->getRepository(Hospital::class)->findOneBy(['publicId' => Uuid::fromString($hospital)])
-            : null;
-        if (!$entity instanceof Hospital) {
-            $io->error('Pass --hospital=<public id> of an existing hospital.');
+        if ('' === trim($hospital)) {
+            $io->error('Pass --hospital=<id> of an existing hospital.');
+
+            return Command::INVALID;
+        }
+        try {
+            $entity = HospitalOption::get($this->entityManager, $hospital);
+        } catch (\InvalidArgumentException $exception) {
+            $io->error($exception->getMessage());
 
             return Command::INVALID;
         }
@@ -81,7 +83,7 @@ final readonly class ExportDemoCsvCommand
         $month = '' !== $month ? $month : $this->exporter->defaultMonth($entity, $lastDay);
 
         try {
-            $files = $this->exporter->export($volume, $entity, $month, $lastDay, '' !== $dir ? $dir : $this->projectDir.'/var/demo/csv');
+            $files = $this->exporter->export($volume, $entity, $month, $lastDay, '' !== $outputDir ? $outputDir : $this->projectDir.'/var/demo/csv');
         } catch (\DomainException|InvalidPatternPackageException $exception) {
             $io->error($exception->getMessage());
 

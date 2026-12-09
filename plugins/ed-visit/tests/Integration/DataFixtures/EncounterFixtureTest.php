@@ -149,7 +149,7 @@ final class EncounterFixtureTest extends KernelTestCase
         $this->directory = sys_get_temp_dir().'/encounter-files-'.bin2hex(random_bytes(4));
 
         $tester = $this->filesCommand();
-        $exitCode = $tester->execute(['--hospital' => (string) $this->hospital()->getPublicId(), '--month' => '2026-09', '--dir' => $this->directory]);
+        $exitCode = $tester->execute(['--hospital' => (string) $this->hospital()->getId(), '--month' => '2026-09', '--output-dir' => $this->directory]);
 
         self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
         self::assertFileExists($this->directory.'/encounter-key.json');
@@ -164,7 +164,17 @@ final class EncounterFixtureTest extends KernelTestCase
     {
         $this->directory = sys_get_temp_dir().'/encounter-files-'.bin2hex(random_bytes(4));
 
-        self::assertSame(Command::INVALID, $this->filesCommand()->execute(['--hospital' => (string) $this->hospital()->getPublicId(), '--month' => '2026-10', '--dir' => $this->directory]));
+        self::assertSame(Command::INVALID, $this->filesCommand()->execute(['--hospital' => (string) $this->hospital()->getId(), '--month' => '2026-10', '--output-dir' => $this->directory]));
+    }
+
+    public function testTheFilesCommandExpectsAnExistingHospitalId(): void
+    {
+        $tester = $this->filesCommand();
+
+        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => (string) $this->hospital()->getPublicId(), '--month' => '2026-09']));
+        self::assertStringContainsString('Pass --hospital=<id> of an existing hospital', $tester->getDisplay());
+        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => '999999', '--month' => '2026-09']));
+        self::assertStringContainsString('No hospital found with ID 999999.', $tester->getDisplay());
     }
 
     /**

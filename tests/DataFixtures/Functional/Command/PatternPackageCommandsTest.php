@@ -18,10 +18,10 @@ use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * `app:patterns:write-defaults` and `app:patterns:validate` against the synthetic reference catalog.
+ * `app:generate:patterns:write-defaults` and `app:generate:patterns:validate` against the synthetic reference catalog.
  */
 /**
- * `app:patterns:write-defaults` and `app:patterns:validate` against the synthetic catalog, which the class loads once.
+ * `app:generate:patterns:write-defaults` and `app:generate:patterns:validate` against the synthetic catalog, which the class loads once.
  */
 #[ResetDatabase]
 #[ShareSetUpBeforeClassChanges]
@@ -55,20 +55,23 @@ final class PatternPackageCommandsTest extends KernelTestCase
     {
         $file = $this->directory.'/defaults.json';
 
-        self::assertSame(Command::SUCCESS, $this->command('app:patterns:write-defaults')->execute(['--output' => $file]));
+        self::assertSame(Command::SUCCESS, $this->command('app:generate:patterns:write-defaults')->execute(['--output' => $file]));
         self::assertFileExists($file);
     }
 
-    public function testAnExistingFileIsKeptWithoutForce(): void
+    public function testAnExistingFileIsKeptWithoutOverwrite(): void
     {
         $file = $this->writeDefaults();
+        $tester = $this->command('app:generate:patterns:write-defaults');
 
-        self::assertSame(Command::FAILURE, $this->command('app:patterns:write-defaults')->execute(['--output' => $file]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--output' => $file]));
+        self::assertStringContainsString('Pass --overwrite', $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--output' => $file, '--overwrite' => true]));
     }
 
     public function testTheWrittenDefaultsPassTheCatalogCheck(): void
     {
-        $validate = $this->command('app:patterns:validate');
+        $validate = $this->command('app:generate:patterns:validate');
 
         self::assertSame(Command::SUCCESS, $validate->execute(['file' => $this->writeDefaults()]), $validate->getDisplay());
         self::assertStringContainsString('is a valid pattern package.', $validate->getDisplay());
@@ -76,7 +79,7 @@ final class PatternPackageCommandsTest extends KernelTestCase
 
     public function testAValueOutsideTheCatalogFailsTheCatalogCheck(): void
     {
-        $validate = $this->command('app:patterns:validate');
+        $validate = $this->command('app:generate:patterns:validate');
 
         self::assertSame(Command::FAILURE, $validate->execute(['file' => $this->writeWithAnUnknownOccasion()]));
         self::assertStringContainsString('cannot serve it', $validate->getDisplay());
@@ -85,13 +88,13 @@ final class PatternPackageCommandsTest extends KernelTestCase
 
     public function testWithoutTheCatalogCheckOnlyTheFormatIsChecked(): void
     {
-        self::assertSame(Command::SUCCESS, $this->command('app:patterns:validate')->execute(['file' => $this->writeWithAnUnknownOccasion(), '--no-catalog' => true]));
+        self::assertSame(Command::SUCCESS, $this->command('app:generate:patterns:validate')->execute(['file' => $this->writeWithAnUnknownOccasion(), '--no-catalog' => true]));
     }
 
     private function writeDefaults(): string
     {
         $file = $this->directory.'/defaults.json';
-        $this->command('app:patterns:write-defaults')->execute(['--output' => $file]);
+        $this->command('app:generate:patterns:write-defaults')->execute(['--output' => $file]);
 
         return $file;
     }

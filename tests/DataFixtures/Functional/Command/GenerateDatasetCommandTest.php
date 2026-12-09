@@ -77,13 +77,15 @@ final class GenerateDatasetCommandTest extends KernelTestCase
         yield 'no scope' => [[], 'Choose the scope'];
         yield 'two scopes' => [['--hospital' => [self::READY], '--all-participating' => true], 'Choose the scope'];
         yield 'profile options for two hospitals' => [['--hospital' => [self::READY, self::OUTSIDE], '--annual-volume' => 1000], '--annual-volume, --closure-share and --configuration take exactly one --hospital'];
+        yield 'a public id instead of the hospital ID' => [['--hospital' => ['0199a1b2-0000-7000-8000-000000000000']], '--hospital expects the ID of a hospital, not "0199a1b2-0000-7000-8000-000000000000".'];
+        yield 'an unknown hospital ID' => [['--hospital' => ['999999']], 'No hospital found with ID 999999.'];
     }
 
     public function testABlockedHospitalStopsTheRun(): void
     {
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute($this->withHospitals(['--hospital' => [self::READY, self::OUTSIDE], '--from' => '2026-06', '--to' => '2026-07', '--dry-run' => true])));
+        self::assertSame(Command::FAILURE, $tester->execute($this->withHospitals(['--hospital' => [self::READY, self::OUTSIDE], '--from' => '2026-06', '--to' => '2026-07'])));
 
         self::assertStringContainsString('does not take part', $tester->getDisplay());
     }
@@ -92,13 +94,26 @@ final class GenerateDatasetCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute($this->withHospitals(['--hospital' => [self::READY, self::OUTSIDE], '--from' => '2026-06', '--to' => '2026-07', '--dry-run' => true, '--skip-blocked' => true]));
+        $exitCode = $tester->execute($this->withHospitals(['--hospital' => [self::READY, self::OUTSIDE], '--from' => '2026-06', '--to' => '2026-07', '--skip-blocked' => true]));
 
         self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
         self::assertStringContainsString('Skipping 1 blocked hospital', $tester->getDisplay());
         self::assertStringContainsString('2026-06 – 2026-07 (2)', $tester->getDisplay());
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM generation_run'));
+        self::assertStringContainsString('Re-run with --apply to generate.', $this->display($tester));
+    }
+
+    public function testFromWithoutToRunsThroughTheMonthBeforeLast(): void
+    {
+        [$hospital] = $this->hospitalsWithoutData(1);
+        $tester = $this->tester();
+
+        // NOW is in October 2026: the period ends with August, the month before last.
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [(string) $hospital], '--from' => '2026-07']), $tester->getDisplay());
+
+        self::assertStringContainsString('2026-07 – 2026-08 (2)', $tester->getDisplay());
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
     }
 
     public function testARunGeneratesTheChosenMonths(): void
@@ -106,7 +121,7 @@ final class GenerateDatasetCommandTest extends KernelTestCase
         [$hospital] = $this->hospitalsWithoutData(1);
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital' => [$this->publicId($hospital)], '--from' => '2026-07', '--to' => '2026-07', '--annual-volume' => 365]);
+        $exitCode = $tester->execute(['--hospital' => [(string) $hospital], '--from' => '2026-07', '--to' => '2026-07', '--annual-volume' => 365, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
         self::assertStringContainsString('completed', $tester->getDisplay());
@@ -119,7 +134,7 @@ final class GenerateDatasetCommandTest extends KernelTestCase
         $runId = $this->failedRun($hospital);
         $tester = $this->tester();
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--retry' => $runId]), $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--retry' => $runId, '--apply' => true]), $tester->getDisplay());
 
         $retry = $this->connection()->fetchAssociative("SELECT status, settings->>'retry_of' AS retry_of, settings->>'existing' AS existing, settings->'selections' AS selections FROM generation_run WHERE id <> :run", ['run' => $runId]);
         self::assertIsArray($retry);
@@ -136,7 +151,7 @@ final class GenerateDatasetCommandTest extends KernelTestCase
         $datasets->generate($datasets->start($datasets->prepare($datasets->retryRequest($runId))));
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--retry' => $runId]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--retry' => $runId, '--apply' => true]));
 
         self::assertStringContainsString('nothing to generate', $this->display($tester), 'the second retry finds the hospital complete');
     }
@@ -155,7 +170,7 @@ final class GenerateDatasetCommandTest extends KernelTestCase
     }
 
     /**
-     * Replaces the placeholders of the data providers by the public ids of real hospitals.
+     * Replaces the placeholders of the data providers by the IDs of real hospitals.
      *
      * @param array<string, mixed> $options
      *
@@ -168,8 +183,8 @@ final class GenerateDatasetCommandTest extends KernelTestCase
         }
         [$ready] = $this->hospitalsWithoutData(1);
         $outside = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE NOT is_participating ORDER BY id LIMIT 1');
-        $publicIds = [self::READY => $this->publicId($ready), self::OUTSIDE => $this->publicId($outside)];
-        $options['--hospital'] = array_map(static fn (mixed $key): string => $publicIds[$key] ?? (string) $key, $options['--hospital']);
+        $ids = [self::READY => (string) $ready, self::OUTSIDE => (string) $outside];
+        $options['--hospital'] = array_map(static fn (mixed $key): string => $ids[$key] ?? (string) $key, $options['--hospital']);
 
         return $options;
     }

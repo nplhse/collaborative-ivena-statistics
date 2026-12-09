@@ -106,8 +106,8 @@ Locally the blockers come from development data. The development reset removes e
 ```bash
 make reset                                  # synthetic installation
 cp /path/to/private-catalog/catalog.json var/reference/catalog.json
-php bin/console app:dev:reset-operational-data --dry-run
-php bin/console app:dev:reset-operational-data
+php bin/console app:dev:reset-operational-data                 # preview
+php bin/console app:dev:reset-operational-data --apply         # asks before deleting
 php bin/console app:reference:import --mode=replace            # preview
 php bin/console app:reference:import --mode=replace --apply
 php bin/console app:geo:geocode-hospitals --state=<id> --apply   # only fills missing coordinates
