@@ -153,6 +153,12 @@ The command is idempotent per day, so it can be repeated. Older days are re-aggr
 `--from=YYYY-MM-DD --to=YYYY-MM-DD --apply` if needed
 ([Manual command](../04-features/kpi/kpi-aggregation.md#manual-command)).
 
+### Deploy: removed accounts (#553)
+
+The migration adds `user.deleted_at`; no existing account is marked. Nothing to run. Administrators remove accounts
+with *Remove account* on the user detail page; the removal cannot be undone
+([account-removal.md](../04-features/user/account-removal.md)).
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed

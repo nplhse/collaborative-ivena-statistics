@@ -1069,6 +1069,14 @@
         <source>email.footer.reason.registration_attempt</source>
         <target>This is an automatic message from {app} because someone tried to create an account with this email address.</target>
       </trans-unit>
+      <trans-unit id="userAccountRemoval01" resname="account_removal.refused.last_administrator">
+        <source>account_removal.refused.last_administrator</source>
+        <target>The last administrator account cannot be removed. Make another account an administrator first.</target>
+      </trans-unit>
+      <trans-unit id="userAccountRemoval02" resname="account_removal.refused.hospital_owner">
+        <source>account_removal.refused.hospital_owner</source>
+        <target>The account owns a hospital. Transfer the ownership first, then remove the account.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

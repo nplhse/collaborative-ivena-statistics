@@ -164,6 +164,7 @@ final class UserCrudController extends AbstractCrudController
             ->add(Crud::PAGE_DETAIL, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createAccessGrantsAction())
             ->add(Crud::PAGE_DETAIL, $this->createResetTwoFactorAction())
+            ->add(Crud::PAGE_DETAIL, $this->createRemoveAccountAction())
             ->add(Crud::PAGE_EDIT, Action::INDEX)
             ->add(Crud::PAGE_EDIT, Action::DELETE)
             ->update(Crud::PAGE_INDEX, Action::DELETE, $this->withUserDeleteVisibility(...))
@@ -339,6 +340,25 @@ final class UserCrudController extends AbstractCrudController
                 'admin',
             ))
             ->displayIf(fn (User $user): bool => $user->isTotpAuthenticationEnabled() && !$this->isCurrentUser($user));
+    }
+
+    /**
+     * Opens the confirmation page of the account removal (ADR 052). Not for the own account: administrators remove it in
+     * their account settings.
+     */
+    private function createRemoveAccountAction(): Action
+    {
+        return Action::new(
+            'removeAccount',
+            new TranslatableMessage('admin.user.action.remove_account', domain: 'admin'),
+            'fas fa-user-slash',
+        )
+            ->linkToUrl(fn (User $user): string => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setRoute(AccountRemovalController::ROUTE, ['id' => $user->getId()])
+                ->generateUrl())
+            ->addCssClass('text-danger')
+            ->displayIf(fn (User $user): bool => !$user->isDeleted() && !$this->isCurrentUser($user));
     }
 
     private function createImpersonateAction(): Action

@@ -37,6 +37,9 @@ final class AuditEntryTest extends TestCase
         yield 'failed reminder delivery' => ['update', ['intent' => 'hospital.reminder_failed', 'intent_metadata' => ['reason' => 'transport_failed']], 'hospital.reminder_failed', 'failed'];
         yield 'sent reminder states no outcome' => ['update', ['intent' => 'hospital.reminder_sent'], 'hospital.reminder_sent', null];
         yield 'finished import run states no outcome' => ['update', ['intent' => 'import.run.finished'], 'import.run.finished', null];
+        yield 'account removal that succeeded' => ['update', ['intent' => 'user.account_removed', 'intent_metadata' => ['outcome' => 'success']], 'user.account_removed', 'success'];
+        yield 'account removal that failed' => ['update', ['intent' => 'user.account_removed', 'intent_metadata' => ['outcome' => 'failed', 'failed_step' => 'shared']], 'user.account_removed', 'failed'];
+        yield 'account removal with an unknown outcome' => ['update', ['intent' => 'user.account_removed', 'intent_metadata' => ['outcome' => 'maybe']], 'user.account_removed', null];
         yield 'successful export' => ['export', ['blocked' => false, 'success' => true], null, 'success'];
         yield 'failed export' => ['export', ['blocked' => false, 'success' => false], null, 'failed'];
         yield 'blocked export wins over success flag' => ['export', ['blocked' => true, 'success' => false], null, 'blocked'];
