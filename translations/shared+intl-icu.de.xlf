@@ -729,6 +729,14 @@
         <source>label.chart_card.withheld</source>
         <target>Diagramm wird nicht angezeigt.</target>
       </trans-unit>
+      <trans-unit id="lblChartCardDownloadDe" resname="label.chart_card.download">
+        <source>label.chart_card.download</source>
+        <target>Als Bild herunterladen (PNG)</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardDownloadCreatedDe" resname="label.chart_card.download_created">
+        <source>label.chart_card.download_created</source>
+        <target>Erstellt am {date}</target>
+      </trans-unit>
       <trans-unit id="lblDistributionWithheldDe" resname="label.distribution.withheld">
         <source>label.distribution.withheld</source>
         <target>Werte werden nicht angezeigt.</target>

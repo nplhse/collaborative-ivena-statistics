@@ -22,7 +22,7 @@
             {% set transportTimeSuppressed = transportTimeSuppressed|merge([row.suppressionLabel]) %}
         {% endfor %}
     {% endif %}
-    <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" data-testid="stats-overview-transport-time">
+    <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" download :downloadTitle="'stats.indication.section.transport_time'|trans({}, 'statistics')" data-testid="stats-overview-transport-time">
         <twig:block name="header">
             {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
                 link: overviewPortalLinks.transportTime[0] ?? null,

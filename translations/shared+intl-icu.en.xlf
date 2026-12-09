@@ -729,6 +729,14 @@
         <source>label.chart_card.withheld</source>
         <target>Chart is not shown.</target>
       </trans-unit>
+      <trans-unit id="lblChartCardDownloadEn" resname="label.chart_card.download">
+        <source>label.chart_card.download</source>
+        <target>Download as image (PNG)</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardDownloadCreatedEn" resname="label.chart_card.download_created">
+        <source>label.chart_card.download_created</source>
+        <target>Created on {date}</target>
+      </trans-unit>
       <trans-unit id="lblDistributionWithheldEn" resname="label.distribution.withheld">
         <source>label.distribution.withheld</source>
         <target>Values are not shown.</target>

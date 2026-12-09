@@ -185,7 +185,7 @@ This is separate from saved-view metadata (`savedViewDescription` / `ExplorerDes
 | Format | Channel | Source | Classes |
 |---|---|---|---|
 | CSV (table) | Server `POST /statistics/analysis/explorer/export/table.csv` | `AnalysisRunResult` via `ExplorerResultsTableExportBuilder` → `TabularExportDocument` → `CsvTabularExporter` | Raw numeric cells, UTF-8 BOM, streamed |
-| PNG (chart) | Client Stimulus `generic-analysis-chart#exportPng` | Off-screen ApexCharts instance + `dataURI({ scale: 2 })` | Same chart spec as UI; adds `result.title` and Tabler font stack for export only |
+| PNG (chart) | Client Stimulus `generic-analysis-chart#exportPng` | `downloadChartPng()` from `assets/lib/chart-png-export.js` (off-screen ApexCharts instance + `dataURI({ scale: 2 })`), shared with the chart cards (#2356) | Same chart spec as UI; adds `result.title` and Tabler font stack for export only |
 
 CSV export re-runs the normalizer + runner pipeline and the comparison rule (see [Comparison rule](#comparison-rule-1859)). Config is submitted via POST with CSRF as `appliedConfigState`. Scope, period, filters, axes and metrics come from that state — the same source as the chart and data table. URL query parameters are not overlaid onto the export (URL scope/period overlay applies only when loading a saved view).
 

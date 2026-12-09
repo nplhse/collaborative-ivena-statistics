@@ -7,7 +7,7 @@ import {
     buildAnalysisChartOptions,
     resolveAnalysisChartFontFamily,
 } from '../lib/build-analysis-chart-options.js';
-import { buildExportFilename, downloadDataUri } from '../lib/download-data-uri.js';
+import { downloadChartPng } from '../lib/chart-png-export.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -92,42 +92,16 @@ export default class extends Controller {
             return;
         }
 
-        const container = document.createElement('div');
-        container.setAttribute('aria-hidden', 'true');
-        container.style.position = 'fixed';
-        container.style.left = '-10000px';
-        container.style.top = '0';
-        container.style.width = `${Math.max(this.chartTarget.clientWidth, 640)}px`;
-        container.style.fontFamily = resolveAnalysisChartFontFamily();
-        container.style.pointerEvents = 'none';
-        document.body.appendChild(container);
-
-        let exportChart = null;
-
         try {
-            const ApexCharts = await loadApexCharts();
-            exportChart = new ApexCharts(container, exportOptions);
-            await exportChart.render();
-            await this.waitForPaint();
-
-            const { imgURI } = await exportChart.dataURI({
-                scale: 2,
+            await downloadChartPng({
+                ApexCharts: await loadApexCharts(),
+                options: exportOptions,
+                width: this.chartTarget.clientWidth,
+                filename: this.exportFilenameValue || 'analysis-chart',
+                fontFamily: resolveAnalysisChartFontFamily(),
             });
-            if (!imgURI) {
-                return;
-            }
-
-            downloadDataUri(
-                imgURI,
-                buildExportFilename(this.exportFilenameValue || 'analysis-chart', 'png'),
-            );
         } catch (error) {
             console.error('[generic-analysis-chart] PNG export failed', error);
-        } finally {
-            if (exportChart) {
-                exportChart.destroy();
-            }
-            container.remove();
         }
     }
 
@@ -196,13 +170,5 @@ export default class extends Controller {
             return null;
         }
         return specs[keys[0]];
-    }
-
-    waitForPaint() {
-        return new Promise((resolve) => {
-            requestAnimationFrame(() => {
-                requestAnimationFrame(resolve);
-            });
-        });
     }
 }
