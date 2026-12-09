@@ -49,7 +49,7 @@ Credentials that are not stored in the database end with these changes:
 - **Remember-me cookies** are signed over `password` and `totpEnabledAt`, **login links** over `email` and `password`:
   both stop working.
 - **Rate limiter state** (`cache.app`) keyed by username, e-mail or IP: **E**, at most 24 hours
-  (`registration_attempt_notice`), most within 15 minutes to 1 hour. They are not reset on removal (Q9).
+  (`registration_attempt_notice`), most within 15 minutes to 1 hour. They are not reset on removal.
 
 ## Settings and personal state (deleted)
 
@@ -68,8 +68,8 @@ Credentials that are not stored in the database end with these changes:
 | `cookie_consent` (`user_id`, `subject_id`, `preferences`) | cookie choices | **D** for the rows of the account |
 | `hospital_access_grant` (`user_id`) | permission grants (ADR 002) | **D**; the audit log keeps who had which grant |
 | `encounter_access_grant` (`user_id`) | encounter grants (ADR 028) | **D**; the audit log keeps them |
-| `terms_acceptance` (`kind = terms`) | acceptance of the terms of use (ADR 043) | **D** (Q5) |
-| `terms_acceptance` (`kind = upload_authority`, with `hospital_id`) | proof that the person was authorised to upload for the hospital (#1565) | **K**: stays with the removed account as proof for the hospital's uploads, with only account id, hospital, kind, version, time, `locale` and `content_hash` (Q5, ADR 052 section 1); retention is an open legal question |
+| `terms_acceptance` (`kind = terms`) | acceptance of the terms of use (ADR 043) | **D** |
+| `terms_acceptance` (`kind = upload_authority`, with `hospital_id`) | proof that the person was authorised to upload for the hospital (#1565) | **K**: stays with the removed account as proof for the hospital's uploads, with only account id, hospital, kind, version, time, `locale` and `content_hash` (ADR 052, section 1); retention is an open legal question |
 
 ## References in records of others (kept)
 
@@ -81,14 +81,14 @@ These rows describe what the person did for a hospital, the project or the Board
 | `import`, `import_run` | `created_by_id`, `updated_by_id`, `initiated_by_id` |
 | `import_batch_run` | `options.initiatedByUserId` (JSON, id only) |
 | `generation_run` (no entity; synthetic data, ADR 022, not used in production) | `initiated_by_id` |
-| `hospital` | `created_by_id`, `updated_by_id`; `owner_id` never points to a removed account: owners transfer the role first (Q1) |
+| `hospital` | `created_by_id`, `updated_by_id`; `owner_id` never points to a removed account: owners transfer the role first |
 | `hospital_access_grant`, `encounter_access_grant` of other people | `created_by_id`, `updated_by_id` |
 | `hospital_assignment_request` | `decided_by_id`, `previous_owner_id`; own requests see below |
 | master data: `assignment`, `department`, `dispatch_area`, `district`, `indication_group`, `indication_normalized`, `indication_raw` (also `reviewed_by_id`, `first_matched_by_id`), `infection`, `occasion`, `secondary_transport`, `speciality`, `state` | `created_by_id`, `updated_by_id` |
 | encounters: `encounter` (`allocation_assigned_by_id`), `encounter_assignment_decision`, `encounter_pending_assignment`, `encounter_match`, `encounter_match_carry_over_item`, `encounter_match_carry_over_validation_item`, `encounter_validation_item` (`decided_by_id`), `encounter_validation_sample` (`created_by_id`), `encounter_import` (`confirmed_by_id`) | decisions stay traceable |
 | content: `post`, `post_category`, `post_tag`, `media` (`created_by_id`, `updated_by_id`); `post_comment` (`author_id`, `created_by_id`, `updated_by_id`) | the text of posts and comments stays (D6) |
-| statistics: `saved_explorer_view` (`updated_by_id` of views of others) | views the person created are deleted, private and shared alike (Q6) |
-| research (ADR 045): `data_request` (`requester_id`), `data_request_version` (`created_by_id`), `data_request_comment` (`author_id`), `data_request_event` (`actor_id`), `data_request_vote` (`voter_id`), `data_request_round` (`opened_by_id`), `data_request_query_version` (`created_by_id`), `data_request_release` (`recipient_id`, `created_by_id`), `data_request_exclusion` (`member_id`, `recorded_by_id`), `data_request_export_download` (`user_id`) | the Board's decisions stay traceable; active releases to the person end and the person's open requests are withdrawn (Q4) |
+| statistics: `saved_explorer_view` (`updated_by_id` of views of others) | views the person created are deleted, private and shared alike |
+| research (ADR 045): `data_request` (`requester_id`), `data_request_version` (`created_by_id`), `data_request_comment` (`author_id`), `data_request_event` (`actor_id`), `data_request_vote` (`voter_id`), `data_request_round` (`opened_by_id`), `data_request_query_version` (`created_by_id`), `data_request_release` (`recipient_id`, `created_by_id`), `data_request_exclusion` (`member_id`, `recorded_by_id`), `data_request_export_download` (`user_id`) | the Board's decisions stay traceable; active releases to the person end and the person's open requests are withdrawn |
 | `feedback` | `submitted_by_id`, `classified_by_id`, `answered_by_id`; values see below |
 
 ## Personal values outside the account row (cleared)
@@ -103,8 +103,8 @@ These rows describe what the person did for a hospital, the project or the Board
 | audit entry `user.account_removed` | proof of the removal: trigger, routine version, outcome | **K**, written by the removal without any cleared value (ADR 052, section 5) |
 | `monthly_reminder_dispatch.recipient_email` | copy of the owner's address | **A** → `''` where it equals the old address; replaced by the account id (ADR 052, section 10) |
 | `notification.parameters.username` of other people's notifications (registration, feedback received, hospital assignment requests, encounter key change) | the person's username | **A** → `null`; replaced by the account id, the name is read when displayed (ADR 052, section 10) |
-| `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay the `message` text stays, like comments (Q7) |
-| `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**; decided: **K**, with comment (Q8) |
+| `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay the `message` text stays, like comments |
+| `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**; decided: **K**, with comment |
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |
 | `login_failure_event.identifier_hash` | keyed hash of a tried username or e-mail | **D** for the hashes of the old username and e-mail; **E** otherwise (job `login_failure_aggregation`) |
 
@@ -112,10 +112,10 @@ These rows describe what the person did for a hospital, the project or the Board
 
 | Place | Treatment |
 |-------|-----------|
-| Application logs (`php://stderr` in production, `var/log` locally); Symfony security messages can name a tried username | **E**, after the log retention of the host (operators); not rewritten; at most 90 days (Q10) |
+| Application logs (`php://stderr` in production, `var/log` locally); Symfony security messages can name a tried username | **E**, after the log retention of the host (operators); not rewritten; at most 90 days |
 | Sentry | `send_default_pii: false`; user ids only |
 | Mail already sent, mail queued in `messenger_messages` | not recalled; queued mail to the account is no longer created after removal |
-| Backups (ADR 038) | **E**, after the backup retention (planned: up to 90 days); a restore re-runs no removal (Q10) |
+| Backups (ADR 038) | **E**, after the backup retention (planned: up to 90 days); a restore re-runs no removal |
 | Exports that left the platform (data extracts, CSV downloads) | outside the platform's reach |
 
 ## Free text in records of others
@@ -123,5 +123,5 @@ These rows describe what the person did for a hospital, the project or the Board
 Names of the person can appear in free text written by others or by the person: blog posts and comments, data
 request texts (`data_request_version.recipients`, `description`, comments), feedback messages and answers,
 assignment request comments, `allocation.notes` (IVENA free text, #1571). The removal does not search free text;
-the content stays as written (D6 keeps posts and comments, Q7). On a justified request an administrator redacts
+the content stays as written (D6 keeps posts and comments). On a justified request an administrator redacts
 single personal details by hand; the redaction keeps no copy of the removed text in the audit log (ADR 052, section 6).

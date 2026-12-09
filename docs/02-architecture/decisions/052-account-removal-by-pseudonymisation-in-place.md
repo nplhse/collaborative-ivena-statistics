@@ -23,9 +23,8 @@ made a matching decision. These facts are recorded as references to the account 
 
 #553 originally proposed a soft delete (`deletedAt`, the row keeps its values). A soft delete keeps the personal data,
 which the terms rule out. The maintainer decided the model in D6 (v0.4-beta triage, 2026-12-02, posted on #553,
-#1575, #1576, #1539), the audit log retention in D10 (#1573), and the details in the answers Q1–Q13 below
-(2026-12-09). The review of this ADR (2026-12-09) clarified the terminology and the data protection framing. This
-ADR records them.
+#1575, #1576, #1539), the audit log retention in D10 (#1573), and the details on 2026-12-09, including the terminology and the data
+protection framing. This ADR records them.
 
 **Terminology.** The removal keeps the account id and every reference to it (`user.id`, `audit_log.actor_id`,
 `created_by_id` and similar columns), so that historical records keep belonging to the same former account. Taking
@@ -47,16 +46,16 @@ it for nobody. In one transaction:
 
 - **The account row** loses every direct identifier and personal value: `username` becomes `deleted-<id>` and
   `email` `deleted-<id>@deleted.invalid` (the column is validated as an e-mail address; `.invalid` is reserved and
-  never delivered, Q12). Display name, locale, two-factor secret, backup codes and lock time are cleared, the
+  never delivered). Display name, locale, two-factor secret, backup codes and lock time are cleared, the
   password becomes the hash of a random value, roles become empty, the account is disabled and not verified, login
   links and the monthly reminder are switched off. Registration and username changes refuse names starting with
   `deleted-`, so nobody can pose as a removed account.
 - **Personal state is deleted**: password reset requests, preferences, notifications and their state, onboarding
   progress, import milestones, the activity projection (ADR 014), favourites, reactions, help votes, cookie consents,
   hospital and encounter access grants, the acceptances of the terms of use (the upload authority of #1565 stays as
-  proof for the hospital's uploads, Q5, with only the values listed below), saved explorer views the person created, private and shared (Q6), and the
-  person's pending hospital assignment requests (decided ones stay, Q8).
-- **Running research work ends** (Q4): active releases to the person end, open data extract requests of the person
+  proof for the hospital's uploads, with only the values listed below), saved explorer views the person created, private and shared, and the
+  person's pending hospital assignment requests (decided ones stay).
+- **Running research work ends**: active releases to the person end, open data extract requests of the person
   are withdrawn. Votes, comments, events and finished requests stay.
 - **Personal values elsewhere are removed**: IP address and user agent in the metadata of the person's audit entries,
   the personal fields in `changes` of audit entries about the account and of reminder dispatches to the old address,
@@ -67,7 +66,7 @@ it for nobody. In one transaction:
   decisions, posts, comments, research records, feedback, decided hospital requests and the audit actor keep the id
   (section 2).
 
-**Retained upload authority (Q5).** An upload authority (`terms_acceptance` with `kind = upload_authority`) stays
+**Retained upload authority.** An upload authority (`terms_acceptance` with `kind = upload_authority`) stays
 with only what shows that the hospital's uploads were authorised: the pseudonymous account id, the hospital, the
 kind, the version of the accepted text, the time of acceptance, and the language and SHA-256 hash of the text that
 was published then (`locale`, `content_hash`, which together identify the accepted wording). It holds no name,
@@ -76,7 +75,7 @@ e-mail address, IP address or user agent, and the removal adds none. It is delet
 
 Sessions, remember-me cookies and login links end because their checks depend on the changed username, password
 and e-mail (see the inventory). Rate limiter state keyed by the old username or e-mail expires on its own within at
-most 24 hours (Q9). No grace period, no way back: the pseudonymisation cannot be undone, and running it twice changes
+most 24 hours. No grace period, no way back: the pseudonymisation cannot be undone, and running it twice changes
 nothing more (idempotent).
 
 ### 2. Access to historical account references
@@ -105,10 +104,10 @@ profile pages (404). The admin user list shows removed accounts only with a filt
 
 - **The person**, in the account settings (#1575): password confirmation (and the second factor when enabled) and
   typing the username, with a list of what happens, like the encounter key change. Immediate. Administrators may
-  remove their own account too (Q2).
+  remove their own account too, except the last one.
 - **Administrators**, in the backend: action "Remove account" with the same confirmation by typing the username.
 - Both are blocked for the last administrator and for the owner of a hospital: the owner transfers the role first,
-  also when an administrator removes the account (Q1).
+  also when an administrator removes the account.
 
 ### 5. The removal itself is audited
 
@@ -132,7 +131,7 @@ after a success writes nothing new.
 ### 6. Comments and other user-generated content stay
 
 Posts, blog comments, research comments and votes, feedback messages and other contributions stay unchanged, with
-"Deleted user" as author (Q7). Threads can hold scientifically relevant context, removing single contributions breaks
+"Deleted user" as author. Threads can hold scientifically relevant context, removing single contributions breaks
 the replies that follow them, and the authorship stays traceable through the pseudonymous reference. The removal
 does not search or change free text.
 
@@ -216,18 +215,18 @@ it needs no action:
   data, so that no queued job writes data back after the removal;
 - external monitoring and error tracking (Sentry, ADR 034) where events may contain the hospital's data; the removal
   report names what cannot be removed from the platform;
-- data stored by plugins (for example the ED visit plugin): each plugin removes its own data through the existing
-  extension points (import data removers, the encounter remover of this section), and a plugin without a remover
-  blocks the hospital removal instead of leaving data behind.
+- data stored by plugins (for example the ED visit plugin): every plugin must provide a remover for its data through
+  the existing extension points (import data removers, the encounter remover of this section); a plugin without
+  hospital data provides one that removes nothing. A test fails for an installed plugin without a remover.
 
 Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
-time, actor and outcome stay (Q3). The action sits in a danger zone on the hospital page, with a preview of the
+time, actor and outcome stay. The action sits in a danger zone on the hospital page, with a preview of the
 affected counts, confirmation by typing the hospital name and an irreversible notice; afterwards a report with the
 counts. Allowed for administrators and the hospital's owner (responsible person). Import data removers and
 `ImportDeletionRefusedException` (extension points) are reused; encounter data, which survives an import deletion
 today, gets its own remover. The effect on statistics (population, scope, comparison groups that fall below the
 minimum of three hospitals) is stated in the implementing pull request as AGENTS.md requires. Backups and data
-extracts that were already released are covered in the data protection section below (Q10, Q11).
+extracts that were already released are covered in the data protection section below.
 
 ### 10. No new copies of names and addresses
 
@@ -269,11 +268,11 @@ not a final legal assessment of the processing behind it.
 - That the platform can technically keep these references does not by itself make keeping them lawful. This ADR
   claims no legal basis and no exception from the right to erasure (Art. 17 GDPR).
 - Retention periods named here are technical settings decided by the maintainer (90 days for IP address and user
-  agent in the audit log, D10; the planned backup retention of up to 90 days, Q10; the notification retention). They
+  agent in the audit log, D10; the planned backup retention of up to 90 days; the notification retention). They
   are not the result of a legal review.
 - Data outside the platform's reach is documented, not removed: application logs and backups keep their copies until
-  their retention ends (Q10), and data extracts already released to researchers (ADR 045) contain a removed
-  hospital's data (Q11). Derived data inside the platform (projection, materialized views, KPI rows) is removed or
+  their retention ends (90 days), and data extracts already released to researchers (ADR 045) contain a removed
+  hospital's data. Derived data inside the platform (projection, materialized views, KPI rows) is removed or
   refreshed with the hospital's data (section 9).
 
 **Implementation and legal approval.** Technical implementation and testing proceed on the basis of this ADR.
@@ -287,7 +286,7 @@ body.
 1. Which legal bases cover the processing and the further retention of historical account references after an
    account is removed?
 2. Which retention requirements apply to audit entries and administrative records, including the removal entry of
-   section 5, the redaction entries of section 6 and the upload authority kept under Q5 (section 1)?
+   section 5, the redaction entries of section 6 and the upload authority kept under section 1?
 3. Which legal requirements apply to removing a hospital's data, including derived data, backups and extracts that
    were already exported?
 4. How are the data protection responsibilities divided between the platform operator and the participating
@@ -347,21 +346,3 @@ body.
 4. **Full anonymisation (removing the id from every reference).** Rejected: amounts to alternative 2 and loses the
    traceability the audit log and the statistics need.
 5. **Grace period before removal.** Rejected by D6: removal is immediate.
-
-## Answered questions (maintainer, 2026-12-09)
-
-| # | Question | Answer |
-|---|----------|--------|
-| Q1 | Owner removed by an administrator | blocked until the role is transferred |
-| Q2 | Administrators removing their own account | allowed, except the last administrator |
-| Q3 | Audit entries of rows removed with a hospital | `changes` cleared, the entry stays |
-| Q4 | Running research work of a removed account | releases end, open requests are withdrawn |
-| Q5 | Terms acceptances | terms of use deleted, upload authority kept |
-| Q6 | Saved explorer views | all views the person created are deleted, private and shared |
-| Q7 | Feedback message text and other contributions | kept; personal details redacted by hand on request |
-| Q8 | Hospital assignment requests | pending deleted, decided kept with "Deleted user" |
-| Q9 | Rate limiter keys | expire on their own |
-| Q10 | Logs and backups | documented only, 90 days |
-| Q11 | Released data extracts with a removed hospital's data | documented only |
-| Q12 | E-mail of a removed account | `deleted-<id>@deleted.invalid`, because the column is validated as an e-mail |
-| Q13 | Order of implementation | #553, #1575, #1576, #1539, #1573, #1574; #1571 in parallel |
