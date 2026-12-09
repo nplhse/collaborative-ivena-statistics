@@ -2281,6 +2281,10 @@
         <source>stats.benchmark.heatmap.mode.shift</source>
         <target>Schicht</target>
       </trans-unit>
+      <trans-unit id="DedeBmExport01" resname="stats.benchmark.export_context">
+        <source>stats.benchmark.export_context</source>
+        <target>{primary} vs. {comparison}</target>
+      </trans-unit>
       <trans-unit id="Dedefa523a" resname="stats.benchmark.indication_mix.expand_to_top_10">
         <source>stats.benchmark.indication_mix.expand_to_top_10</source>
         <target>Auf Top 10 erweitern</target>

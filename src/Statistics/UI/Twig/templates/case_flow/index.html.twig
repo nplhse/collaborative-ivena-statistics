@@ -64,13 +64,14 @@
                 {{ include('@Statistics/case_flow/_dispatch_flow_card.html.twig') }}
 
                 {% if dashboard.mode.value != 'system_flow' %}
-                    <twig:Card
+                    <twig:ChartCard
                         title="{{ 'stats.case_flow.section.origin_distribution'|trans({}, 'statistics') }}"
+                        download
                         headerClass="py-2"
                         data-testid="stats-case-flow-origin-bar"
                     >
                         <div class="chart-sm" data-case-flow-charts-target="originBarChart"></div>
-                    </twig:Card>
+                    </twig:ChartCard>
                 {% endif %}
 
                 {% if dashboard.mode.value == 'system_flow' %}
