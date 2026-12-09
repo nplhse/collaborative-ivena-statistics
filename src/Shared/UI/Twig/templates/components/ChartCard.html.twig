@@ -21,8 +21,11 @@
 {% set downloadButton %}
     {% if downloadable %}
         {% set downloadLabel = 'label.chart_card.download'|trans({}, 'shared') %}
+        {# Hidden until the page's controller registers a chart here: an empty chart offers no download. #}
         <button type="button"
                 class="btn btn-sm btn-icon d-print-none"
+                hidden
+                data-chart-download-target="button"
                 data-action="chart-download#download"
                 title="{{ downloadLabel }}"
                 aria-label="{{ downloadLabel }}"

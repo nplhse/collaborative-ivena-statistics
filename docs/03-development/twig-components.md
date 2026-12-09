@@ -936,7 +936,9 @@ Blocks: `header`, `actions`, `content` (default), `footer`. Inside these blocks 
 **Download as PNG** (#2356). With `download`, the card gets the `chart-download` controller and an icon button
 (`data-testid="chart-card-download"`) after its own actions, or after a custom `header`. The button exports the chart the
 page's controller drew inside the card, so that controller registers every chart it renders:
-`registerExportableChart(element, chart)` from `assets/lib/chart-export-registry.js`. The image comes from
+`registerExportableChart(element, chart)` from `assets/lib/chart-export-registry.js`. The button stays hidden until a
+chart is registered in the card, so a chart without data offers no download; a controller that destroys a chart
+without drawing a new one calls `unregisterExportableChart(element)`. The image comes from
 `assets/lib/chart-png-export.js`, which the Analysis Explorer uses too:
 
 - always light, whatever the page theme: the data colours of `chart-colors.js` switch to their light values, ApexCharts

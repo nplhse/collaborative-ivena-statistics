@@ -9,6 +9,8 @@
     {% set downloadLabel = 'label.chart_card.download'|trans({}, 'shared') %}
     <button type="button"
             class="btn btn-sm btn-icon ms-auto d-print-none"
+            hidden
+            data-chart-download-target="button"
             data-action="chart-download#download"
             title="{{ downloadLabel }}"
             aria-label="{{ downloadLabel }}"
