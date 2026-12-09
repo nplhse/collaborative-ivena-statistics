@@ -50,10 +50,13 @@ only topics a user would search the tool by.
 
 ## Differences between the tools
 
-Recorded in #1201 as input for #1402 (shared review components, v0.4-beta); not changed here.
+Recorded in #1201 as input for #1402 (shared review components, v0.4-beta); #1402 updates a bullet once
+that part is shared.
 
 - **Hospital selection:** the match review and the validation share one hospital list; the assignment
-  conflicts have their own; the indication review and the plausibility table work across hospitals.
+  conflicts have their own page with the same markup. Both render the shared
+  [`ToolHospitalList`](../03-development/twig-components.md#toolhospitallist) component (#1402). The indication
+  review and the plausibility table work across hospitals.
 - **Lists:** the indication worklist and the match review use the DataTable; the validation samples, the
   assignment conflicts and the plausibility table use plain tables.
 - **Page header:** every entry page uses `<twig:PageHeader>`, except the single raw indication page, which

@@ -1,0 +1,14 @@
+<div{{ attributes.defaults({class: 'card'}) }}>
+    <div class="card-body">
+        <p class="text-secondary">{{ intro }}</p>
+        {% if hospitals is empty %}
+            <p class="text-secondary mb-0"{% if testId %} data-test="{{ testId }}-no-hospitals"{% endif %}>{{ emptyMessage }}</p>
+        {% else %}
+            <div class="list-group"{% if testId %} data-test="{{ testId }}-hospitals"{% endif %}>
+                {% for id, name in hospitals %}
+                    <a class="list-group-item list-group-item-action" href="{{ path(route, {id: id}) }}">{{ name }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>

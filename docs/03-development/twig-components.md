@@ -15,6 +15,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | A statistics ranking (Top Lists, Insights directories) | [`Statistics:RankingTable`](../04-features/statistics/ranking-table.md) |
 | Navigation through editorial pages (full tree or a section) | [`Content:PageNavigation`](../04-features/content/page-navigation.md) |
 | An empty result set | `EmptyState` |
+| The hospital choice on the entry page of a tool that works per hospital | [`ToolHospitalList`](#toolhospitallist) |
 | Content that is withheld but keeps the page layout | [`Placeholder`](#placeholder) |
 | A block with an expensive calculation that loads after the page | [`LazyFrame`](#lazyframe) |
 | A notice, flash, or validation message | `Alert` |
@@ -856,6 +857,34 @@ Distinguish three reasons when a list or report has no rows:
 ```
 
 Statistics reports and the Analysis Explorer split "no source data" from "this scope or period is empty" and from extra filters. An import button appears only for the first of those, and only with import permission.
+
+## ToolHospitalList
+
+Hospital choice on the entry page of a tool that works per hospital (#1402): a card with an intro, then one link
+per hospital, or a note when the user may open none. The ED match review and validation
+(`@EdVisit/review/index.html.twig`) and the assignment conflicts (`@Encounter/assignment/index.html.twig`) use it.
+The controller decides which hospitals the user may open and redirects when there is only one; the component only
+renders the list. See [tools.md](../04-features/tools.md#differences-between-the-tools).
+
+| Prop | Default | Meaning |
+|------|---------|---------|
+| `hospitals` | `[]` | Hospital names by id, in display order |
+| `route` | — | Route of the hospital page; it gets the hospital id as `id` |
+| `intro` | — | Translated intro above the list |
+| `emptyMessage` | — | Translated note when `hospitals` is empty |
+| `testId` | `null` | Prefix of the hooks `data-test="{testId}-hospitals"` (list) and `{testId}-no-hospitals` (note); without it no hooks are rendered |
+
+Extra HTML attributes merge onto the root `.card`.
+
+```twig
+<twig:ToolHospitalList
+    :hospitals="hospitals"
+    route="app_tools_encounter_assignments_hospital"
+    :intro="'encounter.assignment.intro'|trans({}, 'encounter')"
+    :emptyMessage="'encounter.assignment.no_hospitals'|trans({}, 'encounter')"
+    testId="encounter-assignment"
+/>
+```
 
 ## LazyFrame
 

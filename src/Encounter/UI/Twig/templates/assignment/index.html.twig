@@ -14,18 +14,11 @@
 {% endblock %}
 
 {% block page_content %}
-    <div class="card">
-        <div class="card-body">
-            <p class="text-secondary">{{ 'encounter.assignment.intro'|trans({}, 'encounter') }}</p>
-            {% if hospitals is empty %}
-                <p class="text-secondary mb-0" data-test="encounter-assignment-no-hospitals">{{ 'encounter.assignment.no_hospitals'|trans({}, 'encounter') }}</p>
-            {% else %}
-                <div class="list-group" data-test="encounter-assignment-hospitals">
-                    {% for id, name in hospitals %}
-                        <a class="list-group-item list-group-item-action" href="{{ path('app_tools_encounter_assignments_hospital', {id: id}) }}">{{ name }}</a>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        </div>
-    </div>
+    <twig:ToolHospitalList
+        :hospitals="hospitals"
+        route="app_tools_encounter_assignments_hospital"
+        :intro="'encounter.assignment.intro'|trans({}, 'encounter')"
+        :emptyMessage="'encounter.assignment.no_hospitals'|trans({}, 'encounter')"
+        testId="encounter-assignment"
+    />
 {% endblock %}
