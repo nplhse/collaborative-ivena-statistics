@@ -23,7 +23,7 @@
                     {{ leadingHtml|raw }}
                 </div>
             {% endif %}
-            <div class="col min-w-0 page-header__heading">
+            <div class="col page-header__heading">
                 {% if pretitle %}
                     <div class="page-pretitle"{% if pretitleTestId %} data-testid="{{ pretitleTestId }}"{% endif %}>{{ pretitle }}</div>
                 {% endif %}
@@ -52,38 +52,52 @@
                     scope and period), and the primary action last.
                 #}
                 <div class="col-auto ms-auto d-print-none page-header__actions">
+                    {#
+                        Tools (filter, "More") form one unit with the primary action unless context actions (scope,
+                        period) sit between them. Phones place that unit next to a title that fits on one line and only
+                        wrap it below when needed; context actions always get their own full-width row there.
+                    #}
+                    {% set hasTrailing = trailingActionsHtml|trim is not empty %}
+                    {% set hasPrimary = primaryActionsHtml|trim is not empty %}
+                    {% set hasTools = actionsHtml|trim is not empty or hasSecondary or hasUtility %}
+                    {% set primaryHtml %}{% if hasPrimary %}<div class="d-flex flex-wrap gap-2 page-header__primary">{{ primaryActionsHtml|raw }}</div>{% endif %}{% endset %}
                     <div class="{{ actionsClass }}"{% if actionsTestId %} data-testid="{{ actionsTestId }}"{% endif %}>
-                        {{ actionsHtml|raw }}
-                        {% if hasSecondary or hasUtility %}
-                            {# Rendered once: from xl the menu dissolves into the row, so ids and test ids stay unique. #}
-                            {% set moreLabel = 'page_header.more'|trans({}, 'shared') %}
-                            <div class="dropdown page-header__more" data-testid="page-header-more">
-                                <button type="button"
-                                        class="btn dropdown-toggle page-header__more-toggle"
-                                        data-bs-toggle="dropdown"
-                                        data-bs-display="static"
-                                        aria-expanded="false"
-                                        title="{{ moreLabel }}"
-                                        data-testid="page-header-more-toggle">
-                                    <twig:ux:icon name="tabler:dots-vertical" class="icon page-header__more-icon" aria-hidden="true" />
-                                    <span class="page-header__more-label">{{ moreLabel }}</span>
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-end page-header__more-menu" data-testid="page-header-more-menu">
-                                    {% if hasSecondary %}
-                                        <div class="page-header__more-group" data-testid="page-header-more-secondary">
-                                            {{ secondaryActionsHtml|raw }}
+                        {% if hasTools %}
+                            <div class="d-flex flex-wrap align-items-center gap-2 page-header__tools">
+                                {{ actionsHtml|raw }}
+                                {% if hasSecondary or hasUtility %}
+                                    {# Rendered once: from xl the menu dissolves into the row, so ids and test ids stay unique. #}
+                                    {% set moreLabel = 'page_header.more'|trans({}, 'shared') %}
+                                    <div class="dropdown page-header__more" data-testid="page-header-more">
+                                        <button type="button"
+                                                class="btn dropdown-toggle page-header__more-toggle"
+                                                data-bs-toggle="dropdown"
+                                                data-bs-display="static"
+                                                aria-expanded="false"
+                                                title="{{ moreLabel }}"
+                                                data-testid="page-header-more-toggle">
+                                            <twig:ux:icon name="tabler:dots-vertical" class="icon page-header__more-icon" aria-hidden="true" />
+                                            <span class="page-header__more-label">{{ moreLabel }}</span>
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-end page-header__more-menu" data-testid="page-header-more-menu">
+                                            {% if hasSecondary %}
+                                                <div class="page-header__more-group" data-testid="page-header-more-secondary">
+                                                    {{ secondaryActionsHtml|raw }}
+                                                </div>
+                                            {% endif %}
+                                            {% if hasUtility %}
+                                                <div class="btn-group page-header__more-group page-header__more-group--utility" data-testid="page-header-more-utilities">
+                                                    {{ utilityActionsHtml|raw }}
+                                                </div>
+                                            {% endif %}
                                         </div>
-                                    {% endif %}
-                                    {% if hasUtility %}
-                                        <div class="btn-group page-header__more-group page-header__more-group--utility" data-testid="page-header-more-utilities">
-                                            {{ utilityActionsHtml|raw }}
-                                        </div>
-                                    {% endif %}
-                                </div>
+                                    </div>
+                                {% endif %}
+                                {% if not hasTrailing %}{{ primaryHtml }}{% endif %}
                             </div>
                         {% endif %}
                         {{ trailingActionsHtml|raw }}
-                        {{ primaryActionsHtml|raw }}
+                        {% if hasTrailing or not hasTools %}{{ primaryHtml }}{% endif %}
                     </div>
                 </div>
             {% endif %}

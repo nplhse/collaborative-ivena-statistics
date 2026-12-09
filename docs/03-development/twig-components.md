@@ -169,9 +169,13 @@ The `actions` slot contains only the buttons. The component wraps them in `col-a
 
 Since #954 the header follows one set of rules at every width. The CSS is in `assets/styles/page-header.css`.
 
-- **The title is never covered.** It keeps at least 18rem next to the actions. When the actions do not fit beside
-  it, they wrap into a row of their own below the title; the title then uses the full width.
-- **Phones (below 768 px):** the actions always start their own row, right-aligned as on wider screens.
+- **The title is never covered.** From 768 px it keeps at least 18rem next to the actions. When the actions do not
+  fit beside it, they wrap into a row of their own below the title; the title then uses the full width.
+- **Phones (below 768 px):** the actions are laid out in parts. The tools (leading actions and the "More" menu, plus
+  the primary action when no trailing action sits between them) stay next to the title when the title fits on one
+  line beside them, and otherwise move below it, right-aligned. Pretitle and context lines do not count; they wrap
+  within the width the title leaves. Trailing actions (scope, period) always take a full row of their own, and a
+  primary action after them gets its own right-aligned row. Nothing wraps only for the sake of it.
 - **Action slots, in this order at every width:**
   - `actions`: leading actions such as the filter drawer trigger.
   - `secondaryActions`: links to related views and mode switches such as "Compare". From xl (1200 px) they sit
@@ -189,8 +193,8 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 - **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
   unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
   `aria-label` as the entry's text, so give them one.
-- **Phones:** the "More" toggle shows only its icon. `FilterDrawerTrigger` drops its label only when a primary
-  action shares the row; its icon, count and clear button stay. Both names
+- **Phones:** the "More" toggle and `FilterDrawerTrigger` show only their icons; the filter's count and clear
+  button stay. Both names
   stay visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
 - **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the

@@ -1,3 +1,24 @@
+/*
+ * Lets a flex or grid child shrink below its content width, so text-truncate and wrapping work inside it.
+ * Templates have used the class for a long time, but neither Bootstrap nor Tabler defines it (#954).
+ */
+.min-w-0 {
+    min-width: 0 !important;
+}
+
+/*
+ * Below lg the container has 0.5rem side padding, so a 1.5rem gutter (g-4, gx-4) pushes rows 4px past the screen.
+ * Narrow the horizontal gutter to fit the container padding (#954).
+ */
+@media (max-width: 991.98px) {
+    .row.g-4,
+    .row.gx-4,
+    .row.g-5,
+    .row.gx-5 {
+        --tblr-gutter-x: 1rem;
+    }
+}
+
 .turbo-progress-bar {
     height: 3px;
     background-color: var(--tblr-primary);
@@ -2268,6 +2289,22 @@ a.catalog-year-heatmap-cell:focus-visible {
     background: var(--tblr-bg-surface, #fff);
 }
 
+/* Phones: reset, cancel and apply fit next to each other at 360 px; wrap rather than overflow (#954). */
+@media (max-width: 575.98px) {
+    .filter-drawer > .offcanvas-footer {
+        flex-wrap: wrap;
+        padding-inline: 0.75rem !important;
+    }
+
+    .filter-drawer > .offcanvas-footer > .d-flex {
+        gap: 0.25rem !important;
+    }
+
+    .filter-drawer > .offcanvas-footer .btn-link {
+        --tblr-btn-padding-x: 0.5rem;
+    }
+}
+
 .filter-drawer.offcanvas {
     display: flex;
     flex-direction: column;
@@ -3173,6 +3210,29 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
 
 .insights-directory-header-tools .form-control {
     width: 13rem;
+}
+
+/* Phones: the search gets its own full-width row above the two tabs instead of pushing them off screen (#954). */
+@media (max-width: 575.98px) {
+    .insights-directory-card .card-header-tabs {
+        flex-wrap: wrap;
+    }
+
+    .insights-directory-card .card-header-tabs .nav-item.ms-auto {
+        order: -1;
+        flex: 0 0 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    .insights-directory-card .card-header-tabs .insights-directory-header-tools {
+        flex: 1 1 auto;
+        padding-right: 0;
+    }
+
+    .insights-directory-header-tools form,
+    .insights-directory-header-tools .form-control {
+        width: 100%;
+    }
 }
 
 .insights-table-icon-action.btn-icon {
