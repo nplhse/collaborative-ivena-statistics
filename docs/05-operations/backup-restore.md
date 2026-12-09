@@ -24,7 +24,7 @@ Backups are written to `var/backups/` locally (override with `BACKUP_DIR`).
 ```bash
 php bin/console app:backup:create                        # shows the plan, asks, then runs
 php bin/console app:backup:create --no-interaction       # unattended (cron)
-php bin/console app:backup:create --target-dir=$HOME/backups # other directory than BACKUP_DIR
+php bin/console app:backup:create --output-dir=$HOME/backups # other directory than BACKUP_DIR
 make backup                                              # unattended, Docker database when it runs
 ```
 
@@ -87,15 +87,16 @@ cannot be read, so it can follow the backup in cron (see [scheduled backups](#sc
 `app:backup:restore` replaces the database and the file directories with a backup:
 
 ```bash
-php bin/console app:backup:restore                                    # newest backup in BACKUP_DIR; shows the plan, asks
-php bin/console app:backup:restore ivena-stats-full-20261120T030000Z  # by name or path, as for verify
-php bin/console app:backup:restore <backup> --no-interaction --confirm-destructive # unattended
-php bin/console app:backup:restore <backup> --keep-previous           # with a way back (needs space for a second copy)
+php bin/console app:backup:restore                                    # newest backup in BACKUP_DIR; shows the plan only
+php bin/console app:backup:restore --apply                            # shows the plan, asks, then restores
+php bin/console app:backup:restore ivena-stats-full-20261120T030000Z --apply  # by name or path, as for verify
+php bin/console app:backup:restore <backup> --apply --no-interaction  # unattended
+php bin/console app:backup:restore <backup> --apply --keep-previous   # with a way back (needs space for a second copy)
 make backup-restore                                                   # newest; BACKUP=<directory> for another
 ```
 
-Before anything is replaced, the command shows the plan (backup, target database, every target directory) and
-asks; unattended runs must pass `--confirm-destructive`. It then runs these steps:
+Before anything is replaced, the command shows the plan (backup, target database, every target directory). Without
+`--apply` it stops there; with `--apply` it asks, unless `--no-interaction` is given. It then runs these steps:
 
 | Step | What happens |
 |------|--------------|
@@ -214,7 +215,7 @@ From the current release on the server (`<deploy_path>/current`):
 ```bash
 # Database and files with manifest (requires pg_dump and tar on PATH; the paths follow the shared links)
 cd <deploy_path>/current
-php bin/console app:backup:create --target-dir=$HOME/backups --env=prod
+php bin/console app:backup:create --output-dir=$HOME/backups --env=prod
 
 # Secrets (store encrypted or offline — not in the git repo)
 cp <deploy_path>/shared/.env.local ~/backups/env-local-$(date -u +%Y%m%d).bak
@@ -363,7 +364,7 @@ this host). Check `pull.log` from time to time, or after a failed run, which `la
    when there is free space for a second copy of the database:
 
    ```bash
-   php bin/console app:backup:restore ~/backups/ivena-stats-full-YYYYMMDDTHHMMSSZ --env=prod
+   php bin/console app:backup:restore ~/backups/ivena-stats-full-YYYYMMDDTHHMMSSZ --apply --env=prod
    ```
 
 4. If the command says the backup is behind the application, run the migrations:

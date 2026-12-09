@@ -19,12 +19,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Restores a full backup: replaces the database and the file directories (ADR 038, "Restore").
  *
- * Shows what will be replaced, verifies the backup and asks before it starts. Unattended runs must pass
- * --confirm-destructive. Exits with 1 when the restore failed; the error says what was left changed.
+ * Shows what will be replaced and stops there unless --apply is given; with --apply it asks before it starts, unless
+ * --no-interaction is given. Exits with 1 when the restore failed; the error says what was left changed.
  */
 #[AsCommand(
     name: 'app:backup:restore',
-    description: 'Restore a full backup: replaces the database and the file directories.',
+    description: 'Restore a full backup: replaces the database and the file directories (preview unless --apply).',
 )]
 final readonly class RestoreBackupCommand
 {
@@ -39,8 +39,8 @@ final readonly class RestoreBackupCommand
         InputInterface $input,
         #[Argument(description: 'Backup directory, or the name of a backup in BACKUP_DIR (default: the newest backup)')]
         ?string $backup = null,
-        #[Option(description: 'Restore without asking (required with --no-interaction)')]
-        bool $confirmDestructive = false,
+        #[Option(description: 'Restore the backup; it still asks unless --no-interaction is given. Without it the command only shows the plan')]
+        bool $apply = false,
         #[Option(description: 'Keep the current database and directories until the restore is complete, so a failure is undone (needs space for a second copy)')]
         bool $keepPrevious = false,
     ): int {
@@ -71,17 +71,16 @@ final readonly class RestoreBackupCommand
             'The current database is dropped before the backup is restored: if the restore fails, it is gone. Create a backup first if you may need the current state again (or use --keep-previous when there is space for a second copy).',
         ]);
 
-        if (!$confirmDestructive) {
-            if (!$input->isInteractive()) {
-                $io->error('Unattended restores need --confirm-destructive. Nothing was changed.');
+        if (!$apply) {
+            $io->note('Dry run: nothing was changed. Re-run with --apply to restore (add --no-interaction for an unattended restore).');
 
-                return Command::FAILURE;
-            }
-            if (!$io->confirm(sprintf('Replace the database and files with backup %s?', $manifest->id), false)) {
-                $io->note('Nothing was changed.');
+            return Command::SUCCESS;
+        }
 
-                return Command::SUCCESS;
-            }
+        if ($input->isInteractive() && !$io->confirm(sprintf('Replace the database and files with backup %s?', $manifest->id), false)) {
+            $io->note('Nothing was changed.');
+
+            return Command::SUCCESS;
         }
 
         try {

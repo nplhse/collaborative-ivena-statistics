@@ -182,6 +182,11 @@ migrations), the Make targets and the composer scripts already pass it; the sche
 | `app:reference:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
 | `app:reference:propose-from-rejects` | `--output-dir` replaces `--output` (it names a directory) |
 | `app:allocation:backfill-indications` | needs `--apply`, which replaces `--dry-run` |
+| `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin` | take the user ID as argument (`app:user:delete 7`) instead of asking for the username; they still ask for confirmation and show the username |
+| `app:user:reset-two-factor` | takes the user ID instead of the username |
+| `app:backup:create` | `--output-dir` replaces `--target-dir` (`bin/ops/scheduled-backup.sh` keeps its own `--target-dir` option) |
+| `app:backup:restore` | needs `--apply`, which replaces `--confirm-destructive`; with `--apply` it still asks unless `--no-interaction` is given. `make backup-restore` and `bin/ops/demo-reset.sh` pass it |
+| `app:feedback:quarantine-summary` | needs `--apply`, which replaces `--dry-run` |
 
 Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.
 
@@ -197,6 +202,7 @@ notes of your own that call them; nothing scheduled calls them.
 | `app:allocation:audit-indication-review` | `app:check:indication-review` (`--json` is now `--format=json`) |
 | `app:statistics:closure-volume-diagnostics` | `app:check:closure-volume` |
 | `app:media:check` | `app:media:verify` (only reports without `--apply`; with `--apply` it deletes orphans and stores the result like the scheduled job) |
+| `app:reminder:preview --hospital-id=<id> --send` | `app:reminder:send --hospital=<id> --apply` (without `--apply` it shows the email) |
 
 New: `app:check:health` runs the checks of `GET /health` on the server and shows every result
 ([health-check.md](health-check.md#console-appcheckhealth)).

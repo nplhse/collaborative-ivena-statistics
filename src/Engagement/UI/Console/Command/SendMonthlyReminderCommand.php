@@ -10,7 +10,7 @@ use App\Engagement\Application\Dto\MonthlyReminderTrigger;
 use App\Engagement\Application\MonthlyReminderContentBuilder;
 use App\Engagement\Application\MonthlyReminderEmailFooter;
 use App\Engagement\Application\MonthlyReminderSender;
-use App\Engagement\UI\Console\Input\MonthlyReminderPreviewInput;
+use App\Engagement\UI\Console\Input\SendMonthlyReminderInput;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Mail\LocalMailCatcher;
 use Psr\Clock\ClockInterface;
@@ -25,10 +25,10 @@ use Symfony\Component\Mime\BodyRendererInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AsCommand(
-    name: 'app:reminder:preview',
-    description: 'Preview the monthly submission reminder email for a hospital.',
+    name: 'app:reminder:send',
+    description: 'Send the monthly submission reminder email of a hospital with --apply; without it the command shows the email.',
 )]
-final readonly class MonthlyReminderPreviewCommand
+final readonly class SendMonthlyReminderCommand
 {
     public function __construct(
         private HospitalRepository $hospitalRepository,
@@ -46,10 +46,10 @@ final readonly class MonthlyReminderPreviewCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[MapInput] MonthlyReminderPreviewInput $input,
+        #[MapInput] SendMonthlyReminderInput $input,
     ): int {
         if (null === $input->hospitalId || $input->hospitalId <= 0) {
-            $io->error('Option --hospital-id is required.');
+            $io->error('Option --hospital is required.');
 
             return Command::INVALID;
         }
@@ -75,7 +75,7 @@ final readonly class MonthlyReminderPreviewCommand
 
         // Dev and demo deliver to the local mail catcher (Mailpit).
         $catcherMode = LocalMailCatcher::receives($this->mailerDsn);
-        if ($input->send) {
+        if ($input->apply) {
             if ($catcherMode && !$this->mailCatcher->isReachable()) {
                 $io->error(sprintf('Mailpit is not reachable on %s:%d. Start it with: docker compose up -d mailer', LocalMailCatcher::HOST, LocalMailCatcher::SMTP_PORT));
 
@@ -105,7 +105,7 @@ final readonly class MonthlyReminderPreviewCommand
         $html = (string) $previewEmail->getHtmlBody();
 
         $outputPath = $input->output;
-        $shouldSend = $input->send;
+        $shouldSend = $input->apply;
         if (null !== $outputPath && '' !== $outputPath) {
             file_put_contents($outputPath, $html);
             $io->success(sprintf('Wrote preview to %s', $outputPath));

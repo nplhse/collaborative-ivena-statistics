@@ -14,7 +14,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:user:promote-admin` with the real service and database. Every answer and branch (not interactive, invalid or
- * unknown username, already administrator, abort) is in the unit `PromoteUserToAdminCommandTest`.
+ * unknown ID, already administrator, abort) is in the unit `PromoteUserToAdminCommandTest`.
  */
 #[ResetDatabase]
 final class PromoteUserToAdminCommandTest extends KernelTestCase
@@ -37,9 +37,9 @@ final class PromoteUserToAdminCommandTest extends KernelTestCase
             'roles' => [UserRole::USER, UserRole::PARTICIPANT],
         ]);
         $tester = $this->createCommandTester();
-        $tester->setInputs(['alice', 'yes']);
+        $tester->setInputs(['yes']);
 
-        $tester->execute([]);
+        $tester->execute(['user' => (string) $user->getId()]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Granted ROLE_ADMIN to "alice"', $tester->getDisplay());

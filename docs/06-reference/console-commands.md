@@ -23,7 +23,7 @@ Examples: `app:import:start`, `app:statistics:rebuild-projection`. Geographic en
 | `--<entity>=<id>` | Optional or filter scoping, always the integer ID | `--hospital`, `--dispatch-area`, `--state`, `--import`, `--user`, `--page-id` |
 | `--dry-run` | Preview destructive or write operations without persisting | Backfill, requeue, deduplicate |
 
-**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location`, `app:geo:apply-prepared-location`, `app:kpi:aggregate`, `app:analytics:aggregate`, `app:storage:analyze`, `app:notification:reconcile`, `app:statistics:rebuild-projection`, `app:statistics:rebuild-closure-volume-projection`, `app:statistics:refresh-mviews` `app:research:grant-export-access`, `app:import:requeue-all`, `app:import:discard-failed-rows`, `app:statistics:closure-rebuild-requests` (its actions), `app:statistics:deduplicate-projection`, `app:statistics:explorer-views:sync`, `app:reference:import`, `app:media:verify` and `app:allocation:backfill-indications` (`--apply` to write). The remaining commands follow in #953.
+**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location`, `app:geo:apply-prepared-location`, `app:kpi:aggregate`, `app:analytics:aggregate`, `app:storage:analyze`, `app:notification:reconcile`, `app:statistics:rebuild-projection`, `app:statistics:rebuild-closure-volume-projection`, `app:statistics:refresh-mviews` `app:research:grant-export-access`, `app:import:requeue-all`, `app:import:discard-failed-rows`, `app:statistics:closure-rebuild-requests` (its actions), `app:statistics:deduplicate-projection`, `app:statistics:explorer-views:sync`, `app:reference:import`, `app:media:verify`, `app:allocation:backfill-indications`, `app:backup:restore`, `app:feedback:quarantine-summary` and `app:reminder:send` (`--apply` to write). The remaining commands follow in #953.
 
 ### Output
 
@@ -113,13 +113,35 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 |---|---|
 | `app:kpi:aggregate` | Aggregate daily KPIs into `kpi_daily` for `--from`/`--to` or the last `--days` (default 30) ending yesterday, with `--apply`; without it the command only lists the days. Scheduler equivalent; see [../04-features/kpi/kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md). |
 | `app:analytics:aggregate` | Aggregate completed usage-analytics days (`--from`/`--to` or the last `--days`, default 1) and purge expired raw events, with `--apply`; without it both are previewed. Scheduler equivalent; see [../04-features/analytics/aggregation-and-retention.md](../04-features/analytics/aggregation-and-retention.md). |
-| `app:reminder:preview --hospital-id=ID` | Preview or send monthly submission reminder email. |
+| `app:reminder:send --hospital=ID` | Show the monthly submission reminder email of a hospital (HTML, or `--output=<file>`); `--apply` sends it to the owner. `--date` sets the reference date (absolute or relative, e.g. `-1 month`). |
 
 ### Storage
 
 | Command | Purpose |
 |---|---|
 | `app:storage:analyze` | Measure storage usage now and print it by category and location. Dry run by default; `--apply` stores today's measurement like the scheduled job and triggers storage alerts and the daily report unless `--no-notify` is given. `--format=json`, `-v` lists every contributor. Exit code `1` when files or database could not be measured or another measurement is running. See [../04-features/storage/README.md](../04-features/storage/README.md). |
+
+### Backup
+
+| Command | Purpose |
+|---|---|
+| `app:backup:create` | Create a full backup (database and files) with a manifest and checksums in `--output-dir` (default `BACKUP_DIR` or `var/backups`). Shows the plan and asks; `--no-interaction` for cron. Writes no application data, so it needs no `--apply`. See [../05-operations/backup-restore.md](../05-operations/backup-restore.md). |
+| `app:backup:verify [backup]` | Verify a backup: manifest, checksums, database dump and file archives. Read-only. |
+| `app:backup:restore [backup]` | Show the restore plan; with `--apply` replace the database and the file directories (asks unless `--no-interaction`). `--keep-previous` keeps the current state until the restore is complete. |
+
+### Feedback
+
+| Command | Purpose |
+|---|---|
+| `app:feedback:quarantine-summary` | Count the quarantined feedback since the last summary; `--apply` sends the summary now. |
+| `app:feedback:reclassify` | Check existing feedback against the spam rules; `--apply` moves matches into quarantine. |
+| `app:feedback:purge-quarantine` | Count quarantined feedback past its retention; `--apply` deletes it. |
+
+### Maintenance
+
+| Command | Purpose |
+|---|---|
+| `app:maintenance on\|off\|status` | Switch the maintenance mode or show its status (ADR 046). An explicit action, so no `--apply`; Deployer switches it on and off. |
 
 ### Notification
 
@@ -144,10 +166,10 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 | Command | Purpose |
 |---|---|
 | `app:user:create` | Interactively create an enabled, email-verified user. Optionally grant `ROLE_ADMIN`. No default credentials. See [../05-operations/deployment.md](../05-operations/deployment.md). |
-| `app:user:promote-admin` | Grant `ROLE_ADMIN` to an existing user identified by **username**. Asks for confirmation. |
-| `app:user:demote-admin` | Remove `ROLE_ADMIN` from an existing user identified by **username**. Asks for confirmation. Refuses to demote the last remaining administrator. |
-| `app:user:delete` | Delete an existing user identified by **username**. Asks for confirmation. Refuses when the user is the last administrator, still owns hospitals, or other records still reference the account. |
-| `app:user:reset-two-factor` | Switch off two-factor authentication (#1357, ADR 040) of a user identified by **username**, for an administrator who lost the authenticator app and the backup codes and has no other administrator to reset it. Asks for confirmation, writes an audit entry (`user.two_factor.reset_by_console`) and tells the user by mail. |
+| `app:user:promote-admin <user>` | Grant `ROLE_ADMIN` to an existing user identified by its **ID**. Asks for confirmation. |
+| `app:user:demote-admin <user>` | Remove `ROLE_ADMIN` from an existing user identified by its **ID**. Asks for confirmation. Refuses to demote the last remaining administrator. |
+| `app:user:delete <user>` | Delete an existing user identified by its **ID**. Asks for confirmation. Refuses when the user is the last administrator, still owns hospitals, or other records still reference the account. |
+| `app:user:reset-two-factor <user>` | Switch off two-factor authentication (#1357, ADR 040) of a user identified by its **ID**, for an administrator who lost the authenticator app and the backup codes and has no other administrator to reset it. Asks for confirmation, writes an audit entry (`user.two_factor.reset_by_console`) and tells the user by mail. |
 
 ### Doctrine / ad-hoc SQL
 
@@ -184,7 +206,7 @@ Some commands mirror scheduled Messenger jobs:
 | Schedule | Message | CLI equivalent |
 |---|---|---|
 | Every 6 hours | `GenerateDailyKpisMessage` | `app:kpi:aggregate --days=2 --apply` (similar window) |
-| Daily 08:00 Europe/Berlin | `SendMonthlySubmissionRemindersMessage` | `app:reminder:preview --hospital-id=ID --send` (per hospital) |
+| Daily 08:00 Europe/Berlin | `SendMonthlySubmissionRemindersMessage` | `app:reminder:send --hospital=ID --apply` (per hospital) |
 | Daily 02:15 Europe/Berlin | `AggregateDailyAnalyticsMessage` | `app:analytics:aggregate --apply` (yesterday + cleanup; the job also catches up older days) |
 | Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --apply` |
 | Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:verify --apply` |

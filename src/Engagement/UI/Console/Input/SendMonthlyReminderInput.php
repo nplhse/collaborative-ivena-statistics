@@ -7,14 +7,14 @@ namespace App\Engagement\UI\Console\Input;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Validator\Constraints as Assert;
 
-final class MonthlyReminderPreviewInput
+final class SendMonthlyReminderInput
 {
-    #[Option(description: 'Hospital ID', name: 'hospital-id')]
+    #[Option(description: 'Hospital ID', name: 'hospital')]
     #[Assert\Positive]
     public ?int $hospitalId = null;
 
-    #[Option(description: 'Send the email to the hospital owner')]
-    public bool $send = false;
+    #[Option(description: 'Send the email to the hospital owner; without it the command only shows the email')]
+    public bool $apply = false;
 
     #[Option(description: 'Write HTML to file path')]
     public ?string $output = null;

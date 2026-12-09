@@ -226,14 +226,14 @@ machine. `DEMO_MAIL` (`.env.demo`) picks between two fixed transports and nothin
    make demo-reminder HOSPITAL=<id>
    ```
 
-   This runs `APP_ENV=demo php bin/console app:reminder:preview --hospital-id=<id> --send`. The
+   This runs `APP_ENV=demo php bin/console app:reminder:send --hospital=<id> --apply`. The
    reminder follows the owner's notification settings; an owner who switched it off gets nothing,
    and the command says so.
 
 4. Open http://127.0.0.1:8025. The command prints this URL after sending.
 
-Without Mailpit, `app:reminder:preview --send` stops with "Mailpit is not reachable", and mail sent
-by the application fails as in dev. The preview without `--send` (HTML to the terminal or `--output`)
+Without Mailpit, `app:reminder:send --apply` stops with "Mailpit is not reachable", and mail sent
+by the application fails as in dev. The preview without `--apply` (HTML to the terminal or `--output`)
 needs no Mailpit.
 
 ## Geography

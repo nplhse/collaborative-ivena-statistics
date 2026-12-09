@@ -81,7 +81,7 @@ final class RestoreBackupCommandTest extends TestCase
         $tester = $this->tester();
         $tester->setInputs(['no']);
 
-        $status = $tester->execute(['backup' => $this->backup]);
+        $status = $tester->execute(['backup' => $this->backup, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('[NOTE] Nothing was changed.', $this->display($tester));
@@ -93,21 +93,22 @@ final class RestoreBackupCommandTest extends TestCase
         $tester = $this->tester();
         $tester->setInputs(['yes']);
 
-        $status = $tester->execute(['backup' => $this->backup]);
+        $status = $tester->execute(['backup' => $this->backup, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('[OK] Backup '.BackupDirectoryBuilder::NAME.' restored.', $this->display($tester));
         self::assertSame(['preflight', 'clear', 'restore database.dump'], $this->database->calls);
     }
 
-    public function testRefusesAnUnattendedRestoreWithoutTheFlag(): void
+    public function testWithoutApplyOnlyThePlanIsShown(): void
     {
         $tester = $this->tester();
 
         $status = $tester->execute(['backup' => $this->backup], ['interactive' => false]);
 
-        self::assertSame(Command::FAILURE, $status);
-        self::assertStringContainsString('[ERROR] Unattended restores need --confirm-destructive. Nothing was changed.', $this->display($tester));
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertStringContainsString('Dry run: nothing was changed. Re-run with --apply to restore', $this->display($tester));
+        self::assertStringNotContainsString('Replace the database and files with backup', $this->display($tester));
         self::assertSame([], $this->database->calls);
     }
 
@@ -135,7 +136,7 @@ final class RestoreBackupCommandTest extends TestCase
     {
         $tester = $this->tester(available: [self::MIGRATION_1, self::MIGRATION_2, self::MIGRATION_3]);
 
-        $tester->execute(['backup' => $this->backup, '--confirm-destructive' => true], ['interactive' => false]);
+        $tester->execute(['backup' => $this->backup, '--apply' => true], ['interactive' => false]);
 
         $display = $this->display($tester);
         self::assertStringContainsString('Migrations 1 behind this application', $display);
@@ -147,7 +148,7 @@ final class RestoreBackupCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $tester->execute(['backup' => $this->backup, '--confirm-destructive' => true, '--keep-previous' => true], ['interactive' => false]);
+        $tester->execute(['backup' => $this->backup, '--apply' => true, '--keep-previous' => true], ['interactive' => false]);
 
         self::assertStringContainsString('* Remove the replaced directories once the application works: '.$this->fixture->path.'/app/media.pre-restore-'.self::SUFFIX, $this->display($tester));
     }
@@ -157,7 +158,7 @@ final class RestoreBackupCommandTest extends TestCase
         $this->database->failDiscard = true;
         $tester = $this->tester();
 
-        $status = $tester->execute(['backup' => $this->backup, '--confirm-destructive' => true, '--keep-previous' => true], ['interactive' => false]);
+        $status = $tester->execute(['backup' => $this->backup, '--apply' => true, '--keep-previous' => true], ['interactive' => false]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('[WARNING] The previous database schema pre_restore_'.strtolower(self::SUFFIX).' could not be removed: permission denied.', $this->display($tester));
@@ -168,7 +169,7 @@ final class RestoreBackupCommandTest extends TestCase
         $this->database->restored = ['allocation' => 1, 'hospital' => 2];
         $tester = $this->tester();
 
-        $status = $tester->execute(['backup' => $this->backup, '--confirm-destructive' => true], ['interactive' => false]);
+        $status = $tester->execute(['backup' => $this->backup, '--apply' => true], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $status);
         $display = $this->display($tester);
@@ -180,7 +181,7 @@ final class RestoreBackupCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $status = $tester->execute(['backup' => 'missing', '--confirm-destructive' => true], ['interactive' => false]);
+        $status = $tester->execute(['backup' => 'missing', '--apply' => true], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $status);
         $display = $this->display($tester);
@@ -210,7 +211,7 @@ final class RestoreBackupCommandTest extends TestCase
         };
         $tester = $this->tester(extractor: $extractor);
 
-        $tester->execute(['backup' => $this->backup, '--confirm-destructive' => true], ['interactive' => false, 'verbosity' => $verbosity]);
+        $tester->execute(['backup' => $this->backup, '--apply' => true], ['interactive' => false, 'verbosity' => $verbosity]);
 
         self::assertSame($shown, str_contains($tester->getDisplay(), 'RuntimeException: disk gone'));
     }

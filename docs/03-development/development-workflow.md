@@ -215,7 +215,7 @@ Dispatch history is stored in `monthly_reminder_dispatch` (keyed by upload month
 **Local preview:**
 
 ```bash
-php bin/console app:reminder:preview --hospital-id=ID --send
+php bin/console app:reminder:send --hospital=ID --apply
 ```
 
 ### Refresh cache and assets

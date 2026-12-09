@@ -106,6 +106,14 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
     }
 
     #[\Override]
+    public function findById(int $id): ?User
+    {
+        $user = $this->userRepository->find($id);
+
+        return $user instanceof User ? $user : null;
+    }
+
+    #[\Override]
     public function findByUsername(string $username): ?User
     {
         $normalized = UserUsernameConstraints::trim($username);

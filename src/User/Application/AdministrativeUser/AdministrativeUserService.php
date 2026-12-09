@@ -18,6 +18,8 @@ interface AdministrativeUserService
 
     public function findByUsername(string $username): ?User;
 
+    public function findById(int $id): ?User;
+
     public function countAdministrators(): int;
 
     public function promoteToAdmin(User $user): void;

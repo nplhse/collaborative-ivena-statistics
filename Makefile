@@ -203,7 +203,7 @@ demo-consume: ## Run the Messenger worker of the demo environment
 
 demo-reminder: ## Send the monthly reminder of a demo hospital to Mailpit (HOSPITAL=<id>; needs: docker compose up -d mailer)
 	@if [ -z "$(HOSPITAL)" ]; then echo "Usage: make demo-reminder HOSPITAL=<hospital id>" >&2; exit 1; fi
-	@$(DEMO_CONSOLE) app:reminder:preview --hospital-id=$(HOSPITAL) --send
+	@$(DEMO_CONSOLE) app:reminder:send --hospital=$(HOSPITAL) --apply
 
 ## —— Backups 💾 ———————————————————————————————————————————————————————————————
 backup: ## Full backup with manifest to BACKUP_DIR or var/backups (app:backup:create; Docker database when it runs)
@@ -213,7 +213,7 @@ backup-verify: ## Verify the newest backup in BACKUP_DIR, or BACKUP=<directory> 
 	@BACKUP_PG_TOOLS=$${BACKUP_PG_TOOLS:-$$($(DOCKER) compose ps --status running --services 2>/dev/null | grep -qx database && echo docker || echo local)} $(CONSOLE) app:backup:verify $(BACKUP)
 
 backup-restore: ## Restore the newest backup in BACKUP_DIR, or BACKUP=<directory>; asks first (app:backup:restore; Docker database when it runs)
-	@BACKUP_PG_TOOLS=$${BACKUP_PG_TOOLS:-$$($(DOCKER) compose ps --status running --services 2>/dev/null | grep -qx database && echo docker || echo local)} $(CONSOLE) app:backup:restore $(BACKUP)
+	@BACKUP_PG_TOOLS=$${BACKUP_PG_TOOLS:-$$($(DOCKER) compose ps --status running --services 2>/dev/null | grep -qx database && echo docker || echo local)} $(CONSOLE) app:backup:restore $(BACKUP) --apply
 
 env-check: ## Validate environment variables (dev profile; use --check-profile=beta on server)
 	@$(CONSOLE) app:check:environment --skip-database
