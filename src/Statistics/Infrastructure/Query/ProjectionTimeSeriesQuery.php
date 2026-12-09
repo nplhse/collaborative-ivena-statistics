@@ -22,6 +22,7 @@ final class ProjectionTimeSeriesQuery
         private readonly EntityManagerInterface $entityManager,
         private readonly ProjectionFilterApplier $filterApplier,
         private readonly ProjectionDrawerFilterApplier $drawerFilterApplier,
+        private readonly ProjectionResultCache $cache,
     ) {
     }
 
@@ -35,6 +36,25 @@ final class ProjectionTimeSeriesQuery
         ?StatisticsDrawerFilter $drawerFilter = null,
         ?int $dispatchAreaId = null,
         ?string $requireNonNullProperty = null,
+    ): int {
+        // #2317: pages count the same population several times (totals, privacy, teasers).
+        return $this->cache->get(
+            'created_in_period_count',
+            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty],
+            fn (): int => $this->computeCountCreatedInPeriod($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty),
+        );
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     */
+    private function computeCountCreatedInPeriod(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        ?StatisticsDrawerFilter $drawerFilter,
+        ?int $dispatchAreaId,
+        ?string $requireNonNullProperty,
     ): int {
         $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
             ->select('COUNT(p.id)');

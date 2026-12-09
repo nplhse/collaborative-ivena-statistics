@@ -9,7 +9,6 @@ use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Infrastructure\Query\Privacy\CasesPerHospitalQuery;
-use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -52,7 +51,8 @@ final class CasesPerHospitalQueryTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
         $this->insertFixture($connection);
-        $query = new CasesPerHospitalQuery($connection, new ProjectionDrawerFilterSql());
+        $query = self::getContainer()->get(CasesPerHospitalQuery::class);
+        self::assertInstanceOf(CasesPerHospitalQuery::class, $query);
 
         $actual = $query->fetch($scope, $period, $drawer, $population);
         ksort($actual);
@@ -65,7 +65,8 @@ final class CasesPerHospitalQueryTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
         $this->insertFixture($connection);
-        $query = new CasesPerHospitalQuery($connection, new ProjectionDrawerFilterSql());
+        $query = self::getContainer()->get(CasesPerHospitalQuery::class);
+        self::assertInstanceOf(CasesPerHospitalQuery::class, $query);
 
         // Hospital 10's case of March 2025 has no indication.
         $actual = $query->fetch(StatisticsScopeCriteria::public(), new StatisticsPeriodBounds(null), requiredColumn: 'indication_normalized_id');
@@ -78,7 +79,8 @@ final class CasesPerHospitalQueryTest extends KernelTestCase
     {
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
-        $query = new CasesPerHospitalQuery($connection, new ProjectionDrawerFilterSql());
+        $query = self::getContainer()->get(CasesPerHospitalQuery::class);
+        self::assertInstanceOf(CasesPerHospitalQuery::class, $query);
 
         $this->expectException(\InvalidArgumentException::class);
 

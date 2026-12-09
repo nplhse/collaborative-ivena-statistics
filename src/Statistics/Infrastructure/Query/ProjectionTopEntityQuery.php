@@ -17,6 +17,7 @@ final readonly class ProjectionTopEntityQuery
         private EntityManagerInterface $entityManager,
         private ProjectionFilterApplier $filterApplier,
         private ProjectionDrawerFilterApplier $drawerFilterApplier,
+        private ProjectionResultCache $cache,
     ) {
     }
 
@@ -35,6 +36,36 @@ final readonly class ProjectionTopEntityQuery
         ?StatisticsDrawerFilter $drawerFilter = null,
         ?int $dispatchAreaId = null,
         bool $requireJoinedEntity = false,
+    ): array {
+        if (!class_exists($entityFqcn)) {
+            throw new \InvalidArgumentException(sprintf('Unknown entity class "%s".', $entityFqcn));
+        }
+
+        // #2317: the label comes from the joined entity's table, so its writes also make new keys.
+        return $this->cache->get(
+            'top_entity_aggregates',
+            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $limit, $projectionJoinProperty, $entityFqcn, $drawerFilter, $dispatchAreaId, $requireJoinedEntity],
+            fn (): array => $this->computeTopAggregates($from, $toExclusive, $hospitalIds, $limit, $projectionJoinProperty, $entityFqcn, $drawerFilter, $dispatchAreaId, $requireJoinedEntity),
+            [$this->entityManager->getClassMetadata($entityFqcn)->getTableName()],
+        );
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     * @param class-string   $entityFqcn
+     *
+     * @return list<array{label:string,count:int,entityId:?int,publicId:?string,hospitalIds:list<int>}>
+     */
+    private function computeTopAggregates(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        int $limit,
+        string $projectionJoinProperty,
+        string $entityFqcn,
+        ?StatisticsDrawerFilter $drawerFilter,
+        ?int $dispatchAreaId,
+        bool $requireJoinedEntity,
     ): array {
         $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId);
         if ($requireJoinedEntity) {
