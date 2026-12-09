@@ -197,7 +197,8 @@ migrations), the Make targets and the composer scripts already pass it; the sche
 | `app:demo:csv`, `app:generate:encounter-files` | `--hospital` takes the hospital ID instead of the public id; `--output-dir` replaces `--dir` |
 | `app:dev:reset-operational-data` | needs `--apply`, which replaces `--dry-run` and `--force`; with `--apply` it still asks unless `--no-interaction` is given |
 
-Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.
+Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`; so does a value
+that is not an ID (for example a public id or a name) in the `--hospital`, `--dispatch-area` and `--user` options.
 
 ### Console commands: renamed commands (#953)
 
@@ -219,6 +220,9 @@ calls them.
 
 New: `app:check:health` runs the checks of `GET /health` on the server and shows every result
 ([health-check.md](health-check.md#console-appcheckhealth)).
+
+The rules behind these changes (names, options, preview and `--apply`, exit codes) are in
+[console-commands.md](../06-reference/console-commands.md#conventions).
 
 ## v0.3.3-beta → v0.3.4-beta
 
