@@ -27,6 +27,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,6 +53,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SchemaContributionsControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use AttachedRecordFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
@@ -160,14 +162,21 @@ final class SchemaContributionsControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-record-section]');
     }
 
-    public function testAReviewerOfOneHospitalIsSentToItsConflicts(): void
+    public function testAReviewerOfOneHospitalSeesItsConflictsInTheDataPool(): void
     {
+        self::mockTime('2026-11-12 09:00:00');
         $this->pendingProbeRecord();
         $this->client->loginUser($this->users['reviewer']);
 
-        $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
 
-        self::assertResponseRedirects('/tools/encounter-assignments/'.$this->hospital->getId(), null, 'One hospital opens directly.');
+        self::assertResponseIsSuccessful('One hospital also gets the table, no redirect (#1402).');
+        // Hospital, open conflicts (the probe record), left unassigned for now, newest open conflict.
+        self::assertSame([[(string) $this->hospital->getName(), '1', '0', '12.11.2026']], $this->poolRows($crawler));
+        self::assertSame(
+            '/tools/encounter-assignments/'.$this->hospital->getId(),
+            $crawler->filter('[data-testid="encounter-pool-row"] a')->attr('href'),
+        );
     }
 
     public function testReviewerSeesTheConflictWithItsCandidates(): void
@@ -202,10 +211,11 @@ final class SchemaContributionsControllerTest extends WebTestCase
         $this->pendingProbeRecord();
         $this->client->loginUser($this->users['viewer']);
 
-        $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-test="encounter-assignment-no-hospitals"]');
+        self::assertSame([], $this->poolRows($crawler));
+        self::assertSelectorTextContains('[data-test="encounter-assignment-pool"] .empty-title', 'You may not review the encounter data of any hospital.');
     }
 
     public function testCaseViewerCannotOpenTheConflicts(): void
@@ -220,12 +230,26 @@ final class SchemaContributionsControllerTest extends WebTestCase
 
     public function testAdministratorSeesEveryHospitalWithConflicts(): void
     {
+        self::mockTime('2026-11-12 09:00:00');
         $this->pendingProbeRecord();
         $this->client->loginUser($this->users['administrator']);
 
-        $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
 
-        self::assertResponseRedirects('/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSame([[(string) $this->hospital->getName(), '1', '0', '12.11.2026']], $this->poolRows($crawler));
+    }
+
+    /**
+     * Cell texts of the data pool table, row by row.
+     *
+     * @return list<list<string>>
+     */
+    private function poolRows(Crawler $crawler): array
+    {
+        return array_values($crawler->filter('[data-testid="encounter-pool-row"]')->each(
+            static fn (Crawler $row): array => array_values($row->filter('td .data-table-cell__value')->each(static fn (Crawler $cell): string => trim($cell->text()))),
+        ));
     }
 
     /** An ED visit with its encounter, as the ED import writes it. */

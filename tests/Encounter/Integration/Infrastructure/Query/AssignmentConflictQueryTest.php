@@ -164,6 +164,23 @@ final class AssignmentConflictQueryTest extends KernelTestCase
         self::assertSame(2, $count);
     }
 
+    public function testThePoolCountsOpenConflictsAndDeferredRecordsPerHospital(): void
+    {
+        $pool = $this->reader()->poolOf([(int) $this->alpha->getId(), (int) $this->beta->getId(), (int) $this->gamma->getId()]);
+
+        self::assertEquals([
+            // r1 and r2 open (r3 has no candidate), r4 and r5 deferred; the newest open conflict is r2.
+            (int) $this->alpha->getId() => ['open' => 2, 'deferred' => 2, 'newest_open' => new \DateTimeImmutable('2026-10-12 11:00:00')],
+            (int) $this->beta->getId() => ['open' => 1, 'deferred' => 0, 'newest_open' => new \DateTimeImmutable('2026-10-12 10:00:00')],
+        ], $pool, 'Gamma only has a record without candidate and is missing.');
+    }
+
+    public function testThePoolOnlyReadsTheGivenHospitals(): void
+    {
+        self::assertSame([(int) $this->beta->getId()], array_keys($this->reader()->poolOf([(int) $this->beta->getId()])));
+        self::assertSame([], $this->reader()->poolOf([]));
+    }
+
     public function testDeferredRecordsAreListedByDecisionNewestFirst(): void
     {
         $deferred = $this->reader()->deferredOf((int) $this->alpha->getId(), 10);

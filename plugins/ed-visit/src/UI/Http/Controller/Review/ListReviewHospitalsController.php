@@ -6,29 +6,41 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Review;
 
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
+use App\Shared\UI\Twig\DataTable\DataTableArrayRows;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchReviewReaderInterface;
+use Cois\Plugin\EdVisit\Application\Contract\ValidationPoolReaderInterface;
+use Cois\Plugin\EdVisit\Application\Review\ReviewPool;
+use Cois\Plugin\EdVisit\UI\Review\ReviewPoolColumns;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\UX\Pagination\PaginatorInterface;
 
 /**
- * Entry of the match review (#1054) and of the validation (#1128 Tools card): the hospitals the user may
- * review. `?mode=validation` links each hospital to its validation samples instead of the review. With
- * exactly one hospital the chosen page opens directly. Administrators see every hospital with encounter
- * data (they hold REVIEW implicitly, ADR 028).
+ * Entry of the match review (#1054) and of the validation (#1128 Tools card): the data pool as a table, one row
+ * per hospital the user may review (#1402). The review shows each hospital's allocations and ED visits in the
+ * month of its latest visit; `?mode=validation` shows its validation samples instead and links each hospital to
+ * them. The table also shows a single hospital. Administrators see every hospital with encounter data (they hold
+ * REVIEW implicitly, ADR 028).
  */
 #[IsGranted('ROLE_ENCOUNTER_BETA')]
 final class ListReviewHospitalsController extends AbstractController
 {
     public const string MODE_VALIDATION = 'validation';
 
+    /** Page sizes of the DataTable footer. */
+    private const array PAGE_SIZES = [25, 50, 100];
+
     public function __construct(
         private readonly EncounterAccessGrantRepositoryInterface $grantRepository,
         private readonly MatchReviewReaderInterface $review,
+        private readonly ReviewPool $reviewPool,
+        private readonly ValidationPoolReaderInterface $validationPool,
+        private readonly PaginatorInterface $paginator,
     ) {
     }
 
@@ -36,7 +48,6 @@ final class ListReviewHospitalsController extends AbstractController
     public function __invoke(#[CurrentUser] User $user, Request $request): Response
     {
         $validation = self::MODE_VALIDATION === $request->query->getString('mode');
-        $targetRoute = $validation ? 'app_tools_encounter_validation' : 'app_tools_encounter_review_hospital';
 
         $hospitals = [];
         foreach ($this->grantRepository->findForUser($user) as $grant) {
@@ -51,15 +62,48 @@ final class ListReviewHospitalsController extends AbstractController
             }
         }
 
-        asort($hospitals);
-        if (1 === \count($hospitals)) {
-            return $this->redirectToRoute($targetRoute, ['id' => array_key_first($hospitals)]);
-        }
+        $rows = $validation ? $this->validationRows($hospitals) : $this->reviewPool->rows($hospitals);
+        $sortKeys = $validation ? ReviewPoolColumns::VALIDATION_SORT_KEYS : ReviewPoolColumns::REVIEW_SORT_KEYS;
+
+        $search = $request->query->getString('search');
+        $sortBy = $request->query->getString('sortBy', ReviewPoolColumns::DEFAULT_SORT_BY);
+        $sortBy = \in_array($sortBy, $sortKeys, true) ? $sortBy : ReviewPoolColumns::DEFAULT_SORT_BY;
+        $orderBy = 'desc' === $request->query->getString('orderBy') ? 'desc' : 'asc';
+        $rows = DataTableArrayRows::apply($rows, $search, $sortBy, $orderBy, $sortKeys, ReviewPoolColumns::DEFAULT_SORT_BY);
+        $limit = \in_array($request->query->getInt('limit'), self::PAGE_SIZES, true) ? $request->query->getInt('limit') : self::PAGE_SIZES[0];
 
         return $this->render('@EdVisit/review/index.html.twig', [
-            'hospitals' => $hospitals,
-            'target_route' => $targetRoute,
             'validation' => $validation,
+            'paginator' => $this->paginator->query($rows)->perPage(max(1, $limit))->paginate(max(1, $request->query->getInt('page', 1))),
+            'columns' => $validation ? ReviewPoolColumns::validation() : ReviewPoolColumns::review(),
+            'search' => $search,
+            'sortBy' => $sortBy,
+            'orderBy' => $orderBy,
         ]);
+    }
+
+    /**
+     * @param array<int, string> $hospitals name by id
+     *
+     * @return list<array{id: int, name: string, samples: int, items: int, judged: int, open: int, latest_sample: ?\DateTimeImmutable}>
+     */
+    private function validationRows(array $hospitals): array
+    {
+        $pool = $this->validationPool->poolOf(array_keys($hospitals));
+        $rows = [];
+        foreach ($hospitals as $id => $name) {
+            $counts = $pool[$id] ?? null;
+            $rows[] = [
+                'id' => $id,
+                'name' => $name,
+                'samples' => $counts['samples'] ?? 0,
+                'items' => $counts['items'] ?? 0,
+                'judged' => $counts['judged'] ?? 0,
+                'open' => null === $counts ? 0 : $counts['items'] - $counts['judged'],
+                'latest_sample' => $counts['latest_sample'] ?? null,
+            ];
+        }
+
+        return $rows;
     }
 }

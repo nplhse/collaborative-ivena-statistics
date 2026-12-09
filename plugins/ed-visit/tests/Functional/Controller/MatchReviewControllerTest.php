@@ -67,11 +67,12 @@ final class MatchReviewControllerTest extends WebTestCase
         $this->ed = $this->encounterImport($this->hospital, 'ED');
     }
 
-    public function testHospitalListOpensTheValidationInValidationMode(): void
+    public function testDataPoolListsTheReviewableHospitalsInBothModes(): void
     {
         $this->client->loginUser($this->reviewer);
-        $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
-        self::assertResponseRedirects($this->hospitalUrl().'/validation', message: 'One reviewable hospital: the validation opens directly (#1128).');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
+        self::assertResponseIsSuccessful('One reviewable hospital also gets the table, no redirect (#1402).');
+        self::assertSame([$this->hospitalUrl().'/validation'], $this->poolLinks($crawler));
 
         $second = $this->hospital($this->user());
         $this->hospitalGrant($second, $this->reviewer);
@@ -81,16 +82,24 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#navbar-menu li.nav-item.active[data-testid="nav-tools"]');
         self::assertSelectorExists('.breadcrumb a[href="/tools"]');
+        self::assertSelectorExists('[data-test="encounter-validation-pool"]');
         self::assertEqualsCanonicalizing(
             [$this->hospitalUrl().'/validation', '/tools/encounter-review/'.$second->getId().'/validation'],
-            $crawler->filter('[data-test="encounter-review-hospitals"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+            $this->poolLinks($crawler),
         );
+        // Without samples every count is 0 and there is no latest sample.
+        self::assertSame([['0', '0', '0', '0', '–'], ['0', '0', '0', '0', '–']], array_map(static fn (array $row): array => \array_slice($row, 1), $this->poolRows($crawler)));
 
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
+        self::assertSelectorExists('[data-test="encounter-review-pool"]');
         self::assertEqualsCanonicalizing(
             [$this->hospitalUrl(), '/tools/encounter-review/'.$second->getId()],
-            $crawler->filter('[data-test="encounter-review-hospitals"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
+            $this->poolLinks($crawler),
         );
+
+        // The search narrows the table to matching names and keeps the mode.
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation', 'search' => (string) $second->getName()]);
+        self::assertSame(['/tools/encounter-review/'.$second->getId().'/validation'], $this->poolLinks($crawler));
     }
 
     public function testReviewerSeesTheCountsWithDenominatorsAndTheLists(): void
@@ -105,9 +114,16 @@ final class MatchReviewControllerTest extends WebTestCase
         $this->visitAt($this->hospital, $this->ed, '18:00', mode: ArrivalMode::Self);
         $this->matchDay($this->hospital);
 
+        // The data pool counts the month of the latest visit (October 2026), the same numbers as the overview:
+        // 3 allocations (1 automatic, 0 confirmed, 1 open proposal, 0 conflicts, 1 without proposal) and
+        // 2 of the 3 visits not linked (the proposal does not count as a link).
         $this->client->loginUser($this->reviewer);
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
-        self::assertResponseRedirects($this->hospitalUrl());
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            [[(string) $this->hospital->getName(), 'October 2026 Latest visit 12.10.2026', '3', '1', '0', '1', '0', '1', '2']],
+            $this->poolRows($crawler),
+        );
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'/overview?from=2026-10-01&to=2026-10-31');
         self::assertResponseIsSuccessful();
@@ -516,8 +532,9 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
         $this->client->request(Request::METHOD_POST, $this->allocationUrl($allocation), ['match_review' => ['encounter' => $visit, 'reject' => '']]);
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
-        $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
-        self::assertSelectorExists('[data-test="encounter-review-no-hospitals"]');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
+        self::assertSame([], $this->poolRows($crawler));
+        self::assertSelectorTextContains('[data-test="encounter-review-pool"] .empty-title', 'You may not review links for any hospital.');
 
         // A reviewer of another hospital: 403 there; this hospital's allocation under their own hospital: 404.
         $this->client->loginUser($this->reviewer);
@@ -628,5 +645,25 @@ final class MatchReviewControllerTest extends WebTestCase
         $cells = $crawler->filter('[data-test="'.$testId.'"] td');
 
         return [trim($cells->eq(1)->text()), explode(' ', trim($cells->eq(2)->text()))[0], trim($cells->eq(3)->text())];
+    }
+
+    /**
+     * Cell texts of the data pool table, row by row.
+     *
+     * @return list<list<string>>
+     */
+    private function poolRows(Crawler $crawler): array
+    {
+        return array_values($crawler->filter('[data-testid="encounter-pool-row"]')->each(
+            static fn (Crawler $row): array => array_values($row->filter('td .data-table-cell__value')->each(static fn (Crawler $cell): string => trim($cell->text()))),
+        ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function poolLinks(Crawler $crawler): array
+    {
+        return array_values($crawler->filter('[data-testid="encounter-pool-row"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
     }
 }

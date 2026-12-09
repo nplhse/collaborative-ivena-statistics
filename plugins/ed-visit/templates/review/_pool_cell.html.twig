@@ -1,0 +1,11 @@
+{# Period column of the match review's data pool table (#1402): the month the counts refer to, and the latest ED visit it was taken from. #}
+{% if column.key == 'period_from' %}
+    <span data-test="encounter-review-pool-period">{{ row.period_from|format_date(pattern: 'MMMM yyyy') }}</span>
+    <small class="text-secondary d-block">
+        {% if row.latest_visit %}
+            {{ 'encounter.review.pool.latest_visit'|trans({date: row.latest_visit|date('d.m.Y')}, 'encounter') }}
+        {% else %}
+            {{ 'encounter.review.pool.no_visits'|trans({}, 'encounter') }}
+        {% endif %}
+    </small>
+{% endif %}

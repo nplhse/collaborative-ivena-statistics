@@ -14,10 +14,10 @@ State after #1201. Names are the same on the Tools card, the page title and the 
 | Tool (EN / DE) | Category | Topics | Provider (context) | Visible for | Entry |
 |---|---|---|---|---|---|
 | Indication review / Indikations-Review | Matching and review | Indications, Allocations | `IndicationReviewToolProvider` (Allocation) | `IndicationRawReviewVoter::VIEW` (participants) | `/tools/indication-review` |
-| ED match review / Abgleichsprüfung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | `ROLE_ENCOUNTER_BETA`; pages also need encounter grant `REVIEW` or `ROLE_ADMIN` | `/tools/encounter-review` (hospital list) |
-| ED match validation / Abgleichsvalidierung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | as the match review | `/tools/encounter-review?mode=validation` (hospital list) |
+| ED match review / Abgleichsprüfung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | `ROLE_ENCOUNTER_BETA`; pages also need encounter grant `REVIEW` or `ROLE_ADMIN` | `/tools/encounter-review` (data pool per hospital) |
+| ED match validation / Abgleichsvalidierung Notaufnahme | Matching and review | Allocations, Encounter data | `EncounterToolProvider` (ED visit plugin) | as the match review | `/tools/encounter-review?mode=validation` (data pool per hospital) |
 | PZC × MTS plausibility table / Plausibilitätstabelle PZC × MTS | Matching and review | Indications, Encounter data | `EncounterToolProvider` (ED visit plugin) | `ROLE_ENCOUNTER_BETA` and `ROLE_ENCOUNTER_CATALOG_REVIEWER` | `/tools/encounter-plausibility` |
-| Assignment conflicts / Zuordnungskonflikte | Matching and review | Encounter data | `AssignmentConflictToolProvider` (Encounter) | `ROLE_ENCOUNTER_BETA`; pages also need encounter grant `REVIEW` or `ROLE_ADMIN` | `/tools/encounter-assignments` (hospital list) |
+| Assignment conflicts / Zuordnungskonflikte | Matching and review | Encounter data | `AssignmentConflictToolProvider` (Encounter) | `ROLE_ENCOUNTER_BETA`; pages also need encounter grant `REVIEW` or `ROLE_ADMIN` | `/tools/encounter-assignments` (data pool per hospital) |
 | Export allocations / Zuweisungen exportieren | Export data | Allocations | `AllocationExportToolProvider` (Allocation) | `ExportVoter::EXPORT` (owner or grant with the export permission, administrators) | `/tools/allocation-export` (old `/hospitals/export/allocations` answers 404 since v0.4-beta) |
 | Encounter data preparation / Aufbereitung der Behandlungsdaten | Data preparation | Encounter data, Imports | `DataPrepToolProvider` (Encounter) | `ROLE_ENCOUNTER_BETA`, only while a schema contributes to the tool | `/tools/data-prep` (guide and download) |
 
@@ -50,10 +50,20 @@ only topics a user would search the tool by.
 
 ## Differences between the tools
 
-Recorded in #1201 as input for #1402 (shared review components, v0.4-beta); not changed here.
+Recorded in #1201 as input for #1402 (shared review components, v0.4-beta); #1402 updates a bullet once
+that part is the same in every tool.
 
-- **Hospital selection:** the match review and the validation share one hospital list; the assignment
-  conflicts have their own; the indication review and the plausibility table work across hospitals.
+- **Entry page (#1402):** the match review, the validation and the assignment conflicts open on their data
+  pool: a DataTable with one row per hospital the user may review, the tool's counts, search by name and
+  sorting by every column. The hospital name opens that hospital's page. There is no redirect when the user
+  may review only one hospital. The indication review and the plausibility table work across hospitals.
+  Columns:
+  - match review: period (the month of the hospital's latest ED visit, the same default as its worklist) and,
+    for that month, allocations, linked automatically, confirmed, open proposals, conflicts, without proposal
+    and unlinked ED visits, from the same summary as the review overview;
+  - validation: samples, sampled cases, judged cases, open cases and the date of the newest sample;
+  - assignment conflicts: open conflicts, records left unassigned for now and the date of the newest open
+    conflict.
 - **Lists:** the indication worklist and the match review use the DataTable; the validation samples, the
   assignment conflicts and the plausibility table use plain tables.
 - **Page header:** every entry page uses `<twig:PageHeader>`, except the single raw indication page, which

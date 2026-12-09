@@ -10,22 +10,42 @@
                 { label: t('encounter.assignment.title', {}, 'encounter') }
             ]" />
         </twig:block>
+        <twig:block name="context">
+            {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
+        </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
-    <div class="card">
-        <div class="card-body">
-            <p class="text-secondary">{{ 'encounter.assignment.intro'|trans({}, 'encounter') }}</p>
-            {% if hospitals is empty %}
-                <p class="text-secondary mb-0" data-test="encounter-assignment-no-hospitals">{{ 'encounter.assignment.no_hospitals'|trans({}, 'encounter') }}</p>
-            {% else %}
-                <div class="list-group" data-test="encounter-assignment-hospitals">
-                    {% for id, name in hospitals %}
-                        <a class="list-group-item list-group-item-action" href="{{ path('app_tools_encounter_assignments_hospital', {id: id}) }}">{{ name }}</a>
-                    {% endfor %}
-                </div>
-            {% endif %}
+    <turbo-frame id="encounter-assignment-pool" data-turbo-action="advance">
+        <div data-test="encounter-assignment-pool">
+            <twig:DataTable
+                mobileLayout="cards"
+                mobilePrimaryColumn="name"
+                mobileBreakpoint="lg"
+                :paginator="paginator"
+                paginationRoute="app_tools_encounter_assignments"
+                :sortBy="sortBy"
+                :orderBy="orderBy"
+                :columns="columns"
+                rowTestId="encounter-pool-row"
+                emptyTitle="{{ (search is not empty ? 'empty.filtered.title' : 'encounter.assignment.no_hospitals')|trans({}, search is not empty ? 'shared' : 'encounter') }}"
+                emptyDescription="{{ search is not empty ? 'empty.filtered.description'|trans({}, 'shared') : '' }}"
+                emptyIcon="{{ search is not empty ? 'tabler:filter-off' : 'tabler:building-hospital' }}"
+            >
+                <twig:block name="search">
+                    {{ include('@Shared/components/data_table/_search_form.html.twig', {
+                        form_id: 'encounter-assignment-pool-search',
+                        action: path('app_tools_encounter_assignments'),
+                        frame: 'encounter-assignment-pool',
+                    }) }}
+                </twig:block>
+                <twig:block name="empty_actions">
+                    {% if search is not empty %}
+                        <a class="btn btn-primary" href="{{ path('app_tools_encounter_assignments', data_table_view_query()) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                    {% endif %}
+                </twig:block>
+            </twig:DataTable>
         </div>
-    </div>
+    </turbo-frame>
 {% endblock %}
