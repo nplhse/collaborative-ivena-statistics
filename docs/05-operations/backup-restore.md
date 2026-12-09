@@ -141,7 +141,7 @@ A backup made before the media storage (ADR 039) holds the media as flat files (
 `originals/`) and a database without storage keys. Releases from v0.4-beta on can no longer move such files
 (#1450): restore the backup with a **v0.3 release first**, then follow its guide (this section of
 `docs/05-operations/backup-restore.md` in v0.3: migrations, `app:media:migrate-storage --legacy-dir=<storage root>`,
-`app:media:rewrite-content-urls --apply`, `app:media:check --full`). Once every media item is in the storage, upgrade
+`app:media:rewrite-content-urls --apply`, `app:media:verify --full --apply`). Once every media item is in the storage, upgrade
 to the current release. Its migrations stop with a message while a media item has no storage key.
 
 ## Make targets

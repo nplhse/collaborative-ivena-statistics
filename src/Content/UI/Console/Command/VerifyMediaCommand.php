@@ -14,14 +14,15 @@ use Symfony\Component\Console\Helper\Helper;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Runs the media integrity check by hand (ADR 039); the scheduler runs it daily. Exits with 1 when media files are
- * missing or damaged, so it can be used in scripts.
+ * Runs the media integrity check by hand (ADR 039); the scheduler runs it daily. Without --apply it only reports; with
+ * --apply it deletes orphans and stores the result like the scheduled job. Exits with 1 when media files are missing or
+ * damaged, so it can be used in scripts.
  */
 #[AsCommand(
-    name: 'app:media:check',
-    description: 'Check the media files against the media library and remove files no media item refers to.',
+    name: 'app:media:verify',
+    description: 'Verify the media files against the media library and, with --apply, remove files no media item refers to.',
 )]
-final readonly class CheckMediaCommand
+final readonly class VerifyMediaCommand
 {
     private const int LIST_LIMIT = 20;
 
@@ -34,10 +35,11 @@ final readonly class CheckMediaCommand
         SymfonyStyle $io,
         #[Option(description: 'Hash every file instead of the ones verified longest ago', name: 'full')]
         bool $full = false,
-        #[Option(description: 'Only report; delete and store nothing', name: 'dry-run')]
-        bool $dryRun = false,
+        #[Option(description: 'Delete orphans and store the result; without it the command only reports')]
+        bool $apply = false,
     ): int {
-        $io->title('Check media files');
+        $io->title('Verify media files');
+        $dryRun = !$apply;
 
         try {
             $report = $this->checker->check($full, $dryRun);
@@ -79,7 +81,7 @@ final readonly class CheckMediaCommand
             return Command::FAILURE;
         }
 
-        $io->success($dryRun ? 'Dry run finished; nothing was changed.' : 'The media files match the media library.');
+        $io->success($dryRun ? 'Dry run finished; nothing was changed. Re-run with --apply to delete orphans and store the result.' : 'The media files match the media library.');
 
         return Command::SUCCESS;
     }

@@ -579,7 +579,7 @@
       </trans-unit>
       <trans-unit id="NtfMediaIntegrityMessage" resname="admin.media_integrity_problem.message">
         <source>admin.media_integrity_problem.message</source>
-        <target>The media integrity check found {missing, plural, =0 {no missing file} one {one missing file} other {# missing files}} and {damaged, plural, =0 {no damaged file} one {one damaged file} other {# damaged files}}. Pages and posts that use them show broken images or links. Run app:media:check on the server to see which files are affected, and restore them from a backup.</target>
+        <target>The media integrity check found {missing, plural, =0 {no missing file} one {one missing file} other {# missing files}} and {damaged, plural, =0 {no damaged file} one {one damaged file} other {# damaged files}}. Pages and posts that use them show broken images or links. Run app:media:verify on the server to see which files are affected, and restore them from a backup.</target>
       </trans-unit>
       <trans-unit id="NtfMediaIntegrityLabel" resname="admin.media_integrity_problem.label">
         <source>admin.media_integrity_problem.label</source>
@@ -1067,7 +1067,7 @@
       </trans-unit>
       <trans-unit id="d6259e9ee7" resname="admin.media_integrity_problem.email.note">
         <source>admin.media_integrity_problem.email.note</source>
-        <target>Pages and posts that use these files show broken images or links. Run app:media:check on the server to see the files and restore them from a backup.</target>
+        <target>Pages and posts that use these files show broken images or links. Run app:media:verify on the server to see the files and restore them from a backup.</target>
       </trans-unit>
       <trans-unit id="02ee8f7cb9" resname="admin.media_integrity_problem.email.action">
         <source>admin.media_integrity_problem.email.action</source>

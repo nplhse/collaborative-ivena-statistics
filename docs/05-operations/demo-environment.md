@@ -244,7 +244,7 @@ hospital later, also offline:
 
 ```bash
 APP_ENV=demo php bin/console app:geo:prepare-location <slug> --street="…" --postal-code=… --city=… --apply
-APP_ENV=demo php bin/console app:geo:apply-prepared-location <slug> --hospital-id=<id> --apply
+APP_ENV=demo php bin/console app:geo:apply-prepared-location <slug> --hospital=<id> --apply
 ```
 
 Maps use the OpenStreetMap tiles like dev. Without network they drop the basemap by themselves and

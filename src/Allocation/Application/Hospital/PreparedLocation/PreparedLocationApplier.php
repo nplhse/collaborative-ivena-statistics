@@ -73,7 +73,7 @@ final readonly class PreparedLocationApplier
             return new ApplyPreparedLocationReport(
                 success: false,
                 dryRun: $dryRun,
-                error: 'The hospital already has different coordinates. Pass --force to replace them.',
+                error: 'The hospital already has different coordinates. Pass --overwrite to replace them.',
                 rows: $rows,
             );
         }

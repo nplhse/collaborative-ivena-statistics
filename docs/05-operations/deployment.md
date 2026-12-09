@@ -37,7 +37,7 @@ storage on deploy. Since v0.4-beta nothing reads the old directory any more, the
 first deploy of v0.4 the installation must run v0.3 with every file moved; the database migration stops otherwise.
 Once v0.4 runs, `shared/public/uploads/media` (on the demo host `shared/public/uploads/demo`) can be deleted.
 
-**Integrity check.** The scheduler runs `app:media:check` daily at 05:10 (Europe/Berlin): missing or damaged files
+**Integrity check.** The scheduler runs the media integrity check (by hand: `app:media:verify --apply`) daily at 05:10 (Europe/Berlin): missing or damaged files
 show up in the admin dashboard and `/health` (check `media`) and are sent to administrators; files no media item refers
 to are deleted after 24 hours ([media storage](../04-features/content/media-storage.md)).
 
@@ -59,9 +59,9 @@ If the shared directory is empty after a deploy, or after hospital coordinates w
 ```bash
 cd <deploy_path>/current
 php bin/console dbal:run-sql "SELECT id, name FROM state ORDER BY id"
-php bin/console app:geo:geocode-hospitals --state-id=<stateId>
-php bin/console app:geo:geocode-hospitals --state-id=<stateId> --apply --force
-php bin/console app:geo:fetch-isochrones --state-id=<stateId> --apply --force
+php bin/console app:geo:geocode-hospitals --state=<stateId>
+php bin/console app:geo:geocode-hospitals --state=<stateId> --apply --overwrite
+php bin/console app:geo:fetch-isochrones --state=<stateId> --apply --overwrite
 ```
 
 The first geocode run needs `--force` because existing coordinates are city/postal-code centroids. Full operator runbook (new hospitals, address changes, adding a federal state): [hospital-geodata.md](hospital-geodata.md).

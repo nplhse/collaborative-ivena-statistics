@@ -129,8 +129,8 @@ To test real IVENA files locally, replace the synthetic catalog with a private p
 1. `make reset`: synthetic installation.
 2. Copy the private package to `var/reference/catalog.json`.
 3. Stop the workers, then `php bin/console app:dev:reset-operational-data` (dev/test only): deletes allocations, imports, closures, projections, access grants, hospital owners and other data that refers to catalog rows; users and the catalog stay.
-4. `php bin/console app:reference:import --mode=replace --dry-run`, then without `--dry-run`.
-5. `php bin/console app:geo:geocode-hospitals` for missing coordinates, optionally isochrones.
+4. `php bin/console app:reference:import --mode=replace` (preview), then with `--apply`.
+5. `php bin/console app:geo:geocode-hospitals --state=<id> --apply` for missing coordinates, optionally isochrones.
 6. Upload a real IVENA file and import it.
 
 `make reset` returns to the synthetic installation.

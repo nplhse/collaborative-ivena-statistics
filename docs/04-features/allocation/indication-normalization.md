@@ -71,13 +71,13 @@ when the first matcher or the reviewer has no id (#1870).
 Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations keep `indication_normalized_id` NULL and statistics stay empty. Consume the queue or run this command with `--rebuild-projection`.
 
 ```bash
-php bin/console app:allocation:backfill-indications
-php bin/console app:allocation:backfill-indications --dry-run
+php bin/console app:allocation:backfill-indications          # preview: rows that would change
+php bin/console app:allocation:backfill-indications --apply
 ```
 
 | Option | Description |
 |--------|-------------|
-| `--dry-run` | Report without writing |
+| `--apply` | Write the changes; without it the command only reports |
 | `--skip-raw-sync` | Skip raw table sync |
 | `--skip-allocations` | Skip allocation copy |
 | `--rebuild-projection` | Rebuild stats projection after backfill |

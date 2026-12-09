@@ -28,7 +28,7 @@ Public ids are stable across environments; database ids are not. After a restore
 |---|---|
 | `app:reference:export` | Write the database catalog as a package (default `var/reference/catalog-<timestamp>.json`; `--types=` for a partial package, `--notes=`) |
 | `app:reference:validate` | Check a package without importing it (default `var/reference/catalog.json`) |
-| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; `--dry-run`, `--user=` |
+| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; preview unless `--apply`; `--user=<user id>` (default: the user `admin`) |
 | `app:dev:reset-operational-data` | dev/test only: delete the data that blocks a restore |
 | `app:reference:propose-from-rejects` | Report catalog values that import rejects miss |
 
@@ -92,9 +92,9 @@ php bin/console app:reference:validate --source=var/reference/catalog-<timestamp
 php bin/console doctrine:migrations:migrate -n
 # create the admin user
 cp /path/to/private-catalog/catalog.json var/reference/catalog.json
-php bin/console app:reference:import --mode=replace --dry-run
-php bin/console app:reference:import --mode=replace
-php bin/console app:geo:geocode-hospitals   # only fills missing coordinates
+php bin/console app:reference:import --mode=replace            # preview
+php bin/console app:reference:import --mode=replace --apply
+php bin/console app:geo:geocode-hospitals --state=<id> --apply   # only fills missing coordinates
 ```
 
 Imported hospitals do not participate and have no owner; enable participation and assign owners in that environment.
@@ -108,9 +108,9 @@ make reset                                  # synthetic installation
 cp /path/to/private-catalog/catalog.json var/reference/catalog.json
 php bin/console app:dev:reset-operational-data --dry-run
 php bin/console app:dev:reset-operational-data
-php bin/console app:reference:import --mode=replace --dry-run
-php bin/console app:reference:import --mode=replace
-php bin/console app:geo:geocode-hospitals   # only fills missing coordinates
+php bin/console app:reference:import --mode=replace            # preview
+php bin/console app:reference:import --mode=replace --apply
+php bin/console app:geo:geocode-hospitals --state=<id> --apply   # only fills missing coordinates
 ```
 
 Then upload and import a real IVENA file. Stop the workers first; reset and restore refuse while queues hold messages, and they share one lock.
@@ -146,7 +146,7 @@ Export a partial package where the rows exist (`--types=occasion,infection`) and
 Add the missing values through the admin pages, then requeue the listed imports:
 
 ```bash
-php bin/console app:reference:propose-from-rejects --output=var/export/reference-from-rejects
+php bin/console app:reference:propose-from-rejects --output-dir=var/export/reference-from-rejects
 # add the values from report.md through the admin pages
 php bin/console app:import:requeue-all --import="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)"           # preview
 php bin/console app:import:requeue-all --import="$(cat var/export/reference-from-rejects/requeue-import-ids.txt)" --apply

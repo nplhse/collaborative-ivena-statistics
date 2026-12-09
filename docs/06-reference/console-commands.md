@@ -20,10 +20,10 @@ Examples: `app:import:start`, `app:statistics:rebuild-projection`. Geographic en
 | Pattern | When to use | Examples |
 |---|---|---|
 | Positional argument | Single required entity ID for a one-entity command | `app:import:start <importId>` |
-| `--<entity>-id` | Optional or filter scoping | `--hospital-id`, `--user-id`, `--only-id`, `--page-id` |
+| `--<entity>=<id>` | Optional or filter scoping, always the integer ID | `--hospital`, `--dispatch-area`, `--state`, `--import`, `--user`, `--page-id` |
 | `--dry-run` | Preview destructive or write operations without persisting | Backfill, requeue, deduplicate |
 
-**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location`, `app:geo:apply-prepared-location`, `app:kpi:aggregate`, `app:analytics:aggregate`, `app:storage:analyze`, `app:notification:reconcile`, `app:statistics:rebuild-projection`, `app:statistics:rebuild-closure-volume-projection`, `app:statistics:refresh-mviews` `app:research:grant-export-access`, `app:import:requeue-all`, `app:import:discard-failed-rows`, `app:statistics:closure-rebuild-requests` (its actions), `app:statistics:deduplicate-projection` and `app:statistics:explorer-views:sync` (`--apply` to write). The remaining commands follow in #953.
+**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location`, `app:geo:apply-prepared-location`, `app:kpi:aggregate`, `app:analytics:aggregate`, `app:storage:analyze`, `app:notification:reconcile`, `app:statistics:rebuild-projection`, `app:statistics:rebuild-closure-volume-projection`, `app:statistics:refresh-mviews` `app:research:grant-export-access`, `app:import:requeue-all`, `app:import:discard-failed-rows`, `app:statistics:closure-rebuild-requests` (its actions), `app:statistics:deduplicate-projection`, `app:statistics:explorer-views:sync`, `app:reference:import`, `app:media:verify` and `app:allocation:backfill-indications` (`--apply` to write). The remaining commands follow in #953.
 
 ### Output
 
@@ -68,7 +68,7 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 | Command | Purpose |
 |---|---|
-| `app:reference:import` | Import a JSON reference catalog package (`--source=`, default `catalog.json` in `app.backup.reference_dir`, i.e. `var/reference/catalog.json`). `--mode=add` (default) validates it, matches rows by id then natural key, creates missing rows with the package ids and never changes existing ones; one conflict stops it before any write. `--mode=replace` restores the whole catalog from a complete package in one transaction; it refuses while operational data, permissions, projections or saved views refer to the catalog, while queues hold messages, or while another restore or reset runs. `--dry-run` prints the plan; `--user=` sets `createdBy`. Clears the reference data cache. See [../04-features/import/reference-catalog.md](../04-features/import/reference-catalog.md). |
+| `app:reference:import` | Import a JSON reference catalog package (`--source=`, default `catalog.json` in `app.backup.reference_dir`, i.e. `var/reference/catalog.json`). `--mode=add` (default) validates it, matches rows by id then natural key, creates missing rows with the package ids and never changes existing ones; one conflict stops it before any write. `--mode=replace` restores the whole catalog from a complete package in one transaction; it refuses while operational data, permissions, projections or saved views refer to the catalog, while queues hold messages, or while another restore or reset runs. without `--apply` only a preview prints the plan; `--user=` sets `createdBy`. Clears the reference data cache. See [../04-features/import/reference-catalog.md](../04-features/import/reference-catalog.md). |
 | `app:reference:export` | Write the current DB catalog into one JSON package (`--output=`, default `catalog-<timestamp>.json` in `app.backup.reference_dir`, i.e. `var/reference/`; optional `--types=`, `--notes=`). Rows carry their public ids and refer to each other by id. The package is checked like `app:reference:validate` before it is written; nothing is written when the data has problems. See [ADR 020](../02-architecture/decisions/020-portable-reference-catalog.md). |
 | `app:reference:validate` | Check a JSON reference catalog package (`--source=`, default `catalog.json` in `app.backup.reference_dir`, i.e. `var/reference/catalog.json`) without importing it: format and version, types, field rules, ids, references, counts and checksum. Lists every problem with its path in the file. See [ADR 020](../02-architecture/decisions/020-portable-reference-catalog.md). |
 | `app:reference:propose-from-rejects` | Read-only on rejects: write a report directory (`report.md`, requeue ID list) with catalog values that rejects miss. Add them through the admin pages, then requeue. |
@@ -84,17 +84,17 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 | Command | Purpose |
 |---|---|
-| `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use). After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
+| `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use), with `--apply`; without it the command only counts the rows. After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
 
 ### Geographic data
 
 | Command | Purpose |
 |---|---|
-| `app:geo:geocode-hospitals` | Geocode hospital street addresses via OpenRouteService. Scope: exactly one of `--hospital-id`, `--dispatch-area-id`, `--state-id`. Optional `--participating-only` for area/state. Default: dry-run. Writes only with `--apply`. Existing coordinates are skipped unless `--force`. Runbook: [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md). |
+| `app:geo:geocode-hospitals` | Geocode hospital street addresses via OpenRouteService. Scope: exactly one of `--hospital`, `--dispatch-area`, `--state`. Optional `--participating-only` for area/state. Default: dry-run. Writes only with `--apply`. Existing coordinates are skipped unless `--overwrite`. Runbook: [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md). |
 | `app:geo:fetch-isochrones` | Fetch destination isochrones (5–50 minutes) and store GeoJSON under `var/geo/hospital-isochrones/{stateId}/{publicId}.geojson`. Same scope options as geocode. Skips an existing file only when its stored origin still matches the hospital coordinates. Rate-limit abort is resumable. Runbook: [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md). |
-| `app:geo:prepare-location <slug>` | Prepare a location for offline use (demo): coordinates from an address (`--street`, `--postal-code`, `--city`; geocoded), a manual pin (`--lat`, `--lng`) or an existing hospital (`--from-hospital-id`), plus destination isochrones. Stores `var/geo/prepared-locations/<slug>.json`. Default: dry-run; `--apply` calls OpenRouteService when needed (at most 2 requests) and writes; `--force` replaces an existing slug. Runbook: [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md#prepared-locations-offline-use). |
+| `app:geo:prepare-location <slug>` | Prepare a location for offline use (demo): coordinates from an address (`--street`, `--postal-code`, `--city`; geocoded), a manual pin (`--lat`, `--lng`) or an existing hospital (`--from-hospital`), plus destination isochrones. Stores `var/geo/prepared-locations/<slug>.json`. Default: dry-run; `--apply` calls OpenRouteService when needed (at most 2 requests) and writes; `--overwrite` replaces an existing slug. Runbook: [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md#prepared-locations-offline-use). |
 | `app:geo:list-prepared-locations` | List prepared locations (slug, label, address, coordinates, bands, date). Read-only, offline. |
-| `app:geo:apply-prepared-location <slug> --hospital-id=` | Apply a prepared location to a hospital without network access: sets coordinates, fills an empty address, writes the isochrone file. Default: dry-run; `--apply` writes; different existing coordinates need `--force`. |
+| `app:geo:apply-prepared-location <slug> --hospital=` | Apply a prepared location to a hospital without network access: sets coordinates, fills an empty address, writes the isochrone file. Default: dry-run; `--apply` writes; different existing coordinates need `--overwrite`. |
 
 ### Statistics
 
@@ -137,7 +137,7 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 | Command | Purpose |
 |---|---|
-| `app:media:check` | Check the media files against the media library (existence, size, rolling SHA-256; `--full` hashes all) and delete files no media item refers to after 24 hours (`--dry-run` only reports). Exit code `1` when files are missing or damaged. The scheduler runs it daily. See [../04-features/content/media-storage.md](../04-features/content/media-storage.md). |
+| `app:media:verify` | Verify the media files against the media library (existence, size, rolling SHA-256; `--full` hashes all) and, with `--apply`, delete files no media item refers to after 24 hours and store the result; without it the command only reports. Exit code `1` when files are missing or damaged. The scheduler runs the same check daily. See [../04-features/content/media-storage.md](../04-features/content/media-storage.md). |
 
 ### User
 
@@ -187,6 +187,6 @@ Some commands mirror scheduled Messenger jobs:
 | Daily 08:00 Europe/Berlin | `SendMonthlySubmissionRemindersMessage` | `app:reminder:preview --hospital-id=ID --send` (per hospital) |
 | Daily 02:15 Europe/Berlin | `AggregateDailyAnalyticsMessage` | `app:analytics:aggregate --apply` (yesterday + cleanup; the job also catches up older days) |
 | Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --apply` |
-| Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:check` |
+| Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:verify --apply` |
 | Daily 05:40 Europe/Berlin | `CleanUpReactionsMessage` | none ([reactions](../04-features/content/reactions.md#cleanup)) |
 | Hourly at minute 17 | `ReconcileNotificationsMessage` | `app:notification:reconcile --apply` (last 24 hours) |

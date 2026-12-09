@@ -15,7 +15,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:geo:apply-prepared-location',
-    description: 'Apply a prepared location to a hospital without network access (default: dry-run preview).',
+    description: 'Apply a prepared location to a hospital without network access (preview unless --apply).',
 )]
 final readonly class ApplyPreparedLocationCommand
 {
@@ -29,23 +29,17 @@ final readonly class ApplyPreparedLocationCommand
         SymfonyStyle $io,
         #[Argument(description: 'Slug of the prepared location', name: 'slug')]
         string $slug,
-        #[Option(description: 'Hospital (Doctrine ID) that receives the location', name: 'hospital-id')]
+        #[Option(description: 'Hospital (ID) that receives the location', name: 'hospital')]
         ?int $hospitalId = null,
-        #[Option(description: 'Preview the changes (default)', name: 'dry-run')]
-        bool $dryRun = false,
-        #[Option(description: 'Write coordinates, empty address and isochrone file', name: 'apply')]
+        #[Option(description: 'Write coordinates, empty address and isochrone file; without it the command only previews', name: 'apply')]
         bool $apply = false,
-        #[Option(description: 'Replace different existing coordinates', name: 'force')]
-        bool $force = false,
+        #[Option(description: 'Replace different existing coordinates', name: 'overwrite')]
+        bool $overwrite = false,
     ): int {
-        if ($apply && $dryRun) {
-            $io->warning('Both --apply and --dry-run were passed; --apply takes precedence.');
-        }
-
         if (null === $hospitalId) {
-            $io->error('Specify --hospital-id.');
+            $io->error('Specify --hospital.');
 
-            return Command::FAILURE;
+            return Command::INVALID;
         }
 
         $hospital = $this->hospitalLookup->findById($hospitalId);
@@ -56,7 +50,7 @@ final readonly class ApplyPreparedLocationCommand
         }
 
         $io->title(sprintf('Apply prepared location "%s" to %s', $slug, $hospital->getName() ?? '#'.$hospitalId));
-        $report = $this->applier->run($slug, $hospital, $apply, $force);
+        $report = $this->applier->run($slug, $hospital, $apply, $overwrite);
 
         if ([] !== $report->rows) {
             $io->table(['Field', 'Hospital', 'Prepared', 'Status'], $report->rows);

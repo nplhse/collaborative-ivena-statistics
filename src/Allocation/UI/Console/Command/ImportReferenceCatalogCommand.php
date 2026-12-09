@@ -30,7 +30,7 @@ use Symfony\Component\Filesystem\Path;
 
 #[AsCommand(
     name: 'app:reference:import',
-    description: 'Import a reference catalog package (JSON): add missing rows, or restore the whole catalog (ADR 020).',
+    description: 'Import a reference catalog package (JSON): add missing rows, or restore the whole catalog (ADR 020; preview unless --apply).',
 )]
 final readonly class ImportReferenceCatalogCommand
 {
@@ -57,15 +57,24 @@ final readonly class ImportReferenceCatalogCommand
         $source = null === $input->source
             ? Path::join($this->referenceDir, 'catalog.json')
             : (Path::isAbsolute($input->source) ? $input->source : Path::join($this->projectDir, $input->source));
+        if (null !== $input->user && (!ctype_digit(trim($input->user)) || 0 === (int) trim($input->user))) {
+            $io->error(sprintf('--user expects the ID of a user, not "%s".', $input->user));
+
+            return Command::INVALID;
+        }
+
         $user = $this->resolveUser($input->user);
         if (!$user instanceof User) {
-            $io->error(sprintf('No user found for "%s". Create a user first or pass --user=.', $input->user));
+            $io->error(null === $input->user
+                ? 'No user "admin" found. Create a user first or pass --user=<user id>.'
+                : sprintf('No user found with ID %d.', (int) trim($input->user)));
 
             return Command::FAILURE;
         }
+        $dryRun = !$input->apply;
 
         $io->title('Import reference catalog');
-        $io->writeln(sprintf('Source: %s | Mode: %s%s', $source, $input->mode->value, $input->dryRun ? ' (dry run)' : ''));
+        $io->writeln(sprintf('Source: %s | Mode: %s%s', $source, $input->mode->value, $dryRun ? ' (dry run)' : ''));
 
         $result = $this->reader->read($source);
         if (!$result->isValid()) {
@@ -76,8 +85,8 @@ final readonly class ImportReferenceCatalogCommand
         }
 
         return ReferenceCatalogImportMode::Replace === $input->mode
-            ? $this->replace($io, $result->package, $user, $input->dryRun)
-            : $this->add($io, $result->package, $user, $input->dryRun);
+            ? $this->replace($io, $result->package, $user, $dryRun)
+            : $this->add($io, $result->package, $user, $dryRun);
     }
 
     private function add(SymfonyStyle $io, ReferenceCatalogPackage $package, User $user, bool $dryRun): int
@@ -99,7 +108,7 @@ final readonly class ImportReferenceCatalogCommand
         }
 
         if ($dryRun) {
-            $io->success(sprintf('Dry run: %d row(s) would be created. Run again without --dry-run to import.', $plan->createCount()));
+            $io->success(sprintf('Dry run: %d row(s) would be created. Re-run with --apply to import.', $plan->createCount()));
 
             return Command::SUCCESS;
         }
@@ -161,7 +170,7 @@ final readonly class ImportReferenceCatalogCommand
             }
 
             if ($dryRun) {
-                $io->success('Dry run: no blockers. Run again without --dry-run to restore.');
+                $io->success('Dry run: no blockers. Re-run with --apply to restore.');
 
                 return Command::SUCCESS;
             }
@@ -214,11 +223,10 @@ final readonly class ImportReferenceCatalogCommand
         ));
     }
 
-    private function resolveUser(string $identifier): ?User
+    private function resolveUser(?string $userId): ?User
     {
-        $identifier = '' === trim($identifier) ? 'admin' : trim($identifier);
-
-        return $this->userRepository->findOneBy(['username' => $identifier])
-            ?? $this->userRepository->findOneBy(['email' => mb_strtolower($identifier)]);
+        return null === $userId
+            ? $this->userRepository->findOneBy(['username' => 'admin'])
+            : $this->userRepository->find((int) trim($userId));
     }
 }
