@@ -9,7 +9,7 @@ use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Repository\AllocationRepository;
 use App\Import\Domain\Entity\Import;
-use App\Shared\Domain\Traits\HasPublicId;
+use App\Shared\Domain\Traits\HasRequiredPublicId;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -28,7 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_allocation_secondary_transport', columns: ['secondary_transport_id'])]
 class Allocation
 {
-    use HasPublicId;
+    use HasRequiredPublicId;
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
