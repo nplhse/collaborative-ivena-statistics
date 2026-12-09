@@ -1,8 +1,8 @@
 # Personal data inventory
 
 Every place where the platform stores personal data or a reference to an account, and what happens to it when an
-account is removed. The rule behind the table is [ADR 052](../../02-architecture/decisions/052-account-removal-by-anonymisation-in-place.md)
-(decision D6 on #553). The overview of stored data for users (#1576) and the anonymisation (#553, #1575) use this
+account is removed. The rule behind the table is [ADR 052](../../02-architecture/decisions/052-account-removal-by-pseudonymisation-in-place.md)
+(decision D6 on #553). The overview of stored data for users (#1576) and the pseudonymisation (#553, #1575) use this
 list; a test is planned to fail when a new personal field or a new reference to `user` is added without an entry
 here (#1576).
 
@@ -10,11 +10,15 @@ Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated s
 including tables without an entity; all columns whose name or content can hold personal data) and the security,
 session, rate limiter, logging and analytics configuration.
 
+Removing an account is a pseudonymisation, not an anonymisation: the account id and the references to it stay and
+are personal data in pseudonymised form (ADR 052, *Terminology*). Only administrators see the id of a removed
+account (ADR 052, section 2).
+
 ## Treatment
 
 | Code | Meaning on account removal |
 |------|----------------------------|
-| **A** | anonymised in place: the row stays, the personal values are replaced or cleared |
+| **A** | cleared in place: the row stays, the personal values are replaced or cleared |
 | **D** | deleted |
 | **K** | kept; the reference to the account stays and shows "Deleted user" / "Gelöschter Benutzer" |
 | **E** | expires on its own within the stated time; not touched |
@@ -87,7 +91,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | research (ADR 045): `data_request` (`requester_id`), `data_request_version` (`created_by_id`), `data_request_comment` (`author_id`), `data_request_event` (`actor_id`), `data_request_vote` (`voter_id`), `data_request_round` (`opened_by_id`), `data_request_query_version` (`created_by_id`), `data_request_release` (`recipient_id`, `created_by_id`), `data_request_exclusion` (`member_id`, `recorded_by_id`), `data_request_export_download` (`user_id`) | the Board's decisions stay traceable; active releases to the person end and the person's open requests are withdrawn (Q4) |
 | `feedback` | `submitted_by_id`, `classified_by_id`, `answered_by_id`; values see below |
 
-## Personal values outside the account row (anonymised)
+## Personal values outside the account row (cleared)
 
 | Place | Content | Treatment |
 |-------|---------|-----------|
@@ -95,9 +99,10 @@ These rows describe what the person did for a hospital, the project or the Board
 | `audit_log.changes` of entries about the account (`entity_class` = `User`, `entity_id` = id) | `username`, `email`, `displayName`, `locale` in clear text (password, TOTP secret and backup codes are already masked) | **A** → old and new values replaced by `null` |
 | `audit_log.changes` of `MonthlyReminderDispatch` entries with the old address | `recipientEmail` | **A** → replaced by `null` |
 | `audit_log.changes` of `CookieConsent` entries of the account | `subjectId`, `preferences` | **A** → replaced by `null` |
-| `audit_log.actor_id` | who acted | **K** (D10) |
-| `monthly_reminder_dispatch.recipient_email` | copy of the owner's address | **A** → `''` where it equals the old address; replaced by the account id (ADR 052, section 7) |
-| `notification.parameters.username` of other people's notifications (registration, feedback received, hospital assignment requests, encounter key change) | the person's username | **A** → `null`; replaced by the account id, the name is read when displayed (ADR 052, section 7) |
+| `audit_log.actor_id` | who acted | **K**, the pseudonymous historical reference (D10, ADR 052 section 8) |
+| audit entry `user.account_removed` | proof of the removal: trigger, routine version, outcome | **K**, written by the removal without any cleared value (ADR 052, section 5) |
+| `monthly_reminder_dispatch.recipient_email` | copy of the owner's address | **A** → `''` where it equals the old address; replaced by the account id (ADR 052, section 10) |
+| `notification.parameters.username` of other people's notifications (registration, feedback received, hospital assignment requests, encounter key change) | the person's username | **A** → `null`; replaced by the account id, the name is read when displayed (ADR 052, section 10) |
 | `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay the `message` text stays, like comments (Q7) |
 | `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**; decided: **K**, with comment (Q8) |
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |
@@ -118,4 +123,5 @@ These rows describe what the person did for a hospital, the project or the Board
 Names of the person can appear in free text written by others or by the person: blog posts and comments, data
 request texts (`data_request_version.recipients`, `description`, comments), feedback messages and answers,
 assignment request comments, `allocation.notes` (IVENA free text, #1571). The removal does not search free text;
-the content stays as written (D6 keeps posts and comments, Q7).
+the content stays as written (D6 keeps posts and comments, Q7). On a justified request an administrator redacts
+single personal details by hand (ADR 052, section 6).
