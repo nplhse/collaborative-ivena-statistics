@@ -97,7 +97,7 @@ final class CurationPackageCommandTest extends KernelTestCase
         )));
         $tester = $this->command('app:encounter:curation:import');
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file, '--apply' => true]));
 
         $display = $this->flat($tester->getDisplay());
         self::assertStringContainsString('Another curated diagram has this code on the target.', $display);

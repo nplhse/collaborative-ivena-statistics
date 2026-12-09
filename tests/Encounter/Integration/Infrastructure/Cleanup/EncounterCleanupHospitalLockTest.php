@@ -60,7 +60,7 @@ final class EncounterCleanupHospitalLockTest extends KernelTestCase
         $this->runOn($writer, EncounterInsertStatement::forVisit($this->twoSessionEntityManager(), $this->raceVisit(), $encounter));
         // The cleanup runs as its own process with its own connection, as the scheduled job does.
         $process = proc_open(
-            [\PHP_BINARY, 'bin/console', 'app:encounter:clean-up', '--hospital='.$hospital, '--env=test', '--no-interaction'],
+            [\PHP_BINARY, 'bin/console', 'app:encounter:clean-up', '--hospital='.$hospital, '--apply', '--env=test', '--no-interaction'],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             \dirname(__DIR__, 5),
