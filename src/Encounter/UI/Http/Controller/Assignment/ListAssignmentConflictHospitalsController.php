@@ -7,7 +7,10 @@ namespace App\Encounter\UI\Http\Controller\Assignment;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
+use App\Encounter\UI\Navigation\AssignmentConflictToolProvider;
 use App\Encounter\UI\Twig\AssignmentPoolColumns;
+use App\Shared\Application\Navigation\Tool\ToolRegistry;
+use App\Shared\Application\Navigation\Tool\ToolTopic;
 use App\Shared\UI\Twig\DataTable\DataTableArrayRows;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,8 +24,9 @@ use Symfony\UX\Pagination\PaginatorInterface;
 /**
  * Entry of the assignment conflicts (ADR 037): the data pool as a table, one row per hospital the user may
  * review (grant action REVIEW, or every hospital with open conflicts for administrators, who hold REVIEW
- * implicitly, ADR 028), with its open conflicts, deferred records and newest open conflict (#1402). The table
- * also shows a single hospital; its name opens the hospital's conflict list.
+ * implicitly, ADR 028), with its open conflicts, deferred records and newest open conflict (#1402), next to the
+ * overall status and the related encounter tools. The table also shows a single hospital; its name opens the
+ * hospital's conflict list.
  */
 #[IsGranted('ROLE_ENCOUNTER_BETA')]
 final class ListAssignmentConflictHospitalsController extends AbstractController
@@ -34,6 +38,7 @@ final class ListAssignmentConflictHospitalsController extends AbstractController
         private readonly EncounterAccessGrantRepositoryInterface $grantRepository,
         private readonly AssignmentConflictReaderInterface $conflicts,
         private readonly PaginatorInterface $paginator,
+        private readonly ToolRegistry $tools,
     ) {
     }
 
@@ -77,6 +82,11 @@ final class ListAssignmentConflictHospitalsController extends AbstractController
             'search' => $search,
             'sortBy' => \in_array($sortBy, AssignmentPoolColumns::SORT_KEYS, true) ? $sortBy : AssignmentPoolColumns::DEFAULT_SORT_BY,
             'orderBy' => $orderBy,
+            'totals' => [
+                'open' => array_sum(array_column($rows, 'open')),
+                'deferred' => array_sum(array_column($rows, 'deferred')),
+            ],
+            'relatedTools' => $this->tools->relatedTools(AssignmentConflictToolProvider::ASSIGNMENTS, ToolTopic::Encounters),
         ]);
     }
 }

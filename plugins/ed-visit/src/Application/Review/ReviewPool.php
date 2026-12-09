@@ -28,7 +28,7 @@ final readonly class ReviewPool
      * @return list<array{
      *     id: int, name: string, latest_visit: ?\DateTimeImmutable, period_from: \DateTimeImmutable,
      *     allocations: int, automatic: int, confirmed: int, proposed: int, conflicts: int, no_proposal: int,
-     *     visits_unlinked: int
+     *     linked: int, open: int, linked_share: ?float, visits_unlinked: int
      * }>
      */
     public function rows(array $hospitals): array
@@ -49,6 +49,9 @@ final readonly class ReviewPool
                 'proposed' => $summary['proposed'],
                 'conflicts' => $summary['conflicts'],
                 'no_proposal' => $summary['no_proposal'],
+                'linked' => $summary['allocations'] - $summary['proposed'] - $summary['no_proposal'],
+                'open' => $summary['proposed'] + $summary['no_proposal'],
+                'linked_share' => $summary['allocations'] > 0 ? ($summary['allocations'] - $summary['proposed'] - $summary['no_proposal']) / $summary['allocations'] : null,
                 'visits_unlinked' => $summary['visits_total'] - $summary['visits_linked'],
             ];
         }

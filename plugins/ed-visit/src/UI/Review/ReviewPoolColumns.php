@@ -13,33 +13,22 @@ final class ReviewPoolColumns
     public const string DEFAULT_SORT_BY = 'name';
 
     /** @var list<string> */
-    public const array REVIEW_SORT_KEYS = ['name', 'period_from', 'allocations', 'automatic', 'confirmed', 'proposed', 'conflicts', 'no_proposal', 'visits_unlinked'];
+    public const array REVIEW_SORT_KEYS = ['name', 'linked_share', 'open', 'visits_unlinked'];
 
     /** @var list<string> */
-    public const array VALIDATION_SORT_KEYS = ['name', 'samples', 'items', 'judged', 'open', 'latest_sample'];
+    public const array VALIDATION_SORT_KEYS = ['name', 'samples', 'judged_share', 'open'];
 
     /**
      * @return list<array<string, mixed>>
      */
     public static function review(): array
     {
+        $cell = '@EdVisit/review/_pool_cell.html.twig';
+
         return [
-            self::hospital('app_tools_encounter_review_hospital'),
-            [
-                'key' => 'period_from',
-                'type' => 'custom',
-                'label' => 'encounter.review.pool.period',
-                'labelDomain' => 'encounter',
-                'cellTemplate' => '@EdVisit/review/_pool_cell.html.twig',
-                'sortable' => true,
-                'sortKey' => 'period_from',
-            ],
-            self::count('allocations', 'encounter.review.pool.allocations'),
-            self::count('automatic', 'encounter.review.pool.automatic'),
-            self::count('confirmed', 'encounter.review.pool.confirmed'),
-            self::count('proposed', 'encounter.review.pool.proposed'),
-            self::count('conflicts', 'encounter.review.pool.conflicts'),
-            self::count('no_proposal', 'encounter.review.pool.no_proposal'),
+            ['key' => 'name', 'type' => 'custom', 'label' => 'label.hospital', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'name'],
+            ['key' => 'linked', 'type' => 'custom', 'label' => 'encounter.review.pool.linked', 'labelDomain' => 'encounter', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'linked_share'],
+            ['key' => 'open', 'type' => 'custom', 'label' => 'encounter.review.pool.open', 'labelDomain' => 'encounter', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'open'],
             self::count('visits_unlinked', 'encounter.review.pool.visits_unlinked'),
         ];
     }
@@ -49,41 +38,13 @@ final class ReviewPoolColumns
      */
     public static function validation(): array
     {
-        return [
-            self::hospital('app_tools_encounter_validation'),
-            self::count('samples', 'encounter.validation.pool.samples'),
-            self::count('items', 'encounter.validation.pool.items'),
-            self::count('judged', 'encounter.validation.pool.judged'),
-            self::count('open', 'encounter.validation.pool.open'),
-            [
-                'key' => 'latest_sample',
-                'type' => 'datetime',
-                'label' => 'encounter.validation.pool.latest_sample',
-                'labelDomain' => 'encounter',
-                'property' => 'latest_sample',
-                'format' => 'd.m.Y',
-                'emptyValue' => '–',
-                'nowrap' => true,
-                'sortable' => true,
-                'sortKey' => 'latest_sample',
-            ],
-        ];
-    }
+        $cell = '@EdVisit/validation/_pool_cell.html.twig';
 
-    /**
-     * @return array<string, mixed>
-     */
-    private static function hospital(string $route): array
-    {
         return [
-            'key' => 'name',
-            'type' => 'link',
-            'label' => 'label.hospital',
-            'property' => 'name',
-            'sortable' => true,
-            'sortKey' => 'name',
-            'route' => $route,
-            'routeParams' => ['id' => 'id'],
+            ['key' => 'name', 'type' => 'custom', 'label' => 'label.hospital', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'name'],
+            self::count('samples', 'encounter.validation.pool.samples'),
+            ['key' => 'judged', 'type' => 'custom', 'label' => 'encounter.validation.pool.judged', 'labelDomain' => 'encounter', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'judged_share'],
+            self::count('open', 'encounter.validation.pool.open'),
         ];
     }
 

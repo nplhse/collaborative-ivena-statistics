@@ -789,7 +789,8 @@ none linked to another visit than the reference.
 
 Implemented in #1054. Pages under `/tools/encounter-review` (Tools card "ED match review"): beta role + encounter
 grant `REVIEW` on the hospital, or `ROLE_ADMIN`. The entry page shows the data pool as a table, one row per
-reviewable hospital with its counts for the month of its latest visit, also for a single hospital (#1402,
+reviewable hospital with its linked and open allocations for the month of its latest visit, next to an overall
+status donut and the related encounter tools, also for a single hospital (#1402,
 [tools.md](../tools.md#differences-between-the-tools)); administrators see every hospital with encounter data. Another hospital's page answers 403, an allocation
 of another hospital under one's own hospital 404.
 
@@ -908,7 +909,7 @@ chain A–V + B–W gives one link more and 6 + 7 − 9 = 4 points more.
 
 Implemented in #1057 (ADR 030, "Quality check"). Pages under `/tools/encounter-review/{hospital}/validation`,
 linked from the review overview and from the entry page `/tools/encounter-review?mode=validation`, which
-lists the samples, cases, judged and open cases of each reviewable hospital (#1402); access as the review
+lists the samples and the judged and open cases of each reviewable hospital (#1402); access as the review
 (beta role + encounter grant `REVIEW`, or `ROLE_ADMIN`).
 
 **Sample** (`MatchValidator::draw()`, populations from `ValidationSampleQuery`): for a period (whole days,

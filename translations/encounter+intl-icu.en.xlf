@@ -989,9 +989,97 @@
         <source>encounter.review.no_hospitals</source>
         <target>You may not review links for any hospital. The hospital owner can grant the encounter access "Review matches".</target>
       </trans-unit>
-      <trans-unit id="Enc7AE2C768" resname="encounter.review.pool.period">
-        <source>encounter.review.pool.period</source>
-        <target>Period</target>
+      <trans-unit id="EncE69C2577" resname="encounter.validation.pool.latest_sample_on">
+        <source>encounter.validation.pool.latest_sample_on</source>
+        <target>Latest sample {date}</target>
+      </trans-unit>
+      <trans-unit id="Enc016BF005" resname="encounter.validation.pool.no_samples">
+        <source>encounter.validation.pool.no_samples</source>
+        <target>No sample yet</target>
+      </trans-unit>
+      <trans-unit id="EncA0DC9B2B" resname="encounter.validation.pool.judged_of">
+        <source>encounter.validation.pool.judged_of</source>
+        <target>{judged, number} of {items, number}</target>
+      </trans-unit>
+      <trans-unit id="Enc6A1ECBD6" resname="encounter.validation.pool.cases">
+        <source>encounter.validation.pool.cases</source>
+        <target>Cases</target>
+      </trans-unit>
+      <trans-unit id="EncF63DEDC9" resname="encounter.validation.pool.status_help">
+        <source>encounter.validation.pool.status_help</source>
+        <target>Cases of all samples of the hospitals in the table.</target>
+      </trans-unit>
+      <trans-unit id="EncFC78A281" resname="encounter.assignment.pool.newest_open_on">
+        <source>encounter.assignment.pool.newest_open_on</source>
+        <target>Newest conflict {date}</target>
+      </trans-unit>
+      <trans-unit id="Enc786B83E7" resname="encounter.assignment.pool.no_open">
+        <source>encounter.assignment.pool.no_open</source>
+        <target>No open conflicts</target>
+      </trans-unit>
+      <trans-unit id="EncFEB1155C" resname="encounter.assignment.pool.records">
+        <source>encounter.assignment.pool.records</source>
+        <target>Records</target>
+      </trans-unit>
+      <trans-unit id="Enc01E0C9BF" resname="encounter.assignment.pool.status_help">
+        <source>encounter.assignment.pool.status_help</source>
+        <target>Records of the hospitals in the table that could not be assigned to one encounter.</target>
+      </trans-unit>
+      <trans-unit id="Enc258C5530" resname="encounter.assignment.pool.no_records">
+        <source>encounter.assignment.pool.no_records</source>
+        <target>No conflicts and no records left unassigned.</target>
+      </trans-unit>
+      <trans-unit id="EncADE34439" resname="encounter.review.pool.linked">
+        <source>encounter.review.pool.linked</source>
+        <target>Linked</target>
+      </trans-unit>
+      <trans-unit id="Enc95931DBE" resname="encounter.review.pool.open">
+        <source>encounter.review.pool.open</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Enc35C73B72" resname="encounter.review.pool.linked_of">
+        <source>encounter.review.pool.linked_of</source>
+        <target>{linked, number} of {total, number}</target>
+      </trans-unit>
+      <trans-unit id="Enc9CD0AF30" resname="encounter.review.pool.linked_detail">
+        <source>encounter.review.pool.linked_detail</source>
+        <target>{automatic, number} automatic · {confirmed, number} confirmed</target>
+      </trans-unit>
+      <trans-unit id="EncA43E1603" resname="encounter.review.pool.no_allocations">
+        <source>encounter.review.pool.no_allocations</source>
+        <target>No allocations</target>
+      </trans-unit>
+      <trans-unit id="EncCB1AADD5" resname="encounter.review.pool.conflicts_badge">
+        <source>encounter.review.pool.conflicts_badge</source>
+        <target>{count, plural, one {# conflict} other {# conflicts}}</target>
+      </trans-unit>
+      <trans-unit id="EncFE13B970" resname="encounter.review.pool.open_detail">
+        <source>encounter.review.pool.open_detail</source>
+        <target>{proposed, number} with proposal · {none, number} without</target>
+      </trans-unit>
+      <trans-unit id="Enc4CCCC397" resname="encounter.review.pool.nothing_open">
+        <source>encounter.review.pool.nothing_open</source>
+        <target>Nothing open</target>
+      </trans-unit>
+      <trans-unit id="Enc73E60CBD" resname="encounter.review.pool.status_help">
+        <source>encounter.review.pool.status_help</source>
+        <target>Allocations of all hospitals in the table, each in the month of its latest ED visit.</target>
+      </trans-unit>
+      <trans-unit id="Enc6E0438D7" resname="encounter.review.pool.status_open_proposal">
+        <source>encounter.review.pool.status_open_proposal</source>
+        <target>Open proposal</target>
+      </trans-unit>
+      <trans-unit id="EncD15712EC" resname="encounter.review.pool.status_no_proposal">
+        <source>encounter.review.pool.status_no_proposal</source>
+        <target>Without proposal</target>
+      </trans-unit>
+      <trans-unit id="Enc8FC21425" resname="encounter.review.pool.status_automatic">
+        <source>encounter.review.pool.status_automatic</source>
+        <target>Linked automatically</target>
+      </trans-unit>
+      <trans-unit id="Enc6B114A12" resname="encounter.review.pool.status_confirmed">
+        <source>encounter.review.pool.status_confirmed</source>
+        <target>Linked by confirmation</target>
       </trans-unit>
       <trans-unit id="EncDDC296A1" resname="encounter.review.pool.latest_visit">
         <source>encounter.review.pool.latest_visit</source>
@@ -1005,37 +1093,13 @@
         <source>encounter.review.pool.allocations</source>
         <target>Allocations</target>
       </trans-unit>
-      <trans-unit id="EncD7483D48" resname="encounter.review.pool.automatic">
-        <source>encounter.review.pool.automatic</source>
-        <target>Automatic</target>
-      </trans-unit>
-      <trans-unit id="Enc0DFEF20F" resname="encounter.review.pool.confirmed">
-        <source>encounter.review.pool.confirmed</source>
-        <target>Confirmed</target>
-      </trans-unit>
-      <trans-unit id="EncFEE0953A" resname="encounter.review.pool.proposed">
-        <source>encounter.review.pool.proposed</source>
-        <target>Proposals</target>
-      </trans-unit>
-      <trans-unit id="Enc41F3F94C" resname="encounter.review.pool.conflicts">
-        <source>encounter.review.pool.conflicts</source>
-        <target>Conflicts</target>
-      </trans-unit>
-      <trans-unit id="EncD1FAFC97" resname="encounter.review.pool.no_proposal">
-        <source>encounter.review.pool.no_proposal</source>
-        <target>No proposal</target>
-      </trans-unit>
       <trans-unit id="Enc48099029" resname="encounter.review.pool.visits_unlinked">
         <source>encounter.review.pool.visits_unlinked</source>
-        <target>Unlinked visits</target>
+        <target>No allocation</target>
       </trans-unit>
       <trans-unit id="Enc9BC206A3" resname="encounter.validation.pool.samples">
         <source>encounter.validation.pool.samples</source>
         <target>Samples</target>
-      </trans-unit>
-      <trans-unit id="EncA70F32E3" resname="encounter.validation.pool.items">
-        <source>encounter.validation.pool.items</source>
-        <target>Cases</target>
       </trans-unit>
       <trans-unit id="EncCCF5169D" resname="encounter.validation.pool.judged">
         <source>encounter.validation.pool.judged</source>
@@ -1045,10 +1109,6 @@
         <source>encounter.validation.pool.open</source>
         <target>Open</target>
       </trans-unit>
-      <trans-unit id="EncD69B026F" resname="encounter.validation.pool.latest_sample">
-        <source>encounter.validation.pool.latest_sample</source>
-        <target>Latest sample</target>
-      </trans-unit>
       <trans-unit id="EncA92D6284" resname="encounter.assignment.pool.open">
         <source>encounter.assignment.pool.open</source>
         <target>Open conflicts</target>
@@ -1056,10 +1116,6 @@
       <trans-unit id="EncE9FA222B" resname="encounter.assignment.pool.deferred">
         <source>encounter.assignment.pool.deferred</source>
         <target>Left unassigned for now</target>
-      </trans-unit>
-      <trans-unit id="Enc281F07BA" resname="encounter.assignment.pool.newest_open">
-        <source>encounter.assignment.pool.newest_open</source>
-        <target>Newest conflict</target>
       </trans-unit>
       <trans-unit id="Enc43624B40" resname="encounter.review.allocation_title">
         <source>encounter.review.allocation_title</source>

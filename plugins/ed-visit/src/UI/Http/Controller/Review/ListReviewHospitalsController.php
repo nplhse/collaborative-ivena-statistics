@@ -6,11 +6,14 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Review;
 
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
+use App\Shared\Application\Navigation\Tool\ToolRegistry;
+use App\Shared\Application\Navigation\Tool\ToolTopic;
 use App\Shared\UI\Twig\DataTable\DataTableArrayRows;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchReviewReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\ValidationPoolReaderInterface;
 use Cois\Plugin\EdVisit\Application\Review\ReviewPool;
+use Cois\Plugin\EdVisit\UI\Navigation\EncounterToolProvider;
 use Cois\Plugin\EdVisit\UI\Review\ReviewPoolColumns;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +44,7 @@ final class ListReviewHospitalsController extends AbstractController
         private readonly ReviewPool $reviewPool,
         private readonly ValidationPoolReaderInterface $validationPool,
         private readonly PaginatorInterface $paginator,
+        private readonly ToolRegistry $tools,
     ) {
     }
 
@@ -63,6 +67,7 @@ final class ListReviewHospitalsController extends AbstractController
         }
 
         $rows = $validation ? $this->validationRows($hospitals) : $this->reviewPool->rows($hospitals);
+        $current = $validation ? EncounterToolProvider::VALIDATION : EncounterToolProvider::REVIEW;
         $sortKeys = $validation ? ReviewPoolColumns::VALIDATION_SORT_KEYS : ReviewPoolColumns::REVIEW_SORT_KEYS;
 
         $search = $request->query->getString('search');
@@ -79,13 +84,33 @@ final class ListReviewHospitalsController extends AbstractController
             'search' => $search,
             'sortBy' => $sortBy,
             'orderBy' => $orderBy,
+            'totals' => $this->totals($rows, $validation ? ['items', 'judged', 'open'] : ['allocations', 'automatic', 'linked', 'proposed', 'no_proposal']),
+            'relatedTools' => $this->tools->relatedTools($current, ToolTopic::Encounters),
         ]);
+    }
+
+    /**
+     * Sums of the given counts over the rows of the table (after the search, on all pages), for the status card.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @param list<string>               $keys
+     *
+     * @return array<string, int>
+     */
+    private function totals(array $rows, array $keys): array
+    {
+        $totals = [];
+        foreach ($keys as $key) {
+            $totals[$key] = (int) array_sum(array_column($rows, $key));
+        }
+
+        return $totals;
     }
 
     /**
      * @param array<int, string> $hospitals name by id
      *
-     * @return list<array{id: int, name: string, samples: int, items: int, judged: int, open: int, latest_sample: ?\DateTimeImmutable}>
+     * @return list<array{id: int, name: string, samples: int, items: int, judged: int, open: int, judged_share: ?float, latest_sample: ?\DateTimeImmutable}>
      */
     private function validationRows(array $hospitals): array
     {
@@ -100,6 +125,7 @@ final class ListReviewHospitalsController extends AbstractController
                 'items' => $counts['items'] ?? 0,
                 'judged' => $counts['judged'] ?? 0,
                 'open' => null === $counts ? 0 : $counts['items'] - $counts['judged'],
+                'judged_share' => null === $counts || 0 === $counts['items'] ? null : $counts['judged'] / $counts['items'],
                 'latest_sample' => $counts['latest_sample'] ?? null,
             ];
         }

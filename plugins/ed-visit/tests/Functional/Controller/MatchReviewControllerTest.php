@@ -87,8 +87,15 @@ final class MatchReviewControllerTest extends WebTestCase
             [$this->hospitalUrl().'/validation', '/tools/encounter-review/'.$second->getId().'/validation'],
             $this->poolLinks($crawler),
         );
-        // Without samples every count is 0 and there is no latest sample.
-        self::assertSame([['0', '0', '0', '0', '–'], ['0', '0', '0', '0', '–']], array_map(static fn (array $row): array => \array_slice($row, 1), $this->poolRows($crawler)));
+        // Without samples: no sample, nothing judged, nothing open.
+        self::assertSame([['0', '–', '0'], ['0', '–', '0']], array_map(static fn (array $row): array => \array_slice($row, 1), $this->poolRows($crawler)));
+        self::assertStringEndsWith('No sample yet', $this->poolRows($crawler)[0][0]);
+        self::assertSelectorTextContains('[data-test="encounter-validation-pool-status"]', 'No sample yet');
+        // The related tools are the other encounter tools of the reviewer, not the validation itself.
+        $related = $crawler->filter('[data-test="encounter-review-pool-related"] [data-tool-key]')->each(static fn (Crawler $link): string => (string) $link->attr('data-tool-key'));
+        self::assertContains('encounter_review', $related);
+        self::assertContains('encounter_assignments', $related);
+        self::assertNotContains('encounter_validation', $related);
 
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
         self::assertSelectorExists('[data-test="encounter-review-pool"]');
@@ -115,15 +122,22 @@ final class MatchReviewControllerTest extends WebTestCase
         $this->matchDay($this->hospital);
 
         // The data pool counts the month of the latest visit (October 2026), the same numbers as the overview:
-        // 3 allocations (1 automatic, 0 confirmed, 1 open proposal, 0 conflicts, 1 without proposal) and
-        // 2 of the 3 visits not linked (the proposal does not count as a link).
+        // of 3 allocations 1 is linked (automatically), 2 are open (1 with proposal, 1 without, no conflict);
+        // 2 of the 3 visits have no allocation (the proposal does not count as a link).
         $this->client->loginUser($this->reviewer);
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
         self::assertResponseIsSuccessful();
-        self::assertSame(
-            [[(string) $this->hospital->getName(), 'October 2026 Latest visit 12.10.2026', '3', '1', '0', '1', '0', '1', '2']],
-            $this->poolRows($crawler),
-        );
+        self::assertSame([[
+            $this->hospital->getName().' October 2026 · Latest visit 12.10.2026',
+            '1 of 3 33% 1 automatic · 0 confirmed',
+            '2 1 with proposal · 1 without',
+            '2',
+        ]], $this->poolRows($crawler));
+        // The status card adds up the same allocations: 1 automatic, 0 confirmed, 1 proposal, 1 without.
+        self::assertSame(['1', '0', '1', '1'], array_map(
+            static fn (string $key): string => trim($crawler->filter('[data-test="encounter-review-pool-status-'.$key.'"] .fw-medium')->text()),
+            ['automatic', 'confirmed', 'proposed', 'no_proposal'],
+        ));
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'/overview?from=2026-10-01&to=2026-10-31');
         self::assertResponseIsSuccessful();

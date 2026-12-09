@@ -171,12 +171,18 @@ final class SchemaContributionsControllerTest extends WebTestCase
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
 
         self::assertResponseIsSuccessful('One hospital also gets the table, no redirect (#1402).');
-        // Hospital, open conflicts (the probe record), left unassigned for now, newest open conflict.
-        self::assertSame([[(string) $this->hospital->getName(), '1', '0', '12.11.2026']], $this->poolRows($crawler));
+        // Hospital with its newest open conflict, open conflicts (the probe record), left unassigned for now.
+        self::assertSame([[$this->hospital->getName().' Newest conflict 12.11.2026', '1', '0']], $this->poolRows($crawler));
+        self::assertSame('1', trim($crawler->filter('[data-test="encounter-assignment-pool-status-open"] .fw-medium')->text()));
+        self::assertSame('0', trim($crawler->filter('[data-test="encounter-assignment-pool-status-deferred"] .fw-medium')->text()));
         self::assertSame(
             '/tools/encounter-assignments/'.$this->hospital->getId(),
             $crawler->filter('[data-testid="encounter-pool-row"] a')->attr('href'),
         );
+        // The related tools are the other encounter tools of the reviewer, not this one.
+        $related = $crawler->filter('[data-test="encounter-assignment-pool-related"] [data-tool-key]')->each(static fn (Crawler $link): string => (string) $link->attr('data-tool-key'));
+        self::assertContains('encounter_review', $related);
+        self::assertNotContains('encounter_assignments', $related);
     }
 
     public function testReviewerSeesTheConflictWithItsCandidates(): void
@@ -237,7 +243,7 @@ final class SchemaContributionsControllerTest extends WebTestCase
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments');
 
         self::assertResponseIsSuccessful();
-        self::assertSame([[(string) $this->hospital->getName(), '1', '0', '12.11.2026']], $this->poolRows($crawler));
+        self::assertSame([[$this->hospital->getName().' Newest conflict 12.11.2026', '1', '0']], $this->poolRows($crawler));
     }
 
     /**

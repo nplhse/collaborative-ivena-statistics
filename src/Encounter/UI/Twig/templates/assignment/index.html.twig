@@ -17,35 +17,56 @@
 {% endblock %}
 
 {% block page_content %}
-    <turbo-frame id="encounter-assignment-pool" data-turbo-action="advance">
-        <div data-test="encounter-assignment-pool">
-            <twig:DataTable
-                mobileLayout="cards"
-                mobilePrimaryColumn="name"
-                mobileBreakpoint="lg"
-                :paginator="paginator"
-                paginationRoute="app_tools_encounter_assignments"
-                :sortBy="sortBy"
-                :orderBy="orderBy"
-                :columns="columns"
-                rowTestId="encounter-pool-row"
-                emptyTitle="{{ (search is not empty ? 'empty.filtered.title' : 'encounter.assignment.no_hospitals')|trans({}, search is not empty ? 'shared' : 'encounter') }}"
-                emptyDescription="{{ search is not empty ? 'empty.filtered.description'|trans({}, 'shared') : '' }}"
-                emptyIcon="{{ search is not empty ? 'tabler:filter-off' : 'tabler:building-hospital' }}"
-            >
-                <twig:block name="search">
-                    {{ include('@Shared/components/data_table/_search_form.html.twig', {
-                        form_id: 'encounter-assignment-pool-search',
-                        action: path('app_tools_encounter_assignments'),
-                        frame: 'encounter-assignment-pool',
-                    }) }}
-                </twig:block>
-                <twig:block name="empty_actions">
-                    {% if search is not empty %}
-                        <a class="btn btn-primary" href="{{ path('app_tools_encounter_assignments', data_table_view_query()) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
-                    {% endif %}
-                </twig:block>
-            </twig:DataTable>
+    {% set d = 'encounter' %}
+    <div class="row row-cards">
+        <div class="col-lg-8">
+            <turbo-frame id="encounter-assignment-pool" data-turbo-action="advance">
+                <div data-test="encounter-assignment-pool">
+                    <twig:DataTable
+                        mobileLayout="cards"
+                        mobilePrimaryColumn="name"
+                        mobileBreakpoint="sm"
+                        :paginator="paginator"
+                        paginationRoute="app_tools_encounter_assignments"
+                        :sortBy="sortBy"
+                        :orderBy="orderBy"
+                        :columns="columns"
+                        rowTestId="encounter-pool-row"
+                        emptyTitle="{{ search is not empty ? 'empty.filtered.title'|trans({}, 'shared') : 'encounter.assignment.no_hospitals'|trans({}, d) }}"
+                        emptyDescription="{{ search is not empty ? 'empty.filtered.description'|trans({}, 'shared') : '' }}"
+                        emptyIcon="{{ search is not empty ? 'tabler:filter-off' : 'tabler:building-hospital' }}"
+                    >
+                        <twig:block name="search">
+                            {{ include('@Shared/components/data_table/_search_form.html.twig', {
+                                form_id: 'encounter-assignment-pool-search',
+                                action: path('app_tools_encounter_assignments'),
+                                frame: 'encounter-assignment-pool',
+                            }) }}
+                        </twig:block>
+                        <twig:block name="empty_actions">
+                            {% if search is not empty %}
+                                <a class="btn btn-primary" href="{{ path('app_tools_encounter_assignments', data_table_view_query()) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                            {% endif %}
+                        </twig:block>
+                    </twig:DataTable>
+                </div>
+            </turbo-frame>
         </div>
-    </turbo-frame>
+
+        <div class="col-lg-4">
+            <div class="d-flex flex-column gap-3">
+                {{ include('@Shared/tools/_status_card.html.twig', {
+                    segments: [
+                        {key: 'open', value: totals.open, color: '#f59f00', label: 'encounter.assignment.pool.open'|trans({}, d)},
+                        {key: 'deferred', value: totals.deferred, color: '#adb5bd', label: 'encounter.assignment.pool.deferred'|trans({}, d)},
+                    ],
+                    total_label: 'encounter.assignment.pool.records'|trans({}, d),
+                    help: 'encounter.assignment.pool.status_help'|trans({}, d),
+                    empty_text: 'encounter.assignment.pool.no_records'|trans({}, d),
+                    test_id: 'encounter-assignment-pool-status',
+                }) }}
+                {{ include('@Shared/tools/_related_tools.html.twig', {tools: relatedTools, test_id: 'encounter-assignment-pool-related'}) }}
+            </div>
+        </div>
+    </div>
 {% endblock %}

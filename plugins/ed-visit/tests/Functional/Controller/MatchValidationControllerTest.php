@@ -118,7 +118,7 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSame($before, $this->matchRows($this->hospital));
         // The data pool of the validation counts the sample: 1 sample, 4 cases, 0 judged, 4 open, drawn today.
         $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
-        self::assertSame([[(string) $this->hospital->getName(), '1', '4', '0', '4', '12.11.2026']], $this->poolRows());
+        self::assertSame([[$this->hospital->getName().' Latest sample 12.11.2026', '1', '0 of 4 0%', '4']], $this->poolRows());
 
         // Case 1, the automatic link: one question, one comparison with the sampled visit; the only other
         // visits (12:20, 18:00) lie outside the review window, so there is no alternative.
@@ -181,7 +181,7 @@ final class MatchValidationControllerTest extends WebTestCase
         // In the data pool all 4 cases are judged now and none is open.
         $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
         self::assertSame(
-            [[(string) $this->hospital->getName(), '1', '4', '4', '0', '12.11.2026']],
+            [[$this->hospital->getName().' Latest sample 12.11.2026', '1', '4 of 4 100%', '0']],
             $this->poolRows(),
         );
     }

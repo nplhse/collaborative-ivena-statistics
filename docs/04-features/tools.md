@@ -54,16 +54,23 @@ Recorded in #1201 as input for #1402 (shared review components, v0.4-beta); #140
 that part is the same in every tool.
 
 - **Entry page (#1402):** the match review, the validation and the assignment conflicts open on their data
-  pool: a DataTable with one row per hospital the user may review, the tool's counts, search by name and
-  sorting by every column. The hospital name opens that hospital's page. There is no redirect when the user
-  may review only one hospital. The indication review and the plausibility table work across hospitals.
-  Columns:
-  - match review: period (the month of the hospital's latest ED visit, the same default as its worklist) and,
-    for that month, allocations, linked automatically, confirmed, open proposals, conflicts, without proposal
-    and unlinked ED visits, from the same summary as the review overview;
-  - validation: samples, sampled cases, judged cases, open cases and the date of the newest sample;
-  - assignment conflicts: open conflicts, records left unassigned for now and the date of the newest open
-    conflict.
+  pool, in two columns. There is no redirect when the user may review only one hospital. The indication
+  review and the plausibility table work across hospitals.
+  - Left (two thirds): a DataTable with one row per hospital the user may review, a few grouped columns,
+    search by name and sorting. The hospital name opens that hospital's page.
+  - Right (one third): an "Overall status" card with a small donut over the rows of the table
+    (`@Shared/tools/_status_card.html.twig`, Stimulus controller `tool-status-chart`), and "Related tools", the
+    other encounter tools of the user with their descriptions (`ToolRegistry::relatedTools()`,
+    `@Shared/tools/_related_tools.html.twig`).
+
+  | Tool | Columns | Donut |
+  |---|---|---|
+  | Match review | hospital (with the month of its latest ED visit, the same default as its worklist), linked ("x of y" allocations, automatic and confirmed), open (with and without proposal, conflicts as a badge), no allocation (ED visits without a linked allocation) | linked automatically, by confirmation, open proposal, without proposal |
+  | Validation | hospital (with the date of its newest sample), samples, judged ("x of y" cases), open cases | judged, open |
+  | Assignment conflicts | hospital (with its newest open conflict), open conflicts, left unassigned for now | open, left unassigned for now |
+
+  The match review counts come from the same summary as the review overview; allocations stay the unit of
+  the table and of the worklist behind it.
 - **Lists:** the indication worklist and the match review use the DataTable; the validation samples, the
   assignment conflicts and the plausibility table use plain tables.
 - **Page header:** every entry page uses `<twig:PageHeader>`, except the single raw indication page, which

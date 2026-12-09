@@ -11,7 +11,7 @@ namespace App\Encounter\UI\Twig;
 final class AssignmentPoolColumns
 {
     /** @var list<string> */
-    public const array SORT_KEYS = ['name', 'open', 'deferred', 'newest_open'];
+    public const array SORT_KEYS = ['name', 'open', 'deferred'];
 
     public const string DEFAULT_SORT_BY = 'name';
 
@@ -23,28 +23,14 @@ final class AssignmentPoolColumns
         return [
             [
                 'key' => 'name',
-                'type' => 'link',
+                'type' => 'custom',
                 'label' => 'label.hospital',
-                'property' => 'name',
+                'cellTemplate' => '@Encounter/assignment/_pool_cell.html.twig',
                 'sortable' => true,
                 'sortKey' => 'name',
-                'route' => 'app_tools_encounter_assignments_hospital',
-                'routeParams' => ['id' => 'id'],
             ],
             self::count('open', 'encounter.assignment.pool.open'),
             self::count('deferred', 'encounter.assignment.pool.deferred'),
-            [
-                'key' => 'newest_open',
-                'type' => 'datetime',
-                'label' => 'encounter.assignment.pool.newest_open',
-                'labelDomain' => 'encounter',
-                'property' => 'newest_open',
-                'format' => 'd.m.Y',
-                'emptyValue' => '–',
-                'nowrap' => true,
-                'sortable' => true,
-                'sortKey' => 'newest_open',
-            ],
         ];
     }
 
