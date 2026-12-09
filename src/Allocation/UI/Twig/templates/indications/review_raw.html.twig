@@ -25,7 +25,7 @@
         </twig:block>
         <twig:block name="context">
             <p class="text-secondary mt-1 mb-0">
-                <span class="badge bg-secondary-lt">{{ ('indication.review.status.' ~ raw.reviewStatus.value)|trans({}, 'allocation') }}</span>
+                {{ include('@Allocation/indications/_review_status_badge.html.twig', {status: raw.reviewStatus}) }}
             </p>
         </twig:block>
         <twig:block name="actions">
