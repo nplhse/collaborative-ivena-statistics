@@ -152,6 +152,21 @@ Put a short explanation that is still useful into a tooltip on an info icon next
 `{{ include('@Admin/_info_tooltip.html.twig', {text: 'key'|trans({}, 'domain')}) }}`. For an EasyAdmin action use
 `setHtmlAttributes(['title' => new TranslatableMessage(...)])`. Definitions and background belong in `docs/`.
 
+## Small screens
+
+Rules from the mobile review (#954) that apply to every page, in addition to the `PageHeader`, `SectionNav` and
+`Breadcrumbs` rules in [twig-components.md](twig-components.md):
+
+- `min-w-0` is a project utility in `assets/styles/app.css` (`min-width: 0`); Bootstrap and Tabler do not ship it. Put it
+  on a flex or grid child that holds `text-truncate` or long text, otherwise the child keeps its content width and the
+  row overflows.
+- Below 576 px rows with `g-4`/`gx-4` (and `g-5`/`gx-5`) get a 1rem horizontal gutter, so they fit the container's
+  side padding.
+- The pagination theme (`@Shared/pagination/theme.html.twig`) shows only the arrows for previous and next below 576 px;
+  the links keep their accessible names.
+- Card headers and button rows that can hold a title and actions use `flex-wrap` with a `gap`, so the actions move
+  below the title instead of past the screen edge.
+
 ## Print layout
 
 `assets/styles/print.css` is the shared print stylesheet of the application (not the admin area). It
