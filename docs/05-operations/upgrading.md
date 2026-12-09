@@ -41,6 +41,25 @@ php bin/console dbal:run-sql "SELECT import_id, COUNT(*) FROM allocation a JOIN 
 
 Reprocess them after the deploy; the reprocess also refreshes the projection and views.
 
+### Before the deploy: every allocation and MCI case has a public id (#2354)
+
+A migration makes `public_id` required on `allocation` and `mci_case`. It stops without changing anything if a row
+has none; every row got one from the backfill of the v0.2-beta upgrade. Check beforehand that both counts are `0`:
+
+```bash
+php bin/console dbal:run-sql "SELECT 'allocation' AS table_name, COUNT(*) FROM allocation WHERE public_id IS NULL UNION ALL SELECT 'mci_case', COUNT(*) FROM mci_case WHERE public_id IS NULL"
+```
+
+If a count is not `0`, give those rows an id before the deploy (the backfill did the same):
+
+```bash
+php bin/console dbal:run-sql "UPDATE allocation SET public_id = gen_random_uuid() WHERE public_id IS NULL"
+php bin/console dbal:run-sql "UPDATE mci_case SET public_id = gen_random_uuid() WHERE public_id IS NULL"
+```
+
+The migration reads both tables once under an exclusive lock and rewrites nothing; on `allocation` this takes
+seconds.
+
 ### Deploy: index on `allocation.created_at` (#1197)
 
 The migration `Version20261207222811` builds the index `idx_allocation_created_at` for the admin allocation list with
