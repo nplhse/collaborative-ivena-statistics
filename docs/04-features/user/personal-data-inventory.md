@@ -69,7 +69,7 @@ Credentials that are not stored in the database end with these changes:
 | `hospital_access_grant` (`user_id`) | permission grants (ADR 002) | **D**; the audit log keeps who had which grant |
 | `encounter_access_grant` (`user_id`) | encounter grants (ADR 028) | **D**; the audit log keeps them |
 | `terms_acceptance` (`kind = terms`) | acceptance of the terms of use (ADR 043) | **D** (Q5) |
-| `terms_acceptance` (`kind = upload_authority`, with `hospital_id`) | proof that the person was authorised to upload for the hospital (#1565) | **K**: stays with the removed account as proof for the hospital's uploads (Q5) |
+| `terms_acceptance` (`kind = upload_authority`, with `hospital_id`) | proof that the person was authorised to upload for the hospital (#1565) | **K**: stays with the removed account as proof for the hospital's uploads, with only account id, hospital, kind, version, time, `locale` and `content_hash` (Q5, ADR 052 section 1); retention is an open legal question |
 
 ## References in records of others (kept)
 
@@ -124,4 +124,4 @@ Names of the person can appear in free text written by others or by the person: 
 request texts (`data_request_version.recipients`, `description`, comments), feedback messages and answers,
 assignment request comments, `allocation.notes` (IVENA free text, #1571). The removal does not search free text;
 the content stays as written (D6 keeps posts and comments, Q7). On a justified request an administrator redacts
-single personal details by hand (ADR 052, section 6).
+single personal details by hand; the redaction keeps no copy of the removed text in the audit log (ADR 052, section 6).

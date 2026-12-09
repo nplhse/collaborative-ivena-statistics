@@ -54,7 +54,7 @@ it for nobody. In one transaction:
 - **Personal state is deleted**: password reset requests, preferences, notifications and their state, onboarding
   progress, import milestones, the activity projection (ADR 014), favourites, reactions, help votes, cookie consents,
   hospital and encounter access grants, the acceptances of the terms of use (the upload authority of #1565 stays as
-  proof for the hospital's uploads, Q5), saved explorer views the person created, private and shared (Q6), and the
+  proof for the hospital's uploads, Q5, with only the values listed below), saved explorer views the person created, private and shared (Q6), and the
   person's pending hospital assignment requests (decided ones stay, Q8).
 - **Running research work ends** (Q4): active releases to the person end, open data extract requests of the person
   are withdrawn. Votes, comments, events and finished requests stay.
@@ -66,6 +66,13 @@ it for nobody. In one transaction:
 - **References stay** as the pseudonymous historical reference: imports, import runs, master data, encounter
   decisions, posts, comments, research records, feedback, decided hospital requests and the audit actor keep the id
   (section 2).
+
+**Retained upload authority (Q5).** An upload authority (`terms_acceptance` with `kind = upload_authority`) stays
+with only what shows that the hospital's uploads were authorised: the pseudonymous account id, the hospital, the
+kind, the version of the accepted text, the time of acceptance, and the language and SHA-256 hash of the text that
+was published then (`locale`, `content_hash`, which together identify the accepted wording). It holds no name,
+e-mail address, IP address or user agent, and the removal adds none. It is deleted with the hospital's data
+(section 9). How long it may be kept is part of the data protection review (open question 2).
 
 Sessions, remember-me cookies and login links end because their checks depend on the changed username, password
 and e-mail (see the inventory). Rate limiter state keyed by the old username or e-mail expires on its own within at
@@ -130,12 +137,30 @@ the replies that follow them, and the authorship stays traceable through the pse
 does not search or change free text.
 
 - **Exception on request:** when a justified request names personal details in a single contribution, an
-  administrator redacts them by hand. This is a manual exception, not part of the removal routine.
+  administrator redacts them by hand. This is a manual exception, not part of the removal routine; the redaction
+  rules below apply.
 - **Feedback:** an e-mail address stored with feedback is removed with the account; the feedback itself stays as
   long as it is needed.
 - **Prevention:** forms with free text that others read (data extract requests and their comments, hospital
   assignment requests) show a hint not to enter phone numbers, private e-mail addresses or other contact details
   that are not needed. No automatic redaction of free text is introduced.
+
+**Redaction without copies in the audit log.** Blog comments (`PostComment`) and research comments
+(`DataRequestComment`) are audited, so the entry that created a comment already holds its text in
+`changes.content.new` or `changes.body.new`, and an ordinary edit would store the removed text again as `old`. A
+redaction therefore, for both kinds of comment and in one transaction:
+
+1. changes the text while the field-level audit of the comment class is suppressed
+   (`AuditContext::pushSuppressedEntityAudit()`, the mechanism the import and the account removal use), so no entry
+   with the old text is written;
+2. replaces the text in the earlier audit entries of that comment (`entity_class` and `entity_id` of the comment) by
+   `null`, as the account removal does for personal values;
+3. writes one explicit entry with the intent `comment.redacted`: the comment as entity, the administrator as actor,
+   the time, and in `metadata` a reason category (`personal_data`, `contact_details`, `third_party`, `other`) and the
+   number of earlier entries changed. The entry holds neither the removed nor the new text and no free-text reason.
+
+The comment shows a short note that it was redacted by an administrator. Making the content fields
+`#[AuditSensitive]` instead was not chosen: it would also mask the text of every new comment in the audit log.
 
 ### 7. Hard delete stays for spam accounts
 
@@ -178,6 +203,22 @@ The hospital master record stays (its existence is public); all data of the hosp
   afterwards (ADR 001, [projection-and-materialized-views.md](../../04-features/statistics/projection-and-materialized-views.md));
 - hospital and encounter grants, assignment requests, reminder dispatches, terms acceptances of the hospital
   (upload authority) and notifications about it.
+
+**Beyond the relational database.** The removal must cover every place where the hospital's data can be held, not
+only the tables above. The #1539 implementation assesses and documents each of them, with how it is removed or why
+it needs no action:
+
+- files: import source files and rejected rows (`var/imports`, `var/imports/rejects`), encounter upload files,
+  research exports (`var/research/exports`), and temporary exports and generated reports;
+- caches (`cache.app` and other pools, and Redis or another adapter where an installation configures one) that hold
+  query results or rendered pages with the hospital's data;
+- pending and failed Messenger messages (`messenger_messages`, `messenger_failure`) that carry the hospital's id or
+  data, so that no queued job writes data back after the removal;
+- external monitoring and error tracking (Sentry, ADR 034) where events may contain the hospital's data; the removal
+  report names what cannot be removed from the platform;
+- data stored by plugins (for example the ED visit plugin): each plugin removes its own data through the existing
+  extension points (import data removers, the encounter remover of this section), and a plugin without a remover
+  blocks the hospital removal instead of leaving data behind.
 
 Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
 time, actor and outcome stay (Q3). The action sits in a danger zone on the hospital page, with a preview of the
@@ -235,13 +276,18 @@ not a final legal assessment of the processing behind it.
   hospital's data (Q11). Derived data inside the platform (projection, materialized views, KPI rows) is removed or
   refreshed with the hospital's data (section 9).
 
+**Implementation and legal approval.** Technical implementation and testing proceed on the basis of this ADR.
+Accepting this architectural decision is not a legal approval of the processing behind it. The open questions below
+are answered through the project's data protection governance before the processing they concern is formally
+approved for production; the answers may require changes to this ADR. This is no development freeze.
+
 The following questions are **open** and need a separate review with a data protection officer or another qualified
-body. Until then the implementation follows this ADR; the answers may require changes to it.
+body.
 
 1. Which legal bases cover the processing and the further retention of historical account references after an
    account is removed?
-2. Which retention requirements apply to audit entries and administrative records (including the removal entry of
-   section 5 and the upload authority kept under Q5)?
+2. Which retention requirements apply to audit entries and administrative records, including the removal entry of
+   section 5, the redaction entries of section 6 and the upload authority kept under Q5 (section 1)?
 3. Which legal requirements apply to removing a hospital's data, including derived data, backups and extracts that
    were already exported?
 4. How are the data protection responsibilities divided between the platform operator and the participating
@@ -256,8 +302,13 @@ body. Until then the implementation follows this ADR; the answers may require ch
   any audit entry written by the removal.
 - Tests check that the regular frontend shows neither the id nor `deleted-<id>` of a removed account (section 2).
 - Blog comments can only be deleted in the admin today (`PostCommentCrudController` disables editing), and research
-  comments cannot be edited at all. The redaction exception of section 6 needs an admin edit of the comment text
-  for both; it is planned as a separate step.
+  comments cannot be edited at all. The redaction of section 6 is a dedicated admin action for both (not a general
+  edit form), planned as a separate step. Its tests check that no audit entry holds the removed text afterwards,
+  neither a new one nor the entry that created the comment, and that the `comment.redacted` entry carries entity,
+  actor, time and reason category.
+- Tests of the account removal check that the retained upload authority holds only the values of section 1.
+- The hospital removal (#1539) documents the assessment of storage beyond the database (section 9) in its pull
+  request and in the operations docs; tests cover files, queued messages and plugin data with a small fixture.
 - The hints of section 6 are form help texts in the owning contexts (Research, Allocation), in English and German.
 
 ## Consequences
