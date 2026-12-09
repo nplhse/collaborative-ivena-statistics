@@ -1,23 +1,5 @@
-{% import _self as beds %}
-{# #2356: each card holds two box plots, so each one gets its own PNG download (same controller as ChartCard). #}
-{% macro download_attributes(sectionTitle, seriesTitle) %}
-    {{- ' ' -}}data-controller="chart-download"
-    data-chart-download-title-value="{{ sectionTitle }} – {{ seriesTitle }}"
-    data-chart-download-created-value="{{ 'label.chart_card.download_created'|trans({date: '{date}'}, 'shared') }}"
-{%- endmacro %}
-{% macro download_button() %}
-    {% set downloadLabel = 'label.chart_card.download'|trans({}, 'shared') %}
-    <button type="button"
-            class="btn btn-sm btn-icon ms-auto d-print-none"
-            hidden
-            data-chart-download-target="button"
-            data-action="chart-download#download"
-            title="{{ downloadLabel }}"
-            aria-label="{{ downloadLabel }}"
-            data-testid="chart-card-download">
-        <twig:ux:icon name="tabler:photo-down" class="icon" aria-hidden="true" />
-    </button>
-{% endmacro %}
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
+{# #2356: each card holds two box plots, so each one gets its own PNG download. #}
 <div data-testid="stats-hospital-population-beds">
     <div class="row g-3 mb-3">
         <div class="col-12">
@@ -28,19 +10,19 @@
                 </div>
                 <div class="card-body pt-2">
                     <div class="row g-3">
-                        <div class="col-md-6"{{ beds.download_attributes(sectionTitle, 'stats.hospital_population.table.population'|trans({}, 'statistics')) }}>
+                        <div class="col-md-6"{{ chartDownload.attributes(sectionTitle ~ ' – ' ~ 'stats.hospital_population.table.population'|trans({}, 'statistics')) }}>
                             <div class="d-flex align-items-center gap-2 small text-secondary mb-2">
                                 <span class="d-inline-block rounded-circle stats-hp-beds-legend-population"></span>
                                 {{ 'stats.hospital_population.table.population'|trans({}, 'statistics') }}
-                                {{ beds.download_button() }}
+                                {{ chartDownload.button('ms-auto') }}
                             </div>
                             <div class="chart-lg" data-hospital-population-charts-target="bedsCareLevelPopulationBoxPlot"></div>
                         </div>
-                        <div class="col-md-6"{{ beds.download_attributes(sectionTitle, 'stats.hospital_population.table.participants'|trans({}, 'statistics')) }}>
+                        <div class="col-md-6"{{ chartDownload.attributes(sectionTitle ~ ' – ' ~ 'stats.hospital_population.table.participants'|trans({}, 'statistics')) }}>
                             <div class="d-flex align-items-center gap-2 small text-secondary mb-2">
                                 <span class="d-inline-block rounded-circle stats-hp-beds-legend-participants"></span>
                                 {{ 'stats.hospital_population.table.participants'|trans({}, 'statistics') }}
-                                {{ beds.download_button() }}
+                                {{ chartDownload.button('ms-auto') }}
                             </div>
                             <div class="chart-lg" data-hospital-population-charts-target="bedsCareLevelParticipantsBoxPlot"></div>
                         </div>
@@ -56,19 +38,19 @@
                 </div>
                 <div class="card-body pt-2">
                     <div class="row g-3">
-                        <div class="col-md-6"{{ beds.download_attributes(sectionTitle, 'stats.hospital_population.table.population'|trans({}, 'statistics')) }}>
+                        <div class="col-md-6"{{ chartDownload.attributes(sectionTitle ~ ' – ' ~ 'stats.hospital_population.table.population'|trans({}, 'statistics')) }}>
                             <div class="d-flex align-items-center gap-2 small text-secondary mb-2">
                                 <span class="d-inline-block rounded-circle stats-hp-beds-legend-population"></span>
                                 {{ 'stats.hospital_population.table.population'|trans({}, 'statistics') }}
-                                {{ beds.download_button() }}
+                                {{ chartDownload.button('ms-auto') }}
                             </div>
                             <div class="chart-lg" data-hospital-population-charts-target="bedsLocationPopulationBoxPlot"></div>
                         </div>
-                        <div class="col-md-6"{{ beds.download_attributes(sectionTitle, 'stats.hospital_population.table.participants'|trans({}, 'statistics')) }}>
+                        <div class="col-md-6"{{ chartDownload.attributes(sectionTitle ~ ' – ' ~ 'stats.hospital_population.table.participants'|trans({}, 'statistics')) }}>
                             <div class="d-flex align-items-center gap-2 small text-secondary mb-2">
                                 <span class="d-inline-block rounded-circle stats-hp-beds-legend-participants"></span>
                                 {{ 'stats.hospital_population.table.participants'|trans({}, 'statistics') }}
-                                {{ beds.download_button() }}
+                                {{ chartDownload.button('ms-auto') }}
                             </div>
                             <div class="chart-lg" data-hospital-population-charts-target="bedsLocationParticipantsBoxPlot"></div>
                         </div>

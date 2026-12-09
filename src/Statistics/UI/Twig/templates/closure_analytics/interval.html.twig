@@ -67,7 +67,10 @@
             </twig:Card>
 
             {{ include('@Statistics/closure_analytics/_overlapping_allocations.html.twig') }}
-            {{ include('@Statistics/closure_analytics/_volume_detail.html.twig') }}
+            {# #2356: the interval page has no analysis context, so the chart export names the interval. #}
+            {{ include('@Statistics/closure_analytics/_volume_detail.html.twig', {
+                volumeExportContext: [interval.departmentName, interval.hospitalName, interval.startsAt|date('d.m.Y H:i', 'Europe/Berlin')]|join(' · '),
+            }) }}
         </div>
         <div class="col-lg-4">
             {{ include('@Statistics/closure_analytics/_detail_actions.html.twig') }}
