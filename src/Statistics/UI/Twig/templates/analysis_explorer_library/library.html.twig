@@ -59,24 +59,23 @@
             </div>
         </div>
 
-        <ul class="nav nav-tabs analytics-library-tabs mb-4" role="tablist">
-            {% for tab in page.tabs %}
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link{% if tab.active %} active{% endif %}"
-                       href="{{ tab.url }}"
-                       {% if tab.active %}aria-current="page"{% endif %}
-                       data-testid="stats-analysis-explorer-library-tab-{{ tab.key }}">
-                        {{ tab.label }}
-                        {% if tab.count is defined %}
-                            <span class="badge analytics-library-tab-count ms-1"
-                                  data-testid="stats-analysis-explorer-library-tab-count-{{ tab.key }}">
-                                {{ tab.count }}
-                            </span>
-                        {% endif %}
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
+        {% set libraryNavItems = [] %}
+        {% for tab in page.tabs %}
+            {% set libraryNavItems = libraryNavItems|merge([{
+                label: tab.label,
+                url: tab.url,
+                active: tab.active,
+                testId: 'stats-analysis-explorer-library-tab-' ~ tab.key,
+                badge: tab.count ?? null,
+                badgeTestId: 'stats-analysis-explorer-library-tab-count-' ~ tab.key,
+            }]) %}
+        {% endfor %}
+        <twig:SectionNav
+            class="mb-4"
+            navClass="analytics-library-tabs"
+            :items="libraryNavItems"
+            :label="'stats.analysis_explorer.library.tabs.label'|trans({}, 'statistics')"
+        />
 
         <div class="row g-4">
             <div class="col-md-3">
