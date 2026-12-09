@@ -41,7 +41,7 @@ final readonly class LoginFailureRecorder implements LoginFailureRecorderInterfa
             $this->connection->insert('login_failure_event', [
                 'occurred_at' => $this->clock->now(),
                 'kind' => $kind->value,
-                'identifier_hash' => $this->hash('identifier', null !== $identifier ? mb_strtolower(trim($identifier)) : null),
+                'identifier_hash' => null !== $identifier ? $this->identifierHash($identifier) : null,
                 'ip_hash' => $this->hash('ip', $ip),
             ], [
                 'occurred_at' => Types::DATETIME_IMMUTABLE,
@@ -52,6 +52,14 @@ final readonly class LoginFailureRecorder implements LoginFailureRecorderInterfa
                 'exception' => $exception::class,
             ]);
         }
+    }
+
+    /**
+     * The stored hash of a tried username or e-mail address, so the account removal can find its rows (ADR 052).
+     */
+    public function identifierHash(string $identifier): ?string
+    {
+        return $this->hash('identifier', mb_strtolower(trim($identifier)));
     }
 
     private function hash(string $purpose, ?string $value): ?string

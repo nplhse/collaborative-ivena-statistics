@@ -323,6 +323,29 @@ page and the administration show it as a flash message, a bulk deletion counts t
 (`encounter.key_change.import_refused`). Callers reset the entity manager after a refusal, because the
 rolled-back transaction closes it.
 
+## Account removal participants
+
+**Tag:** `app.account_removal_participant`
+
+**Interface:** `AccountRemovalParticipantInterface` (`src/Shared/Application/AccountRemoval/`)
+
+**Consumer:** `AccountRemover::remove()` (`src/User/Infrastructure/AccountRemoval/`), used by the admin action
+"Remove account" and later by the self-service removal (#1575)
+
+**Implementations:** one `<Context>AccountRemovalParticipant` per context that stores personal data or personal
+state of an account (Allocation, Analytics, Content, Encounter, Engagement, Feedback, Import, Notification,
+Onboarding, Research, Shared, Statistics, User); what each removes or clears is listed in the
+[personal data inventory](../04-features/user/personal-data-inventory.md)
+
+Lets every context remove or clear its data of an account when the account is removed by pseudonymisation in place
+(ADR 052), without a dependency from `User` on that context. The participants run in one transaction before the
+account row is pseudonymised, in descending priority (`#[AsTaggedItem(priority: …)]`; Research runs last with
+`-100`, because a withdrawal removes export archives at once). They receive a `RemovedAccount` with the id and the old
+username and e-mail address, so they can find copies of them. `key()` names the step in the removal's audit entry
+(`user.account_removed`), `removeForAccount()` returns the rows per item. A participant that throws rolls the whole
+removal back; the failed step is recorded. A new personal field or reference to `user` needs an entry in the
+inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
+
 ## Import rerun participants
 
 **Tag:** `import.rerun_participant`

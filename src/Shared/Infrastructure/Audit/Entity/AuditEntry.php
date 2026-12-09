@@ -49,6 +49,9 @@ class AuditEntry
 
     public const string INTENT_HOSPITAL_REMINDER_FAILED = 'hospital.reminder_failed';
 
+    /** Removal of an account (ADR 052); `intent_metadata.outcome` is `success` or `failed`. */
+    public const string INTENT_USER_ACCOUNT_REMOVED = 'user.account_removed';
+
     public const string ACTION_EXPORT = 'export';
 
     #[ORM\Id]
@@ -128,6 +131,13 @@ class AuditEntry
                 false => self::OUTCOME_FAILED,
                 default => null,
             };
+        }
+
+        if (self::INTENT_USER_ACCOUNT_REMOVED === self::intentFrom($metadata)) {
+            $intentMetadata = $metadata['intent_metadata'] ?? null;
+            $outcome = \is_array($intentMetadata) ? ($intentMetadata['outcome'] ?? null) : null;
+
+            return \in_array($outcome, [self::OUTCOME_SUCCESS, self::OUTCOME_FAILED], true) ? $outcome : null;
         }
 
         return \in_array(self::intentFrom($metadata), [self::INTENT_IMPORT_RUN_FAILED, self::INTENT_HOSPITAL_REMINDER_FAILED], true)

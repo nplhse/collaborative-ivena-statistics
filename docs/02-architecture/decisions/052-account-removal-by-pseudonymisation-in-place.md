@@ -121,7 +121,7 @@ as the import does for bulk entities) and writes one explicit entry instead:
 | `actor_id` | the account itself (self-removal) or the administrator |
 | `occurred_at` | time of the removal |
 | intent | `user.account_removed` |
-| `metadata` | `trigger` (`self` or `admin`), `routine_version` (version of the removal routine, raised whenever the inventory or the steps change), `outcome` (`succeeded` or `failed`), `failed_step` (name of the step that failed, only on failure), the number of rows per step |
+| `metadata` | `trigger` (`self` or `admin`), `routine_version` (version of the removal routine, raised whenever the inventory or the steps change), `outcome` (`success` or `failed`), `failed_step` (name of the step that failed, only on failure), the number of rows per step |
 
 The entry holds no cleared value (no username, e-mail, display name) and, for a self-removal, no IP address or user
 agent of the person. The removal runs in one transaction, so a failed step rolls back all others; the entry for a

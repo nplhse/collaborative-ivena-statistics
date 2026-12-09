@@ -97,6 +97,7 @@ These rows describe what the person did for a hospital, the project or the Board
 |-------|---------|-----------|
 | `audit_log.metadata.clientIp`, `.userAgent` of entries with `actor_id` = the account | request data (#1573) | **A** → keys removed (D6); after 90 days for everybody (D10, #1573) |
 | `audit_log.changes` of entries about the account (`entity_class` = `User`, `entity_id` = id) | `username`, `email`, `displayName`, `locale` in clear text (password, TOTP secret and backup codes are already masked) | **A** → old and new values replaced by `null` |
+| `audit_log.metadata.impersonatorUsername`, `.targetUsername` (`SwitchUserSubscriber`) | the account's username in impersonation entries | **A** → `null` |
 | `audit_log.changes` of `MonthlyReminderDispatch` entries with the old address | `recipientEmail` | **A** → replaced by `null` |
 | `audit_log.changes` of `CookieConsent` entries of the account | `subjectId`, `preferences` | **A** → replaced by `null` |
 | `audit_log.actor_id` | who acted | **K**, the pseudonymous historical reference (D10, ADR 052 section 8) |

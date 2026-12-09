@@ -1069,6 +1069,14 @@
         <source>email.footer.reason.registration_attempt</source>
         <target>Dies ist eine automatische Nachricht von {app}, weil versucht wurde, mit dieser E-Mail-Adresse ein Konto anzulegen.</target>
       </trans-unit>
+      <trans-unit id="userAccountRemoval01De" resname="account_removal.refused.last_administrator">
+        <source>account_removal.refused.last_administrator</source>
+        <target>Das letzte Administratorkonto kann nicht entfernt werden. Machen Sie zuerst ein anderes Konto zum Administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountRemoval02De" resname="account_removal.refused.hospital_owner">
+        <source>account_removal.refused.hospital_owner</source>
+        <target>Das Konto ist Inhaber eines Krankenhauses. Übertragen Sie zuerst die Inhaberschaft und entfernen Sie dann das Konto.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
