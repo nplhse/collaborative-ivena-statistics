@@ -3,14 +3,14 @@
     {% set resultCount = paginator.resultCount is defined ? paginator.resultCount : null %}
     {% if resultCount and resultCount.isLowerBound %}
         {{ 'label.pagination_numbers_more_than'|trans({
-            total: resultCount.count|number_format(0, ',', '.'),
+            total: resultCount.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
         }, 'messages') }}
     {% elseif resultCount and resultCount.count > 0 %}
         {{ 'label.pagination_numbers_counted'|trans({
             count: resultCount.count,
-            total: resultCount.count|number_format(0, ',', '.'),
+            total: resultCount.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
             pageCount: paginator.lastPage,
-            pages: paginator.lastPage|number_format(0, ',', '.'),
+            pages: paginator.lastPage|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
         }, 'messages') }}
     {% else %}
         {{ 'label.pagination_showing_results'|trans({}, 'messages') }}

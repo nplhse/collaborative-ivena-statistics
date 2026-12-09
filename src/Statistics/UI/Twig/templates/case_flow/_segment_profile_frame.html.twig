@@ -21,14 +21,14 @@
                 {% endif %}
             </div>
             <div class="text-secondary small">
-                <span data-testid="stats-case-flow-segment-count">{{ profile.segmentCases|number_format(0, ',', '.') }}</span>
+                <span data-testid="stats-case-flow-segment-count">{{ profile.segmentCases|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
                 {{ 'stats.case_flow.segment.allocations'|trans({}, 'statistics') }}
                 {% if profile.sharePercent is not null %}
                     · <span data-testid="stats-case-flow-segment-share">{{ profile.sharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
                 {% endif %}
                 {% if profile.showMedianTransport and profile.medianTransportMinutes is not null %}
                     · {{ 'stats.case_flow.kpi.median_transport'|trans({}, 'statistics') }}
-                    <span data-testid="stats-case-flow-segment-median">{{ profile.medianTransportMinutes|number_format(1, ',', '.') }}</span>
+                    <span data-testid="stats-case-flow-segment-median">{{ profile.medianTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}</span>
                     {{ 'stats.case_flow.kpi.minutes'|trans({}, 'statistics') }}
                 {% endif %}
             </div>

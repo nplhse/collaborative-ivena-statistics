@@ -28,6 +28,7 @@ use App\Statistics\GenericAnalysis\Application\Export\CsvTabularExporter;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerResultsTableExportBuilderTest extends TestCase
@@ -499,7 +500,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
             ['stats.comparison_withheld.export_notice', [], 'statistics', null, 'Result withheld'],
         ]);
         $metricRegistry = new MetricRegistry();
-        $metricValueFormatter = new MetricValueFormatter($metricRegistry);
+        $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
 
         return new ExplorerResultsTableExportBuilder(
             $translator,

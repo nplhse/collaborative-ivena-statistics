@@ -6,17 +6,42 @@ namespace App\Tests\Statistics\Integration\Twig;
 
 use App\Statistics\Application\DTO\StatisticWidget;
 use App\Statistics\Application\DTO\StatisticWidgetType;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Translation\LocaleSwitcher;
 use Twig\Environment;
 
 final class HospitalSummaryDeckTemplateTest extends KernelTestCase
 {
+    protected function tearDown(): void
+    {
+        if (self::$booted) {
+            self::getContainer()->get(LocaleSwitcher::class)->reset();
+        }
+
+        parent::tearDown();
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function locales(): iterable
+    {
+        // #2003: the thousands separator follows the reader.
+        yield 'English' => ['en', '1,234'];
+        yield 'German' => ['de', '1.234'];
+    }
+
     /**
      * #1786: the allocation tile shows the count only; the share line ("100 % of N") was always 100 %.
      */
-    public function testAllocationTileShowsTheCountWithoutAShareLine(): void
+    #[DataProvider('locales')]
+    public function testAllocationTileShowsTheCountWithoutAShareLine(string $locale, string $expectedCount): void
     {
+        self::bootKernel();
+        self::getContainer()->get(LocaleSwitcher::class)->setLocale($locale);
+
         $segment = ['labelTranslationKey' => 'Female', 'barClass' => 'bg-primary', 'count' => 1234, 'percent' => 100];
         $widget = new StatisticWidget(StatisticWidgetType::SummaryDeck, 'summary', [
             'kpi' => ['subheaderTranslationKey' => 'Allocations', 'value' => 1234],
@@ -30,7 +55,7 @@ final class HospitalSummaryDeckTemplateTest extends KernelTestCase
             ->filter('.card-body')->first();
 
         self::assertSame(
-            ['1.234', 0],
+            [$expectedCount, 0],
             [trim($tile->filter('.h1')->text()), $tile->filter('.text-secondary')->count()],
         );
     }

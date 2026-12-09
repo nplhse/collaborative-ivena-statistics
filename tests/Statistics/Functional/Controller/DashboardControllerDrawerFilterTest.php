@@ -88,7 +88,7 @@ final class DashboardControllerDrawerFilterTest extends DashboardControllerTestC
 
         self::assertResponseIsSuccessful();
         // Median of 10, 45 and 85; all seven cases would give 50.
-        self::assertSelectorTextContains('[data-testid="stats-executive-kpi-median_age"]', '45,0');
+        self::assertSelectorTextContains('[data-testid="stats-executive-kpi-median_age"]', '45.0');
     }
 
     public function testTheComparisonRuleIsCheckedOnTheFilteredCases(): void

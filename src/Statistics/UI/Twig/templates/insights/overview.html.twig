@@ -147,7 +147,7 @@
                                 {% for row in teaser.rows %}
                                     <li class="d-flex justify-content-between gap-2 py-1">
                                         <a href="{{ row.url }}" class="text-truncate">{{ row.label }}</a>
-                                        <span class="text-secondary text-nowrap">{{ row.count|number_format(0, ',', '.') }}</span>
+                                        <span class="text-secondary text-nowrap">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
                                     </li>
                                 {% endfor %}
                             </ul>

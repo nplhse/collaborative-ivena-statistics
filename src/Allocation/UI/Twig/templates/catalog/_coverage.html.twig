@@ -30,27 +30,27 @@
                     {% if coverage.revealSensitiveMetrics %}
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'catalog.metric.allocations'|trans({}, 'allocation') }}</div>
-                            <div class="datagrid-content">{{ coverage.allocationCount|number_format(0, ',', '.') }}</div>
+                            <div class="datagrid-content">{{ coverage.allocationCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                         </div>
                     {% endif %}
                     {% if coverage.sharePercent is not null %}
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'catalog.metric.share'|trans({}, 'allocation') }}</div>
-                            <div class="datagrid-content">{{ coverage.sharePercent|number_format(2, ',', '.') }}&nbsp;%</div>
+                            <div class="datagrid-content">{{ coverage.sharePercent|format_number({fraction_digit: 2, rounding_mode: 'halfup'}) }}&nbsp;%</div>
                         </div>
                     {% endif %}
                     {% if not hospitalLayout %}
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'catalog.metric.hospitals'|trans({}, 'allocation') }}</div>
-                            <div class="datagrid-content">{{ coverage.hospitalCount|number_format(0, ',', '.') }}</div>
+                            <div class="datagrid-content">{{ coverage.hospitalCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                         </div>
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'catalog.metric.dispatch_areas'|trans({}, 'allocation') }}</div>
-                            <div class="datagrid-content">{{ coverage.dispatchAreaCount|number_format(0, ',', '.') }}</div>
+                            <div class="datagrid-content">{{ coverage.dispatchAreaCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                         </div>
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'catalog.metric.states'|trans({}, 'allocation') }}</div>
-                            <div class="datagrid-content">{{ coverage.stateCount|number_format(0, ',', '.') }}</div>
+                            <div class="datagrid-content">{{ coverage.stateCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                         </div>
                     {% endif %}
                     {% if coverage.firstAt and coverage.lastAt %}
@@ -95,7 +95,7 @@
                                             {% elseif cell.countHidden %}
                                                 title="{{ cell.year }}: {{ 'catalog.coverage.year_count_hidden'|trans({}, 'allocation') }}"
                                             {% else %}
-                                                title="{{ cell.year }}: {{ cell.count|number_format(0, ',', '.') }}"
+                                                title="{{ cell.year }}: {{ cell.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}"
                                             {% endif %}
                                         >
                                             <div class="catalog-year-heatmap-year">{{ cell.year }}</div>
@@ -105,7 +105,7 @@
                                                 {% elseif cell.countHidden %}
                                                     {{ 'catalog.coverage.year_count_hidden'|trans({}, 'allocation') }}
                                                 {% else %}
-                                                    {{ cell.count|number_format(0, ',', '.') }}
+                                                    {{ cell.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
                                                 {% endif %}
                                             </div>
                                         </{{ cellTag }}>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\ClosureAnalytics\Application\ClosureDurationFormatter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationDistributionGroup;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationLoad;
@@ -96,7 +97,7 @@ final readonly class ClosureAnalyticsChartPayloadFactory
             'seconds' => $seconds,
             'duration' => ClosureDurationFormatter::humanize(ClosureDurationFormatter::minutesFromSeconds($seconds)),
             'percent' => $percent,
-            'percentLabel' => number_format($percent, 1, ',', '.').'%',
+            'percentLabel' => LocaleNumberFormat::percent($percent, 1, $this->translator->getLocale()),
         ];
     }
 

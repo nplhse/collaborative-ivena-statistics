@@ -144,7 +144,7 @@
                                     {% endif %}
                                 </th>
                                 <td class="text-end fw-semibold">{{ row.bytes|format_bytes }}</td>
-                                <td class="text-end">{{ row.sharePercent|number_format(1, ',', '.') }} %</td>
+                                <td class="text-end">{{ row.sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %</td>
                                 <td class="text-end">{{ _self.delta(row.delta7Days) }}</td>
                                 <td class="text-end">{{ _self.delta(row.delta30Days) }}</td>
                                 <td>{{ _self.status_badge(row.failed, row.complete) }} {{ _self.flags(row.flags) }}</td>
@@ -153,7 +153,7 @@
                                 <tr class="ea-storage-group__item small">
                                     <td class="ps-5">{{ contributor.labelKey|trans({}, 'storage') }} <span class="font-monospace text-secondary ms-1">{{ contributor.contributor }}</span></td>
                                     <td class="text-end">{{ contributor.bytes is not null ? contributor.bytes|format_bytes : '–' }}</td>
-                                    <td class="text-end">{{ contributor.sharePercent is not null ? contributor.sharePercent|number_format(1, ',', '.') ~ ' %' : '–' }}</td>
+                                    <td class="text-end">{{ contributor.sharePercent is not null ? contributor.sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ ' %' : '–' }}</td>
                                     <td class="text-end">{{ _self.delta(contributor.delta7Days) }}</td>
                                     <td class="text-end">{{ _self.delta(contributor.delta30Days) }}</td>
                                     <td>{{ _self.status_badge(contributor.status.value != 'measured', 'incomplete' not in contributor.flags|map(f => f.value)) }} {{ _self.flags(contributor.flags|filter(f => f.value != 'incomplete')) }}</td>
@@ -187,7 +187,7 @@
                                             {% if row.detail %}<span class="font-monospace fw-normal ms-1">{{ row.detail }}</span>{% endif %}
                                         </th>
                                         <td class="text-end fw-semibold">{{ row.bytes|format_bytes }}</td>
-                                        <td class="text-end">{{ row.sharePercent|number_format(1, ',', '.') }} %</td>
+                                        <td class="text-end">{{ row.sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %</td>
                                         <td>{{ _self.status_badge(row.failed, row.complete) }} {{ _self.flags(row.flags|filter(f => f.value != 'incomplete')) }}</td>
                                     </tr>
                                     {% for contributor in row.contributors|filter(c => row.contributors|length > 1 or c.flags is not empty) %}
@@ -197,7 +197,7 @@
                                                 {{ contributor.labelKey|trans({}, 'storage') }}
                                             </td>
                                             <td class="text-end">{{ contributor.bytes is not null ? contributor.bytes|format_bytes : '–' }}</td>
-                                            <td class="text-end">{{ contributor.sharePercent is not null ? contributor.sharePercent|number_format(1, ',', '.') ~ ' %' : '–' }}</td>
+                                            <td class="text-end">{{ contributor.sharePercent is not null ? contributor.sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ ' %' : '–' }}</td>
                                             <td>{{ _self.flags(contributor.flags|filter(f => f.value != 'incomplete')) }}</td>
                                         </tr>
                                     {% endfor %}
@@ -320,7 +320,7 @@
                                 <tr>
                                     <td class="font-monospace">{{ table.name }}</td>
                                     <td class="text-end">{{ table.bytes|format_bytes }}</td>
-                                    <td class="text-end">{{ share is not null ? share|number_format(1, ',', '.') ~ ' %' : '–' }}</td>
+                                    <td class="text-end">{{ share is not null ? share|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ ' %' : '–' }}</td>
                                 </tr>
                             {% else %}
                                 <tr><td colspan="3" class="text-secondary">{{ 'storage.tables.none'|trans({}, 'storage') }}</td></tr>

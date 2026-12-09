@@ -25,7 +25,7 @@ final class DistributionCompareTemplateTest extends KernelTestCase
         $crawler = new Crawler($twig->render('@Statistics/benchmarking/_distribution_compare.html.twig', ['distribution' => $distribution]));
 
         self::assertSame(
-            ['— / 40,0%', 'width: 0%', 'width: 40%'],
+            ['— / 40.0%', 'width: 0%', 'width: 40%'],
             [
                 trim($crawler->filter('.text-secondary')->first()->text()),
                 $crawler->filter('.progress-bar')->eq(0)->attr('style'),

@@ -3,7 +3,7 @@
 {% block content_title %}{{ 'import_quality.title'|trans({}, 'admin') }}{% endblock %}
 
 {% macro rate(value) %}
-    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|number_format(1, ',', '.') }} %{% endif %}
+    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %{% endif %}
 {% endmacro %}
 
 {% macro value_label(value) %}
@@ -88,12 +88,12 @@
 
     <div class="row g-3 mb-4">
         {% for key, value in {
-            imports: report.importCount|number_format(0, ',', '.'),
-            rows: report.rowCount|number_format(0, ',', '.'),
-            passed: report.rowsPassed|number_format(0, ',', '.'),
-            rejected: report.rowsRejected|number_format(0, ',', '.'),
+            imports: report.importCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
+            rows: report.rowCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
+            passed: report.rowsPassed|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
+            rejected: report.rowsRejected|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
             rate: _self.rate(report.rejectionRate),
-            new_reasons: report.newReasonCount|number_format(0, ',', '.'),
+            new_reasons: report.newReasonCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}),
         } %}
             <div class="col-sm-6 col-xl-2">
                 <div class="card h-100"><div class="card-body">
@@ -129,7 +129,7 @@
                                     {{ reason.reason }}
                                     {% if reason.isNew %}<twig:ea:Badge color="warning" data-import-quality-new="reason">{{ 'import_quality.badge.new'|trans({}, 'admin') }}</twig:ea:Badge>{% endif %}
                                 </td>
-                                <td class="text-end fw-semibold">{{ reason.rows|number_format(0, ',', '.') }}</td>
+                                <td class="text-end fw-semibold">{{ reason.rows|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                 <td class="text-end">{{ reason.importCount }}</td>
                                 <td class="text-end">{{ reason.hospitalCount }}</td>
                                 <td>{{ _self.reason_actions(reason, null, scope, catalog_cruds, prefill_parameter) }}</td>
@@ -141,7 +141,7 @@
                                         {{ _self.value_label(value) }}
                                         {% if value.isNew %}<twig:ea:Badge color="warning" data-import-quality-new="value">{{ 'import_quality.badge.new_value'|trans({}, 'admin') }}</twig:ea:Badge>{% endif %}
                                     </td>
-                                    <td class="text-end">{{ value.rows|number_format(0, ',', '.') }}</td>
+                                    <td class="text-end">{{ value.rows|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                     <td class="text-end">{{ value.importCount }}</td>
                                     <td></td>
                                     <td>{{ _self.reason_actions(reason, value, scope, catalog_cruds, prefill_parameter) }}</td>
@@ -202,9 +202,9 @@
                                 <td>{{ import.hospitalName }}</td>
                                 <td>{{ ('import.status.label.' ~ import.status|lower)|trans({}, 'import') }}</td>
                                 <td class="text-nowrap">{{ import.exportStartsAt ? import.exportStartsAt|date('d.m.Y') : '–' }} – {{ import.exportEndsAt ? import.exportEndsAt|date('d.m.Y') : '–' }}</td>
-                                <td class="text-end">{{ import.rowCount|number_format(0, ',', '.') }}</td>
-                                <td class="text-end">{{ import.rowsPassed|number_format(0, ',', '.') }}</td>
-                                <td class="text-end{{ import.rowsRejected > 0 ? ' text-danger' : '' }}">{{ import.rowsRejected|number_format(0, ',', '.') }}</td>
+                                <td class="text-end">{{ import.rowCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                                <td class="text-end">{{ import.rowsPassed|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                                <td class="text-end{{ import.rowsRejected > 0 ? ' text-danger' : '' }}">{{ import.rowsRejected|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                 <td class="text-end">{{ _self.rate(import.rejectionRate) }}</td>
                             </tr>
                         {% endfor %}

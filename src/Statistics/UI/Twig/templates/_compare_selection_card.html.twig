@@ -56,7 +56,7 @@
                                 {% if sideACountLabel is defined and sideACountLabel %}
                                     {{ sideACountLabel }}
                                 {% else %}
-                                    {{ sideACount|number_format(0, ',', '.') }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
+                                    {{ sideACount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
                                 {% endif %}
                             </span>
                         {% endif %}
@@ -134,7 +134,7 @@
                                 {% if sideBCountLabel is defined and sideBCountLabel %}
                                     {{ sideBCountLabel }}
                                 {% else %}
-                                    {{ sideBCount|number_format(0, ',', '.') }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
+                                    {{ sideBCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
                                 {% endif %}
                             </span>
                         {% endif %}

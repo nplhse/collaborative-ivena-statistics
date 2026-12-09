@@ -27,8 +27,8 @@
                 {% for row in rows %}
                     <tr>
                         <td>{{ row.labelTranslationKey|trans({}, statistics_label_domain(row.labelTranslationKey)) }}</td>
-                        <td class="text-end text-nowrap">{{ row.count|number_format(0, ',', '.') }}</td>
-                        <td class="text-end text-nowrap">{{ row.segmentPercent|number_format(1, ',', '.') }}&nbsp;%</td>
+                        <td class="text-end text-nowrap">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                        <td class="text-end text-nowrap">{{ row.segmentPercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}&nbsp;%</td>
                         <td class="stats-top-lists-share-col">
                             {{ include('@Statistics/top_lists/_share_bar.html.twig', {
                                 share: row.segmentPercent,
@@ -41,7 +41,7 @@
                                 {% if row.referencePercent is null %}
                                     —
                                 {% else %}
-                                    {{ row.referencePercent|number_format(1, ',', '.') }}&nbsp;%
+                                    {{ row.referencePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}&nbsp;%
                                 {% endif %}
                             </td>
                             <td class="text-end text-nowrap">

@@ -4,7 +4,7 @@
         <div class="card">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.hospital_population.kpi.total_hospitals'|trans({}, 'statistics') }}</div>
-                <div class="h1 mb-0">{{ overview.totalHospitals|number_format(0, ',', '.') }}</div>
+                <div class="h1 mb-0">{{ overview.totalHospitals|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
             </div>
         </div>
     </div>
@@ -12,7 +12,7 @@
         <div class="card">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.hospital_population.kpi.participants'|trans({}, 'statistics') }}</div>
-                <div class="h1 mb-0">{{ overview.participants|number_format(0, ',', '.') }}</div>
+                <div class="h1 mb-0">{{ overview.participants|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
             </div>
         </div>
     </div>
@@ -21,8 +21,8 @@
             <div class="card-body">
                 <div class="subheader">{{ 'stats.hospital_population.kpi.dispatch_areas'|trans({}, 'statistics') }}</div>
                 <div class="h1 mb-0">
-                    {{ overview.dispatchAreasRepresented|number_format(0, ',', '.') }}
-                    <span class="fs-3 text-secondary">/ {{ overview.dispatchAreasTotal|number_format(0, ',', '.') }}</span>
+                    {{ overview.dispatchAreasRepresented|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+                    <span class="fs-3 text-secondary">/ {{ overview.dispatchAreasTotal|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
                 </div>
             </div>
         </div>
@@ -31,7 +31,7 @@
         <div class="card">
             <div class="card-body">
                 <div class="subheader">{{ 'stats.hospital_population.kpi.coverage'|trans({}, 'statistics') }}</div>
-                <div class="h1 mb-0">{{ (overview.coverage * 100)|number_format(1, ',', '.') }}%</div>
+                <div class="h1 mb-0">{{ (overview.coverage * 100)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
             </div>
         </div>
     </div>

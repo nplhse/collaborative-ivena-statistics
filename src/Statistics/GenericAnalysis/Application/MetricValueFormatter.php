@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Statistics\GenericAnalysis\Application;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\GenericAnalysis\Domain\DTO\MetricDefinition;
 use App\Statistics\GenericAnalysis\Domain\Enum\MetricFormat;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class MetricValueFormatter
 {
     public function __construct(
         private MetricRegistry $metricRegistry,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -45,7 +48,7 @@ final readonly class MetricValueFormatter
         $floatValue = (float) $value;
 
         return match ($metric->defaultFormat) {
-            MetricFormat::Integer => number_format($floatValue, 0, ',', '.'),
+            MetricFormat::Integer => LocaleNumberFormat::decimal($floatValue, 0, $this->translator->getLocale()),
             MetricFormat::Decimal => $this->formatAdaptiveNumber($floatValue, $metric->defaultPrecision),
             MetricFormat::Percent => $this->formatAdaptiveNumber($floatValue, $metric->defaultPrecision).' %',
             MetricFormat::Minutes => $this->formatAdaptiveNumber($floatValue, $metric->defaultPrecision).' min',
@@ -54,7 +57,7 @@ final readonly class MetricValueFormatter
 
     private function formatAdaptiveNumber(float $value, int $maxPrecision): string
     {
-        return number_format($value, $this->resolveDecimalPlaces($value, $maxPrecision), ',', '.');
+        return LocaleNumberFormat::decimal($value, $this->resolveDecimalPlaces($value, $maxPrecision), $this->translator->getLocale());
     }
 
     private function resolveDecimalPlaces(float $value, int $maxPrecision): int

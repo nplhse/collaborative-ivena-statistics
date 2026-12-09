@@ -40,7 +40,7 @@
                                     <td>
                                         {% if phase.total is null %}—{% else %}{{ phase.total }}{% endif %}
                                         {% if phase.mean is not null %}
-                                            <span class="text-muted small d-block">{{ 'stats.closure.volume.phase_breakdown.mean_per_event'|trans({value: phase.mean|number_format(1, ',', '.')}, 'statistics') }}</span>
+                                            <span class="text-muted small d-block">{{ 'stats.closure.volume.phase_breakdown.mean_per_event'|trans({value: phase.mean|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}, 'statistics') }}</span>
                                         {% endif %}
                                     </td>
                                 {% endfor %}

@@ -1,20 +1,20 @@
 {% macro coverage_badge(coverage) %}
     {% set percent = coverage * 100 %}
     {% set badgeClass = percent < 33 ? 'bg-red-lt text-red' : (percent < 66 ? 'bg-yellow-lt text-yellow' : 'bg-green-lt text-green') %}
-    <span class="badge {{ badgeClass }}">{{ percent|number_format(1, ',', '.') }}%</span>
+    <span class="badge {{ badgeClass }}">{{ percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
 {% endmacro %}
 
 {% macro share_badge(sharePercent) %}
     {% set badgeClass = sharePercent < 5 ? 'bg-red-lt text-red' : (sharePercent < 15 ? 'bg-yellow-lt text-yellow' : 'bg-green-lt text-green') %}
-    <span class="badge {{ badgeClass }}">{{ sharePercent|number_format(1, ',', '.') }}%</span>
+    <span class="badge {{ badgeClass }}">{{ sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
 {% endmacro %}
 
 {% macro coverage_cell(cell) %}
     {% if cell.population > 0 %}
         <div class="small text-secondary mb-1">
-            {{ cell.participants|number_format(0, ',', '.') }}
+            {{ cell.participants|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
             /
-            {{ cell.population|number_format(0, ',', '.') }}
+            {{ cell.population|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
         </div>
         {{ _self.coverage_badge(cell.coverage) }}
     {% else %}
@@ -24,7 +24,7 @@
 
 {% macro allocation_cell(cell) %}
     {% if cell.totalAllocations > 0 %}
-        <div class="fw-semibold mb-1">{{ cell.totalAllocations|number_format(0, ',', '.') }}</div>
+        <div class="fw-semibold mb-1">{{ cell.totalAllocations|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
         {{ _self.share_badge(cell.sharePercent) }}
     {% else %}
         <span class="text-secondary">–</span>

@@ -266,7 +266,7 @@
                                             <tr>
                                                 <td>{{ row.rank }}</td>
                                                 <td>{{ row.label }}</td>
-                                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|number_format(0, ',', '.') }}</td>
+                                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                                 <td class="text-end">{{ row.shareDisplay }}</td>
                                             </tr>
                                         {% endfor %}

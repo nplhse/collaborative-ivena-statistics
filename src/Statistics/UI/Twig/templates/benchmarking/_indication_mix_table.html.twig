@@ -17,8 +17,8 @@
                     {{ bucket.label }}
                 {% endif %}
             </td>
-            <td class="text-end text-nowrap">{{ bucket.primarySuppressionLabel ?? (bucket.primaryShare|number_format(1, ',', '.') ~ '%') }}</td>
-            <td class="text-end text-nowrap">{{ bucket.comparisonSuppressionLabel ?? (bucket.comparisonShare|number_format(1, ',', '.') ~ '%') }}</td>
+            <td class="text-end text-nowrap">{{ bucket.primarySuppressionLabel ?? ((bucket.primaryShare ?? 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%') }}</td>
+            <td class="text-end text-nowrap">{{ bucket.comparisonSuppressionLabel ?? ((bucket.comparisonShare ?? 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%') }}</td>
             {% if cellHidden %}
             <td class="text-end text-secondary">—</td>
             <td class="text-end text-secondary">—</td>
@@ -33,7 +33,7 @@
                 />
             </td>
             <td class="text-end">
-                <span class="badge {{ ratioBadgeClass }}">{{ bucket.ratio|number_format(1, ',', '.') }}×</span>
+                <span class="badge {{ ratioBadgeClass }}">{{ (bucket.ratio ?? 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}×</span>
             </td>
             {% endif %}
         </tr>

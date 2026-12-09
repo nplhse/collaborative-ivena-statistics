@@ -40,26 +40,26 @@
             <div class="col-12 col-md-4">
                 <div class="card h-100"><div class="card-body">
                     <div class="subheader">{{ 'stats.closure.volume.expected'|trans({}, 'statistics') }}</div>
-                    <div class="h1 mt-2 mb-0">{{ volumeDetail.during and volumeDetail.during.expectedArea is not null ? volumeDetail.during.expectedArea|number_format(1, ',', '.') : '—' }}</div>
+                    <div class="h1 mt-2 mb-0">{{ volumeDetail.during and volumeDetail.during.expectedArea is not null ? volumeDetail.during.expectedArea|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) : '—' }}</div>
                 </div></div>
             </div>
             <div class="col-12 col-md-4">
                 <div class="card h-100"><div class="card-body">
                     <div class="subheader">{{ 'stats.closure.volume.observed'|trans({}, 'statistics') }}</div>
-                    <div class="h1 mt-2 mb-0">{{ volumeDetail.during and volumeDetail.during.observedArea is not null ? volumeDetail.during.observedArea|number_format(1, ',', '.') : '—' }}</div>
+                    <div class="h1 mt-2 mb-0">{{ volumeDetail.during and volumeDetail.during.observedArea is not null ? volumeDetail.during.observedArea|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) : '—' }}</div>
                 </div></div>
             </div>
             <div class="col-12 col-md-4">
                 <div class="card h-100" data-testid="stats-closure-volume-detail-deviation"><div class="card-body">
                     <div class="subheader">{{ 'stats.closure.volume.deviation'|trans({}, 'statistics') }}</div>
                     <div class="h1 mt-2 mb-0">
-                        {% if volumeDetail.during is null or volumeDetail.during.absoluteDeviation is null %}—{% else %}{{ volumeDetail.during.absoluteDeviation > 0 ? '+' : '' }}{{ volumeDetail.during.absoluteDeviation|number_format(1, ',', '.') }}{% endif %}
+                        {% if volumeDetail.during is null or volumeDetail.during.absoluteDeviation is null %}—{% else %}{{ volumeDetail.during.absoluteDeviation > 0 ? '+' : '' }}{{ (volumeDetail.during.absoluteDeviation|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}{% endif %}
                     </div>
                     <div class="text-muted small">
                         {% if volumeDetail.during is null or volumeDetail.during.relativeDeviation is null %}
                             {{ 'stats.closure.volume.relative_unavailable'|trans({}, 'statistics') }}
                         {% else %}
-                            {{ volumeDetail.during.relativeDeviation > 0 ? '+' : '' }}{{ (volumeDetail.during.relativeDeviation * 100)|number_format(1, ',', '.') }} %
+                            {{ volumeDetail.during.relativeDeviation > 0 ? '+' : '' }}{{ ((volumeDetail.during.relativeDeviation * 100)|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %
                         {% endif %}
                     </div>
                 </div></div>

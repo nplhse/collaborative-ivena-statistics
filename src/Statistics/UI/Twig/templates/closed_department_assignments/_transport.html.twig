@@ -8,11 +8,11 @@
                 <div class="subheader">{{ 'stats.closed_department.compare.closed'|trans({}, 'statistics') }}</div>
                 <div>
                     {% if dashboard.transport.closedMeanMinutes is not null %}
-                        {{ dashboard.transport.closedMeanMinutes|number_format(1, ',', '.') }}
+                        {{ dashboard.transport.closedMeanMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                         {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
                         {% if dashboard.transport.meanDeltaMinutes is not null and dashboard.transport.meanDeltaMinutes != 0 %}
                             <span class="small text-secondary ms-1">
-                                {% if dashboard.transport.meanDeltaMinutes > 0 %}+{% endif %}{{ dashboard.transport.meanDeltaMinutes|number_format(1, ',', '.') }}
+                                {% if dashboard.transport.meanDeltaMinutes > 0 %}+{% endif %}{{ (dashboard.transport.meanDeltaMinutes|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                                 {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
                             </span>
                         {% endif %}
@@ -25,7 +25,7 @@
                 <div class="subheader">{{ 'stats.closed_department.compare.regular'|trans({}, 'statistics') }}</div>
                 <div>
                     {% if dashboard.transport.regularMeanMinutes is not null %}
-                        {{ dashboard.transport.regularMeanMinutes|number_format(1, ',', '.') }}
+                        {{ dashboard.transport.regularMeanMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                         {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
                     {% else %}
                         —

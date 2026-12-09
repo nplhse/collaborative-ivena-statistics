@@ -68,7 +68,7 @@ final class IndicationGroupDashboardControllerTest extends WebTestCase
         );
         self::assertStringContainsString('Group Member A', $memberLinks->first()->text());
         self::assertStringContainsString('2', $crawler->filter('[data-testid="stats-indication-group-members"]')->text());
-        self::assertStringContainsString('66,7%', $crawler->filter('[data-testid="stats-indication-group-members"]')->text());
+        self::assertStringContainsString('66.7%', $crawler->filter('[data-testid="stats-indication-group-members"]')->text());
 
         self::assertSelectorExists('[data-testid="stats-indication-group-compare-launch-modal"][data-controller="insight-compare-picker"] .modal-dialog.modal-lg.modal-dialog-scrollable');
         self::assertSelectorExists('[data-testid="stats-insights-compare-reference-a"] .stats-compare-side-a .avatar');
