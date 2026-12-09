@@ -1,6 +1,6 @@
 # ADR 052: Account removal by anonymisation in place, and removal of a hospital's data
 
-**Status:** proposed
+**Status:** accepted
 
 ## Context
 
@@ -19,8 +19,8 @@ The revised terms of use (2026-11-24) promise three things this cannot keep:
 
 #553 originally proposed a soft delete (`deletedAt`, the row keeps its values). A soft delete keeps the personal data,
 which the terms rule out. The maintainer decided the model in D6 (v0.4-beta triage, 2026-12-02, posted on #553,
-#1575, #1576, #1539) and the audit log retention in D10 (#1573). This ADR records both decisions and the details
-needed to implement them.
+#1575, #1576, #1539), the audit log retention in D10 (#1573), and the details in the answers Q1–Q13 below
+(2026-12-09). This ADR records them.
 
 The complete list of places with personal data or a reference to an account is
 [personal-data-inventory.md](../../04-features/user/personal-data-inventory.md). It is part of this decision: the
@@ -33,25 +33,32 @@ anonymisation, the overview for users (#1576) and its test use it.
 The `user` row and its id stay. A new nullable column `deleted_at` marks the account as removed; the migration sets
 it for nobody. In one transaction:
 
-- **The account row** loses every personal value: `username` and `email` become `deleted-<id>`, `display_name`,
-  locale, two-factor secret, backup codes and lock time are cleared, the password becomes the hash of a random value,
-  roles become empty, the account is disabled and not verified, login links and the monthly reminder are switched
-  off.
+- **The account row** loses every personal value: `username` becomes `deleted-<id>` and `email`
+  `deleted-<id>@deleted.invalid` (the column is validated as an e-mail address; `.invalid` is reserved and never
+  delivered, Q12). Display name, locale, two-factor secret, backup codes and lock time are cleared, the password
+  becomes the hash of a random value, roles become empty, the account is disabled and not verified, login links and
+  the monthly reminder are switched off. Registration and username changes refuse names starting with `deleted-`,
+  so nobody can pose as a removed account.
 - **Personal state is deleted**: password reset requests, preferences, notifications and their state, onboarding
   progress, import milestones, the activity projection (ADR 014), favourites, reactions, help votes, cookie consents,
-  hospital and encounter access grants, and the acceptances of the terms of use.
+  hospital and encounter access grants, the acceptances of the terms of use (the upload authority of #1565 stays as
+  proof for the hospital's uploads, Q5), saved explorer views the person created, private and shared (Q6), and the
+  person's pending hospital assignment requests (decided ones stay, Q8).
+- **Running research work ends** (Q4): active releases to the person end, open data extract requests of the person
+  are withdrawn. Votes, comments, events and finished requests stay.
 - **Personal values elsewhere are anonymised**: IP address and user agent in the metadata of the person's audit
-  entries, the personal fields in `changes` of audit entries about the account and of reminder dispatches to the
-  old address, the copied reminder address, the username in other people's notifications, the user agent and guest
-  address of the person's feedback, the person's raw analytics rows and login failure hashes. The inventory names
-  each column.
+  entries, the personal fields in `changes` of audit entries about the account and of reminder dispatches to the old
+  address, the copied reminder address, the username in other people's notifications, the user agent and guest
+  address of the person's feedback (the message text stays, like comments, Q7), the person's raw analytics rows and
+  login failure hashes. The inventory names each column.
 - **References stay**: imports, import runs, master data, encounter decisions, posts, comments, research records,
-  feedback, hospital requests and the audit actor keep the id. Wherever such a reference is shown, the UI shows
-  "Deleted user" / "Gelöschter Benutzer" instead of `deleted-<id>`, as comments do since #1676.
+  feedback, decided hospital requests and the audit actor keep the id. Wherever such a reference is shown, the UI
+  shows "Deleted user" / "Gelöschter Benutzer" instead of `deleted-<id>`, as comments do since #1676.
 
 Sessions, remember-me cookies and login links end because their checks depend on the changed username, password
-and e-mail (see the inventory). No grace period, no way back: the anonymisation cannot be undone, and running it
-twice changes nothing more (idempotent).
+and e-mail (see the inventory). Rate limiter state keyed by the old username or e-mail expires on its own within at
+most 24 hours (Q9). No grace period, no way back: the anonymisation cannot be undone, and running it twice changes
+nothing more (idempotent).
 
 ### 2. Removed accounts are excluded from active use
 
@@ -64,11 +71,12 @@ profile pages (404). The admin user list shows removed accounts only with a filt
 ### 3. Who may remove an account
 
 - **The person**, in the account settings (#1575): password confirmation (and the second factor when enabled) and
-  typing the username, with a list of what happens, like the encounter key change. Immediate.
+  typing the username, with a list of what happens, like the encounter key change. Immediate. Administrators may
+  remove their own account too (Q2).
 - **Administrators**, in the backend: action "Anonymise" with the same confirmation by typing the username, audited
   with the intent `user.anonymised`.
-- Blocked for the last administrator and for the owner of a hospital (the owner transfers the role first, D6;
-  for the admin action see open question Q1).
+- Both are blocked for the last administrator and for the owner of a hospital: the owner transfers the role first,
+  also when an administrator removes the account (Q1).
 
 ### 4. Hard delete stays for spam accounts
 
@@ -83,22 +91,46 @@ research records, audit actor, …). The check is explicit and lists what blocks
 Action, entity, time, outcome, actor id and field changes stay. IP address and user agent (`metadata.clientIp`,
 `metadata.userAgent`) are removed from all entries older than 90 days by a scheduled job (full removal of both keys).
 Personal values of active accounts stay in `changes` until the account is anonymised; the anonymisation removes them
-and the IP address and user agent of that person at once (section 1). This supersedes "Entries are not deleted
-automatically" in the audit log docs only for these two keys; entries are still never deleted.
+and the IP address and user agent of that person at once (section 1). Entries are still never deleted.
+[audit-log.md](../../05-operations/audit-log.md) is updated with the implementation (today it says that entries are
+not changed automatically and that `actor_id` becomes `NULL` when a user is deleted).
 
 ### 6. Removing a hospital's data (#1539)
 
-The hospital master record stays (its existence is public); all data of the hospital is deleted: imports with
-source files and rejected rows, allocations, closures, MCI cases, encounters and ED visits with their imports,
-decisions, matches and samples, the hospital's projection rows and the materialized views (refreshed afterwards),
-KPI rows, grants, assignment requests, reminder dispatches, terms acceptances of the hospital and notifications
-about it. Audit entries stay. The action sits in a danger zone on the hospital page, with a preview of the affected
-counts, confirmation by typing the hospital name and an irreversible notice; afterwards a report with the counts.
-Allowed for administrators and the hospital's owner (responsible person). Import data removers and
+The hospital master record stays (its existence is public); all data of the hospital is deleted:
+
+- imports with source files and rejected rows, allocations, MCI cases;
+- closures and their derived rows (`closure_interval`, `closure_event`, `closure_analysis_interval`,
+  `closure_relation_candidate`, `closure_rebuild_request`, `closure_volume_hour`, `closure_volume_population_hour`);
+- encounters and ED visits with their imports, key state, decisions, pending assignments, matches, carry-overs and
+  validation samples;
+- the hospital's rows in `allocation_stats_projection` and `kpi_daily`; the materialized views are refreshed
+  afterwards (ADR 001, [projection-and-materialized-views.md](../../04-features/statistics/projection-and-materialized-views.md));
+- hospital and encounter grants, assignment requests, reminder dispatches, terms acceptances of the hospital
+  (upload authority) and notifications about it.
+
+Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
+time, actor and outcome stay (Q3). The action sits in a danger zone on the hospital page, with a preview of the
+affected counts, confirmation by typing the hospital name and an irreversible notice; afterwards a report with the
+counts. Allowed for administrators and the hospital's owner (responsible person). Import data removers and
 `ImportDeletionRefusedException` (extension points) are reused; encounter data, which survives an import deletion
 today, gets its own remover. The effect on statistics (population, scope, comparison groups that fall below the
 minimum of three hospitals) is stated in the implementing pull request as AGENTS.md requires. Data in backups stays
-until the backup retention ends (planned: up to 90 days).
+until the backup retention ends (90 days, Q10); data extracts already released to researchers (ADR 045) are outside
+the platform's reach and only documented (Q11).
+
+### 7. No new copies of names and addresses
+
+Two places copy personal values today, so every new copy would have to be found again on removal. They are switched
+to references:
+
+- **Notifications** store the id of the account they are about and show its current name when displayed, instead
+  of storing the username in `metadata` (registration, feedback received, hospital assignment requests, encounter
+  key change). Notifications about a removed account show "Deleted user".
+- **Monthly reminder dispatches** keep the recipient's account id instead of the e-mail address; the address is read
+  from the account when the mail is sent.
+
+Existing rows are converted by a migration; values of removed accounts are anonymised as in section 1.
 
 ## Consequences
 
@@ -118,6 +150,7 @@ until the backup retention ends (planned: up to 90 days).
 - Free text written by or about the person (posts, comments, request texts, feedback messages) is not searched.
 - Logs, backups and data that already left the platform keep their copies until their own retention ends.
 - The anonymisation is irreversible; a mistaken admin action cannot be undone except from a backup.
+- An owner who leaves needs someone to take over the hospital first.
 
 ## Alternatives
 
@@ -129,26 +162,20 @@ until the backup retention ends (planned: up to 90 days).
    holds no personal values; a second key adds a re-identification table without benefit.
 4. **Grace period before removal.** Rejected by D6: removal is immediate.
 
-## Open questions (to be answered before acceptance)
+## Answered questions (maintainer, 2026-12-09)
 
-- **Q1 Owner removed by an administrator.** Block until the role is transferred (as for self-service), or clear
-  `hospital.owner_id` and leave the hospital without a responsible person?
-- **Q2 Last administrator / self-service by administrators.** Administrators may delete their own account unless they
-  are the last one?
-- **Q3 Hospital removal and the audit log.** Audit entries of deleted rows (`ImportReject`, `Allocation`,
-  `ClosureInterval`, `MciCase`, `Assessment`, …) hold data values in `changes`. Keep them as they are, or clear
-  `changes` of entries whose entity was removed with the hospital (action, entity, time stay)?
-- **Q4 Running research requests.** Requester, Board member or release recipient removes the account while a request
-  or release is active: withdraw the request / end the release, or keep it running?
-- **Q5 Terms acceptances.** Delete the acceptance of the terms of use, but keep the upload authority (#1565) as proof
-  that the hospital's data was uploaded with authority?
-- **Q6 Saved explorer views.** Delete private views of the person, keep shared ones with "Deleted user"?
-- **Q7 Feedback messages and free text.** Keep the message text of the person's feedback (like comments), or delete
-  it?
-- **Q8 Hospital assignment requests.** Delete pending requests of the person, keep decided ones including the
-  comment?
-- **Q9 Rate limiter keys.** Reset the limiters keyed by username or e-mail on removal, or let them expire (at most
-  24 hours)?
-- **Q10 Logs and backups.** Document only (retention of the host and the backups), no further action?
-- **Q11 Hospital removal and research.** Data extracts already released contain the hospital's data; only document
-  this?
+| # | Question | Answer |
+|---|----------|--------|
+| Q1 | Owner removed by an administrator | blocked until the role is transferred |
+| Q2 | Administrators removing their own account | allowed, except the last administrator |
+| Q3 | Audit entries of rows removed with a hospital | `changes` cleared, the entry stays |
+| Q4 | Running research work of a removed account | releases end, open requests are withdrawn |
+| Q5 | Terms acceptances | terms of use deleted, upload authority kept |
+| Q6 | Saved explorer views | all views the person created are deleted, private and shared |
+| Q7 | Feedback message text | kept, like comments |
+| Q8 | Hospital assignment requests | pending deleted, decided kept with "Deleted user" |
+| Q9 | Rate limiter keys | expire on their own |
+| Q10 | Logs and backups | documented only, 90 days |
+| Q11 | Released data extracts with a removed hospital's data | documented only |
+| Q12 | E-mail of a removed account | `deleted-<id>@deleted.invalid`, because the column is validated as an e-mail |
+| Q13 | Order of implementation | #553, #1575, #1576, #1539, #1573, #1574; #1571 in parallel |
