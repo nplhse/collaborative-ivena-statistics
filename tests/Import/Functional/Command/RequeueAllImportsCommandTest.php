@@ -36,13 +36,13 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
     }
 
-    public function testDryRunDispatchesNothingAndWritesNoCheckpoints(): void
+    public function testWithoutApplyNothingIsDispatchedAndNoCheckpointsAreWritten(): void
     {
         $seed = $this->seedReferenceGraph();
         ImportFactory::createMany(2, ['hospital' => $seed['hospital'], 'createdBy' => $seed['user'], 'type' => ImportType::ALLOCATION]);
 
         $tester = $this->commandTester();
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(ImportDispatchExitCode::SUCCESS, $exitCode);
         self::assertStringContainsString('would_dispatch', $tester->getDisplay());
@@ -57,8 +57,9 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
 
         $tester = $this->commandTester();
         $exitCode = $tester->execute([
-            '--only-id' => (string) $target->getId(),
-            '--notify-user' => 'requeue-admin',
+            '--import' => [(string) $target->getId()],
+            '--notify-user' => (string) $admin->getId(),
+            '--apply' => true,
         ]);
 
         self::assertSame(ImportDispatchExitCode::SUCCESS, $exitCode);
@@ -75,13 +76,14 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
     public function testUnknownNotifyUserIsRejected(): void
     {
         $tester = $this->commandTester();
-        $exitCode = $tester->execute(['--notify-user' => 'nobody-'.bin2hex(random_bytes(3))]);
+        $exitCode = $tester->execute(['--notify-user' => 'requeue-admin', '--apply' => true]);
 
         self::assertSame(ImportDispatchExitCode::CRITICAL, $exitCode);
+        self::assertStringContainsString('--notify-user expects the ID of a user', $tester->getDisplay());
         self::assertSame(0, $this->countBatchRuns());
     }
 
-    public function testOnlyIdsProcessesListedImports(): void
+    public function testImportOptionProcessesListedImports(): void
     {
         $seed = $this->seedReferenceGraph();
         ImportFactory::createOne(['hospital' => $seed['hospital'], 'createdBy' => $seed['user'], 'type' => ImportType::ALLOCATION, 'name' => 'Skip Import']);
@@ -90,7 +92,8 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
 
         $tester = $this->commandTester();
         $exitCode = $tester->execute([
-            '--only-ids' => sprintf('%d,%d', $first->getId(), $second->getId()),
+            '--import' => [(string) $first->getId(), (string) $second->getId()],
+            '--apply' => true,
         ]);
 
         self::assertSame(ImportDispatchExitCode::SUCCESS, $exitCode);
@@ -131,10 +134,22 @@ final class RequeueAllImportsCommandTest extends KernelTestCase
         $exitCode = $tester->execute([
             '--resume' => true,
             '--max-retries-per-import' => '3',
+            '--apply' => true,
         ]);
 
         self::assertSame(ImportDispatchExitCode::CRITICAL, $exitCode);
         self::assertStringContainsString('Max retries exceeded', $tester->getDisplay());
+    }
+
+    public function testAnImportValueThatIsNoIdIsRejected(): void
+    {
+        $tester = $this->commandTester();
+
+        $exitCode = $tester->execute(['--import' => ['8;9'], '--apply' => true]);
+
+        self::assertSame(ImportDispatchExitCode::CRITICAL, $exitCode);
+        self::assertStringContainsString('--import expects IDs of imports, not "8;9".', $tester->getDisplay());
+        self::assertSame(0, $this->countBatchRuns());
     }
 
     /**

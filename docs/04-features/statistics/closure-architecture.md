@@ -303,8 +303,9 @@ A request moves through these states (all timestamps Europe/Berlin):
   run retries it. Messenger retries the message three times.
 - **failed:** after three claims (failed or orphaned) `failed_at` parks the
   request. `app:statistics:closure-rebuild-requests` lists unconsumed requests
-  with their range; `--retry-failed` re-queues failed ones with a fresh budget,
-  `--run` processes the open ones now as the worker would.
+  with their range; `--retry-failed --apply` re-queues failed ones with a fresh budget,
+  `--run --apply` processes the open ones now as the worker would (without
+  `--apply` both are only previewed).
 
 An hourly scheduler message (minute 40) consumes requests nobody picked up, for
 example after a killed console rebuild. It skips the run while another rebuild

@@ -19,24 +19,28 @@ final readonly class NotifyUserResolver
     }
 
     /**
+     * @param string|null $userId value of --notify-user: the integer ID of the user (#953)
+     *
      * @return int|null user id, or null when the option was not given
      *
-     * @throws \InvalidArgumentException when no user matches the username
+     * @throws \InvalidArgumentException when the value is no ID or no user has it
      */
-    public function resolve(?string $username): ?int
+    public function resolve(?string $userId): ?int
     {
-        if (null === $username) {
+        if (null === $userId) {
             return null;
         }
 
-        $username = trim($username);
-        $user = '' !== $username ? $this->userRepository->findOneBy(['username' => $username]) : null;
-        $userId = $user instanceof User ? $user->getId() : null;
-
-        if (null === $userId) {
-            throw new \InvalidArgumentException(\sprintf('No user found with username "%s".', $username));
+        $userId = trim($userId);
+        if (!ctype_digit($userId) || 0 === (int) $userId) {
+            throw new \InvalidArgumentException(\sprintf('--notify-user expects the ID of a user, not "%s".', $userId));
         }
 
-        return $userId;
+        $user = $this->userRepository->find((int) $userId);
+        if (!$user instanceof User || null === $user->getId()) {
+            throw new \InvalidArgumentException(\sprintf('No user found with ID %d.', (int) $userId));
+        }
+
+        return $user->getId();
     }
 }

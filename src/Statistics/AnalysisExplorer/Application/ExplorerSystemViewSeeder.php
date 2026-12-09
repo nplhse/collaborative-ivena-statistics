@@ -22,11 +22,12 @@ final readonly class ExplorerSystemViewSeeder
     }
 
     /**
-     * @param list<string>|null $slugs the system views to sync; null syncs all of them
+     * @param list<string>|null $slugs  the system views to sync; null syncs all of them
+     * @param bool              $dryRun counts what would be created or updated without saving anything
      *
      * @throws \InvalidArgumentException when a slug names no system view
      */
-    public function sync(?array $slugs = null): ExplorerSystemViewSyncResult
+    public function sync(?array $slugs = null, bool $dryRun = false): ExplorerSystemViewSyncResult
     {
         $definitions = $this->definitions($slugs);
         $admin = $this->resolveAdminUser();
@@ -53,6 +54,11 @@ final readonly class ExplorerSystemViewSeeder
 
             $existing = $this->repository->findBySlug($slug);
             if (!$existing instanceof SavedExplorerView) {
+                if ($dryRun) {
+                    ++$created;
+                    continue;
+                }
+
                 $view = new SavedExplorerView(
                     slug: $slug,
                     title: $titleKey,
@@ -69,6 +75,11 @@ final readonly class ExplorerSystemViewSeeder
 
             if ($this->isUpToDate($existing, $definition, $configJson, $admin)) {
                 ++$skipped;
+                continue;
+            }
+
+            if ($dryRun) {
+                ++$updated;
                 continue;
             }
 

@@ -130,7 +130,7 @@ final class RebuildClosureVolumeProjectionCommandTest extends KernelTestCase
         ]);
 
         $tester = new CommandTester(self::getContainer()->get(ClosureRebuildRequestsCommand::class));
-        $tester->execute(['--run' => true]);
+        $tester->execute(['--run' => true, '--apply' => true]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Open requests processed', $tester->getDisplay());

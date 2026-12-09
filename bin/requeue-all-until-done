@@ -10,7 +10,8 @@ cd "$PROJECT_DIR"
 while true; do
     php bin/console app:import:requeue-all \
         --resume \
-        --max-retries-per-import="$MAX_RETRIES_PER_IMPORT"
+        --max-retries-per-import="$MAX_RETRIES_PER_IMPORT" \
+        --apply
     EXIT_CODE=$?
 
     if [[ "$EXIT_CODE" -eq 0 ]]; then

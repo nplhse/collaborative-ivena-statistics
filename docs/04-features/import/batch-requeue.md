@@ -21,31 +21,32 @@ php bin/console app:import:start 42
 
 `app:import:start` loads the import and dispatches the workflow for its type (`Allocation` or `Closure`).
 
-Both commands accept `--notify-user=<username>`. The user is stored as the run initiator; without the option, the run has no initiator. An unknown username exits with `2`.
+Both commands accept `--notify-user=<user id>`. The user is stored as the run initiator; without the option, the run has no initiator. A value that is no ID, or an ID without user, exits with `2`.
 
 Exit codes: `0` = dispatched, `1` = import/creator not found, missing type, or dispatch error, `2` = invalid arguments.
 
 ### Batch requeue
 
-Dry-run (no DB checkpoints, no messages):
+Without `--apply` the command only lists the imports it would dispatch (no DB checkpoints, no messages):
 
 ```bash
-php bin/console app:import:requeue-all --dry-run
+php bin/console app:import:requeue-all
+php bin/console app:import:requeue-all --apply
 ```
 
-Filtered runs:
+Filtered runs (`--import` is repeatable and also takes a comma-separated list):
 
 ```bash
-php bin/console app:import:requeue-all --from-id=10 --limit=5
-php bin/console app:import:requeue-all --only-id=42
-php bin/console app:import:requeue-all --only-ids=42,43,44
+php bin/console app:import:requeue-all --from-id=10 --limit=5 --apply
+php bin/console app:import:requeue-all --import=42 --apply
+php bin/console app:import:requeue-all --import=42,43,44 --apply
 ```
 
 Resume after interruption (OOM, SIGTERM, server restart):
 
 ```bash
-php bin/console app:import:requeue-all --resume
-php bin/console app:import:requeue-all --run-id=3
+php bin/console app:import:requeue-all --resume --apply
+php bin/console app:import:requeue-all --run-id=3 --apply
 ```
 
 ### Exit codes (`app:import:requeue-all`)
@@ -58,7 +59,7 @@ php bin/console app:import:requeue-all --run-id=3
 
 ### Automatic restart loop
 
-Use the wrapper script to retry on exit `1` until all imports are queued.
+Use the wrapper script to retry on exit `1` until all imports are queued. It runs the command with `--resume --apply`.
 Exit `2` stops the loop (e.g. permanent dispatch failure or max retries):
 
 ```bash

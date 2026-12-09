@@ -25,7 +25,7 @@ Personal notifications for users: a persistent in-app inbox, toasts for active s
 | `content.reaction_received` | Community | in-app (only channel) | author or owner of the content | others reacted to a post, comment or activity; one grouped entry per target ([details](../content/reactions.md#notifications)) |
 | `import.completed` | Imports | in-app, toast | upload: creator and hospital owner; reprocess or console run: its initiator; batch and bulk reprocess runs: nobody (see `import.batch_finished`) | an import run ends as completed or partial |
 | `import.failed` | Imports | in-app, toast | as above | an import run ends as failed (text from the reason code) |
-| `import.batch_finished` | Imports | in-app, toast | the user who started the batch (`--notify-user` or bulk reprocess) | the last item of a batch finished and none failed ([details](../import/batch-requeue.md#completion-and-summary)) |
+| `import.batch_finished` | Imports | in-app, toast | the user who started the batch (`--notify-user=<user id>` or bulk reprocess) | the last item of a batch finished and none failed ([details](../import/batch-requeue.md#completion-and-summary)) |
 | `import.batch_failed` | Imports | in-app, toast (high priority) | as above | the last item of a batch finished and at least one failed |
 | `import.bulk_deleted` | Imports | in-app, toast | the user who started a bulk deletion on the import list | the background deletion finished without failures ([details](../import/bulk-actions.md#delete-selected-imports)) |
 | `import.bulk_delete_failed` | Imports | in-app, toast (high priority) | as above | the background deletion finished and at least one import could not be deleted |

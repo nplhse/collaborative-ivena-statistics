@@ -70,16 +70,16 @@ A reprocess that fails after its cleanup leaves the import empty until a later r
 
 ### Cleaning up older failed imports
 
-Imports that failed before #1551 can still hold rows. `app:import:discard-failed-rows` reports them and changes nothing without `--force`:
+Imports that failed before #1551 can still hold rows. `app:import:discard-failed-rows` reports them and changes nothing without `--apply`:
 
 ```bash
 php bin/console app:import:discard-failed-rows
-php bin/console app:import:discard-failed-rows --force
+php bin/console app:import:discard-failed-rows --apply
 ```
 
 | Action in the report | Meaning |
 |---|---|
-| `discard` | `--force` removes the rows, refreshes the views and requests the closure rebuild. Rejected rows and files stay. |
+| `discard` | `--apply` removes the rows, refreshes the views and requests the closure rebuild. Rejected rows and files stay. |
 | `keep: last successful run` | The last run stopped at a precondition, so the rows are still those of the last successful run. |
 | `keep: source file missing` | The rows could not be restored after a removal, so they stay until someone decides by hand. |
 | `no rows` | Nothing to remove. The import is listed because it replaced rows of older imports. |
@@ -103,11 +103,11 @@ The workflow dispatchers set the import creator as audit user while they registe
 ## Starting runs from the console
 
 ```bash
-php bin/console app:import:start 42 --notify-user=admin
-php bin/console app:import:requeue-all --only-ids=42,43 --notify-user=admin
+php bin/console app:import:start 42 --notify-user=7
+php bin/console app:import:requeue-all --import=42,43 --notify-user=7 --apply
 ```
 
-`--notify-user=<username>` stores that user as run initiator. Without it, a console run has no initiator. An unknown username exits with `2` before anything is dispatched.
+`--notify-user=<user id>` stores that user as run initiator. Without it, a console run has no initiator. A value that is no ID, or an ID without user, exits with `2` before anything is dispatched.
 
 ## Legacy messages and deployment
 

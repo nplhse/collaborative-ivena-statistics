@@ -320,8 +320,8 @@ Administrators and the owner of the import's hospital can download the original 
 
 ```bash
 php bin/console app:import:start <IMPORT_ID>
-php bin/console app:import:requeue-all --dry-run
-php bin/console app:import:requeue-all --resume
+php bin/console app:import:requeue-all              # preview
+php bin/console app:import:requeue-all --resume --apply
 ```
 
 Useful tests:
