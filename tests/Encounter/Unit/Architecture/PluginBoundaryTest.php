@@ -64,6 +64,8 @@ final class PluginBoundaryTest extends TestCase
         'App\\Shared\\Application\\DataTable\\',
         'App\\Shared\\UI\\Twig\\DataTable\\',
         \App\Shared\UI\Http\DataTablePreferenceQueryState::class,
+        // One rule for --from/--to/--days in every console command, plugin commands included (#953, D14).
+        \App\Shared\UI\Console\Input\DayRange::class,
         'App\\Shared\\Infrastructure\\Audit\\',
         \App\Allocation\Application\Contracts\HospitalLookupInterface::class,
         \App\Statistics\Application\DTO\StatisticsFilter::class,
