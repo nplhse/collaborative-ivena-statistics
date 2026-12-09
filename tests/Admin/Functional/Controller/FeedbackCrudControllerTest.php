@@ -325,6 +325,22 @@ final class FeedbackCrudControllerTest extends WebTestCase
         self::assertStringContainsString('2026-12-09 10:15', $client->request(Request::METHOD_GET, '/admin/feedback')->filter('table')->text(), 'the list shows the answered date');
     }
 
+    public function testASecondMarkFromAStalePageKeepsTheFirstAnswer(): void
+    {
+        $client = $this->loggedInAdmin();
+        $feedback = $this->feedback('Answered twice', FeedbackStatus::NEW, false);
+        self::mockTime('2026-12-09 10:15:00');
+        $action = (string) $this->markAnsweredForm($client, (int) $feedback->getId())->attr('action');
+        $client->request(Request::METHOD_POST, $action);
+        self::mockTime('2026-12-09 11:30:00');
+
+        $client->request(Request::METHOD_POST, $action);
+
+        self::assertResponseRedirects();
+        self::assertSame('2026-12-09 10:15:00', $this->reload((int) $feedback->getId())->getAnsweredAt()?->format('Y-m-d H:i:s'));
+        self::assertStringContainsString('The feedback was not changed', $client->followRedirect()->filter('body')->text());
+    }
+
     public function testMarkingAsAnsweredNeedsAValidToken(): void
     {
         $client = $this->loggedInAdmin();
