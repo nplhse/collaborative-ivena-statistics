@@ -48,9 +48,9 @@ The import validates the whole package first, then plans every row:
 - Districts are matched by **AGS**, whatever their id, because each installation's takeover gave them an id of its own. An existing district keeps its name, assignment and geometry. An id that already belongs to another AGS is a conflict.
 - A new row may only refer to rows in the package or in the database. Aliases conflict when they belong to another department or speciality, or match another one's name.
 
-One conflict stops the import before anything is written; every conflict is listed with its path in the file. `--dry-run` prints the plan only. Otherwise all rows are written in one transaction with the ids from the package, and the reference data cache is cleared.
+One conflict stops the import before anything is written; every conflict is listed with its path in the file. Without `--apply` the command prints the plan only. With `--apply` all rows are written in one transaction with the ids from the package, and the reference data cache is cleared.
 
-New rows get `createdBy` from `--user=` (default `admin`); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
+New rows get `createdBy` from `--user=<user id>` (default: the user `admin`); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
 
 ## Restore (`--mode=replace`)
 
@@ -70,7 +70,7 @@ A restore replaces the whole catalog with a **complete** package (`meta.complete
 5. District rows and their geometries are **not** deleted. A version 2 package sets name, kind and assignment of the districts it lists and adds missing ones; districts it does not list stay without an area. A version 1 package keeps each assignment whose dispatch area is still in the package.
 6. Afterwards it refreshes the materialized views and clears the reference data cache.
 
-`--dry-run` shows rows to delete and create per type and the blockers, and writes nothing.
+Without `--apply` the restore shows rows to delete and create per type and the blockers, and writes nothing.
 
 ## Runbooks
 

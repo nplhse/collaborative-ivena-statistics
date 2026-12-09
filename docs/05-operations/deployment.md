@@ -64,7 +64,7 @@ php bin/console app:geo:geocode-hospitals --state=<stateId> --apply --overwrite
 php bin/console app:geo:fetch-isochrones --state=<stateId> --apply --overwrite
 ```
 
-The first geocode run needs `--force` because existing coordinates are city/postal-code centroids. Full operator runbook (new hospitals, address changes, adding a federal state): [hospital-geodata.md](hospital-geodata.md).
+The first geocode run needs `--overwrite` because existing coordinates are city/postal-code centroids. Full operator runbook (new hospitals, address changes, adding a federal state): [hospital-geodata.md](hospital-geodata.md).
 
 Related docs:
 

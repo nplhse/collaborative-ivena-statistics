@@ -4,38 +4,104 @@ Symfony console commands for operations, repair, and development. Shell scripts 
 
 ## Conventions
 
+These rules hold for every `app:*` command, development and demo commands included (#953). New commands follow them;
+a command that cannot is listed as an exception here.
+
 ### Naming
 
-All application commands use the prefix `app:` followed by the bounded context and action:
-
 ```text
-app:<bounded-context>:<action>
-app:<bounded-context>:<subdomain>:<action>   # Statistics sub-features
+app:<context-or-group>:<verb-noun>
+app:<context-or-group>:<subject>:<verb-noun>   # sub-features, e.g. app:statistics:explorer-views:sync
 ```
 
-Examples: `app:import:start`, `app:statistics:rebuild-projection`. Geographic enrichment uses the operator group `app:geo:*` (Allocation commands). Read-only diagnostics of any context use `app:check:<subject>` ([Checks](#checks)).
+- The middle part is the bounded context (`import`, `statistics`, `encounter`, `user`, …) or one of the operator
+  groups `geo`, `media`, `backup`, `reference`, `demo`, `generate` and `dev`.
+- Read-only diagnostics of any context live under `app:check:<subject>` ([Checks](#checks)). Checks that belong to
+  one tool stay in its group: `app:generate:check-catalog`, `app:backup:verify`, `app:reference:validate`,
+  `app:generate:patterns:validate`.
+- `app:demo:*`, `app:generate:*` and `app:dev:*` exist only in development, test and demo environments.
+- Names are not kept as aliases when a command is renamed; [upgrading.md](../05-operations/upgrading.md) lists the old
+  names.
 
 ### Arguments and options
 
-| Pattern | When to use | Examples |
-|---|---|---|
-| Positional argument | Single required entity ID for a one-entity command | `app:import:start <importId>` |
-| `--<entity>=<id>` | Optional or filter scoping, always the integer ID | `--hospital`, `--dispatch-area`, `--state`, `--import`, `--user`, `--page-id` |
-| `--dry-run` | Preview destructive or write operations without persisting | Backfill, requeue, deduplicate |
+The same concept has the same option in every command:
 
-**Dry-run rule:** Analysis-only commands are read-only by default. Commands that write data apply changes when run without `--dry-run`. Use `--dry-run` to preview what would change. Exceptions that preview by default: `app:import:derive-export-periods`, `app:import:derive-data-coverage`, `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones`, `app:geo:prepare-location`, `app:geo:apply-prepared-location`, `app:kpi:aggregate`, `app:analytics:aggregate`, `app:storage:analyze`, `app:notification:reconcile`, `app:statistics:rebuild-projection`, `app:statistics:rebuild-closure-volume-projection`, `app:statistics:refresh-mviews` `app:research:grant-export-access`, `app:import:requeue-all`, `app:import:discard-failed-rows`, `app:statistics:closure-rebuild-requests` (its actions), `app:statistics:deduplicate-projection`, `app:statistics:explorer-views:sync`, `app:reference:import`, `app:media:verify`, `app:allocation:backfill-indications`, `app:backup:restore`, `app:feedback:quarantine-summary`, `app:reminder:send`, `app:encounter:curation:import`, the writing `app:encounter:*` commands, `app:generate:dataset`, `app:generate:imports`, `app:generate:scenario`, `app:dev:reset-operational-data` and, with `--no-interaction`, `app:demo:hospital:create` (`--apply` to write). The remaining commands follow in #953.
+| Concept | Option | Notes |
+|---|---|---|
+| One entity the command acts on | positional argument with the integer ID | `app:import:start <id>`, `app:user:delete <user>`, `app:generate:run:show <run>` |
+| Scope or filter | `--hospital=<id>`, `--dispatch-area=<id>`, `--state=<id>`, `--import=<id>`, `--user=<id>`, `--notify-user=<id>` | Always the integer ID, never a public id, hash, username or name. Repeatable where a command takes several. |
+| Day range | `--from=YYYY-MM-DD`, `--to=YYYY-MM-DD`, `--days=N` | Both days inclusive. `--from` without `--to` runs through yesterday; `--to` needs `--from`; `--days` is the relative shortcut and cannot be combined with `--from`; at most 366 days. Shared helper: `App\Shared\UI\Console\Input\DayRange` (also part of the plugin API). |
+| Month range | `--from=YYYY-MM`, `--to=YYYY-MM` | Generator commands only; both months inclusive. |
+| Write the changes | `--apply` | See [Preview and `--apply`](#preview-and---apply). |
+| Replace existing values or files | `--overwrite` | Never means "execute". |
+| Output file / directory | `--output=<file>`, `--output-dir=<dir>` | |
+| Output format | `--format=table\|json` | `table` is the default. |
+| Number of rows | `--limit=N` | |
+
+Retired option names: `--dry-run`, `--execute`, `--force`, `--persist`, `--send`, `--run`, `--confirm-destructive`,
+`--yes` (all replaced by `--apply` or `--overwrite`), `--json` (`--format=json`), `--date` (`--from`/`--to`),
+`--*-id` (`--hospital`, `--dispatch-area`, `--state`, …), `--dir` (`--output-dir`).
+
+### Preview and `--apply`
+
+A command that changes persistent state (database rows, stored results, queued messages, sent emails, deleted files)
+only shows what it would do and changes nothing unless `--apply` is given.
+
+- The preview shows the scope and, where the service can compute it without writing, the counts. It ends with a
+  `Dry run: …` note that names `--apply`. A preview exits with `0`.
+- `--apply` never skips validation: invalid options and failed checks stop the command with or without it.
+- Commands that ask before something destructive (`app:backup:restore`, `app:dev:reset-operational-data`) still ask
+  with `--apply`; with `--no-interaction`, `--apply` counts as the confirmation. `app:demo:hospital:create` asks
+  interactively and writes without asking with `--apply`; with `--no-interaction` and without `--apply` it only shows
+  the summary.
+- The scheduled jobs call the services, not the commands, and are not affected by `--apply`
+  ([Scheduler equivalents](#scheduler-equivalents)).
+
+Exceptions that act without `--apply`:
+
+| Command | Why |
+|---|---|
+| `app:maintenance on\|off` | The argument is the action |
+| `app:backup:create` | Writes a new backup and changes nothing else |
+| `app:user:create`, `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin`, `app:user:reset-two-factor` | Interactive; ask for confirmation and show the username |
+| `app:import:start <id>`, `app:generate:run:retry <run>` | One explicit action on one import or run |
+| File writers: `app:demo:csv`, `app:generate:encounter-files`, `app:generate:patterns:write-defaults`, `app:dev:generate-encoding-csv`, `app:reference:export`, `app:reference:propose-from-rejects`, `app:encounter:curation:export` | Write files only and change no state; `app:generate:patterns:write-defaults` replaces an existing file only with `--overwrite` |
+
+Read-only commands (`app:check:*`, lists, `show` and `verify` commands without `--apply`) never write.
 
 ### Output
 
-Commands use `SymfonyStyle` with `title`, `table`, `success`, `error`, and `warning` for consistent CLI output.
+- `SymfonyStyle`: a `title` where the command does several steps, `table` or `definitionList` for results, `note` for
+  the preview, `success`, `warning` and `error` for the outcome.
+- A summary names what was processed, skipped, failed or queued.
+- A progress bar only when the total is known anyway; otherwise one message per phase.
+- `--format=json` writes only the JSON document to standard output.
 
 ### Exit codes
 
-Most commands return `0` on success and `1` on failure. Non-standard exit codes are documented in the command description (`app:import:start`, `app:import:requeue-all`, `app:check:health`).
+| Code | Meaning |
+|---|---|
+| `0` | Success, including a preview and "nothing to do" |
+| `1` | Failure or partial failure |
+| `2` | Invalid input or a missing prerequisite (`Command::INVALID`) |
+
+Documented special codes: `app:import:requeue-all` (`2` also for a stop by signal or too many retries),
+`app:import:start`, and `app:check:health` (`0` healthy, `1` degraded, `2` unhealthy, `3` unknown format). Each
+command names its codes in its description.
+
+### Example
+
+```bash
+php bin/console app:kpi:aggregate --from=2026-11-01              # preview: 1 November through yesterday
+php bin/console app:kpi:aggregate --from=2026-11-01 --apply      # write
+php bin/console app:geo:geocode-hospitals --state=7 --apply --overwrite
+php bin/console app:check:health --format=json
+```
 
 ### Registration
 
-Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `config/services.yaml`. DataFixtures commands are registered only in `dev`/`test` via `config/services/foundry.yaml`.
+Commands are invokable classes with `#[AsCommand]` and autoconfiguration via `config/services.yaml`; logic lives in application services, the command only reads the input and renders the result. DataFixtures commands are registered only in `dev`, `test` and `demo` via `config/services/foundry.yaml`; some are further limited with `#[When]` or an environment check.
 
 ---
 
