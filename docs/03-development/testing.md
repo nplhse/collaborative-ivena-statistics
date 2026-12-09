@@ -253,6 +253,8 @@ make lint-trans-de  # lint DE catalogue only
 
 Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with its EasyAdmin CRUD controllers (#1100). The only exclusion is `src/DataFixtures`: fixture loaders are run by `make fixtures`, not by PHPUnit, so they would only add uncovered lines. It is excluded in two places, `phpunit.dist.xml` (`<source><exclude>`) and `codecov.yml` (`ignore`); keep both in sync when the list changes.
 
+**Unit tests must not load classes they do not run** (#2230). For a source file that a run never loads, php-code-coverage takes the executable lines from its static analysis; for a loaded file it keeps only the lines PCOV reports. The two differ for heredocs, arrow functions and `match` arms. Codecov merges the unit and the integration clover, so a line only the static analysis counts becomes a missed line, and a unit test that loads many classes as a side effect (for example by loading a bundle's `services.php`) makes the project coverage change between runs. Such tests belong in the integration suite, which runs those classes anyway (`plugins/ed-visit/tests/Integration/EdVisitBundleServicesTest.php`).
+
 ## CI reference
 
 - **Unit job** (parallel, no database, PCOV): `make test-unit COVERAGE=1 JUNIT=1`, clover artifact `coverage-unit`
