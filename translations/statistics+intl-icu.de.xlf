@@ -7318,6 +7318,9 @@
       <trans-unit id="statsClosureTimeline10" resname="stats.closure.timeline.breadcrumb.week"><source>stats.closure.timeline.breadcrumb.week</source><target>Wochen</target></trans-unit>
       <trans-unit id="statsClosureTimeline11" resname="stats.closure.timeline.breadcrumb.day"><source>stats.closure.timeline.breadcrumb.day</source><target>Tage</target></trans-unit>
       <trans-unit id="statsClosureTimeline12" resname="stats.closure.timeline.breadcrumb.events"><source>stats.closure.timeline.breadcrumb.events</source><target>Ereignisse</target></trans-unit>
+      <trans-unit id="statsHospitalPopulationTabsLabel" resname="stats.hospital_population.tabs.label"><source>stats.hospital_population.tabs.label</source><target>Bereiche der Krankenhaus-Population</target></trans-unit>
+      <trans-unit id="statsCaseFlowSegmentTabsLabel" resname="stats.case_flow.segment.tabs.label"><source>stats.case_flow.segment.tabs.label</source><target>Ansichten des Segmentprofils</target></trans-unit>
+      <trans-unit id="statsAnalysisExplorerLibraryTabsLabel" resname="stats.analysis_explorer.library.tabs.label"><source>stats.analysis_explorer.library.tabs.label</source><target>Ansichten der Analyse-Bibliothek</target></trans-unit>
       <trans-unit id="statsClosureTabs01" resname="stats.closure.tabs.label"><source>stats.closure.tabs.label</source><target>Bereiche der Schließungsanalyse</target></trans-unit>
       <trans-unit id="statsClosureTabs02" resname="stats.closure.tabs.overview"><source>stats.closure.tabs.overview</source><target>Übersicht</target></trans-unit>
       <trans-unit id="statsClosureTabsProfilesDe" resname="stats.closure.tabs.profiles"><source>stats.closure.tabs.profiles</source><target>Konstellationen</target></trans-unit>

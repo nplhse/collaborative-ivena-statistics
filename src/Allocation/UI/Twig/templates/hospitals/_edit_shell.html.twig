@@ -4,41 +4,31 @@
             <div class="row g-0">
                 <div class="col-12 col-md-3 border-end">
                     <div class="card-body">
-                        <h4 class="subheader">{{ 'title.hospital.edit'|trans({}, 'allocation') }}</h4>
-                        <div class="list-group list-group-transparent">
-                            <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeSection == 'general' ? 'active' }}" href="{{ path('app_hospitals_edit', {id: hospital.id}) }}">
-                                {{ 'label.hospital.general_information'|trans({}, 'messages') }}
-                            </a>
-                            <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeSection == 'participation' ? 'active' }}" href="{{ path('app_hospitals_edit_participation', {id: hospital.id}) }}">
-                                {{ 'hospital.edit.participation'|trans({}, 'allocation') }}
-                            </a>
-                            <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeSection == 'address' ? 'active' }}" href="{{ path('app_hospitals_edit_address', {id: hospital.id}) }}">
-                                {{ 'label.hospital.address_information'|trans({}, 'messages') }}
-                            </a>
-                        </div>
-
+                        {% set editTitle = 'title.hospital.edit'|trans({}, 'allocation') %}
+                        {% set editNavItems = [
+                            {label: 'label.hospital.general_information'|trans({}, 'messages'), url: path('app_hospitals_edit', {id: hospital.id}), active: activeSection == 'general', group: editTitle},
+                            {label: 'hospital.edit.participation'|trans({}, 'allocation'), url: path('app_hospitals_edit_participation', {id: hospital.id}), active: activeSection == 'participation', group: editTitle},
+                            {label: 'label.hospital.address_information'|trans({}, 'messages'), url: path('app_hospitals_edit_address', {id: hospital.id}), active: activeSection == 'address', group: editTitle},
+                        ] %}
                         {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_ACCESS_GRANTS'), hospital) %}
-                            <h4 class="subheader mt-4">{{ 'label.hospital.manage_access'|trans({}, 'messages') }}</h4>
-                            <div class="list-group list-group-transparent">
-                                <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeAccessSubsection|default('') == 'overview' ? 'active' }}" href="{{ path('app_hospitals_edit_access', {id: hospital.id}) }}">
-                                    {{ 'label.hospital.access_grants.overview'|trans({}, 'messages') }}
-                                </a>
-                                <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeAccessSubsection|default('') == 'new' ? 'active' }}" href="{{ path('app_hospitals_edit_access_new', {id: hospital.id}) }}">
-                                    {{ 'label.hospital_access_grants.add'|trans({}, 'messages') }}
-                                </a>
-                            </div>
+                            {% set accessTitle = 'label.hospital.manage_access'|trans({}, 'messages') %}
+                            {% set editNavItems = editNavItems|merge([
+                                {label: 'label.hospital.access_grants.overview'|trans({}, 'messages'), url: path('app_hospitals_edit_access', {id: hospital.id}), active: activeAccessSubsection|default('') == 'overview', group: accessTitle},
+                                {label: 'label.hospital_access_grants.add'|trans({}, 'messages'), url: path('app_hospitals_edit_access_new', {id: hospital.id}), active: activeAccessSubsection|default('') == 'new', group: accessTitle},
+                            ]) %}
                         {% endif %}
-
                         {% for section in hospital_edit_sections(hospital) %}
-                            <h4 class="subheader mt-4">{{ section.titleKey|trans({}, section.translationDomain) }}</h4>
-                            <div class="list-group list-group-transparent">
-                                {% for link in section.links %}
-                                    <a class="list-group-item list-group-item-action d-flex align-items-center {{ activeSection == section.key ~ '.' ~ link.key ? 'active' }}" href="{{ path(link.route, link.routeParameters) }}">
-                                        {{ link.labelKey|trans({}, section.translationDomain) }}
-                                    </a>
-                                {% endfor %}
-                            </div>
+                            {% for link in section.links %}
+                                {% set editNavItems = editNavItems|merge([{
+                                    label: link.labelKey|trans({}, section.translationDomain),
+                                    url: path(link.route, link.routeParameters),
+                                    active: activeSection == section.key ~ '.' ~ link.key,
+                                    group: section.titleKey|trans({}, section.translationDomain),
+                                }]) %}
+                            {% endfor %}
                         {% endfor %}
+                        {# A grouped list from md, a dropdown that names the active section below it (#954). #}
+                        <twig:SectionNav variant="list" :items="editNavItems" :label="editTitle" :caption="editTitle" />
                     </div>
                 </div>
                 <div class="col-12 col-md-9">

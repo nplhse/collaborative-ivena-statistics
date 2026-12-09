@@ -190,3 +190,39 @@
         margin: 0;
     }
 }
+
+/* Phones: the breadcrumb trail collapses to one back link to the parent page (#954). */
+.breadcrumb-back {
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+    min-height: 2rem;
+    font-size: var(--tblr-font-size-h5, 0.875rem);
+}
+
+.breadcrumb-back .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+/* SectionNav dropdown (#954): a full-width button with a small caption above the active entry. */
+.section-nav__toggle {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    text-align: start;
+}
+
+.section-nav__current {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.section-nav__menu {
+    max-height: min(70vh, 32rem);
+    overflow-y: auto;
+}

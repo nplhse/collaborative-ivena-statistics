@@ -1,17 +1,21 @@
-<div class="card mb-0" data-testid="stats-explorer-sidebar">
-    <div class="card-body">
-        {% for section in statsExplorerSections %}
-            {% if section.entries is not empty %}
-                <div class="subheader mb-2">{{ section.labelKey|trans({}, 'statistics') }}</div>
-                <div class="list-group list-group-transparent mb-4">
-                    {% for entry in section.entries %}
-                        <a href="{{ entry.url }}"
-                           class="list-group-item list-group-item-action d-flex align-items-center{% if entry.active %} active{% endif %}">
-                            {{ entry.labelKey|trans({}, 'statistics') }}
-                        </a>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endfor %}
-    </div>
-</div>
+{# Section menu of the statistics explorer (top lists): a card list from lg, a dropdown below (#954). #}
+{% set explorerNavItems = [] %}
+{% for section in statsExplorerSections %}
+    {% for entry in section.entries %}
+        {% set explorerNavItems = explorerNavItems|merge([{
+            label: entry.labelKey|trans({}, 'statistics'),
+            url: entry.url,
+            active: entry.active,
+            group: section.labelKey|trans({}, 'statistics'),
+        }]) %}
+    {% endfor %}
+{% endfor %}
+<twig:SectionNav
+    variant="list"
+    breakpoint="lg"
+    card
+    :items="explorerNavItems"
+    :label="'stats.top_lists.page_title'|trans({}, 'statistics')"
+    :caption="'stats.top_lists.page_title'|trans({}, 'statistics')"
+    testId="stats-explorer-sidebar"
+/>

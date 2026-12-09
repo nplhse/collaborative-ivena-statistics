@@ -53,4 +53,23 @@ final class Breadcrumbs
             return $item;
         }, $items);
     }
+
+    /**
+     * The nearest linked item before the current page: the target of the back link on phones (#954).
+     *
+     * @return array{label: string, path: string, icon?: string}|null
+     */
+    public function getParentItem(): ?array
+    {
+        $items = $this->getFullItems();
+        array_pop($items);
+
+        foreach (array_reverse($items) as $item) {
+            if (isset($item['path'])) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
 }

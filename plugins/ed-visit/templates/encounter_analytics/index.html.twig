@@ -53,20 +53,22 @@
 {% endblock %}
 
 {% block page_content %}
-    <nav class="overflow-x-auto mb-4" aria-label="{{ 'stats.encounter.tabs.label'|trans({}, 'statistics') }}" data-testid="encounter-overview-tabs">
-        <ul class="nav nav-tabs analytics-library-tabs flex-nowrap" role="tablist">
-            {% for key in tabs %}
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link{{ tab == key ? ' active' }}"
-                       href="{{ path('app_stats_encounter_analytics', tabQuery|merge(key != 'overview' ? {tab: key} : {})) }}"
-                       {% if tab == key %}aria-current="page"{% endif %}
-                       data-testid="encounter-overview-tab-{{ key }}">
-                        {{ ('stats.encounter.tabs.' ~ key)|trans({}, 'statistics') }}
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
-    </nav>
+    {% set encounterNavItems = [] %}
+    {% for key in tabs %}
+        {% set encounterNavItems = encounterNavItems|merge([{
+            label: ('stats.encounter.tabs.' ~ key)|trans({}, 'statistics'),
+            url: path('app_stats_encounter_analytics', tabQuery|merge(key != 'overview' ? {tab: key} : {})),
+            active: tab == key,
+            testId: 'encounter-overview-tab-' ~ key,
+        }]) %}
+    {% endfor %}
+    <twig:SectionNav
+        class="mb-4"
+        navClass="analytics-library-tabs"
+        :items="encounterNavItems"
+        :label="'stats.encounter.tabs.label'|trans({}, 'statistics')"
+        testId="encounter-overview-tabs"
+    />
 
     {% set route_labels = {
         ems: 'encounter.arrival_route.ems'|trans({}, d),

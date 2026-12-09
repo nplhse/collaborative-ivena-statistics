@@ -7,6 +7,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | Need | Use |
 |------|-----|
 | Page title, scope or period context, and primary actions | `PageHeader` |
+| Tabs or a side menu between the sections of one page | [`SectionNav`](#sectionnav) |
 | A content section | `Card` |
 | A card with one chart that may be withheld | [`ChartCard`](#chartcard) |
 | A single key figure, optionally with a change | `KpiCard` |
@@ -195,6 +196,9 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 - **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the
   `leading` slot and their `h1` with the meta line into `title`. Below 768 px the avatar is hidden, so the title gets
   the full width. Detail pages have no "Back to list" button: the breadcrumbs lead back to the list.
+- **Breadcrumbs on phones:** below 768 px `Breadcrumbs` shows only a back link ("‹ parent page") to the nearest
+  entry with a `path`; the current page is already named by the title and the area bar. From 768 px the full trail
+  is shown. Pages without a linked parent keep the trail at every width.
 
 ### API
 
@@ -250,6 +254,36 @@ Slots: `breadcrumbs`, `meta`, `leading`, `title`, `context`, `actions`, `seconda
     </twig:block>
 </twig:PageHeader>
 ```
+
+## SectionNav
+
+In-page navigation between the sections or views of one page (#954): a tab bar (`variant: 'tabs'`, default) or a
+grouped side menu (`variant: 'list'`) from `breakpoint` upward (default `md`), and below it a full-width dropdown
+whose button names the active entry. Server-rendered Bootstrap dropdown, no custom JavaScript. With fewer than three
+entries the tabs or list are shown at every width and no dropdown is rendered.
+
+```twig
+<twig:SectionNav
+    class="mb-4"
+    navClass="analytics-library-tabs"
+    :items="[
+        {label: 'Overview', url: path('…'), active: true, testId: 'stats-closure-tab-overview'},
+        {label: 'Duration', url: path('…'), testId: 'stats-closure-tab-duration'},
+        {label: 'Groups', url: path('…'), testId: 'stats-closure-tab-groups'},
+    ]"
+    :label="'stats.closure.tabs.label'|trans({}, 'statistics')"
+    testId="stats-closure-tabs"
+/>
+```
+
+- `items`: `label` (display text), `url`, optional `active`, `testId`, `group` (title of the group the entry
+  belongs to; groups appear as subheaders in the list and as dropdown headers), `badge` with `badgeTestId` (a count
+  after the label) and `attr` (extra link attributes, for example `data-turbo-frame`).
+- `label` is the accessible name of the `nav` and is read before the active entry on the dropdown button; `caption`
+  adds a visible title above the dropdown (side menus). `card` wraps the list variant in a card from the breakpoint.
+- Test ids are only rendered on the tabs or list, so existing selectors keep matching one element.
+- Use it for link-based sections only. Tabs that switch panes on the same page (`data-bs-toggle="tab"`) stay
+  Bootstrap tabs; give them `flex-nowrap` inside an `overflow-x-auto` wrapper instead.
 
 ## Card
 
