@@ -10,6 +10,7 @@ use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterApplier;
 use App\Statistics\Infrastructure\Query\ProjectionFilterApplier;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class ProjectionTopIndicationGroupsQuery
@@ -18,6 +19,7 @@ final readonly class ProjectionTopIndicationGroupsQuery
         private EntityManagerInterface $entityManager,
         private ProjectionFilterApplier $filterApplier,
         private ProjectionDrawerFilterApplier $drawerFilterApplier,
+        private ProjectionResultCache $cache,
     ) {
     }
 
@@ -33,6 +35,32 @@ final readonly class ProjectionTopIndicationGroupsQuery
         int $limit,
         ?int $dispatchAreaId = null,
         ?StatisticsDrawerFilter $drawerFilter = null,
+    ): array {
+        // #2317: labels and group membership come from the indication tables, so their writes also make new keys.
+        return $this->cache->get(
+            'top_indication_group_aggregates',
+            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $limit, $dispatchAreaId, $drawerFilter],
+            fn (): array => $this->compute($from, $toExclusive, $hospitalIds, $limit, $dispatchAreaId, $drawerFilter),
+            [
+                $this->entityManager->getClassMetadata(IndicationNormalized::class)->getTableName(),
+                $this->entityManager->getClassMetadata(IndicationGroup::class)->getTableName(),
+                'indication_group_indication_normalized',
+            ],
+        );
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     *
+     * @return list<array{groupId: int, label: string, count: int}>
+     */
+    private function compute(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        int $limit,
+        ?int $dispatchAreaId,
+        ?StatisticsDrawerFilter $drawerFilter,
     ): array {
         $qb = $this->entityManager->createQueryBuilder()
             ->from(AllocationStatsProjection::class, 'p')

@@ -88,6 +88,7 @@ Some aggregates read many projection rows on every request and are cached until 
 | Catalog coverage (indication, group, other dimensions, hospital) | `CatalogCoverageQuery` (Allocation) | `cache.allocation.catalog_coverage` |
 | Case Flow public baseline (#581) | `CaseFlowBaselineQuery` | `cache.statistics.projection_results` |
 | Case Flow regional metrics, destination structure, origins, transport times and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `CaseFlowTransportDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
+| Top lists per dimension, case counts, top indication groups and cases per hospital of the privacy gate (Insights overview and every other page that uses them, #2317) | `ProjectionTopEntityQuery`, `ProjectionTimeSeriesQuery::countCreatedInPeriod()`, `ProjectionTopIndicationGroupsQuery`, `CasesPerHospitalQuery` | `cache.statistics.projection_results` |
 | Cases per scope and hospital for the scope choice (`ScopeChoiceEligibility`, #581) | `ScopeCasesPerHospitalQuery` | `cache.statistics.projection_results` |
 
 Rules:
@@ -101,7 +102,9 @@ Rules:
 - **Other tables a query reads.** A query that also reads another table passes it to `ProjectionResultCache::get()`
   (`alsoReads`, #2346), and that table's write version becomes part of the key as well. Case Flow passes `hospital`
   (dispatch area, size, name and coordinates of the destination) and, for the origins, `dispatch_area`, so moving or
-  renaming a hospital or renaming a dispatch area shows at once.
+  renaming a hospital or renaming a dispatch area shows at once. The top lists pass the table of the ranked entity
+  (for example `speciality`) and the indication groups pass `indication_normalized`, `indication_group` and their join
+  table (#2317), so a renamed value or a changed group membership shows at once.
 - **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
   keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
   request a second later hits the same entry exactly when it selects the same rows.
