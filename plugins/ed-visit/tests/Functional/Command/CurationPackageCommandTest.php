@@ -147,6 +147,8 @@ final class CurationPackageCommandTest extends KernelTestCase
         self::assertStringContainsString('--user expects the ID of a user, not "nobody".', $this->flat($tester->getDisplay()));
         self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file, '--user' => '999999']));
         self::assertStringContainsString('No user found with ID 999999.', $this->flat($tester->getDisplay()));
+        self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file]));
+        self::assertStringContainsString('No user "admin" found. Pass an existing user ID with --user=.', $this->flat($tester->getDisplay()));
 
         UserFactory::createOne(['username' => 'admin']);
         self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file]));

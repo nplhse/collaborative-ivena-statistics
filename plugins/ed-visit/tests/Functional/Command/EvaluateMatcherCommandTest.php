@@ -177,6 +177,14 @@ final class EvaluateMatcherCommandTest extends KernelTestCase
         self::assertSame(Command::INVALID, $tester->execute(['--from' => '2026-10-12']));
     }
 
+    public function testRefusesAnInvalidDayRange(): void
+    {
+        $tester = $this->tester();
+
+        self::assertSame(Command::INVALID, $tester->execute([...$this->period(), '--to' => '2026-10-11']));
+        self::assertSame(Command::INVALID, $tester->execute([...$this->period(), '--from' => '12.10.2026']));
+    }
+
     /**
      * @return array{'--hospital': string, '--from': string}
      */
