@@ -352,6 +352,55 @@ final class BenchmarkMetricBuilderTest extends TestCase
         self::assertSame('stats.benchmark.shift.early', $shift->buckets[0]->label);
     }
 
+    /**
+     * The aggregation query has no ORDER BY; the buckets follow the defined order whatever order the rows come in (#2230).
+     */
+    public function testShareDistributionsFollowTheDefinedOrderNotTheRowOrder(): void
+    {
+        $result = new BenchmarkAggregationResult(
+            BenchmarkSideCounts::empty(),
+            BenchmarkSideCounts::empty(),
+            [
+                new BenchmarkDistributionRow('urgency', '3', null, 10, 100),
+                new BenchmarkDistributionRow('urgency', '1', null, 40, 400),
+                new BenchmarkDistributionRow('urgency', '2', null, 30, 300),
+                new BenchmarkDistributionRow('gender', 'other', null, 1, 10),
+                new BenchmarkDistributionRow('gender', 'female', null, 30, 400),
+                new BenchmarkDistributionRow('gender', 'male', null, 60, 500),
+                new BenchmarkDistributionRow('shift_bucket', '3', null, 5, 50),
+                new BenchmarkDistributionRow('shift_bucket', '1', null, 20, 200),
+            ],
+        );
+
+        $keys = static fn (\App\Statistics\Benchmarking\Application\DTO\BenchmarkDistribution $distribution): array => array_map(
+            static fn (\App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket $bucket): string => $bucket->key,
+            $distribution->buckets,
+        );
+
+        self::assertSame(['1', '2', '3'], $keys($this->builder->buildUrgencyDistribution($result)));
+        self::assertSame(['male', 'female', 'other'], $keys($this->builder->buildGenderDistribution($result)));
+        // Shifts in display order early (2), late (3), night (1).
+        self::assertSame(['3', '1'], $keys($this->builder->buildShiftBucketDistribution($result)));
+    }
+
+    public function testShareDistributionKeepsBucketsWithoutALabelAfterTheDefinedOnes(): void
+    {
+        $result = new BenchmarkAggregationResult(
+            BenchmarkSideCounts::empty(),
+            BenchmarkSideCounts::empty(),
+            [
+                new BenchmarkDistributionRow('urgency', '9', null, 1, 10),
+                new BenchmarkDistributionRow('urgency', '2', null, 30, 300),
+                new BenchmarkDistributionRow('urgency', '8', null, 1, 10),
+                new BenchmarkDistributionRow('urgency', '1', null, 40, 400),
+            ],
+        );
+
+        $buckets = $this->builder->buildUrgencyDistribution($result)->buckets;
+
+        self::assertSame(['1', '2', '9', '8'], array_map(static fn (\App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket $bucket): string => $bucket->key, $buckets));
+    }
+
     public function testMetricByKeyReturnsMatchingMetric(): void
     {
         $result = new BenchmarkAggregationResult(

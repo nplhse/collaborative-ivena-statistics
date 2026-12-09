@@ -321,6 +321,9 @@ final readonly class BenchmarkMetricBuilder
     }
 
     /**
+     * The buckets follow the order of $labelKeys; keys without a label come after them in the order of the rows. The
+     * aggregation query has no ORDER BY, so without this the order changed between requests (#2230).
+     *
      * @param array<int|string, string> $labelKeys
      */
     private function buildShareDistribution(
@@ -330,6 +333,9 @@ final readonly class BenchmarkMetricBuilder
         array $labelKeys,
     ): BenchmarkDistribution {
         $rows = $this->rowsForDimension($result->distributionRows, $rowDimension);
+        $position = array_flip(array_map(strval(...), array_keys($labelKeys)));
+        // usort() is stable, so keys without a label keep the order of the rows.
+        usort($rows, static fn (BenchmarkDistributionRow $a, BenchmarkDistributionRow $b): int => ($position[$a->bucketKey] ?? \PHP_INT_MAX) <=> ($position[$b->bucketKey] ?? \PHP_INT_MAX));
         $buckets = [];
 
         foreach ($rows as $row) {
