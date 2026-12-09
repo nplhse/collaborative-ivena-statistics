@@ -78,5 +78,6 @@ that part is the same in every tool.
 - **Decisions:** each tool has its own set of actions and labels (indication review: match and approve,
   reject, not matchable, ignore, reopen; match review: confirm, reject, change, leave open, plus swap proposals; assignment conflicts: assign,
   defer; validation: a verdict per sample item).
-- **Feedback:** most pages use `<twig:Alert>`; the allocation page of the match review writes its alerts
-  by hand.
+- **Feedback (#1402):** the pages use `<twig:Alert>` for notices, also for the swap proposal on the allocation page of
+  the match review (info, without icon), and `<twig:EmptyState>` for empty lists (no snapshot and no problem area in
+  the plausibility table; the assignment conflicts follow with their DataTable).

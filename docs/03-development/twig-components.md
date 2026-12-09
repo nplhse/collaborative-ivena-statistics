@@ -844,7 +844,7 @@ Which pagination a list should use is described in [pagination.md](pagination.md
 
 ## EmptyState
 
-Tabler `.empty` block: `icon`, `title`, `description`, and an `actions` slot. The component stays presentational. Pages choose the copy and the links.
+Tabler `.empty` block: `icon`, `title`, `description`, and an `actions` slot. The component stays presentational. Pages choose the copy and the links. Extra HTML attributes (`class`, `data-test`) merge onto the root `.empty` (#1402).
 
 Distinguish three reasons when a list or report has no rows:
 

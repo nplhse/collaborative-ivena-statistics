@@ -420,6 +420,9 @@ final class MatchReviewControllerTest extends WebTestCase
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->allocationUrl($a));
         self::assertSelectorTextContains('[data-test="encounter-review-swap"]', 'One more link');
+        // The proposal is a shared info Alert without icon (#1402).
+        self::assertSame('alert alert-info', $crawler->filter('[data-test="encounter-review-swap-alert"]')->attr('class'));
+        self::assertCount(0, $crawler->filter('[data-test="encounter-review-swap-alert"] .alert-icon'));
         $form = $crawler->filter('[data-test="encounter-review-apply-swap"]')->form();
         self::assertSame(sprintf('%d:%d:%d:%d', $a->getId(), $w, $v, $b->getId()), $form['swap']->getValue());
         $this->client->submit($form);
