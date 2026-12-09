@@ -61,7 +61,7 @@ final class HelpExtensionTest extends DatabaseKernelTestCase
 
         self::assertStringContainsString('href="/help/import-status"', $html);
         self::assertStringContainsString('data-help-key="import.status"', $html);
-        self::assertStringContainsString('class="btn btn-icon btn-ghost-primary d-print-none"', $html);
+        self::assertStringContainsString('class="btn btn-icon d-print-none"', $html);
         self::assertStringContainsString('aria-label="Help for this area"', $html);
     }
 
@@ -90,7 +90,7 @@ final class HelpExtensionTest extends DatabaseKernelTestCase
 
         $html = $this->render($template);
 
-        self::assertStringContainsString('class="btn btn-icon btn-ghost-primary d-print-none btn-sm"', $html);
+        self::assertStringContainsString('class="btn btn-icon d-print-none btn-sm"', $html);
     }
 
     /**

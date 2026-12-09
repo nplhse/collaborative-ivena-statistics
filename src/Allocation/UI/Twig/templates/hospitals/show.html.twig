@@ -14,68 +14,60 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
+    <twig:PageHeader>
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
                     { label: t('link.explore', {}, 'shared'), path: path('app_explore_index') },
                     { label: t('link.hospitals', {}, 'shared'), path: path('app_explore_hospital_list') },
                     { label: t('title.hospital_show', {}, 'allocation') },
                 ]"
-        />
-
-        <div class="row align-items-center">
-            <div class="col-auto">
-                    <span class="avatar avatar-lg rounded">
-                        <twig:ux:icon name="tabler:building-hospital" width="36px" height="36px" />
-                    </span>
-            </div>
-            <div class="col">
-                <h1 id="hospital-name" class="fw-bold">{{ hospital.name }}</h1>
-                <div class="list-inline list-inline-dots text-secondary">
-                    <twig:AdminObjectId :id="hospital.id" />
-                    <div class="list-inline-item">
-                        <twig:ux:icon name="tabler:map" width="1em" height="1em" class="icon-text" />
-                        {{ explore_entity_link(hospital.dispatchArea, {class: 'link-secondary'}) }}, {{ explore_entity_link(hospital.state, {class: 'link-secondary'}) }}
-                    </div>
-                    <div id="hospital-owned-by" class="list-inline-item">
-                        {% if hospital.owner %}
-                            {{ users.link(hospital.owner, {avatar: 'inline'}) }}
-                        {% else %}
-                            <twig:ux:icon name="tabler:user-square" width="1em" height="1em" class="icon-text" />
-                            {{ 'label.without_owner'|trans({}, 'messages') }}
-                        {% endif %}
-                    </div>
+            />
+        </twig:block>
+        <twig:block name="leading">
+            <span class="avatar avatar-lg rounded">
+                <twig:ux:icon name="tabler:building-hospital" width="36px" height="36px" />
+            </span>
+        </twig:block>
+        <twig:block name="title">
+            <h1 id="hospital-name" class="fw-bold mb-1">{{ hospital.name }}</h1>
+        </twig:block>
+        <twig:block name="context">
+            {% import '@Shared/_macros/users.html.twig' as users %}
+            <div class="list-inline list-inline-dots text-secondary">
+                <twig:AdminObjectId :id="hospital.id" />
+                <div class="list-inline-item">
+                    <twig:ux:icon name="tabler:map" width="1em" height="1em" class="icon-text" />
+                    {{ explore_entity_link(hospital.dispatchArea, {class: 'link-secondary'}) }}, {{ explore_entity_link(hospital.state, {class: 'link-secondary'}) }}
+                </div>
+                <div id="hospital-owned-by" class="list-inline-item">
+                    {% if hospital.owner %}
+                        {{ users.link(hospital.owner, {avatar: 'inline'}) }}
+                    {% else %}
+                        <twig:ux:icon name="tabler:user-square" width="1em" height="1em" class="icon-text" />
+                        {{ 'label.without_owner'|trans({}, 'messages') }}
+                    {% endif %}
                 </div>
             </div>
-            <div class="col-auto ms-auto">
-                <div class="btn-list">
-                    {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::EDIT'), hospital) %}
-                        <span class="d-none d-sm-inline">
-                            <a class="btn btn-primary" href="{{ path('app_hospitals_edit', {id: hospital.id}) }}">
-                                <twig:ux:icon name="tabler:edit" width="1em" height="1em" />&nbsp;
-                                {{ 'label.edit'|trans({}, 'messages') }}
-                            </a>
-                        </span>
-                    {% endif %}
-                    {% if assignmentRequestState == 'available' %}
-                        <a class="btn btn-primary" href="{{ path('app_hospital_assignment_request_new', {hospital: hospital.publicIdString}) }}" data-testid="hospital-request-assignment">
-                            <twig:ux:icon name="tabler:user-plus" width="1em" height="1em" />&nbsp;{{ 'hospital_assignment_request.action.request_for_hospital'|trans({}, 'allocation') }}
-                        </a>
-                    {% elseif assignmentRequestState == 'pending' %}
-                        <a class="btn" href="{{ path('app_hospital_assignment_request_index') }}" data-testid="hospital-assignment-request-pending">
-                            <twig:ux:icon name="tabler:clock" width="1em" height="1em" />&nbsp;{{ 'hospital_assignment_request.action.pending'|trans({}, 'allocation') }}
-                        </a>
-                    {% endif %}
-                    <span class="d-none d-sm-inline">
-                        <a class="btn" href="{{ path('app_explore_hospital_list') }}">
-                            <twig:ux:icon name="tabler:chevron-left" width="1em" height="1em" />
-                            {{ 'label.back_to_list'|trans({}, 'messages') }}
-                        </a>
-                    </span>
-                </div>
-            </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="primaryActions">
+            {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::EDIT'), hospital) %}
+                <a class="btn btn-primary" href="{{ path('app_hospitals_edit', {id: hospital.id}) }}">
+                    <twig:ux:icon name="tabler:edit" width="1em" height="1em" />&nbsp;
+                    {{ 'label.edit'|trans({}, 'messages') }}
+                </a>
+            {% endif %}
+            {% if assignmentRequestState == 'available' %}
+                <a class="btn btn-primary" href="{{ path('app_hospital_assignment_request_new', {hospital: hospital.publicIdString}) }}" data-testid="hospital-request-assignment">
+                    <twig:ux:icon name="tabler:user-plus" width="1em" height="1em" />&nbsp;{{ 'hospital_assignment_request.action.request_for_hospital'|trans({}, 'allocation') }}
+                </a>
+            {% elseif assignmentRequestState == 'pending' %}
+                <a class="btn" href="{{ path('app_hospital_assignment_request_index') }}" data-testid="hospital-assignment-request-pending">
+                    <twig:ux:icon name="tabler:clock" width="1em" height="1em" />&nbsp;{{ 'hospital_assignment_request.action.pending'|trans({}, 'allocation') }}
+                </a>
+            {% endif %}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

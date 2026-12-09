@@ -76,6 +76,7 @@ Custom controllers live in `assets/controllers/*_controller.js`. Examples:
 | `encounter-overview-chart` | Bar and box plot charts of the encounter overview; suppressed counts arrive as `null` and are not drawn |
 | `catalog-orientation-map` | Explore allocation/hospital orientation map (Leaflet, Turf) |
 | `result-count-mirror` | Copies DataTable `#result-count` into the page header after Turbo frame loads |
+| `data-table-search` | Keeps a DataTable search field inside a reloading Turbo frame in step with the list (#954) |
 | `bulk-selection` | Row selection, count and toolbar for DataTable bulk actions and the notification inbox |
 | `geo-map`, `isochrone-origin-map` | Statistics hospital-scope travel-time isochrone heatmap (Leaflet, Turf); widgets use `geo-map` |
 
@@ -150,6 +151,21 @@ state. Warnings, empty states, confirmation dialogs and form field help are not 
 Put a short explanation that is still useful into a tooltip on an info icon next to the label:
 `{{ include('@Admin/_info_tooltip.html.twig', {text: 'key'|trans({}, 'domain')}) }}`. For an EasyAdmin action use
 `setHtmlAttributes(['title' => new TranslatableMessage(...)])`. Definitions and background belong in `docs/`.
+
+## Small screens
+
+Rules from the mobile review (#954) that apply to every page, in addition to the `PageHeader`, `SectionNav` and
+`Breadcrumbs` rules in [twig-components.md](twig-components.md):
+
+- `min-w-0` is a project utility in `assets/styles/app.css` (`min-width: 0`); Bootstrap and Tabler do not ship it. Put it
+  on a flex or grid child that holds `text-truncate` or long text, otherwise the child keeps its content width and the
+  row overflows.
+- Below 992 px rows with `g-4`/`gx-4` (and `g-5`/`gx-5`) get a 1rem horizontal gutter, so they fit the container's
+  side padding.
+- The pagination theme (`@Shared/pagination/theme.html.twig`) shows only the arrows for previous and next below 576 px;
+  the links keep their accessible names.
+- Card headers and button rows that can hold a title and actions use `flex-wrap` with a `gap`, so the actions move
+  below the title instead of past the screen edge.
 
 ## Print layout
 

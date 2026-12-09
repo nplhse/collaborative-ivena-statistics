@@ -7,6 +7,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | Need | Use |
 |------|-----|
 | Page title, scope or period context, and primary actions | `PageHeader` |
+| Tabs or a side menu between the sections of one page | [`SectionNav`](#sectionnav) |
 | A content section | `Card` |
 | A card with one chart that may be withheld | [`ChartCard`](#chartcard) |
 | A single key figure, optionally with a change | `KpiCard` |
@@ -164,6 +165,45 @@ Use for analysis pages and Explore/Import DataTable lists instead of copying `.p
 
 The `actions` slot contains only the buttons. The component wraps them in `col-auto ms-auto d-print-none` and `btn-list`. Set `actionsClass` when the toolbar needs a different layout, as the Analysis Explorer does.
 
+### Layout on small screens
+
+Since #954 the header follows one set of rules at every width. The CSS is in `assets/styles/page-header.css`.
+
+- **The title is never covered.** From 768 px it keeps at least 18rem next to the actions. When the actions do not
+  fit beside it, they wrap into a row of their own below the title; the title then uses the full width.
+- **Phones (below 768 px):** the actions are laid out in parts. The tools (leading actions and the "More" menu, plus
+  the primary action when no trailing action sits between them) stay next to the title when the title fits on one
+  line beside them, and otherwise move below it, right-aligned. Pretitle and context lines do not count; they wrap
+  within the width the title leaves. Trailing actions (scope, period) always take a full row of their own, and a
+  primary action after them gets its own right-aligned row. Nothing wraps only for the sake of it.
+- **Action slots, in this order at every width:**
+  - `actions`: leading actions such as the filter drawer trigger.
+  - `secondaryActions`: links to related views and mode switches such as "Compare". From xl (1200 px) they sit
+    inline. Below xl they move into a "More" dropdown (`page_header.more`, test ids `page-header-more-toggle` and
+    `page-header-more-menu`). The toggle reads "More" with a caret on tablets and shows only an icon on phones.
+  - `utilityActions`: print and help, in that order. They follow the secondary actions: inline from xl as one button
+    group, and at the
+    end of the "More" menu below xl, separated by a divider (test id `page-header-more-utilities`). A group that holds
+    only the print action, which `print.css` hides on pages without lazily loaded sections, is hidden with it, and so
+    is a "More" menu left without entries.
+  - `trailingActions`: controls that set the page's context, such as the statistics scope and period selector or a
+    hospital selection. A list's search field belongs to the list, not here: see [DataTable](#search-field).
+  - `primaryActions`: the page's primary action (`btn-primary`, for example "New import"), last in the row as is
+    usual in Tabler.
+- **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
+  unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
+  `aria-label` as the entry's text, so give them one.
+- **Phones:** the "More" toggle and `FilterDrawerTrigger` show only their icons; the filter's count and clear
+  button stay. Both names
+  stay visually hidden for screen readers.
+- Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
+- **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the
+  `leading` slot and their `h1` with the meta line into `title`. Below 768 px the avatar is hidden, so the title gets
+  the full width. Detail pages have no "Back to list" button: the breadcrumbs lead back to the list.
+- **Breadcrumbs on phones:** below 768 px `Breadcrumbs` shows only a back link ("‹ parent page") to the nearest
+  entry with a `path`; the current page is already named by the title and the area bar. From 768 px the full trail
+  is shown. Pages without a linked parent keep the trail at every width.
+
 ### API
 
 | Property | Default | Notes |
@@ -176,7 +216,7 @@ The `actions` slot contains only the buttons. The component wraps them in `col-a
 | `actionsClass` | `btn-list` | Class of the actions wrapper |
 | `actionsTestId` | `null` | `data-testid` on the actions wrapper |
 
-Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is omitted when both slots are empty. Statistics header buttons live in `@Statistics/_header_actions.html.twig`; `@Statistics/_header_controls.html.twig` is that partial plus the column wrapper for pages that have not moved to `PageHeader`.
+Slots: `breadcrumbs`, `meta`, `leading`, `title`, `context`, `actions`, `secondaryActions`, `utilityActions`, `trailingActions`, `primaryActions`. The breadcrumbs/meta row is omitted when both slots are empty; the "More" menu is omitted when `secondaryActions` and `utilityActions` are empty. Statistics header buttons are split into `@Statistics/_header_primary_actions.html.twig` (filter drawer trigger) for `actions`, `@Statistics/_header_secondary_actions.html.twig` (related views, compare) for `secondaryActions`, `@Statistics/_header_utility_actions.html.twig` (print, help) for `utilityActions` and `@Statistics/_header_scope_actions.html.twig` (scope and period) for `trailingActions`. `@Statistics/_header_actions.html.twig` renders all four in one row, and `@Statistics/_header_controls.html.twig` adds the column wrapper, for pages that have not moved to `PageHeader` yet.
 
 ```twig
 <twig:PageHeader
@@ -188,7 +228,16 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
         <twig:Breadcrumbs :items="[{ label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') }]" />
     </twig:block>
     <twig:block name="actions">
-        {{ include('@Statistics/_header_actions.html.twig') }}
+        {{ include('@Statistics/_header_primary_actions.html.twig') }}
+    </twig:block>
+    <twig:block name="secondaryActions">
+        {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+    </twig:block>
+    <twig:block name="utilityActions">
+        {{ include('@Statistics/_header_utility_actions.html.twig') }}
+    </twig:block>
+    <twig:block name="trailingActions">
+        {{ include('@Statistics/_header_scope_actions.html.twig') }}
     </twig:block>
 </twig:PageHeader>
 ```
@@ -209,6 +258,36 @@ Slots: `breadcrumbs`, `meta`, `context`, `actions`. The breadcrumbs/meta row is 
     </twig:block>
 </twig:PageHeader>
 ```
+
+## SectionNav
+
+In-page navigation between the sections or views of one page (#954): a tab bar (`variant: 'tabs'`, default) or a
+grouped side menu (`variant: 'list'`) from `breakpoint` upward (default `md`), and below it a full-width dropdown
+whose button names the active entry. Server-rendered Bootstrap dropdown, no custom JavaScript. With fewer than three
+entries the tabs or list are shown at every width and no dropdown is rendered.
+
+```twig
+<twig:SectionNav
+    class="mb-4"
+    navClass="analytics-library-tabs"
+    :items="[
+        {label: 'Overview', url: path('…'), active: true, testId: 'stats-closure-tab-overview'},
+        {label: 'Duration', url: path('…'), testId: 'stats-closure-tab-duration'},
+        {label: 'Groups', url: path('…'), testId: 'stats-closure-tab-groups'},
+    ]"
+    :label="'stats.closure.tabs.label'|trans({}, 'statistics')"
+    testId="stats-closure-tabs"
+/>
+```
+
+- `items`: `label` (display text), `url`, optional `active`, `testId`, `group` (title of the group the entry
+  belongs to; groups appear as subheaders in the list and as dropdown headers), `badge` with `badgeTestId` (a count
+  after the label) and `attr` (extra link attributes, for example `data-turbo-frame`).
+- `label` is the accessible name of the `nav` and is read before the active entry on the dropdown button; `caption`
+  adds a visible title above the dropdown (side menus). `card` wraps the list variant in a card from the breakpoint.
+- Test ids are only rendered on the tabs or list, so existing selectors keep matching one element.
+- Use it for link-based sections only. Tabs that switch panes on the same page (`data-bs-toggle="tab"`) stay
+  Bootstrap tabs; give them `flex-nowrap` inside an `overflow-x-auto` wrapper instead.
 
 ## Card
 
@@ -512,6 +591,28 @@ Matrices, heatmaps, and the Analysis Explorer results table stay on their own pa
 Without `columns`, the `content` block is the escape hatch for Admin Import Rejects only. Pagination still uses the DataTable footer when a paginator has rows.
 
 Not a Live Component: sort, page size, and page links are GET URLs so list state stays shareable.
+
+### Search field
+
+The list's search field goes into the `search` block. It is shown at the start of the table header, with sorting and
+columns on its right, at every width (#954). It does not go into the page header. On phones sorting and columns show
+only their icons (their names stay as `aria-label` and tooltip), so they stay beside the search field.
+
+When a Turbo frame around the table reloads on each search, the reload would replace the field and lose focus and
+characters typed in the meantime. Keep the form with `data-turbo-permanent` and an `id`, and add the
+`data-table-search` Stimulus controller with the input as its `input` target. The controller submits the form again
+when the user typed on during a request, and takes the search from the response when something else changed it.
+
+```twig
+<twig:block name="search">
+    <form id="import-search" method="GET" action="{{ path('app_import_index') }}"
+          data-controller="autosubmit query-state data-table-search" data-turbo-permanent
+          data-query-state-omit-value="{{ ['search']|json_encode }}" data-turbo-frame="import-list">
+        <input type="search" name="search" class="form-control" data-data-table-search-target="input"
+               data-action="autosubmit#debouncedSubmit" …>
+    </form>
+</twig:block>
+```
 
 ### Column config
 

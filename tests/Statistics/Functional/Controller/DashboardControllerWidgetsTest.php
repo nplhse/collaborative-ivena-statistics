@@ -80,7 +80,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         $this->assertSelectorNotExists('[data-testid="stats-data-quality-dimensions-table"]');
     }
 
-    public function testHelpLinkComesBeforeThePrintButton(): void
+    public function testPrintAndHelpComeLastBeforeTheScope(): void
     {
         $client = $this->createClientAsRoleUser();
         HelpPages::article(HelpPages::root(), 'Statistics overview', '/help/statistics-overview', '<p>Text</p>', 0, ['helpKey' => 'statistics.overview']);
@@ -92,9 +92,18 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             static fn ($list): bool => $list->filter('[data-testid="print-action"]')->count() > 0,
         );
         self::assertCount(1, $actions);
-        // Help is always the leftmost header action.
-        self::assertSame('help-link', $actions->children()->first()->attr('data-testid'));
-        self::assertSame('print-action', $actions->children()->eq(1)->attr('data-testid'));
+        // Header order (#954): the filter first, the utility actions print and help last before the scope.
+        $html = $actions->html();
+        $positions = [];
+        foreach (['statistics-filters-drawer-trigger', 'print-action', 'help-link', 'stats-analysis-context-trigger'] as $testId) {
+            $position = strpos($html, 'data-testid="'.$testId.'"');
+            self::assertNotFalse($position, $testId);
+            $positions[] = $position;
+        }
+
+        $sorted = $positions;
+        sort($sorted);
+        self::assertSame($sorted, $positions);
     }
 
     public function testOverviewRendersHospitalInsightsWhenBenchmarkDataIsSufficient(): void

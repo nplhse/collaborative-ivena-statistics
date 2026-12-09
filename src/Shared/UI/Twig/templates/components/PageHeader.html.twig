@@ -15,8 +15,15 @@
     {% endif %}
 
     <div class="{{ this.pageHeaderClass }}">
-        <div class="row g-2 align-items-center">
-            <div class="col min-w-0">
+        <div class="row g-2 align-items-center page-header__row">
+            {% set leadingHtml %}{% block leading %}{% endblock %}{% endset %}
+            {% if leadingHtml|trim is not empty %}
+                {# Detail pages: an avatar or icon before the title (#954). #}
+                <div class="col-auto page-header__leading">
+                    {{ leadingHtml|raw }}
+                </div>
+            {% endif %}
+            <div class="col page-header__heading">
                 {% if pretitle %}
                     <div class="page-pretitle"{% if pretitleTestId %} data-testid="{{ pretitleTestId }}"{% endif %}>{{ pretitle }}</div>
                 {% endif %}
@@ -32,10 +39,65 @@
                 {% endif %}
             </div>
             {% set actionsHtml %}{% block actions %}{% endblock %}{% endset %}
-            {% if actionsHtml|trim is not empty %}
-                <div class="col-auto ms-auto d-print-none">
+            {% set secondaryActionsHtml %}{% block secondaryActions %}{% endblock %}{% endset %}
+            {% set utilityActionsHtml %}{% block utilityActions %}{% endblock %}{% endset %}
+            {% set trailingActionsHtml %}{% block trailingActions %}{% endblock %}{% endset %}
+            {% set primaryActionsHtml %}{% block primaryActions %}{% endblock %}{% endset %}
+            {% set hasSecondary = secondaryActionsHtml|trim is not empty %}
+            {% set hasUtility = utilityActionsHtml|trim is not empty %}
+            {% if actionsHtml|trim is not empty or hasSecondary or hasUtility or trailingActionsHtml|trim is not empty or primaryActionsHtml|trim is not empty %}
+                {#
+                    Order at every width (#954): leading actions (filter), the "More" menu (secondary actions, a
+                    divider, utility actions such as print and help; inline from xl), trailing actions (context such as
+                    scope and period), and the primary action last.
+                #}
+                <div class="col-auto ms-auto d-print-none page-header__actions">
+                    {#
+                        Tools (filter, "More") form one unit with the primary action unless context actions (scope,
+                        period) sit between them. Phones place that unit next to a title that fits on one line and only
+                        wrap it below when needed; context actions always get their own full-width row there.
+                    #}
+                    {% set hasTrailing = trailingActionsHtml|trim is not empty %}
+                    {% set hasPrimary = primaryActionsHtml|trim is not empty %}
+                    {% set hasTools = actionsHtml|trim is not empty or hasSecondary or hasUtility %}
+                    {% set primaryHtml %}{% if hasPrimary %}<div class="d-flex flex-wrap gap-2 page-header__primary">{{ primaryActionsHtml|raw }}</div>{% endif %}{% endset %}
                     <div class="{{ actionsClass }}"{% if actionsTestId %} data-testid="{{ actionsTestId }}"{% endif %}>
-                        {{ actionsHtml|raw }}
+                        {% if hasTools %}
+                            <div class="d-flex flex-wrap align-items-center gap-2 page-header__tools">
+                                {{ actionsHtml|raw }}
+                                {% if hasSecondary or hasUtility %}
+                                    {# Rendered once: from xl the menu dissolves into the row, so ids and test ids stay unique. #}
+                                    {% set moreLabel = 'page_header.more'|trans({}, 'shared') %}
+                                    <div class="dropdown page-header__more" data-testid="page-header-more">
+                                        <button type="button"
+                                                class="btn dropdown-toggle page-header__more-toggle"
+                                                data-bs-toggle="dropdown"
+                                                data-bs-display="static"
+                                                aria-expanded="false"
+                                                title="{{ moreLabel }}"
+                                                data-testid="page-header-more-toggle">
+                                            <twig:ux:icon name="tabler:dots-vertical" class="icon page-header__more-icon" aria-hidden="true" />
+                                            <span class="page-header__more-label">{{ moreLabel }}</span>
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-end page-header__more-menu" data-testid="page-header-more-menu">
+                                            {% if hasSecondary %}
+                                                <div class="page-header__more-group" data-testid="page-header-more-secondary">
+                                                    {{ secondaryActionsHtml|raw }}
+                                                </div>
+                                            {% endif %}
+                                            {% if hasUtility %}
+                                                <div class="btn-group page-header__more-group page-header__more-group--utility" data-testid="page-header-more-utilities">
+                                                    {{ utilityActionsHtml|raw }}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                {% if not hasTrailing %}{{ primaryHtml }}{% endif %}
+                            </div>
+                        {% endif %}
+                        {{ trailingActionsHtml|raw }}
+                        {% if hasTrailing or not hasTools %}{{ primaryHtml }}{% endif %}
                     </div>
                 </div>
             {% endif %}

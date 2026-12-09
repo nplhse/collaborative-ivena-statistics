@@ -14,52 +14,61 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
-            { label: t('stats.encounter.heading', {}, 'statistics') }
-        ]" />
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col min-w-0">
-                    <div class="page-pretitle">{{ 'stats.encounter.pretitle'|trans({}, 'statistics') }}</div>
-                    <h2 class="page-title mb-0" data-testid="encounter-overview-heading">{{ 'stats.encounter.heading'|trans({}, 'statistics') }}</h2>
+    <twig:PageHeader
+        :pretitle="'stats.encounter.pretitle'|trans({}, 'statistics')"
+        :title="'stats.encounter.heading'|trans({}, 'statistics')"
+        titleTestId="encounter-overview-heading"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.encounter.heading', {}, 'statistics') }
+            ]" />
+        </twig:block>
+        <twig:block name="actions">
+            {{ include('@Statistics/_header_primary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {% if canReview %}
+                <div class="btn-group" role="group" data-testid="encounter-overview-review-links">
+                    <a class="btn" href="{{ path('app_tools_encounter_review_overview', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-review-link">
+                        <twig:ux:icon name="tabler:list-check" class="icon icon-sm" />
+                        {{ 'encounter.review.title'|trans({}, 'encounter') }}
+                    </a>
+                    <a class="btn" href="{{ path('app_tools_encounter_validation', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-validation-link">
+                        <twig:ux:icon name="tabler:clipboard-check" class="icon icon-sm" />
+                        {{ 'encounter.validation.title'|trans({}, 'encounter') }}
+                    </a>
                 </div>
-                {% if canReview %}
-                    <div class="col-auto d-print-none">
-                        <div class="btn-list" data-testid="encounter-overview-review-links">
-                            <a class="btn" href="{{ path('app_tools_encounter_review_overview', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-review-link">
-                                <twig:ux:icon name="tabler:list-check" class="icon icon-sm" />
-                                {{ 'encounter.review.title'|trans({}, 'encounter') }}
-                            </a>
-                            <a class="btn" href="{{ path('app_tools_encounter_validation', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-validation-link">
-                                <twig:ux:icon name="tabler:clipboard-check" class="icon icon-sm" />
-                                {{ 'encounter.validation.title'|trans({}, 'encounter') }}
-                            </a>
-                        </div>
-                    </div>
-                {% endif %}
-                {{ include('@Statistics/_header_controls.html.twig') }}
-            </div>
-        </div>
-    </div>
+            {% endif %}
+            {{ include('@Statistics/_header_secondary_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="utilityActions">
+            {{ include('@Statistics/_header_utility_actions.html.twig') }}
+        </twig:block>
+        <twig:block name="trailingActions">
+            {{ include('@Statistics/_header_scope_actions.html.twig') }}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
-    <nav class="overflow-x-auto mb-4" aria-label="{{ 'stats.encounter.tabs.label'|trans({}, 'statistics') }}" data-testid="encounter-overview-tabs">
-        <ul class="nav nav-tabs analytics-library-tabs flex-nowrap" role="tablist">
-            {% for key in tabs %}
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link{{ tab == key ? ' active' }}"
-                       href="{{ path('app_stats_encounter_analytics', tabQuery|merge(key != 'overview' ? {tab: key} : {})) }}"
-                       {% if tab == key %}aria-current="page"{% endif %}
-                       data-testid="encounter-overview-tab-{{ key }}">
-                        {{ ('stats.encounter.tabs.' ~ key)|trans({}, 'statistics') }}
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
-    </nav>
+    {% set encounterNavItems = [] %}
+    {% for key in tabs %}
+        {% set encounterNavItems = encounterNavItems|merge([{
+            label: ('stats.encounter.tabs.' ~ key)|trans({}, 'statistics'),
+            url: path('app_stats_encounter_analytics', tabQuery|merge(key != 'overview' ? {tab: key} : {})),
+            active: tab == key,
+            testId: 'encounter-overview-tab-' ~ key,
+        }]) %}
+    {% endfor %}
+    <twig:SectionNav
+        class="mb-4"
+        navClass="analytics-library-tabs"
+        :items="encounterNavItems"
+        :label="'stats.encounter.tabs.label'|trans({}, 'statistics')"
+        testId="encounter-overview-tabs"
+    />
 
     {% set route_labels = {
         ems: 'encounter.arrival_route.ems'|trans({}, d),

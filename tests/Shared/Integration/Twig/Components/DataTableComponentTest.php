@@ -508,7 +508,8 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertStringContainsString('aria-sort="descending"', $html);
         self::assertStringContainsString('scope="col"', $html);
         self::assertStringContainsString('data-testid="data-table-configure"', $html);
-        self::assertStringContainsString('btn-group-sm', $html);
+        // Regular-size header buttons, as tall as the search field beside them (#954).
+        self::assertMatchesRegularExpression('/class="btn-group"\s+role="group"[^>]*data-testid="data-table-configure"/s', $html);
         self::assertStringContainsString('data-testid="data-table-columns"', $html);
         self::assertStringContainsString('data-testid="data-table-sort"', $html);
         self::assertStringNotContainsString('data-testid="data-table-reset"', $html);

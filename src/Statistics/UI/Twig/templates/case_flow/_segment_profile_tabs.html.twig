@@ -1,14 +1,18 @@
 {# @var segmentProfileDimension \App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension #}
-<ul class="nav nav-tabs analytics-library-tabs mb-3" role="tablist" data-testid="stats-case-flow-segment-tabs">
-    {% for dimension in segmentProfileDimensions %}
-        <li class="nav-item" role="presentation">
-            <a class="nav-link{% if segmentProfileDimension == dimension %} active{% endif %}"
-               href="{{ path('app_stats_case_flow_segment_profile', app.request.query.all|merge({geo_profile: dimension.value})) }}"
-               {% if segmentProfileDimension == dimension %}aria-current="page"{% endif %}
-               data-turbo-frame="stats-case-flow-segment-profile-frame"
-               data-testid="stats-case-flow-segment-tab-{{ dimension.value }}">
-                {{ dimension.titleTranslationKey()|trans({}, 'statistics') }}
-            </a>
-        </li>
-    {% endfor %}
-</ul>
+{% set segmentNavItems = [] %}
+{% for dimension in segmentProfileDimensions %}
+    {% set segmentNavItems = segmentNavItems|merge([{
+        label: dimension.titleTranslationKey()|trans({}, 'statistics'),
+        url: path('app_stats_case_flow_segment_profile', app.request.query.all|merge({geo_profile: dimension.value})),
+        active: segmentProfileDimension == dimension,
+        testId: 'stats-case-flow-segment-tab-' ~ dimension.value,
+        attr: {'data-turbo-frame': 'stats-case-flow-segment-profile-frame'},
+    }]) %}
+{% endfor %}
+<twig:SectionNav
+    class="mb-3"
+    navClass="analytics-library-tabs"
+    :items="segmentNavItems"
+    :label="'stats.case_flow.segment.tabs.label'|trans({}, 'statistics')"
+    testId="stats-case-flow-segment-tabs"
+/>

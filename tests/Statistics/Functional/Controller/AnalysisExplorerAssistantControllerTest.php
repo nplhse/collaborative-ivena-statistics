@@ -50,7 +50,8 @@ final class AnalysisExplorerAssistantControllerTest extends WebTestCase
             '[data-testid="stats-analysis-explorer-assistant-goal-time_series"]',
             'Development over time',
         );
-        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-assistant-goals"].row-cols-2');
+        // #954: one card per row on phones, a 2x2 grid from 576 px.
+        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-assistant-goals"].row-cols-1.row-cols-sm-2');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-assistant-step-title"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-assistant-step-goal"][aria-current="step"]');
         $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-assistant-jump-goal"]');

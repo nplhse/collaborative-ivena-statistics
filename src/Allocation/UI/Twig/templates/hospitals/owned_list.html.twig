@@ -3,40 +3,40 @@
 {% block title %}{{ 'title.hospitals.my'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('title.hospitals.my', {}, 'allocation') }
-            ]"
-        />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'title.hospitals.my'|trans({}, 'allocation') }}</h2>
-                    <div class="text-body-secondary mt-1" data-testid="my-hospitals-header-count">
-                        {% if selection.isAll %}
-                            {{ 'my_hospitals.header.count'|trans({count: scope.count}, 'allocation') }}
-                        {% else %}
-                            {{ 'my_hospitals.header.selected'|trans({total: scope.count}, 'allocation') }}
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="col-auto ms-auto d-print-none">
-                    <div class="btn-list">
-                        <twig:Content:HelpLink key="start.hospital_access" />
-                        {% if selection.canChoose %}
-                            {{ include('@Allocation/hospitals/_my_hospitals_selection.html.twig') }}
-                        {% endif %}
-                        <a class="btn" href="{{ path('app_hospital_assignment_request_index') }}" data-testid="my-hospitals-assignment-requests">{{ 'hospital_assignment_request.title.list'|trans({}, 'allocation') }}</a>
-                        <a class="btn btn-primary" href="{{ path('app_hospital_assignment_request_new') }}" data-testid="my-hospitals-request-assignment">
-                            <twig:ux:icon name="tabler:plus" width="1em" height="1em" />&nbsp;{{ 'hospital_assignment_request.action.new'|trans({}, 'allocation') }}
-                        </a>
-                    </div>
-                </div>
+    <twig:PageHeader :title="'title.hospitals.my'|trans({}, 'allocation')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('title.hospitals.my', {}, 'allocation') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1" data-testid="my-hospitals-header-count">
+                {% if selection.isAll %}
+                    {{ 'my_hospitals.header.count'|trans({count: scope.count}, 'allocation') }}
+                {% else %}
+                    {{ 'my_hospitals.header.selected'|trans({total: scope.count}, 'allocation') }}
+                {% endif %}
             </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="secondaryActions">
+            <a class="btn" href="{{ path('app_hospital_assignment_request_index') }}" data-testid="my-hospitals-assignment-requests">{{ 'hospital_assignment_request.title.list'|trans({}, 'allocation') }}</a>
+        </twig:block>
+        <twig:block name="utilityActions">
+            <twig:Content:HelpLink key="start.hospital_access" />
+        </twig:block>
+        <twig:block name="trailingActions">
+            {% if selection.canChoose %}
+                {{ include('@Allocation/hospitals/_my_hospitals_selection.html.twig') }}
+            {% endif %}
+        </twig:block>
+        <twig:block name="primaryActions">
+            <a class="btn btn-primary" href="{{ path('app_hospital_assignment_request_new') }}" data-testid="my-hospitals-request-assignment">
+                <twig:ux:icon name="tabler:plus" width="1em" height="1em" />&nbsp;{{ 'hospital_assignment_request.action.new'|trans({}, 'allocation') }}
+            </a>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

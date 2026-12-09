@@ -675,7 +675,8 @@ final class TopListsControllerTest extends WebTestCase
         $filterPos = strpos($toolbarHtml, 'statistics-filters-drawer-trigger');
         self::assertNotFalse($comparePos);
         self::assertNotFalse($filterPos);
-        self::assertLessThan($filterPos, $comparePos);
+        // The filter leads the header row; "Compare" is a secondary action after it (#954).
+        self::assertLessThan($comparePos, $filterPos);
     }
 
     public function testReportsShowsPeriodNavigationWithYearPeriod(): void

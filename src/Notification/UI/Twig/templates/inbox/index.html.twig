@@ -3,34 +3,32 @@
 {% block title %}{{ 'notification.title'|trans({}, 'notification') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('notification.title', {}, 'notification') }
-        ]" />
-
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col-12 col-sm">
-                    <h2 class="page-title">{{ 'notification.title'|trans({}, 'notification') }}</h2>
-                    <div class="text-body-secondary mt-1">
-                        {{ 'notification.index.subtitle'|trans({count: state.unreadCount}, 'notification') }}
-                    </div>
-                </div>
-                <div class="col-auto ms-auto d-print-none">
-                    {% set settingsLabel = 'notification.index.settings'|trans({}, 'notification') %}
-                    <a
-                        href="{{ path('app_settings_notifications') }}"
-                        class="btn btn-icon"
-                        title="{{ settingsLabel }}"
-                        aria-label="{{ settingsLabel }}"
-                        data-testid="notification-settings-link"
-                    >
-                        <twig:ux:icon name="tabler:settings" class="icon" aria-hidden="true" />
-                    </a>
-                </div>
+    <twig:PageHeader
+        :title="'notification.title'|trans({}, 'notification')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('notification.title', {}, 'notification') }
+            ]" />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">
+                {{ 'notification.index.subtitle'|trans({count: state.unreadCount}, 'notification') }}
             </div>
-        </div>
-    </div>
+        </twig:block>
+        <twig:block name="secondaryActions">
+            {% set settingsLabel = 'notification.index.settings'|trans({}, 'notification') %}
+            <a
+                href="{{ path('app_settings_notifications') }}"
+                class="btn btn-icon"
+                title="{{ settingsLabel }}"
+                aria-label="{{ settingsLabel }}"
+                data-testid="notification-settings-link"
+            >
+                <twig:ux:icon name="tabler:settings" class="icon" aria-hidden="true" />
+            </a>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

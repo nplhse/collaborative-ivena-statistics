@@ -18,18 +18,22 @@
                         {% endif %}
                     </span>
                 </span>
-                <span class="text-secondary text-nowrap ms-2">
+                {# In narrow columns the change wraps below count and share first (large shrink factor), before the label
+                   is truncated, instead of overflowing the card (#954). #}
+                <span class="text-secondary text-end ms-2" style="flex: 0 100 auto;">
+                    <span class="text-nowrap">
                     {% if row.suppressionLabel ?? null %}
                     {{ row.suppressionLabel }}
                     {% else %}
                     {{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
                     &nbsp;·&nbsp;{{ (row.percent ?? 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%
                     {% endif %}
+                    </span>
                     {% if row.deltaPp is not null and row.deltaPp != 0 %}
                         {% set regularLabel = row.regularPercent is not null
                             ? ('stats.closed_department.compare.regular'|trans({}, 'statistics') ~ ': ' ~ row.regularPercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ ' %')
                             : null %}
-                        <span class="small ms-1 fw-medium">
+                        <span class="small ms-1 fw-medium text-nowrap d-inline-block">
                             <twig:Statistics:DeltaIndicator
                                 :value="row.deltaPp"
                                 :colorizeTrend="false"

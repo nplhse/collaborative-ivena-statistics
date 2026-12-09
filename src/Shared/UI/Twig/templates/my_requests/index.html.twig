@@ -3,12 +3,13 @@
 {% block title %}{{ 'my_requests.title'|trans({}, 'shared') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[{ label: t('my_requests.title', {}, 'shared') }]" />
-        <div class="page-header d-print-none">
-            <h2 class="page-title">{{ 'my_requests.title'|trans({}, 'shared') }}</h2>
-        </div>
-    </div>
+    <twig:PageHeader
+        :title="'my_requests.title'|trans({}, 'shared')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[{ label: t('my_requests.title', {}, 'shared') }]" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

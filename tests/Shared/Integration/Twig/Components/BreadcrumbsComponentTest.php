@@ -70,4 +70,31 @@ final class BreadcrumbsComponentTest extends KernelTestCase
 
         self::assertSame('stats.no_such_key', trim($rendered->crawler()->filter('.breadcrumb-item.active')->text()));
     }
+
+    public function testPhonesGetABackLinkToTheNearestLinkedParent(): void
+    {
+        // #954: below md the trail is replaced by one link to the parent page.
+        $rendered = $this->renderTwigComponent('Breadcrumbs', [
+            'items' => [
+                ['label' => 'Explore', 'path' => '/explore'],
+                ['label' => 'Hospitals'],
+                ['label' => 'Kiel Klinikum'],
+            ],
+        ]);
+
+        $back = $rendered->crawler()->filter('[data-testid="breadcrumb-back"]');
+        self::assertCount(1, $back);
+        self::assertSame('/explore', $back->attr('href'));
+        self::assertStringContainsString('Explore', $back->text());
+        self::assertStringContainsString('d-md-none', (string) $back->attr('class'));
+        self::assertStringContainsString('d-none d-md-flex', (string) $rendered->crawler()->filter('ol.breadcrumb')->attr('class'));
+    }
+
+    public function testWithoutAParentPageTheTrailStaysVisibleEverywhere(): void
+    {
+        $rendered = $this->renderTwigComponent('Breadcrumbs', ['items' => []]);
+
+        self::assertCount(0, $rendered->crawler()->filter('[data-testid="breadcrumb-back"]'));
+        self::assertStringNotContainsString('d-none', (string) $rendered->crawler()->filter('ol.breadcrumb')->attr('class'));
+    }
 }

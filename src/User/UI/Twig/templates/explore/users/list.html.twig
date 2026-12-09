@@ -32,41 +32,6 @@
                 clearTestId="user-directory-filters-reset"
                 countTestId="user-directory-active-filter-count"
             />
-
-            <form
-                method="GET"
-                action="{{ path('app_explore_user_list') }}"
-                data-controller="autosubmit"
-                data-turbo-frame="user-list"
-                data-testid="user-directory-search"
-            >
-                <input type="hidden" name="sortBy" value="{{ sortBy }}">
-                <input type="hidden" name="orderBy" value="{{ orderBy }}">
-                {% if filters.hospitalId %}
-                    <input type="hidden" name="hospitalId" value="{{ filters.hospitalId }}">
-                {% endif %}
-                {% if filters.wantsParticipant %}
-                    <input type="hidden" name="participant" value="1">
-                {% endif %}
-                {% if filters.wantsBoardMember %}
-                    <input type="hidden" name="boardMember" value="1">
-                {% endif %}
-                <div class="input-icon">
-                    <input
-                        type="search"
-                        name="search"
-                        value="{{ app.request.query.get('search') }}"
-                        aria-label="{{ 'label.user.search'|trans({}, 'user') }}"
-                        placeholder="{{ 'label.user.search'|trans({}, 'user') }}"
-                        class="form-control d-inline-block w-9 me-3"
-                        data-action="autosubmit#debouncedSubmit"
-                        autofocus
-                    >
-                    <span class="input-icon-addon">
-                        <twig:ux:icon name="tabler:search" width="1em" height="1em" />
-                    </span>
-                </div>
-            </form>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -102,6 +67,45 @@
                 { key: 'createdAt', type: 'datetime', label: 'label.created_at', property: 'createdAt', sortable: true, sortKey: 'createdAt', width: 'col-2', format: 'd.m.Y' },
             ]"
         >
+            <twig:block name="search">
+                <form
+                    id="user-list-search"
+                    method="GET"
+                    action="{{ path('app_explore_user_list') }}"
+                    data-controller="autosubmit data-table-search"
+                    data-turbo-permanent
+                    data-turbo-frame="user-list"
+                    data-testid="user-directory-search"
+                >
+                    <input type="hidden" name="sortBy" value="{{ sortBy }}">
+                    <input type="hidden" name="orderBy" value="{{ orderBy }}">
+                    {% if filters.hospitalId %}
+                        <input type="hidden" name="hospitalId" value="{{ filters.hospitalId }}">
+                    {% endif %}
+                    {% if filters.wantsParticipant %}
+                        <input type="hidden" name="participant" value="1">
+                    {% endif %}
+                    {% if filters.wantsBoardMember %}
+                        <input type="hidden" name="boardMember" value="1">
+                    {% endif %}
+                    <div class="input-icon">
+                        <input
+                            type="search"
+                            name="search"
+                            data-data-table-search-target="input"
+                            value="{{ app.request.query.get('search') }}"
+                            aria-label="{{ 'label.user.search'|trans({}, 'user') }}"
+                            placeholder="{{ 'label.user.search'|trans({}, 'user') }}"
+                            class="form-control"
+                            data-action="autosubmit#debouncedSubmit"
+                            autofocus
+                        >
+                        <span class="input-icon-addon">
+                            <twig:ux:icon name="tabler:search" width="1em" height="1em" />
+                        </span>
+                    </div>
+                </form>
+            </twig:block>
             <twig:block name="empty_actions">
                 {% if listIsFiltered %}
                     <a class="btn btn-primary" href="{{ path('app_explore_user_list', {sortBy: sortBy, orderBy: orderBy}) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>

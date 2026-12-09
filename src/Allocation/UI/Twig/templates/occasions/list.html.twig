@@ -25,39 +25,6 @@
         </twig:block>
         <twig:block name="actions">
             {{ include('@Allocation/catalog/_list_top_list_action.html.twig', {dimension: 'occasion'}) }}
-            <form
-                method="GET"
-                action="{{ path('app_explore_occasion_list') }}"
-                data-controller="autosubmit"
-                data-turbo-frame="occasion-list"
-            >
-                <div class="input-icon">
-                    <input
-                        type="search"
-                        name="search"
-                        value="{{ app.request.query.get('search') }}"
-                        aria-label="{{ 'label.search'|trans({}, 'messages') }}"
-                        placeholder="{{ 'label.search'|trans({}, 'messages') }}"
-                        class="form-control d-inline-block w-9 me-3"
-                        data-action="autosubmit#debouncedSubmit"
-                        autofocus
-                    >
-                    <span class="input-icon-addon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="icon"
-                            width="24" height="24" viewBox="0 0 24 24"
-                            stroke-width="2" stroke="currentColor"
-                            fill="none"
-                            stroke-linecap="round" stroke-linejoin="round"
-                        >
-                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                            <circle cx="10" cy="10" r="7" />
-                            <line x1="21" y1="21" x2="15" y2="15" />
-                        </svg>
-                    </span>
-                </div>
-            </form>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -81,6 +48,44 @@
             emptyIcon="{{ search is not empty ? 'tabler:filter-off' : 'tabler:inbox' }}"
             :columns="catalog_list_columns('app_explore_occasion_show')"
         >
+            <twig:block name="search">
+                <form
+                    id="occasion-list-search"
+                    method="GET"
+                    action="{{ path('app_explore_occasion_list') }}"
+                    data-controller="autosubmit data-table-search"
+                    data-turbo-permanent
+                    data-turbo-frame="occasion-list"
+                >
+                    <div class="input-icon">
+                        <input
+                            type="search"
+                            name="search"
+                            data-data-table-search-target="input"
+                            value="{{ app.request.query.get('search') }}"
+                            aria-label="{{ 'label.search'|trans({}, 'messages') }}"
+                            placeholder="{{ 'label.search'|trans({}, 'messages') }}"
+                            class="form-control"
+                            data-action="autosubmit#debouncedSubmit"
+                            autofocus
+                        >
+                        <span class="input-icon-addon">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="icon"
+                                width="24" height="24" viewBox="0 0 24 24"
+                                stroke-width="2" stroke="currentColor"
+                                fill="none"
+                                stroke-linecap="round" stroke-linejoin="round"
+                            >
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                                <circle cx="10" cy="10" r="7" />
+                                <line x1="21" y1="21" x2="15" y2="15" />
+                            </svg>
+                        </span>
+                    </div>
+                </form>
+            </twig:block>
             <twig:block name="empty_actions">
                 {% if search is not empty %}
                     <a class="btn btn-primary" href="{{ path(pagination_route, {sortBy: sortBy, orderBy: orderBy}) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>

@@ -893,7 +893,9 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-closure-table-view"] a[title="Events grouped in clusters"]');
         $this->assertSelectorExists('[data-testid="stats-closure-table-view"] a[title="Show events individually"]');
         $this->assertSelectorExists('[data-testid="stats-closure-table-view"] .btn-outline-secondary.active');
-        $this->assertSelectorExists('[data-testid="data-table-configure"].btn-group-sm');
+        // Table header buttons have the regular size, like the search field beside them (#954).
+        $this->assertSelectorExists('[data-testid="data-table-configure"].btn-group');
+        $this->assertSelectorNotExists('[data-testid="data-table-configure"].btn-group-sm');
         $this->assertSelectorExists('[data-testid="data-table-columns"].btn-outline-secondary');
         $this->assertSelectorTextContains('[data-testid="data-table-sort"]', 'Sort');
         $this->assertSelectorTextContains('[data-testid="data-table-columns"]', 'Columns');

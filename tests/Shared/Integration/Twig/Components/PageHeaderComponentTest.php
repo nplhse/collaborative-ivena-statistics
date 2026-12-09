@@ -47,6 +47,100 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('data-testid="page-header-action"', $html);
     }
 
+    public function testRendersActionSlotsOnceWithThePrimaryActionLast(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'Insight',
+            ],
+            null,
+            [
+                'actions' => '<button type="button" class="btn" data-testid="primary-action">Filter</button>',
+                'secondaryActions' => '<a class="btn" href="/details" data-testid="secondary-link">Details</a>',
+                'trailingActions' => '<button type="button" class="btn" data-testid="trailing-action">Scope</button>',
+                'primaryActions' => '<a class="btn btn-primary" href="/new" data-testid="main-action">New</a>',
+            ],
+        );
+
+        foreach (['primary-action', 'secondary-link', 'trailing-action', 'main-action'] as $testId) {
+            self::assertSame(1, substr_count($html, 'data-testid="'.$testId.'"'), $testId.' is rendered once.');
+        }
+
+        self::assertStringContainsString('data-testid="page-header-more-toggle"', $html);
+        self::assertStringContainsString('data-bs-toggle="dropdown"', $html);
+        self::assertStringContainsString('aria-expanded="false"', $html);
+        self::assertStringContainsString('title="More"', $html);
+        self::assertStringContainsString('<span class="page-header__more-label">More</span>', $html);
+
+        $positions = [];
+        foreach (['primary-action', 'page-header-more-menu', 'secondary-link', 'trailing-action', 'main-action'] as $testId) {
+            $position = strpos($html, 'data-testid="'.$testId.'"');
+            self::assertNotFalse($position, $testId);
+            $positions[] = $position;
+        }
+
+        $sorted = $positions;
+        sort($sorted);
+        self::assertSame($sorted, $positions, 'Leading action, More menu with the secondary actions, trailing action, primary action last.');
+    }
+
+    public function testUtilityActionsFollowTheSecondaryActionsInTheirOwnMenuGroup(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'Insight',
+            ],
+            null,
+            [
+                'secondaryActions' => '<a class="btn" href="/details" data-testid="secondary-link">Details</a>',
+                'utilityActions' => '<a class="btn btn-icon" href="/help" aria-label="Help" data-testid="help">?</a>',
+            ],
+        );
+
+        self::assertMatchesRegularExpression(
+            '/data-testid="page-header-more-secondary".*data-testid="secondary-link".*data-testid="page-header-more-utilities".*data-testid="help"/s',
+            $html,
+        );
+        self::assertStringContainsString('btn-group page-header__more-group page-header__more-group--utility', $html);
+    }
+
+    public function testUtilityActionsAloneStillGetTheMoreMenu(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'Imports',
+            ],
+            null,
+            [
+                'utilityActions' => '<a class="btn btn-icon" href="/help" aria-label="Help" data-testid="help">?</a>',
+            ],
+        );
+
+        self::assertStringContainsString('data-testid="page-header-more-toggle"', $html);
+        self::assertStringContainsString('data-testid="page-header-more-utilities"', $html);
+        self::assertStringNotContainsString('data-testid="page-header-more-secondary"', $html);
+    }
+
+    public function testOmitsMoreMenuWithoutSecondaryActions(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            [
+                'title' => 'List',
+            ],
+            null,
+            [
+                'actions' => '<button type="button" class="btn">Filter</button>',
+            ],
+        );
+
+        self::assertStringContainsString('btn-list', $html);
+        self::assertStringNotContainsString('page-header-more', $html);
+    }
+
     public function testOmitsBreadcrumbRowAndActionsWhenEmpty(): void
     {
         $html = (string) $this->renderTwigComponent('PageHeader', [
@@ -56,6 +150,7 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('Only title', $html);
         self::assertStringNotContainsString('d-flex align-items-start', $html);
         self::assertStringNotContainsString('btn-list', $html);
+        self::assertStringNotContainsString('page-header__actions', $html);
         self::assertStringNotContainsString('page-pretitle', $html);
     }
 
@@ -97,5 +192,36 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('data-testid="stats-analysis-explorer-actions"', $html);
         self::assertStringContainsString('d-flex flex-wrap align-items-center justify-content-end gap-2', $html);
         self::assertStringNotContainsString('btn-list', $html);
+    }
+
+    public function testThePrimaryActionJoinsTheToolsWhenNoContextActionSitsBetween(): void
+    {
+        // #954: phones keep filter, "More" and the primary action together next to a short title.
+        $crawler = $this->renderTwigComponent('PageHeader', ['title' => 'Imports'], null, [
+            'actions' => '<button type="button" class="btn" data-testid="filter">Filter</button>',
+            'primaryActions' => '<a class="btn btn-primary" href="/new" data-testid="new">New</a>',
+        ])->crawler();
+
+        $tools = $crawler->filter('.page-header__tools');
+        self::assertCount(1, $tools);
+        self::assertCount(1, $tools->filter('[data-testid="filter"]'));
+        self::assertCount(1, $tools->filter('.page-header__primary [data-testid="new"]'));
+    }
+
+    public function testContextActionsSeparateTheToolsFromThePrimaryAction(): void
+    {
+        $crawler = $this->renderTwigComponent('PageHeader', ['title' => 'Hospitals'], null, [
+            'actions' => '<button type="button" class="btn" data-testid="filter">Filter</button>',
+            'trailingActions' => '<div data-testid="scope">Scope</div>',
+            'primaryActions' => '<a class="btn btn-primary" href="/new" data-testid="new">New</a>',
+        ])->crawler();
+
+        self::assertCount(0, $crawler->filter('.page-header__tools [data-testid="new"]'));
+        $order = $crawler->filter('.page-header__actions > div > *')->each(
+            static fn ($node): string => (string) ($node->attr('data-testid') ?? $node->attr('class')),
+        );
+        self::assertSame('scope', $order[1]);
+        self::assertStringContainsString('page-header__tools', $order[0]);
+        self::assertStringContainsString('page-header__primary', $order[2]);
     }
 }
