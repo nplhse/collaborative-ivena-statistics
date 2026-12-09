@@ -33,7 +33,7 @@
             </span>
             <span class="text-nowrap" title="{{ 'encounter.validation.item.difference'|trans({}, 'encounter') }}">{{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'encounter') }}</span>
             <span class="text-nowrap">{{ _self.mark(candidate, 'sex') }} {{ _self.mark(candidate, 'age') }} {{ _self.mark(candidate, 'arrival_route') }}</span>
-            <span class="text-nowrap" data-test="option-score">{{ '%+d'|format(candidate.points) }} <span class="text-secondary small">({{ candidate.agreement|format_number({fraction_digit: 2}) }})</span></span>
+            {{ include('@EdVisit/review/_score.html.twig', {agreement: candidate.agreement, points: candidate.points, test_id: 'option-score'}) }}
             <span class="small text-secondary" data-test="option-linked">
                 {% if kind == 'visit' and option.link %}
                     {{ 'encounter.validation.item.linked_to_visit'|trans({visit: option.link.encounter_id}, 'encounter') }}

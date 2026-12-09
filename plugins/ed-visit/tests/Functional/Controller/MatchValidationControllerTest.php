@@ -263,7 +263,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertCount(1, $option);
         self::assertSame((string) $other, $option->attr('data-partner'));
         self::assertSame('confirm', $option->attr('data-plan'));
-        self::assertSame('+3', trim(explode(' ', trim($option->filter('[data-test="option-score"]')->text()))[0]));
+        self::assertSame('3', $option->filter('[data-test="option-score"]')->attr('data-points'));
+        self::assertStringEndsWith('· +3 points', trim($option->filter('[data-test="option-score"]')->text()));
         self::assertCount(0, $option->filter('[data-test="mark-time"]'), 'Marks: sex, age and route only; time is the difference.');
         self::assertSame(['for', 'for', 'for'], $option->filter('[data-test^="mark-"]')->each(static fn (Crawler $mark): string => (string) $mark->attr('data-direction')));
         // The expanded row holds the full comparison.

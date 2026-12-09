@@ -1333,9 +1333,13 @@
         <source>encounter.review.minutes</source>
         <target>{minutes} min</target>
       </trans-unit>
-      <trans-unit id="EncBF4F42E8" resname="encounter.review.points_pass">
-        <source>encounter.review.points_pass</source>
-        <target>{points} points · pass {pass}</target>
+      <trans-unit id="EncA6A26E74" resname="encounter.review.score.points">
+        <source>encounter.review.score.points</source>
+        <target>{count, plural, one {{points} point} other {{points} points}}</target>
+      </trans-unit>
+      <trans-unit id="Enc8930EB9E" resname="encounter.review.score.pass">
+        <source>encounter.review.score.pass</source>
+        <target>pass {pass}</target>
       </trans-unit>
       <trans-unit id="EncEF6328F1" resname="encounter.review.visit">
         <source>encounter.review.visit</source>
@@ -1696,10 +1700,6 @@
       <trans-unit id="Enc7333A9BB" resname="encounter.review.linked_elsewhere_short">
         <source>encounter.review.linked_elsewhere_short</source>
         <target>Linked to allocation #{id}</target>
-      </trans-unit>
-      <trans-unit id="EncA487748B" resname="encounter.review.agreement_short">
-        <source>encounter.review.agreement_short</source>
-        <target>agreement {agreement} · {points} points</target>
       </trans-unit>
       <trans-unit id="Enc389E5C89" resname="encounter.review.error.not_stored">
         <source>encounter.review.error.not_stored</source>

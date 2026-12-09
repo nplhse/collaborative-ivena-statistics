@@ -110,11 +110,11 @@
                                         <span class="flex-fill">
                                             <span class="d-flex flex-wrap justify-content-between gap-1 align-items-center">
                                                 <strong>{{ 'encounter.review.visit'|trans({id: candidate.encounter_id}, 'encounter') }}</strong>
-                                                <span class="fw-medium">{{ candidate.agreement|format_number({fraction_digit: 2}) }}</span>
+                                                {{ include('@EdVisit/review/_score.html.twig', {agreement: candidate.agreement, points: candidate.points, test_id: 'encounter-review-score'}) }}
                                             </span>
                                             <span class="d-block text-secondary small" data-test="encounter-review-agreement">
                                                 {{ candidate.anchor_at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'encounter') }}
-                                                · {{ 'encounter.review.agreement_short'|trans({agreement: candidate.agreement|format_number({fraction_digit: 2}), points: candidate.points}, 'encounter') }}{% if stored and stored.score is not null and stored.pass %} ({{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'encounter') }}){% endif %}
+                                                {% if stored and stored.score is not null and stored.pass %} · {{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'encounter') }}{% endif %}
                                             </span>
                                             <span class="d-flex flex-wrap gap-1 mt-1">
                                                 {% if stored %}{{ include('@EdVisit/review/_status.html.twig', {pair: stored|merge({open_conflict: stored.conflict and candidate.rival_allocations is not empty, decided_at: null})}) }}{% endif %}
