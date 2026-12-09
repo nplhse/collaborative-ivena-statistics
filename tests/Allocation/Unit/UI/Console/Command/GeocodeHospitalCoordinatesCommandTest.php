@@ -55,33 +55,24 @@ final class GeocodeHospitalCoordinatesCommandTest extends TestCase
     {
         return [
             'no scope' => ['options' => []],
-            'two scopes' => ['options' => ['--hospital-id' => 1, '--state-id' => 1]],
+            'two scopes' => ['options' => ['--hospital' => 1, '--state' => 1]],
         ];
-    }
-
-    public function testApplyWinsOverDryRun(): void
-    {
-        $tester = $this->tester([]);
-
-        $tester->execute(['--state-id' => 1, '--apply' => true, '--dry-run' => true, '--delay-ms' => 0]);
-
-        self::assertStringContainsString('Both --apply and --dry-run were passed; --apply takes precedence.', $this->display($tester));
     }
 
     public function testParticipatingOnlyIsIgnoredForOneHospital(): void
     {
         $tester = $this->tester([$this->hospital('Klinik')]);
 
-        $tester->execute(['--hospital-id' => 1, '--participating-only' => true]);
+        $tester->execute(['--hospital' => 1, '--participating-only' => true]);
 
-        self::assertStringContainsString('--participating-only is ignored when --hospital-id is set.', $this->display($tester));
+        self::assertStringContainsString('--participating-only is ignored when --hospital is set.', $this->display($tester));
     }
 
     public function testAnUnknownScopeFails(): void
     {
         $tester = $this->tester([]);
 
-        $status = $tester->execute(['--state-id' => 2]);
+        $status = $tester->execute(['--state' => 2]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('Unknown federal state', $tester->getDisplay());
@@ -95,7 +86,7 @@ final class GeocodeHospitalCoordinatesCommandTest extends TestCase
             $this->hospital('Ohne Adresse', city: ''),
         ]);
 
-        $status = $tester->execute(['--state-id' => 1]);
+        $status = $tester->execute(['--state' => 1]);
 
         $display = $tester->getDisplay();
         self::assertSame(Command::SUCCESS, $status);
@@ -112,7 +103,7 @@ final class GeocodeHospitalCoordinatesCommandTest extends TestCase
     {
         $tester = $this->tester([$this->hospital('Ohne Koordinaten')], [$this->match()]);
 
-        $status = $tester->execute(['--state-id' => 1, '--apply' => true, '--delay-ms' => 0]);
+        $status = $tester->execute(['--state' => 1, '--apply' => true, '--delay-ms' => 0]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('Wrote 1 coordinate pair(s).', $this->display($tester));
@@ -126,7 +117,7 @@ final class GeocodeHospitalCoordinatesCommandTest extends TestCase
             [HospitalGeocodeOutcome::unusableMatch(), HospitalGeocodeOutcome::failed()],
         );
 
-        $status = $tester->execute(['--state-id' => 1, '--apply' => true, '--delay-ms' => 0]);
+        $status = $tester->execute(['--state' => 1, '--apply' => true, '--delay-ms' => 0]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('Wrote 0 coordinate pair(s); 1 unusable match(es); 1 request(s) failed.', $this->display($tester));
@@ -139,7 +130,7 @@ final class GeocodeHospitalCoordinatesCommandTest extends TestCase
             [$this->match(), HospitalGeocodeOutcome::rateLimited(), HospitalGeocodeOutcome::rateLimited()],
         );
 
-        $status = $tester->execute(['--state-id' => 1, '--apply' => true, '--delay-ms' => 0]);
+        $status = $tester->execute(['--state' => 1, '--apply' => true, '--delay-ms' => 0]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('rate limit reached after writing 1 coordinate pair(s)', $this->display($tester));

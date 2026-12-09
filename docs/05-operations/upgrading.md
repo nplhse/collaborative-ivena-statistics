@@ -176,6 +176,12 @@ migrations), the Make targets and the composer scripts already pass it; the sche
 | `app:statistics:closure-rebuild-requests` | `--retry-failed` and `--run` need `--apply`; the list stays read-only |
 | `app:statistics:deduplicate-projection` | needs `--apply`, which replaces `--dry-run` |
 | `app:statistics:explorer-views:sync` | needs `--apply` |
+| `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones` | `--hospital`, `--dispatch-area`, `--state` replace `--hospital-id`, `--dispatch-area-id`, `--state-id`; `--overwrite` replaces `--force`; `--dry-run` is gone (preview is the default) |
+| `app:geo:prepare-location` | `--from-hospital` replaces `--from-hospital-id`; `--overwrite` replaces `--force`; `--dry-run` is gone |
+| `app:geo:apply-prepared-location` | `--hospital` replaces `--hospital-id`; `--overwrite` replaces `--force`; `--dry-run` is gone |
+| `app:reference:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
+| `app:reference:propose-from-rejects` | `--output-dir` replaces `--output` (it names a directory) |
+| `app:allocation:backfill-indications` | needs `--apply`, which replaces `--dry-run` |
 
 Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.
 
@@ -190,6 +196,7 @@ notes of your own that call them; nothing scheduled calls them.
 | `app:geo:check-dispatch-areas` | `app:check:dispatch-areas` |
 | `app:allocation:audit-indication-review` | `app:check:indication-review` (`--json` is now `--format=json`) |
 | `app:statistics:closure-volume-diagnostics` | `app:check:closure-volume` |
+| `app:media:check` | `app:media:verify` (only reports without `--apply`; with `--apply` it deletes orphans and stores the result like the scheduled job) |
 
 New: `app:check:health` runs the checks of `GET /health` on the server and shows every result
 ([health-check.md](health-check.md#console-appcheckhealth)).

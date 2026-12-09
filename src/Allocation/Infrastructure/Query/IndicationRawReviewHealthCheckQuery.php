@@ -182,7 +182,7 @@ WHERE COALESCE(r.normalized_id, r.target_id) IS NOT NULL
   AND a.indication_normalized_id IS NULL
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Fail,
-                'app:allocation:backfill-indications',
+                'app:allocation:backfill-indications --apply',
             ),
             $this->result(
                 'alloc_secondary_missing_normalized',
@@ -195,7 +195,7 @@ WHERE COALESCE(r.normalized_id, r.target_id) IS NOT NULL
   AND a.secondary_indication_normalized_id IS NULL
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Fail,
-                'app:allocation:backfill-indications',
+                'app:allocation:backfill-indications --apply',
             ),
             $this->result(
                 'alloc_primary_normalized_mismatch',
@@ -209,7 +209,7 @@ WHERE a.indication_normalized_id IS NOT NULL
   AND a.indication_normalized_id <> COALESCE(r.normalized_id, r.target_id)
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Fail,
-                'app:allocation:backfill-indications',
+                'app:allocation:backfill-indications --apply',
             ),
             $this->result(
                 'projection_orphan_rows',

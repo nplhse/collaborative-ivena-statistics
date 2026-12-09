@@ -122,18 +122,6 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         self::assertFalse($this->locationStore()->exists('pin'));
     }
 
-    public function testPrepareWarnsWhenApplyAndDryRunAreBothPassed(): void
-    {
-        $httpClient = new MockHttpClient(fn (): MockResponse => $this->isochroneResponse());
-        $tester = $this->prepareTester($httpClient);
-
-        $status = $tester->execute(['slug' => 'pin', '--lat' => '50.5', '--lng' => '8.25', '--apply' => true, '--dry-run' => true, '--delay-ms' => 0]);
-
-        self::assertSame(Command::SUCCESS, $status);
-        self::assertStringContainsString('--apply takes precedence', $tester->getDisplay());
-        self::assertTrue($this->locationStore()->exists('pin'));
-    }
-
     public function testListWithoutLocationsPointsToThePrepareCommand(): void
     {
         $list = new CommandTester(new ListPreparedLocationsCommand($this->locationStore()));
@@ -141,19 +129,6 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $list->execute([]));
         self::assertStringContainsString('No prepared locations yet', $list->getDisplay());
         self::assertStringContainsString('app:geo:prepare-location', $list->getDisplay());
-    }
-
-    public function testApplyWarnsWhenApplyAndDryRunAreBothPassed(): void
-    {
-        $this->prepareFromPin();
-        $hospital = $this->hospital(latitude: null, longitude: null, street: '');
-        $tester = $this->applyTester();
-
-        $status = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true, '--dry-run' => true]);
-
-        self::assertSame(Command::SUCCESS, $status);
-        self::assertStringContainsString('--apply takes precedence', $tester->getDisplay());
-        self::assertSame(50.5, $this->reloadHospital($hospital)->getLatitude());
     }
 
     public function testPrepareRejectsNonNumericCoordinates(): void
@@ -170,7 +145,7 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         $hospital = $this->hospital(latitude: null, longitude: null, street: '');
 
         $tester = $this->applyTester();
-        $status = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true]);
+        $status = $tester->execute(['slug' => 'musterstadt', '--hospital' => $hospital->getId(), '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
         $reloaded = $this->reloadHospital($hospital);
@@ -189,7 +164,7 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         $this->prepareFromPin();
         $hospital = $this->hospital(latitude: null, longitude: null, street: 'Eigene Straße 9');
 
-        $status = $this->applyTester()->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true]);
+        $status = $this->applyTester()->execute(['slug' => 'musterstadt', '--hospital' => $hospital->getId(), '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertSame('Eigene Straße 9', $this->reloadHospital($hospital)->getAddress()->getStreet());
@@ -201,7 +176,7 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         $hospital = $this->hospital(latitude: null, longitude: null, street: '');
 
         $tester = $this->applyTester();
-        $status = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId()]);
+        $status = $tester->execute(['slug' => 'musterstadt', '--hospital' => $hospital->getId()]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('Dry run finished', $tester->getDisplay());
@@ -215,10 +190,10 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         $hospital = $this->hospital(latitude: 51.0, longitude: 9.0, street: 'Eigene Straße 9');
         $tester = $this->applyTester();
 
-        $status = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true]);
+        $status = $tester->execute(['slug' => 'musterstadt', '--hospital' => $hospital->getId(), '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $status);
-        self::assertStringContainsString('--force', $tester->getDisplay());
+        self::assertStringContainsString('--overwrite', $tester->getDisplay());
         self::assertSame(51.0, $this->reloadHospital($hospital)->getLatitude());
     }
 
@@ -227,7 +202,7 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         $this->prepareFromPin();
         $hospital = $this->hospital(latitude: 51.0, longitude: 9.0, street: 'Eigene Straße 9');
 
-        $status = $this->applyTester()->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true, '--force' => true]);
+        $status = $this->applyTester()->execute(['slug' => 'musterstadt', '--hospital' => $hospital->getId(), '--apply' => true, '--overwrite' => true]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertSame(50.5, $this->reloadHospital($hospital)->getLatitude());
@@ -238,9 +213,9 @@ final class PreparedLocationCommandsTest extends KernelTestCase
         $this->prepareFromPin();
         $hospital = $this->hospital(latitude: null, longitude: null, street: '');
         $tester = $this->applyTester();
-        $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true]);
+        $tester->execute(['slug' => 'musterstadt', '--hospital' => $hospital->getId(), '--apply' => true]);
 
-        $status = $tester->execute(['slug' => 'musterstadt', '--hospital-id' => $hospital->getId(), '--apply' => true]);
+        $status = $tester->execute(['slug' => 'musterstadt', '--hospital' => $hospital->getId(), '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('Nothing to do', $tester->getDisplay());
@@ -250,26 +225,26 @@ final class PreparedLocationCommandsTest extends KernelTestCase
      * @param array<string, mixed> $options
      */
     #[DataProvider('unknownTargetProvider')]
-    public function testApplyFailsForAnUnknownLocationOrHospital(array $options, string $expected): void
+    public function testApplyFailsForAnUnknownLocationOrHospital(array $options, string $expected, int $exitCode): void
     {
         $hospital = $this->hospital(latitude: null, longitude: null, street: '');
         $tester = $this->applyTester();
 
         $status = $tester->execute(['slug' => 'unbekannt', ...array_map(static fn (mixed $value): mixed => 'known' === $value ? $hospital->getId() : $value, $options)]);
 
-        self::assertSame(Command::FAILURE, $status);
+        self::assertSame($exitCode, $status);
         self::assertStringContainsString($expected, $tester->getDisplay());
     }
 
     /**
-     * @return array<string, array{options: array<string, mixed>, expected: string}>
+     * @return array<string, array{options: array<string, mixed>, expected: string, exitCode: int}>
      */
     public static function unknownTargetProvider(): array
     {
         return [
-            'unknown location' => ['options' => ['--hospital-id' => 'known'], 'expected' => 'Unknown or unreadable prepared location'],
-            'unknown hospital' => ['options' => ['--hospital-id' => 999999], 'expected' => 'Unknown hospital'],
-            'no hospital' => ['options' => [], 'expected' => '--hospital-id'],
+            'unknown location' => ['options' => ['--hospital' => 'known'], 'expected' => 'Unknown or unreadable prepared location', 'exitCode' => Command::FAILURE],
+            'unknown hospital' => ['options' => ['--hospital' => 999999], 'expected' => 'Unknown hospital', 'exitCode' => Command::FAILURE],
+            'no hospital' => ['options' => [], 'expected' => 'Specify --hospital.', 'exitCode' => Command::INVALID],
         ];
     }
 

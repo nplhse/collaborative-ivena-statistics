@@ -50,7 +50,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         UserFactory::createOne(['username' => 'admin']);
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--source' => $this->file]);
+        $exitCode = $tester->execute(['--source' => $this->file, '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $this->flat($tester->getDisplay());
@@ -58,7 +58,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         self::assertStringContainsString('Imported 19 row(s)', $display);
         self::assertSame(1, $this->em()->getRepository(Hospital::class)->count([]));
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file]));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file, '--apply' => true]));
         self::assertStringContainsString('Nothing to do', $this->flat($tester->getDisplay()));
         self::assertSame(1, $this->em()->getRepository(Hospital::class)->count([]));
     }
@@ -69,7 +69,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         UserFactory::createOne(['username' => 'admin']);
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--source' => $this->file, '--dry-run' => true]);
+        $exitCode = $tester->execute(['--source' => $this->file]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('19 row(s) would be created', $this->flat($tester->getDisplay()));
@@ -83,7 +83,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         StateFactory::createOne(['name' => 'Hessen']);
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--source' => $this->file]);
+        $exitCode = $tester->execute(['--source' => $this->file, '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         $display = $this->flat($tester->getDisplay());
@@ -101,7 +101,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         $data['meta']['version'] = 99;
         file_put_contents($this->file, json_encode($data, \JSON_THROW_ON_ERROR));
 
-        $exitCode = $tester->execute(['--source' => $this->file]);
+        $exitCode = $tester->execute(['--source' => $this->file, '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('not a valid reference catalog package', $this->flat($tester->getDisplay()));
@@ -115,7 +115,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         $this->file = $this->defaultPackagePath();
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Source:'.$this->file.'|', (string) preg_replace('/\s+/', '', $tester->getDisplay()));
@@ -127,10 +127,21 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         $tester = $this->tester();
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--source' => $this->file, '--user' => 'nobody']);
+        $exitCode = $tester->execute(['--source' => $this->file, '--user' => '999999', '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
-        self::assertStringContainsString('No user found for "nobody"', $this->flat($tester->getDisplay()));
+        self::assertStringContainsString('No user found with ID 999999.', $this->flat($tester->getDisplay()));
+    }
+
+    public function testAUserValueThatIsNoIdIsRejected(): void
+    {
+        $tester = $this->tester();
+        $this->writePackage(Data::complete());
+
+        $exitCode = $tester->execute(['--source' => $this->file, '--user' => 'admin']);
+
+        self::assertSame(Command::INVALID, $exitCode);
+        self::assertStringContainsString('--user expects the ID of a user, not "admin".', $this->flat($tester->getDisplay()));
     }
 
     public function testReplaceDryRunShowsTheChangesAndWritesNothing(): void
@@ -140,7 +151,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         StateFactory::createOne(['name' => 'Saarland']);
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace', '--dry-run' => true]);
+        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace']);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $this->flat($tester->getDisplay());
@@ -156,7 +167,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         StateFactory::createOne(['name' => 'Saarland']);
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace']);
+        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace', '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Restored the catalog', $this->flat($tester->getDisplay()));
@@ -171,7 +182,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         HospitalFactory::createOne();
         $this->writePackage(Data::complete());
 
-        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace']);
+        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace', '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         $display = $this->flat($tester->getDisplay());
@@ -187,7 +198,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         $full = Data::complete();
         $this->writePackage(Data::withCounts(['meta' => ['types' => ['state'], 'complete' => false] + $full['meta'], 'states' => $full['states']]));
 
-        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace']);
+        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace', '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('needs a complete package', $this->flat($tester->getDisplay()));
@@ -200,7 +211,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         $this->writePackage(Data::complete());
         $this->em()->getConnection()->executeStatement("INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES ('{}', '{}', 'high', NOW(), NOW())");
 
-        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace']);
+        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace', '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('Stop the workers', $this->flat($tester->getDisplay()));
@@ -218,7 +229,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         self::assertNotNull($lock);
 
         try {
-            $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace']);
+            $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace', '--apply' => true]);
         } finally {
             $lock->release();
         }

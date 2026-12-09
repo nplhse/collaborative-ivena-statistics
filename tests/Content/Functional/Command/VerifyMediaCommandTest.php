@@ -15,12 +15,12 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * `app:media:check` with the real checker: the exit code follows the report.
- * How each result is reported is covered by the unit CheckMediaCommandTest, what the check finds by
+ * `app:media:verify` with the real checker: the exit code follows the report.
+ * How each result is reported is covered by the unit VerifyMediaCommandTest, what the check finds by
  * MediaIntegrityCheckerTest.
  */
 #[ResetDatabase]
-final class CheckMediaCommandTest extends KernelTestCase
+final class VerifyMediaCommandTest extends KernelTestCase
 {
     use Factories;
 
@@ -37,7 +37,7 @@ final class CheckMediaCommandTest extends KernelTestCase
 
         $tester = $this->tester();
 
-        self::assertSame(Command::SUCCESS, $tester->execute([]));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--apply' => true]));
         self::assertStringContainsString('The media files match the media library.', $tester->getDisplay());
     }
 
@@ -48,7 +48,7 @@ final class CheckMediaCommandTest extends KernelTestCase
 
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--full' => true]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--full' => true, '--apply' => true]));
         self::assertStringContainsString((string) $media->getStorageKey(), $tester->getDisplay());
     }
 
@@ -57,6 +57,6 @@ final class CheckMediaCommandTest extends KernelTestCase
         $kernel = self::$kernel;
         self::assertNotNull($kernel);
 
-        return new CommandTester(new Application($kernel)->find('app:media:check'));
+        return new CommandTester(new Application($kernel)->find('app:media:verify'));
     }
 }

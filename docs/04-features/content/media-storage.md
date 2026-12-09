@@ -58,7 +58,8 @@ installation, or a backup from before v0.3, goes through a v0.3 release first
 
 ## Integrity check
 
-`app:media:check [--full] [--dry-run]` runs daily at 05:10 (Europe/Berlin, job `media_integrity_check`):
+The scheduler runs the check daily at 05:10 (Europe/Berlin, job `media_integrity_check`); by hand it is
+`app:media:verify [--full] [--apply]`, which only reports without `--apply`:
 
 | Finding | Detection | Action |
 |---|---|---|

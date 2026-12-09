@@ -30,7 +30,7 @@ final class GeoCommandsWiringTest extends KernelTestCase
         $hospital = $this->hospital(latitude: null, longitude: null);
 
         $tester = $this->tester('app:geo:geocode-hospitals');
-        $status = $tester->execute(['--state-id' => $hospital->getState()?->getId()]);
+        $status = $tester->execute(['--state' => $hospital->getState()?->getId()]);
 
         self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
         self::assertMatchesRegularExpression('/Synthetische Klinik[^\n]* geocode /', $tester->getDisplay());
@@ -41,7 +41,7 @@ final class GeoCommandsWiringTest extends KernelTestCase
         $hospital = $this->hospital(latitude: 50.5, longitude: 8.25);
 
         $tester = $this->tester('app:geo:fetch-isochrones');
-        $status = $tester->execute(['--state-id' => $hospital->getState()?->getId()]);
+        $status = $tester->execute(['--state' => $hospital->getState()?->getId()]);
 
         self::assertSame(Command::SUCCESS, $status, $tester->getDisplay());
         self::assertMatchesRegularExpression('/Synthetische Klinik[^\n]* fetch /', $tester->getDisplay());
@@ -52,7 +52,7 @@ final class GeoCommandsWiringTest extends KernelTestCase
         $hospital = $this->hospital(latitude: null, longitude: null);
 
         $tester = $this->tester('app:geo:apply-prepared-location');
-        $status = $tester->execute(['slug' => 'unbekannt', '--hospital-id' => $hospital->getId()]);
+        $status = $tester->execute(['slug' => 'unbekannt', '--hospital' => $hospital->getId()]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('Unknown or unreadable prepared location "unbekannt"', $tester->getDisplay());

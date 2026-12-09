@@ -579,7 +579,7 @@
       </trans-unit>
       <trans-unit id="NtfMediaIntegrityMessageDe" resname="admin.media_integrity_problem.message">
         <source>admin.media_integrity_problem.message</source>
-        <target>Die Prüfung der Mediendateien hat {missing, plural, =0 {keine fehlende Datei} one {eine fehlende Datei} other {# fehlende Dateien}} und {damaged, plural, =0 {keine beschädigte Datei} one {eine beschädigte Datei} other {# beschädigte Dateien}} gefunden. Seiten und Beiträge, die sie verwenden, zeigen defekte Bilder oder Links. Führen Sie auf dem Server app:media:check aus, um die betroffenen Dateien zu sehen, und stellen Sie sie aus einem Backup wieder her.</target>
+        <target>Die Prüfung der Mediendateien hat {missing, plural, =0 {keine fehlende Datei} one {eine fehlende Datei} other {# fehlende Dateien}} und {damaged, plural, =0 {keine beschädigte Datei} one {eine beschädigte Datei} other {# beschädigte Dateien}} gefunden. Seiten und Beiträge, die sie verwenden, zeigen defekte Bilder oder Links. Führen Sie auf dem Server app:media:verify aus, um die betroffenen Dateien zu sehen, und stellen Sie sie aus einem Backup wieder her.</target>
       </trans-unit>
       <trans-unit id="NtfMediaIntegrityLabelDe" resname="admin.media_integrity_problem.label">
         <source>admin.media_integrity_problem.label</source>
@@ -1067,7 +1067,7 @@
       </trans-unit>
       <trans-unit id="d6259e9ee7" resname="admin.media_integrity_problem.email.note">
         <source>admin.media_integrity_problem.email.note</source>
-        <target>Seiten und Beiträge, die diese Dateien verwenden, zeigen defekte Bilder oder Links. Führen Sie auf dem Server app:media:check aus, um die betroffenen Dateien zu sehen, und stellen Sie sie aus einem Backup wieder her.</target>
+        <target>Seiten und Beiträge, die diese Dateien verwenden, zeigen defekte Bilder oder Links. Führen Sie auf dem Server app:media:verify aus, um die betroffenen Dateien zu sehen, und stellen Sie sie aus einem Backup wieder her.</target>
       </trans-unit>
       <trans-unit id="02ee8f7cb9" resname="admin.media_integrity_problem.email.action">
         <source>admin.media_integrity_problem.email.action</source>

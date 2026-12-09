@@ -57,7 +57,7 @@ If a garbled raw still shows up in the indication review, match it in the review
 allocations **and** `allocation_stats_projection`. If the message is gone but allocations are still `NULL`:
 
 ```bash
-php bin/console app:allocation:backfill-indications --rebuild-projection
+php bin/console app:allocation:backfill-indications --rebuild-projection --apply
 ```
 
 Without `--rebuild-projection` the allocation table is updated and dashboards that read the projection stay wrong.

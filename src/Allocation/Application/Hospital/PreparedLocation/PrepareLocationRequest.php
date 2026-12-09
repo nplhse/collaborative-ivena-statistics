@@ -43,7 +43,7 @@ final readonly class PrepareLocationRequest
 
         if (null !== $this->hospitalId) {
             return $hasCoordinates || $this->address instanceof HospitalGeocodeAddress
-                ? 'Use either --from-hospital-id or an address/coordinates, not both.'
+                ? 'Use either --from-hospital or an address/coordinates, not both.'
                 : null;
         }
 
@@ -53,7 +53,7 @@ final readonly class PrepareLocationRequest
 
         $address = $this->address;
         if (!$address instanceof HospitalGeocodeAddress || '' === $address->street || ('' === $address->postalCode && '' === $address->city)) {
-            return 'Specify --from-hospital-id, --lat/--lng, or an address (--street and --postal-code or --city).';
+            return 'Specify --from-hospital, --lat/--lng, or an address (--street and --postal-code or --city).';
         }
 
         return null;
