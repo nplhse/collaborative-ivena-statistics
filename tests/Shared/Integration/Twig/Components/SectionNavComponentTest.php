@@ -14,7 +14,7 @@ final class SectionNavComponentTest extends KernelTestCase
     /**
      * @return list<array<string, mixed>>
      */
-    private static function threeTabs(): array
+    private function threeTabs(): array
     {
         return [
             ['label' => 'Overview', 'url' => '/a', 'testId' => 'tab-a'],
@@ -26,7 +26,7 @@ final class SectionNavComponentTest extends KernelTestCase
     public function testTabsFromTheBreakpointAndADropdownNamingTheActiveEntryBelowIt(): void
     {
         $crawler = $this->renderTwigComponent('SectionNav', [
-            'items' => self::threeTabs(),
+            'items' => $this->threeTabs(),
             'label' => 'Sections',
             'testId' => 'nav',
         ])->crawler();
@@ -57,7 +57,7 @@ final class SectionNavComponentTest extends KernelTestCase
     public function testFewerThanThreeEntriesStayTabsAtEveryWidth(): void
     {
         $crawler = $this->renderTwigComponent('SectionNav', [
-            'items' => \array_slice(self::threeTabs(), 0, 2),
+            'items' => \array_slice($this->threeTabs(), 0, 2),
             'label' => 'Sections',
         ])->crawler();
 

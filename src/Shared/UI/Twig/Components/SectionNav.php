@@ -76,12 +76,19 @@ final class SectionNav
 
         foreach ($this->items as $item) {
             $title = $item['group'] ?? null;
-            if (null === $current || (null !== $title && $title !== $groups[$current]['title'])) {
-                $groups[] = ['title' => $title, 'items' => []];
-                $current = \count($groups) - 1;
+            if (null === $current || (null !== $title && $title !== $current['title'])) {
+                if (null !== $current) {
+                    $groups[] = $current;
+                }
+
+                $current = ['title' => $title, 'items' => []];
             }
 
-            $groups[$current]['items'][] = $item;
+            $current['items'][] = $item;
+        }
+
+        if (null !== $current) {
+            $groups[] = $current;
         }
 
         return $groups;
