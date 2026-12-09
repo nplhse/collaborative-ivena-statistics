@@ -109,10 +109,10 @@
             <div class="col-lg-8">
                 {{ include('@Statistics/closure_analytics/_profile_coverage.html.twig') }}
 
-                <twig:Card class="mb-3" title="{{ 'stats.closure.profile.heatmap'|trans({}, 'statistics') }}">
+                <twig:ChartCard class="mb-3" title="{{ 'stats.closure.profile.heatmap'|trans({}, 'statistics') }}" chart="heatmap" download headerClass="">
                     <div data-closure-analytics-charts-target="heatmapChart" style="min-height: 420px" data-testid="closure-profile-heatmap"></div>
                     {{ include('@Statistics/closure_analytics/_heatmap_legend.html.twig') }}
-                </twig:Card>
+                </twig:ChartCard>
 
                 {{ include('@Statistics/closure_analytics/_profile_course.html.twig') }}
             </div>

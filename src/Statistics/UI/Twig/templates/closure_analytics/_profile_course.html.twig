@@ -1,4 +1,6 @@
 <twig:Card class="mb-3" title="{{ 'stats.closure.profile.course.title'|trans({}, 'statistics') }}" data-testid="closure-profile-course">
+    {# Imported inside the card: its content is a block that does not see the template's imports. #}
+    {% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
     {% set startDrawable = startCourses|filter(course => course.drawable|default(false))|length > 0 %}
     {% set endDrawable = endCourses|filter(course => course.drawable|default(false))|length > 0 %}
     {% if not startDrawable and not endDrawable %}
@@ -22,10 +24,15 @@
             {% else %}
                 <div data-testid="{{ courseBlock.testid }}">
                     {% for course in courseBlock.courses|filter(course => course.drawable|default(false)) %}
-                        <div class="mb-3" data-testid="closure-profile-course-chart-{{ course.chartId|default(loop.index) }}">
-                            {% if course.name %}
-                                <div class="subheader">{{ course.name }}</div>
-                            {% endif %}
+                        {# #2356: one card, several charts, so each chart has its own download. #}
+                        {% set courseTitle = courseBlock.title|trans({}, 'statistics') ~ (course.name ? ' – ' ~ course.name : '') %}
+                        <div class="mb-3" data-testid="closure-profile-course-chart-{{ course.chartId|default(loop.index) }}"{{ chartDownload.attributes(courseTitle) }}>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if course.name %}
+                                    <div class="subheader">{{ course.name }}</div>
+                                {% endif %}
+                                {{ chartDownload.button('ms-auto') }}
+                            </div>
                             <div data-closure-analytics-charts-target="profileCourseChart"
                                  data-course="{{ course|json_encode|e('html_attr') }}"
                                  style="min-height: 280px"></div>

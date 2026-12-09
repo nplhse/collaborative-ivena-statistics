@@ -1,6 +1,7 @@
 {# A card with one chart (#1876). Withheld: title stays; chart, actions, footer and data attributes are not rendered. #}
 {# Inner blocks see the Card's props, so ChartCard's own props are read through chartCard. #}
 {% set chartCard = this %}
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
 {% set downloadable = download and not withheld %}
 {% if withheld %}
     {% set rootAttributes = attributes.only('id', 'class', 'data-testid') %}
@@ -20,18 +21,8 @@
 {% endif %}
 {% set downloadButton %}
     {% if downloadable %}
-        {% set downloadLabel = 'label.chart_card.download'|trans({}, 'shared') %}
         {# Hidden until the page's controller registers a chart here: an empty chart offers no download. #}
-        <button type="button"
-                class="btn btn-sm btn-icon d-print-none"
-                hidden
-                data-chart-download-target="button"
-                data-action="chart-download#download"
-                title="{{ downloadLabel }}"
-                aria-label="{{ downloadLabel }}"
-                data-testid="chart-card-download">
-            <twig:ux:icon name="tabler:photo-down" class="icon" aria-hidden="true" />
-        </button>
+        {{ chartDownload.button() }}
     {% endif %}
 {% endset %}
 <twig:Card :title="title" :headerClass="headerClass" :bodyClass="bodyClass" {{ ...rootAttributes }}>

@@ -1,3 +1,4 @@
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
 <section class="mt-3" data-testid="stats-closure-volume-detail">
     {% if volumeScopeToggle|default(false) and volumeDetail.built and volumeDetail.applicable %}
         {% set scopeParams = app.request.query.all|merge({tab: 'course', population: null}) %}
@@ -99,10 +100,13 @@
                     {{ 'stats.closure.volume.gap_hint'|trans({outside: constant('App\\Statistics\\ClosureAnalytics\\Application\\Volume\\ClosureVolumeReferenceConfig::CONTEXT_HOURS'), inside: constant('App\\Statistics\\ClosureAnalytics\\Application\\Volume\\ClosureVolumeReferenceConfig::INNER_FOCUS_HOURS'), hours: volumeDetail.chart.hiddenHours}, 'statistics') }}
                 </p>
             {% endif %}
-            <div class="card mb-3 closure-volume-chart-card" data-testid="stats-closure-volume-chart-card">
-                <div class="card-header flex-column align-items-start">
-                    <h3 class="card-title mb-0">{{ 'stats.closure.volume.chart_title'|trans({}, 'statistics') }}</h3>
-                    <div class="text-muted small mt-1">{{ 'stats.closure.volume.chart_question'|trans({}, 'statistics') }}</div>
+            <div class="card mb-3 closure-volume-chart-card" data-testid="stats-closure-volume-chart-card"{{ chartDownload.attributes('stats.closure.volume.chart_title'|trans({}, 'statistics'), volumeExportContext|default(null)) }}>
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title mb-0">{{ 'stats.closure.volume.chart_title'|trans({}, 'statistics') }}</h3>
+                        <div class="text-muted small mt-1">{{ 'stats.closure.volume.chart_question'|trans({}, 'statistics') }}</div>
+                    </div>
+                    <div class="card-actions">{{ chartDownload.button() }}</div>
                 </div>
                 <div class="card-body">
                     {% if volumeChartEmpty %}
@@ -122,10 +126,13 @@
                     {% endif %}
                 </div>
             </div>
-            <div class="card mb-3 closure-volume-chart-card" data-testid="stats-closure-volume-ratio-card">
-                <div class="card-header flex-column align-items-start">
-                    <h3 class="card-title mb-0">{{ 'stats.closure.volume.ratio_title'|trans({}, 'statistics') }}</h3>
-                    <div class="text-muted small mt-1">{{ 'stats.closure.volume.ratio_question'|trans({}, 'statistics') }}</div>
+            <div class="card mb-3 closure-volume-chart-card" data-testid="stats-closure-volume-ratio-card"{{ chartDownload.attributes('stats.closure.volume.ratio_title'|trans({}, 'statistics'), volumeExportContext|default(null)) }}>
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title mb-0">{{ 'stats.closure.volume.ratio_title'|trans({}, 'statistics') }}</h3>
+                        <div class="text-muted small mt-1">{{ 'stats.closure.volume.ratio_question'|trans({}, 'statistics') }}</div>
+                    </div>
+                    <div class="card-actions">{{ chartDownload.button() }}</div>
                 </div>
                 <div class="card-body">
                     {% if volumeChartEmpty %}

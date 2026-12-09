@@ -378,6 +378,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-median"]', 'Typical duration of an event');
         $this->assertSelectorNotExists('[data-testid="stats-closure-duration-clipping"]');
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-shares"]', 'No department closed');
+        $this->assertSelectorExists('[data-testid="stats-closure-duration-shares"][data-controller="chart-download"] [data-testid="chart-card-download"]');
+        $this->assertSelectorExists('[data-testid="stats-closure-duration-specialities"][data-controller="chart-download"] [data-testid="chart-card-download"]');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-shares"]', 'At least one department closed');
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-specialities"]', 'Functional Closure Speciality A');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-specialities"]', 'Functional Closure Speciality A (1)');
@@ -407,6 +409,10 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->loadLazyFrames($client);
         $this->assertSelectorExists('.col-xl-8 [data-closure-analytics-charts-target="timeSeriesChart"]');
         $this->assertSelectorExists('.col-xl-8 [data-closure-analytics-charts-target="heatmapChart"]');
+        // #2356: both charts have a PNG download on their card.
+        $this->assertSelectorExists('[data-controller="chart-download"] [data-closure-analytics-charts-target="timeSeriesChart"]');
+        $this->assertSelectorExists('[data-controller="chart-download"] [data-closure-analytics-charts-target="heatmapChart"]');
+        self::assertCount(2, $client->getCrawler()->filter('.col-xl-8 [data-testid="chart-card-download"]'));
         $this->assertSelectorTextNotContains('body', 'not a percentage');
         $this->assertSelectorExists('[data-closure-analytics-charts-target="timeSeriesChart"]');
         $this->assertSelectorExists('[data-closure-analytics-charts-target="heatmapChart"]');

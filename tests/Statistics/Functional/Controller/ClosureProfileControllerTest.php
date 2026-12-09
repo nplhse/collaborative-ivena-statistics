@@ -171,6 +171,12 @@ final class ClosureProfileControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="closure-profile-course-start"]');
         $this->assertSelectorNotExists('[data-testid="closure-profile-course-start-empty"]');
         $this->assertSelectorExists('[data-closure-analytics-charts-target="profileCourseChart"]');
+        // #2356: each course chart has its own PNG download, titled with its block.
+        $downloads = $client->getCrawler()->filter('[data-testid="closure-profile-course-start"] [data-controller="chart-download"]');
+        self::assertGreaterThan(0, $downloads->count());
+        self::assertStringStartsWith('Around the start of the closure', (string) $downloads->first()->attr('data-chart-download-title-value'));
+        self::assertCount($downloads->count(), $downloads->filter('[data-testid="chart-card-download"]'));
+        $this->assertSelectorExists('[data-controller~="chart-download"] [data-testid="closure-profile-heatmap"]');
         $courseNode = $client->getCrawler()->filter('[data-closure-analytics-charts-target="profileCourseChart"]')->first();
         self::assertStringContainsString('"observed"', $courseNode->attr('data-course') ?? '');
         $course = json_decode($courseNode->attr('data-course') ?? '', true, flags: \JSON_THROW_ON_ERROR);

@@ -21,7 +21,7 @@
     'data-generic-analysis-chart-default-type-value': analysis.defaultChartType,
     'data-generic-analysis-chart-export-filename-value': 'age-group-distribution',
 } : {} %}
-<twig:ChartCard chart="bar" size="sm" :withheld="withheld" data-testid="{{ testId }}" {{ ...chartAttributes }}>
+<twig:ChartCard chart="bar" size="sm" :withheld="withheld" download :downloadTitle="titleKey|trans({}, 'statistics')" data-testid="{{ testId }}" {{ ...chartAttributes }}>
     <twig:block name="header">
         <h3 class="card-title mb-0">
             <a href="{{ explorerUrl }}"

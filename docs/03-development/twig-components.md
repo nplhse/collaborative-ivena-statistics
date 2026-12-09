@@ -952,9 +952,12 @@ The image holds only what the chart on the page holds: it is built from the rend
 Maps are not exported.
 
 Comparison pages (Benchmarking, Insights compare) pass `downloadContext` with both sides
-(`stats.benchmark.export_context`, "A vs. B"). A card that holds two charts, such as the bed box plots of the hospital
-population, puts the `chart-download` controller on each chart's column instead, with its own button, so each chart is
-exported on its own.
+(`stats.benchmark.export_context`, "A vs. B"). Markup that is not a `ChartCard` uses the macros in
+`@Shared/_macros/chart_download.html.twig`, which `ChartCard` uses for its button too: `attributes(title, context)` on
+the element around the chart, `button()` inside it. That covers plain `card` markup with its own header (closure
+analytics, closed departments) and cards with several charts, where each chart gets its own download (the bed box plots
+of the hospital population, the closure profile courses). Inside a Twig component's content, such as `<twig:Card>`,
+import the macros within the content: the block does not see the template's imports.
 
 A page-level chart controller with one payload for several cards (for example `indication-dashboard-charts`) stays on its wrapper; the wrapper must leave out `data-controller` and the payload when the comparison is withheld, as `@Statistics/dashboard/_overview_content.html.twig` does:
 

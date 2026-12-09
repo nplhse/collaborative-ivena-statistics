@@ -1,3 +1,4 @@
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
 <turbo-frame id="stats-closure-analysis">
     <div data-controller="closure-analytics-charts"
          data-closure-analytics-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}">
@@ -13,15 +14,19 @@
         {% else %}
             <div class="row g-3 mt-0 align-items-start">
                 <div class="col-12 col-xl-8">
-                    <div class="card">
-                        <div class="card-header"><h3 class="card-title">{{ 'stats.closure.development'|trans({}, 'statistics') }}</h3></div>
+                    <div class="card"{{ chartDownload.attributes('stats.closure.development'|trans({}, 'statistics')) }}>
+                        <div class="card-header">
+                            <h3 class="card-title">{{ 'stats.closure.development'|trans({}, 'statistics') }}</h3>
+                            <div class="card-actions">{{ chartDownload.button() }}</div>
+                        </div>
                         <div class="card-body">
                             <div data-closure-analytics-charts-target="timeSeriesChart" style="min-height: 280px"></div>
                         </div>
                     </div>
-                    <div class="card mt-3">
+                    <div class="card mt-3"{{ chartDownload.attributes('stats.closure.heatmap.title'|trans({}, 'statistics')) }}>
                         <div class="card-header">
                             <h3 class="card-title">{{ 'stats.closure.heatmap.title'|trans({}, 'statistics') }}</h3>
+                            <div class="card-actions">{{ chartDownload.button() }}</div>
                         </div>
                         <div class="card-body">
                             <div data-closure-analytics-charts-target="heatmapChart" style="min-height: 420px"></div>
