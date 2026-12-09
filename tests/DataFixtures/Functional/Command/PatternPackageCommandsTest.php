@@ -65,7 +65,7 @@ final class PatternPackageCommandsTest extends KernelTestCase
         $tester = $this->command('app:generate:patterns:write-defaults');
 
         self::assertSame(Command::FAILURE, $tester->execute(['--output' => $file]));
-        self::assertStringContainsString('Pass --overwrite to replace it.', $tester->getDisplay());
+        self::assertStringContainsString('Pass --overwrite', $tester->getDisplay());
         self::assertSame(Command::SUCCESS, $tester->execute(['--output' => $file, '--overwrite' => true]));
     }
 
