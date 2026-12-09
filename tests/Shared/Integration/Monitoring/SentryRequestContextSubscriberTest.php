@@ -112,7 +112,7 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
         $request = Request::create('/statistics/');
         $request->cookies->set(CookieConsentService::SUBJECT_COOKIE_NAME, $this->subject);
         $request->attributes->set('_route', 'app_stats_dashboard');
-        $request->attributes->set('_controller', 'App\Statistics\UI\Http\Controller\DashboardController::__invoke');
+        $request->attributes->set('_controller', \App\Statistics\UI\Http\Controller\DashboardController::class.'::__invoke');
 
         return $request;
     }

@@ -62,7 +62,7 @@ final class AccessTrendBuilder
                 start: $monthStart,
                 authenticated: $byMonth[$key]['authenticated'] ?? 0,
                 anonymous: $byMonth[$key]['anonymous'] ?? 0,
-                isCurrent: $today >= $monthStart && $today < $next,
+                isCurrent: $today < $next,
                 startsBeforeCounting: $countingSince > $monthStart,
             );
             $monthStart = $next;
@@ -78,7 +78,7 @@ final class AccessTrendBuilder
                 start: $yearStart,
                 authenticated: $byYear[$key]['authenticated'] ?? 0,
                 anonymous: $byYear[$key]['anonymous'] ?? 0,
-                isCurrent: $today >= $yearStart && $today < $next,
+                isCurrent: $today < $next,
                 startsBeforeCounting: $countingSince > $yearStart,
             );
             $yearStart = $next;
