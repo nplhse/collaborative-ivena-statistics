@@ -131,11 +131,13 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="encounter-validation-alternatives"]', 'Alternatives (0)');
         self::assertSelectorTextContains('[data-test="encounter-validation-alternatives"]', 'No other candidates in the time window');
         self::assertSelectorTextContains('[data-test="encounter-validation-decision-note"]', 'Changing the verdict later undoes no link');
-        // The decisions sit in the narrow right column, from "correct" down to "wrong".
+        // The decisions sit in the narrow right column, from "correct" down to "wrong"; "skip" sits in the page
+        // header, as "leave open" in the match review (#1402).
         self::assertSame(
-            ['encounter-validation-verdict-correct', 'encounter-validation-verdict-unclear', 'encounter-validation-wrong-other', 'encounter-validation-verdict-wrong', 'encounter-validation-skip'],
+            ['encounter-validation-verdict-correct', 'encounter-validation-verdict-unclear', 'encounter-validation-wrong-other', 'encounter-validation-verdict-wrong'],
             $crawler->filter('.col-lg-4 [data-test="encounter-validation-decision"] .btn')->each(static fn (Crawler $button): string => (string) $button->attr('data-test')),
         );
+        self::assertCount(1, $crawler->filter('.page-header__tools [data-test="encounter-validation-skip"]'));
         // "Correct" confirms the automatic link.
         $crawler = $this->verdict($crawler, 'correct');
         self::assertSelectorTextContains('.alert-success', 'the link was confirmed');
@@ -520,9 +522,9 @@ final class MatchValidationControllerTest extends WebTestCase
         $this->client->loginUser($this->reviewer);
         $crawler = $this->client->request(Request::METHOD_GET, $this->itemUrl($sample, $first));
         self::assertResponseIsSuccessful();
-        // Unclear, no partner, then skip.
+        // Unclear, no partner; skip in the page header.
         self::assertSame(
-            ['encounter-validation-verdict-unclear', 'encounter-validation-verdict-no_partner', 'encounter-validation-skip'],
+            ['encounter-validation-verdict-unclear', 'encounter-validation-verdict-no_partner'],
             $crawler->filter('[data-test="encounter-validation-decision"] .btn')->each(static fn (Crawler $button): string => (string) $button->attr('data-test')),
         );
         self::assertSelectorTextContains('[data-test="encounter-validation-skip-note"]', 'nothing is recorded');

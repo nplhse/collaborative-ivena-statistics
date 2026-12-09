@@ -20,6 +20,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | A notice, flash, or validation message | `Alert` |
 | A short status | `Badge` |
 | A user's generated avatar (initials or neutral icon) | [`UserAvatar`](#useravatar) (User context) |
+| The decision bar or the skip link of a review page | [`ReviewActionBar`, `ReviewSkipLink`](#reviewactionbar-and-reviewskiplink) |
 | Currently applied filters | `ActiveFilters` |
 | A dialog or a destructive confirmation | `Modal` or `ConfirmModal` |
 | Events in time order with optional expandable details | `Timeline` and `TimelineItem` |
@@ -867,6 +868,35 @@ Distinguish three reasons when a list or report has no rows:
 ```
 
 Statistics reports and the Analysis Explorer split "no source data" from "this scope or period is empty" and from extra filters. An import button appears only for the first of those, and only with import permission.
+
+## ReviewActionBar and ReviewSkipLink
+
+Shared controls of the review pages (#1402): the indication review, the ED match review and the ED match
+validation. The decisions themselves (labels, styles, form buttons) stay with each tool.
+
+`ReviewActionBar` is the card below a review page: "Cancel" (`cancelUrl`, label `cancelLabel` or
+`action.cancel`) on the left and the default block on the right, with a gap that also applies when the row wraps.
+Extra attributes (`id`, `data-test`) merge onto the root `.card`.
+
+`ReviewSkipLink` goes into the `actions` block of the `PageHeader`: a button link (`href`) with the tool's label
+(`label`, for example "Leave open" or "Skip") followed by the skip icon. It saves nothing and opens the next open
+item.
+
+```twig
+<twig:PageHeader :title="title">
+    <twig:block name="actions">
+        <twig:ReviewSkipLink :href="skip_url" :label="'encounter.review.action.leave_open'|trans({}, 'encounter')" data-test="encounter-review-leave-open" />
+    </twig:block>
+</twig:PageHeader>
+
+<twig:ReviewActionBar :cancelUrl="list_url" data-test="encounter-review-actions">
+    {{ form_widget(form.reject, {…}) }}
+    {{ form_widget(form.confirm, {…}) }}
+</twig:ReviewActionBar>
+```
+
+Inside the default block `_self` is the component's template; import the page's macros by name
+(`{% import '@Allocation/indications/review_raw.html.twig' as review %}`).
 
 ## LazyFrame
 

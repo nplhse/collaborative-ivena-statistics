@@ -39,10 +39,7 @@
                     attr: {class: 'btn', form: 'indication-raw-review-form'},
                 }) }}
             {% endif %}
-            <a href="{{ path('app_tools_indication_review_skip', {publicId: raw.publicId, segment: context.segment.value, search: context.search}) }}" class="btn">
-                {{ 'btn.indication.skip'|trans({}, 'allocation') }}
-                <twig:ux:icon name="tabler:player-skip-forward" class="w-3 h-3 ms-1" />
-            </a>
+            <twig:ReviewSkipLink :href="path('app_tools_indication_review_skip', {publicId: raw.publicId, segment: context.segment.value, search: context.search})" :label="'btn.indication.skip'|trans({}, 'allocation')" />
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -181,81 +178,73 @@
         </div>
     </div>
 
-    <div class="card mt-3" id="indication-review-actions">
-        <div class="card-body">
-            <div class="d-flex flex-wrap align-items-center w-100">
-                <a href="{{ path('app_tools_indication_review', {segment: context.segment.value}) }}" class="btn btn-link px-0">
-                    {{ 'action.cancel'|trans({}, 'messages') }}
-                </a>
+    <twig:ReviewActionBar :cancelUrl="path('app_tools_indication_review', {segment: context.segment.value})" id="indication-review-actions">
+        {# Inside a component block _self is the component's template; import this page's macros by name. #}
+        {% import '@Allocation/indications/review_raw.html.twig' as review %}
+        {% if show_close_without_match or show_reject or show_match_and_approve or show_propose or show_accept %}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if show_close_without_match %}
+                    <div class="btn-group{% if show_reject %} me-2{% endif %}" role="group" aria-label="{{ 'help.indication.review.close_without_match'|trans({}, 'allocation') }}">
+                        {{ form_widget(form.notMatchable, {
+                            label: review.button_label('tabler:link-off', 'btn.indication.not_matchable'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
+                            label_html: true,
+                            translation_domain: false,
+                            attr: {class: 'btn btn-outline-warning'},
+                        }) }}
+                        {{ form_widget(form.ignore, {
+                            label: review.button_label('tabler:eye-off', 'btn.indication.ignore'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
+                            label_html: true,
+                            translation_domain: false,
+                            attr: {class: 'btn'},
+                        }) }}
+                    </div>
+                {% endif %}
 
-                <div class="d-flex flex-wrap align-items-center justify-content-end flex-grow-1 gap-2">
-                    {% if show_close_without_match or show_reject or show_match_and_approve or show_propose or show_accept %}
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            {% if show_close_without_match %}
-                                <div class="btn-group{% if show_reject %} me-2{% endif %}" role="group" aria-label="{{ 'help.indication.review.close_without_match'|trans({}, 'allocation') }}">
-                                    {{ form_widget(form.notMatchable, {
-                                        label: review.button_label('tabler:link-off', 'btn.indication.not_matchable'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
-                                        label_html: true,
-                                        translation_domain: false,
-                                        attr: {class: 'btn btn-outline-warning'},
-                                    }) }}
-                                    {{ form_widget(form.ignore, {
-                                        label: review.button_label('tabler:eye-off', 'btn.indication.ignore'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
-                                        label_html: true,
-                                        translation_domain: false,
-                                        attr: {class: 'btn'},
-                                    }) }}
-                                </div>
-                            {% endif %}
-
-                            {% if show_reject %}
-                                {{ form_widget(form.reject, {
-                                    label: review.button_label('tabler:ban', 'btn.indication.reject_match'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
-                                    label_html: true,
-                                    translation_domain: false,
-                                    attr: {class: 'btn btn-danger'},
-                                }) }}
-                            {% endif %}
-                        </div>
-                    {% endif %}
-
-                    {% if show_match_and_approve or show_propose or show_accept or show_admin_approve %}
-                        <div class="{% if show_close_without_match or show_reject %}ms-3{% endif %}">
-                            {% if show_match_and_approve %}
-                                {{ form_widget(form.matchAndApprove, {
-                                    label: review.button_label_after('btn.indication.match_and_approve'|trans({}, 'allocation'), 'tabler:bolt'),
-                                    label_html: true,
-                                    translation_domain: false,
-                                    attr: {class: 'btn btn-success'},
-                                }) }}
-                            {% elseif show_propose %}
-                                {{ form_widget(form.propose, {
-                                    label: review.button_label_after('btn.indication.propose_match'|trans({}, 'allocation'), 'tabler:send'),
-                                    label_html: true,
-                                    translation_domain: false,
-                                    attr: {class: 'btn btn-primary'},
-                                }) }}
-                            {% elseif show_admin_approve %}
-                                {{ form_widget(form.approve, {
-                                    label: review.button_label_after('btn.indication.approve_match'|trans({}, 'allocation'), 'tabler:circle-check'),
-                                    label_html: true,
-                                    translation_domain: false,
-                                    attr: {class: 'btn btn-success'},
-                                }) }}
-                            {% elseif show_accept %}
-                                {{ form_widget(form.approve, {
-                                    label: review.button_label_after('btn.indication.accept_match'|trans({}, 'allocation'), 'tabler:circle-check'),
-                                    label_html: true,
-                                    translation_domain: false,
-                                    attr: {class: 'btn btn-success'},
-                                }) }}
-                            {% endif %}
-                        </div>
-                    {% endif %}
-                </div>
+                {% if show_reject %}
+                    {{ form_widget(form.reject, {
+                        label: review.button_label('tabler:ban', 'btn.indication.reject_match'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
+                        label_html: true,
+                        translation_domain: false,
+                        attr: {class: 'btn btn-danger'},
+                    }) }}
+                {% endif %}
             </div>
-        </div>
-    </div>
+        {% endif %}
+
+        {% if show_match_and_approve or show_propose or show_accept or show_admin_approve %}
+            <div class="{% if show_close_without_match or show_reject %}ms-3{% endif %}">
+                {% if show_match_and_approve %}
+                    {{ form_widget(form.matchAndApprove, {
+                        label: review.button_label_after('btn.indication.match_and_approve'|trans({}, 'allocation'), 'tabler:bolt'),
+                        label_html: true,
+                        translation_domain: false,
+                        attr: {class: 'btn btn-success'},
+                    }) }}
+                {% elseif show_propose %}
+                    {{ form_widget(form.propose, {
+                        label: review.button_label_after('btn.indication.propose_match'|trans({}, 'allocation'), 'tabler:send'),
+                        label_html: true,
+                        translation_domain: false,
+                        attr: {class: 'btn btn-primary'},
+                    }) }}
+                {% elseif show_admin_approve %}
+                    {{ form_widget(form.approve, {
+                        label: review.button_label_after('btn.indication.approve_match'|trans({}, 'allocation'), 'tabler:circle-check'),
+                        label_html: true,
+                        translation_domain: false,
+                        attr: {class: 'btn btn-success'},
+                    }) }}
+                {% elseif show_accept %}
+                    {{ form_widget(form.approve, {
+                        label: review.button_label_after('btn.indication.accept_match'|trans({}, 'allocation'), 'tabler:circle-check'),
+                        label_html: true,
+                        translation_domain: false,
+                        attr: {class: 'btn btn-success'},
+                    }) }}
+                {% endif %}
+            </div>
+        {% endif %}
+    </twig:ReviewActionBar>
 
     <div class="d-none">
         {% if not show_accept and not show_admin_approve %}

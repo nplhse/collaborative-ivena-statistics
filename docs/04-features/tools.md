@@ -78,5 +78,9 @@ that part is the same in every tool.
 - **Decisions:** each tool has its own set of actions and labels (indication review: match and approve,
   reject, not matchable, ignore, reopen; match review: confirm, reject, change, leave open, plus swap proposals; assignment conflicts: assign,
   defer; validation: a verdict per sample item).
+  Since #1402 the decision bar below the indication review and the match review is the shared
+  [`ReviewActionBar`](../03-development/twig-components.md#reviewactionbar-and-reviewskiplink), and "Leave open"
+  (match review) and "Skip" (indication review, validation) sit in the page header as `ReviewSkipLink`; the
+  validation no longer has its skip button in the verdict card.
 - **Feedback:** most pages use `<twig:Alert>`; the allocation page of the match review writes its alerts
   by hand.

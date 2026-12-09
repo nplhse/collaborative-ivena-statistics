@@ -1,0 +1,10 @@
+<div{{ attributes.defaults({class: 'card mt-3'}) }}>
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center w-100 gap-2">
+            <a href="{{ cancelUrl }}" class="btn btn-link px-0">{{ cancelLabel ?? 'action.cancel'|trans({}, 'messages') }}</a>
+            <div class="d-flex flex-wrap align-items-center justify-content-end flex-grow-1 gap-2">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+</div>
