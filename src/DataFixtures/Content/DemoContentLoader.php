@@ -241,7 +241,7 @@ Germany</pre><p><strong>Contact:</strong> <a href="mailto:demo@example.org">demo
             '<h2>Register</h2><p>Open the registration page, enter your work email address and choose a password. Confirm the email we send you.</p>'
             .'<h2>Complete your profile</h2><p>Add your name and your role in the emergency department so other participants know who you are.</p>');
         $this->helpArticle($start, 'Requesting access to your hospital', 'hospital-access', 1, 'start.hospital_access',
-            '<h2>Send a request</h2><p>Open <strong>My hospitals</strong> and choose <strong>Request hospital assignment</strong>. Pick your hospital and tell us your relation to it.</p>'
+            '<h2>Send a request</h2><p>Open <strong>My hospitals</strong> and choose <strong>Request assignment</strong>. Pick your hospital and tell us your relation to it.</p>'
             .'<h2>What happens next</h2><p>An administrator reviews the request and grants access or ownership. You get a notification with the decision.</p>');
 
         $import = $this->helpArticle($help, 'Importing data', 'importing-data', 1, null,
