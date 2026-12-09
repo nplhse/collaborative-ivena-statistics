@@ -55,6 +55,10 @@ official keys (AGS) and map geometry are maintained in the admin and are not par
 A variable is opt-in: only listed fields appear. Public ids, hashes, free-text notes and import references
 stay out unless chosen on purpose; the surrogate id is listed in the group `record`.
 
+The IVENA free text `allocation.notes` stays out of the catalog. It can contain personal data and has been hidden
+everywhere since #1549. Its content is being evaluated (#1571, [free-text-evaluation.md](free-text-evaluation.md));
+facts from a future positive list would get structured fields and catalog entries of their own.
+
 | Information | Source |
 |---|---|
 | Key (`allocation.urgency`) | Curated, stable, independent of property and column; unique across all objects |

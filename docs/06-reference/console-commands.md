@@ -165,6 +165,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | Command | Purpose |
 |---|---|
 | `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use), with `--apply`; without it the command only counts the rows. After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
+| `app:allocation:evaluate-free-text` | Count fill rate, lengths, keyword and personal-data patterns and EMS radio call signs in the IVENA free text `allocation.notes` (#1571). Prints counts only, never text; counts from 1 to 9 in breakdowns are shown as `< 10` (`--min-cell`). `--hospital=<id>`, `--from`/`--to`, `--by=total\|hospital\|month`, `--format=json`. Read only. Exit code `2` for invalid options. See [../04-features/allocation/free-text-evaluation.md](../04-features/allocation/free-text-evaluation.md). |
 
 ### Geographic data
 
