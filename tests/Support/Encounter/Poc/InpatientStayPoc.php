@@ -10,7 +10,7 @@ use App\Tests\Support\Encounter\EncounterFileBuilder;
 
 /**
  * Data of the end-to-end proof of #1274 (review "Integration test for a synthetic inpatient stay"), shared by
- * the functional test, the seed command for the browser check and the checked-in CSV.
+ * the tests and the checked-in CSV.
  *
  * ED visits on 12 October 2026: A (case `A`, linked to allocation X at 08:30), B and C (one administrative
  * case `BC`; B linked to allocation Y at 09:30). The inpatient_stay file has four rows:
