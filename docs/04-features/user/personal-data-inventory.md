@@ -1,0 +1,122 @@
+# Personal data inventory
+
+Every place where the platform stores personal data or a reference to an account, and what happens to it when an
+account is removed. The rule behind the table is [ADR 052](../../02-architecture/decisions/052-account-removal-by-anonymisation-in-place.md)
+(decision D6 on #553). The overview of stored data for users (#1576) and the anonymisation (#553, #1575) use this
+list; a test is planned to fail when a new personal field or a new reference to `user` is added without an entry
+here (#1576).
+
+> **Status:** draft for ADR 052 (proposed). Rows marked *open* depend on the questions listed in the ADR.
+
+Checked on `develop` at 7c079c8f from the Doctrine mapping (all associations to `User`, all columns whose name or
+content can hold personal data) and the security, session, rate limiter, logging and analytics configuration.
+
+## Treatment
+
+| Code | Meaning on account removal |
+|------|----------------------------|
+| **A** | anonymised in place: the row stays, the personal values are replaced or cleared |
+| **D** | deleted |
+| **K** | kept; the reference to the account stays and shows "Deleted user" / "Gelöschter Benutzer" |
+| **E** | expires on its own within the stated time; not touched |
+
+## The account (`user`)
+
+| Column | Content | Treatment |
+|--------|---------|-----------|
+| `id` | account id | **K**, stays so that every reference keeps resolving |
+| `username` | sign-in name, shown to others | **A** → `deleted-<id>` |
+| `email` | sign-in address, mail recipient | **A** → `deleted-<id>` (D6; no mail is sent to a removed account) |
+| `display_name` | optional name (#462); the generated avatar uses its initials | **A** → `NULL` (the avatar falls back to the neutral icon; no avatar image is stored) |
+| `password` | password hash | **A** → hash of a random value nobody knows |
+| `roles` | roles | **A** → `[]` |
+| `is_enabled`, `is_verified`, `credentials_expired` | account state | **A** → disabled, not verified |
+| `login_link_enabled` | opt-in for login links (#1355) | **A** → `false` |
+| `totp_secret_encrypted`, `totp_enabled_at`, `backup_code_hashes` | two-factor authentication (ADR 040) | **A** → cleared |
+| `login_locked_until` | account lock after failed sign-ins | **A** → `NULL` |
+| `receives_monthly_submission_reminder`, `locale` | preferences | **A** → `false`, `NULL` |
+| `created_at` | registration time | **K** (no personal value without the identity) |
+| `updated_at` | last change | **A** → time of the removal |
+| `deleted_at` *(new)* | marker of a removed account | set to the time of the removal |
+
+Credentials that are not stored in the database end with these changes:
+
+- **Sessions** (native PHP sessions, not indexed by user): the next request of a signed-in session reloads the user,
+  the changed username and password end the authentication; `UserAccountStatusChecker` refuses the disabled account.
+- **Remember-me cookies** are signed over `password` and `totpEnabledAt`, **login links** over `email` and `password`:
+  both stop working.
+- **Rate limiter state** (`cache.app`) keyed by username, e-mail or IP: **E**, at most 24 hours
+  (`registration_attempt_notice`), most within 15 minutes to 1 hour. The limiters keyed by username or e-mail are
+  reset on removal where the key can be computed (*open*: Q9).
+
+## Settings and personal state (deleted)
+
+| Table | Content | Treatment |
+|-------|---------|-----------|
+| `reset_password_request` | pending password reset tokens | **D** |
+| `data_table_preference` | table settings | **D** |
+| `user_notification_preference` | notification channels | **D** |
+| `notification`, `notification_recipient_state`, `notification_deduplication` | the person's inbox | **D** |
+| `user_onboarding_step`, `user_whats_new_dismissal` | onboarding progress | **D** |
+| `user_import_milestone` | first-import milestones | **D** |
+| `user_activity` | activity projection for the profile (ADR 014), `metadata` | **D** |
+| `saved_explorer_view_favorite` | favourites | **D** |
+| `reaction` | reactions on posts | **D** (anonymous counts would keep a trace without value) |
+| `help_feedback` | "was this helpful" votes | **D** |
+| `cookie_consent` (`user_id`, `subject_id`, `preferences`) | cookie choices | **D** for the rows of the account |
+| `hospital_access_grant` (`user_id`) | permission grants (ADR 002) | **D**; the audit log keeps who had which grant |
+| `encounter_access_grant` (`user_id`) | encounter grants (ADR 028) | **D**; the audit log keeps them |
+| `terms_acceptance` (`kind = terms`) | acceptance of the terms of use (ADR 043) | **D** (*open*: Q5) |
+| `terms_acceptance` (`kind = upload_authority`, with `hospital_id`) | proof that the person was authorised to upload for the hospital (#1565) | **K** (*open*: Q5) |
+
+## References in records of others (kept)
+
+These rows describe what the person did for a hospital, the project or the Board. The reference stays and shows
+"Deleted user"; the rows hold no further personal value of the person.
+
+| Table | Columns |
+|-------|---------|
+| `import`, `import_run` | `created_by_id`, `updated_by_id`, `initiated_by_id` |
+| `import_batch_run` | `options.initiatedByUserId` (JSON, id only) |
+| `hospital` | `created_by_id`, `updated_by_id`; `owner_id` (*open*: Q1) |
+| `hospital_access_grant`, `encounter_access_grant` of other people | `created_by_id`, `updated_by_id` |
+| `hospital_assignment_request` | `decided_by_id`, `previous_owner_id`; own requests see below |
+| master data: `assignment`, `department`, `dispatch_area`, `district`, `indication_group`, `indication_normalized`, `indication_raw` (also `reviewed_by_id`, `first_matched_by_id`), `infection`, `occasion`, `secondary_transport`, `speciality`, `state` | `created_by_id`, `updated_by_id` |
+| encounters: `encounter` (`allocation_assigned_by_id`), `encounter_assignment_decision`, `encounter_pending_assignment`, `encounter_match`, `encounter_match_carry_over_item`, `encounter_match_carry_over_validation_item`, `encounter_validation_item` (`decided_by_id`), `encounter_validation_sample` (`created_by_id`), `encounter_import` (`confirmed_by_id`) | decisions stay traceable |
+| content: `post`, `post_category`, `post_tag`, `media` (`created_by_id`, `updated_by_id`); `post_comment` (`author_id`, `created_by_id`, `updated_by_id`) | the text of posts and comments stays (D6) |
+| statistics: `saved_explorer_view` (`created_by_id`, `updated_by_id`) | shared views stay; *open*: Q6 for private views |
+| research (ADR 045): `data_request` (`requester_id`), `data_request_version` (`created_by_id`), `data_request_comment` (`author_id`), `data_request_event` (`actor_id`), `data_request_vote` (`voter_id`), `data_request_round` (`opened_by_id`), `data_request_query_version` (`created_by_id`), `data_request_release` (`recipient_id`, `created_by_id`), `data_request_exclusion` (`member_id`, `recorded_by_id`), `data_request_export_download` (`user_id`) | the Board's decisions stay traceable; *open*: Q4 for running requests |
+| `feedback` | `submitted_by_id`, `classified_by_id`, `answered_by_id`; values see below |
+
+## Personal values outside the account row (anonymised)
+
+| Place | Content | Treatment |
+|-------|---------|-----------|
+| `audit_log.metadata.clientIp`, `.userAgent` of entries with `actor_id` = the account | request data (#1573) | **A** → keys removed (D6); after 90 days for everybody (D10, #1573) |
+| `audit_log.changes` of entries about the account (`entity_class` = `User`, `entity_id` = id) | `username`, `email`, `displayName`, `locale` in clear text (password, TOTP secret and backup codes are already masked) | **A** → old and new values replaced by `null` |
+| `audit_log.changes` of `MonthlyReminderDispatch` entries with the old address | `recipientEmail` | **A** → replaced by `null` |
+| `audit_log.changes` of `CookieConsent` entries of the account | `subjectId`, `preferences` | **A** → replaced by `null` |
+| `audit_log.actor_id` | who acted | **K** (D10) |
+| `monthly_reminder_dispatch.recipient_email` | copy of the owner's address | **A** → `''` where it equals the old address |
+| `notification.metadata.username` of other people's notifications (registration, feedback received, hospital assignment requests, encounter key change) | the person's username | **A** → `null`; the notification shows "Deleted user" |
+| `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay (*open*: Q7 for `message`) |
+| `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**; decided: **K** (*open*: Q8) |
+| `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |
+| `login_failure_event.identifier_hash` | keyed hash of a tried username or e-mail | **D** for the hashes of the old username and e-mail; **E** otherwise (job `login_failure_aggregation`) |
+
+## Outside the database
+
+| Place | Treatment |
+|-------|-----------|
+| Application logs (`php://stderr` in production, `var/log` locally); Symfony security messages can name a tried username | **E**, after the log retention of the host (operators); not rewritten (*open*: Q10) |
+| Sentry | `send_default_pii: false`; user ids only |
+| Mail already sent, mail queued in `messenger_messages` | not recalled; queued mail to the account is no longer created after removal |
+| Backups (ADR 038) | **E**, after the backup retention (planned: up to 90 days); a restore re-runs no removal (*open*: Q10) |
+| Exports that left the platform (data extracts, CSV downloads) | outside the platform's reach |
+
+## Free text in records of others
+
+Names of the person can appear in free text written by others or by the person: blog posts and comments, data
+request texts (`data_request_version.recipients`, `description`, comments), feedback messages and answers,
+assignment request comments, `allocation.notes` (IVENA free text, #1571). The removal does not search free text;
+the content stays as written (D6 keeps posts and comments). *Open*: Q7.

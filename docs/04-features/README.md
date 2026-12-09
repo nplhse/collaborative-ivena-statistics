@@ -19,6 +19,7 @@
 | [notification/](notification/) | Personal notifications: inbox, toasts, email |
 | [storage/](storage/) | Storage monitoring: daily measurement, Disk Usage page, capacity alerts |
 | [user/authentication.md](user/authentication.md) | Sign-in with username or email, login link, account checks, throttling, sessions |
+| [user/personal-data-inventory.md](user/personal-data-inventory.md) | Every place with personal data or an account reference, and what account removal does to it (ADR 052) |
 | [tools.md](tools.md) | Tools section: inventory, naming rules |
 | [research/](research/) | Data extract requests for research projects (in development, #1635) |
 | [encounter/](encounter/) | Encounter data pilot (in development): hospital ED data linked with allocations |
