@@ -611,8 +611,6 @@ the migrations is all a deployment needs:
 - A message class that moves into a plugin keeps its old name as an alias in the plugin's
   `legacy-class-aliases.php` (autoloaded by its `composer.json`) until no transport holds it any more.
 
-How to try the test bundle in a browser: [review](../04-features/encounter/encounter-schema-plugins-review.md#try-it-in-the-browser).
-
 ## Encounter schema handlers
 
 **Tag:** `encounter.schema_handler`
