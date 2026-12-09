@@ -2889,6 +2889,10 @@
         <source>hospital_assignment_request.action.submit</source>
         <target>Antrag senden</target>
       </trans-unit>
+      <trans-unit id="harActionNewHeaderDe" resname="hospital_assignment_request.action.new_header">
+        <source>hospital_assignment_request.action.new_header</source>
+        <target>Zuordnung beantragen</target>
+      </trans-unit>
       <trans-unit id="harActionNewDe" resname="hospital_assignment_request.action.new">
         <source>hospital_assignment_request.action.new</source>
         <target>Krankenhauszuordnung beantragen</target>

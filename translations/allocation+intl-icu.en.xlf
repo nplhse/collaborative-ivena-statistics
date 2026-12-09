@@ -2889,6 +2889,10 @@
         <source>hospital_assignment_request.action.submit</source>
         <target>Send request</target>
       </trans-unit>
+      <trans-unit id="harActionNewHeader" resname="hospital_assignment_request.action.new_header">
+        <source>hospital_assignment_request.action.new_header</source>
+        <target>Request assignment</target>
+      </trans-unit>
       <trans-unit id="harActionNew" resname="hospital_assignment_request.action.new">
         <source>hospital_assignment_request.action.new</source>
         <target>Request hospital assignment</target>
