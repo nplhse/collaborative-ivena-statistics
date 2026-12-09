@@ -14,6 +14,8 @@ use Doctrine\DBAL\Connection;
  *
  * A note is blank when it is an empty string or holds only whitespace, filled otherwise. Lengths are counted in
  * characters of the stored value of filled notes, in the buckets of {@see FreeTextPatternCatalog::LENGTH_BUCKETS}.
+ *
+ * @psalm-suppress UnusedClass Wired via FreeTextFillReaderInterface autowiring.
  */
 final readonly class FreeTextFillQuery implements FreeTextFillReaderInterface
 {

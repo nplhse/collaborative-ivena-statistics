@@ -12,6 +12,8 @@ use Doctrine\DBAL\Connection;
 /**
  * Number of filled notes that match each pattern (#1571), plus the notes with at least one personal-data indicator
  * (`any_personal_data`). A note counts once per pattern however often the pattern occurs in it. Returns counts only.
+ *
+ * @psalm-suppress UnusedClass Wired via FreeTextPatternReaderInterface autowiring.
  */
 final readonly class FreeTextPatternQuery implements FreeTextPatternReaderInterface
 {

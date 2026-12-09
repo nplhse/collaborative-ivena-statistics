@@ -14,6 +14,8 @@ use Doctrine\DBAL\Connection;
  * EMS radio call signs in `allocation.notes` (#1571, decision D9). Every occurrence of
  * {@see FreeTextPatternCatalog::CALL_SIGN_REGEX} in a note counts; the matched text never leaves the database, only
  * its prefix key, separator variant and the number of its middle group.
+ *
+ * @psalm-suppress UnusedClass Wired via FreeTextCallSignReaderInterface autowiring.
  */
 final readonly class FreeTextCallSignQuery implements FreeTextCallSignReaderInterface
 {
