@@ -7,8 +7,8 @@
  * - Secondary actions sit inline from xl and in a "More" dropdown below. Utility actions (print, help) follow them,
  *   in the menu below a divider. The toggle reads "More" with a caret on
  *   tablets and is an icon only on phones.
- * - Phones: "More" shows only its icon. The filter drawer trigger drops its label only when a primary action shares
- *   its tools unit; the count and the clear button stay. Both names stay available to screen readers.
+ * - Phones: "More" and the filter drawer trigger show only their icons; the filter's count and clear button stay.
+ *   Both names stay available to screen readers.
  */
 
 /* Tabler's .page-header is a wrapping column flexbox, which sizes the row to its content; keep it at full width. */
@@ -126,7 +126,7 @@
         padding-inline: 0.5rem;
     }
 
-    .page-header__tools:has(> .page-header__primary) .btn:has(> .filter-drawer-trigger__label) > svg {
+    .btn:has(> .filter-drawer-trigger__label) > svg {
         margin: 0;
     }
 
@@ -135,7 +135,7 @@
     }
 
     .page-header__more-label,
-    .page-header__tools:has(> .page-header__primary) .filter-drawer-trigger__label {
+    .filter-drawer-trigger__label {
         position: absolute !important;
         width: 1px !important;
         height: 1px !important;

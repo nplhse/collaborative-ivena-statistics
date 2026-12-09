@@ -193,8 +193,8 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 - **Each action is rendered once.** The dropdown dissolves at xl (`display: contents`), so ids and test ids stay
   unique. Below xl, buttons in the menu are styled as menu entries. Icon-only buttons (`btn-icon`) show their
   `aria-label` as the entry's text, so give them one.
-- **Phones:** the "More" toggle shows only its icon. `FilterDrawerTrigger` drops its label only when the primary
-  action shares the tools unit; its icon, count and clear button stay. Both names
+- **Phones:** the "More" toggle and `FilterDrawerTrigger` show only their icons; the filter's count and clear
+  button stay. Both names
   stay visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
 - **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the
