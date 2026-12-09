@@ -557,8 +557,8 @@ Not a Live Component: sort, page size, and page links are GET URLs so list state
 ### Search field
 
 The list's search field goes into the `search` block. It is shown at the start of the table header, with sorting and
-columns on its right, at every width (#954). It does not go into the page header. The Import list is the first list
-that follows this; the other lists follow in the next #954 steps.
+columns on its right, at every width (#954). It does not go into the page header. On phones sorting and columns show
+only their icons (their names stay as `aria-label` and tooltip), so they stay beside the search field.
 
 When a Turbo frame around the table reloads on each search, the reload would replace the field and lose focus and
 characters typed in the meantime. Keep the form with `data-turbo-permanent` and an `id`, and add the
