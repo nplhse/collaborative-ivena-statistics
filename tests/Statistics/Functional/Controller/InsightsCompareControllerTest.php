@@ -130,6 +130,15 @@ final class InsightsCompareControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="stats-insights-compare-urgency"]', 'Emergency');
         self::assertSelectorTextContains('[data-testid="stats-insights-compare-urgency"]', 'Inpatient');
         self::assertSelectorNotExists('[data-testid="stats-insights-compare-insights"]');
+
+        // #2356: the comparison charts offer the PNG download, labelled with both sides.
+        foreach (['stats-insights-compare-case-distribution', 'stats-insights-compare-age-groups', 'stats-insights-compare-transport-time'] as $id) {
+            $card = $crawler->filter(\sprintf('[data-testid="%s"]', $id));
+            self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
+            $context = (string) $card->attr('data-chart-download-context-value');
+            self::assertStringStartsWith('Compare Indication A (2001) vs. Compare Indication B (2002) · ', $context, $id);
+            self::assertStringEndsWith(' · Last 12 months', $context, $id);
+        }
     }
 
     public function testCompareRendersInsightsWhenSampleLargeEnough(): void

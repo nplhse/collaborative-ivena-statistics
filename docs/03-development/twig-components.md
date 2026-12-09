@@ -949,6 +949,11 @@ page's controller drew inside the card, so that controller registers every chart
 The image holds only what the chart on the page holds: it is built from the rendered chart's options and series.
 Maps are not exported.
 
+Comparison pages (Benchmarking, Insights compare) pass `downloadContext` with both sides
+(`stats.benchmark.export_context`, "A vs. B"). A card that holds two charts, such as the bed box plots of the hospital
+population, puts the `chart-download` controller on each chart's column instead, with its own button, so each chart is
+exported on its own.
+
 A page-level chart controller with one payload for several cards (for example `indication-dashboard-charts`) stays on its wrapper; the wrapper must leave out `data-controller` and the payload when the comparison is withheld, as `@Statistics/dashboard/_overview_content.html.twig` does:
 
 ```twig

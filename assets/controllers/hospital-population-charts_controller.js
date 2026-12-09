@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
 const POPULATION_BOX_PLOT_COLOR = '#868e96';
@@ -167,6 +168,7 @@ export default class extends Controller {
         });
 
         await chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 
@@ -201,6 +203,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 }

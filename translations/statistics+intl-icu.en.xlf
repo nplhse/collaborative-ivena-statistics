@@ -2585,6 +2585,10 @@
         <source>stats.benchmark.heatmap.mode.shift</source>
         <target>Shift</target>
       </trans-unit>
+      <trans-unit id="statsBmExport01" resname="stats.benchmark.export_context">
+        <source>stats.benchmark.export_context</source>
+        <target>{primary} vs. {comparison}</target>
+      </trans-unit>
       <trans-unit id="statsBm10j" resname="stats.benchmark.case_distribution.help">
         <source>stats.benchmark.case_distribution.help</source>
         <target>Colors show the relative share difference between scopes (Δ in %), not absolute case counts. Red indicates that primary is higher, while green indicates that primary is lower than comparison.</target>

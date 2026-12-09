@@ -318,5 +318,12 @@ final class BenchmarkingControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="stats-benchmark-case-distribution"] [data-benchmarking-charts-target="heatmapModeDayTime"]');
         self::assertSelectorExists('[data-testid="stats-benchmark-case-distribution"] [data-benchmarking-charts-target="heatmapModeShift"]');
         self::assertSelectorExists('[data-testid="stats-benchmark-case-distribution-help"]');
+
+        // #2356: the comparison charts offer the PNG download, labelled with both sides.
+        foreach (['stats-benchmark-case-distribution', 'stats-benchmark-demographics-age', 'stats-benchmark-transport-times'] as $id) {
+            $card = $client->getCrawler()->filter(\sprintf('[data-testid="%s"]', $id));
+            self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
+            self::assertStringContainsString(' vs. ', (string) $card->attr('data-chart-download-context-value'), $id);
+        }
     }
 }

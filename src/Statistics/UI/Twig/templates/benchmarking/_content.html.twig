@@ -1,5 +1,10 @@
 {# Set by the comparison rule (#1857); until then the benchmark always shows its figures. #}
 {% set comparisonWithheld = comparisonWithheld|default(false) %}
+{# #2356: context line of the chart PNG export, both sides of the comparison. #}
+{% set chartExportContext = comparisonWithheld ? null : 'stats.benchmark.export_context'|trans({
+    primary: report.header.primaryScopeLabel ~ ' (' ~ report.header.primaryPeriodLabel ~ ')',
+    comparison: report.header.comparisonScopeLabel ~ ' (' ~ report.header.comparisonPeriodLabel ~ ')',
+}, 'statistics') %}
 {# Withheld: no controller and no payload, so the charts' data never reaches the page. #}
 <div data-testid="stats-benchmark"
      {% if not comparisonWithheld %}
@@ -55,6 +60,8 @@
                 :rows="7"
                 :columns="12"
                 :withheld="comparisonWithheld"
+                download
+                :downloadContext="chartExportContext"
                 headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
                 bodyClass="pt-2"
                 data-testid="stats-benchmark-case-distribution"
@@ -86,6 +93,8 @@
             <twig:ChartCard
                 title="{{ 'stats.benchmark.section.age_groups'|trans({}, 'statistics') }}"
                 :withheld="comparisonWithheld"
+                download
+                :downloadContext="chartExportContext"
                 data-testid="stats-benchmark-demographics-age"
             >
                 <div class="chart-md" data-benchmarking-charts-target="ageGroupsChart"></div>
@@ -161,6 +170,8 @@
                 title="{{ 'stats.benchmark.section.transport_times'|trans({}, 'statistics') }}"
                 size="sm"
                 :withheld="comparisonWithheld"
+                download
+                :downloadContext="chartExportContext"
                 data-testid="stats-benchmark-transport-times"
             >
                 <div class="chart-sm" data-benchmarking-charts-target="transportTimesChart"></div>

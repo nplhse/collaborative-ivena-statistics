@@ -5,34 +5,37 @@
 <div data-testid="stats-hospital-population-allocation-basis">
     <div class="row g-3 mb-3">
         <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header py-2">
-                    <h3 class="card-title mb-0">{{ 'stats.hospital_population.allocation.chart_by_tier'|trans({}, 'statistics') }}</h3>
-                </div>
-                <div class="card-body pt-2">
-                    <div class="chart-md" data-hospital-population-charts-target="allocationByTierChart"></div>
-                </div>
-            </div>
+            <twig:ChartCard
+                title="{{ 'stats.hospital_population.allocation.chart_by_tier'|trans({}, 'statistics') }}"
+                download
+                class="h-100"
+                headerClass="py-2"
+                bodyClass="pt-2"
+            >
+                <div class="chart-md" data-hospital-population-charts-target="allocationByTierChart"></div>
+            </twig:ChartCard>
         </div>
         <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header py-2">
-                    <h3 class="card-title mb-0">{{ 'stats.hospital_population.allocation.chart_by_size'|trans({}, 'statistics') }}</h3>
-                </div>
-                <div class="card-body pt-2">
-                    <div class="chart-md" data-hospital-population-charts-target="allocationBySizeChart"></div>
-                </div>
-            </div>
+            <twig:ChartCard
+                title="{{ 'stats.hospital_population.allocation.chart_by_size'|trans({}, 'statistics') }}"
+                download
+                class="h-100"
+                headerClass="py-2"
+                bodyClass="pt-2"
+            >
+                <div class="chart-md" data-hospital-population-charts-target="allocationBySizeChart"></div>
+            </twig:ChartCard>
         </div>
         <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header py-2">
-                    <h3 class="card-title mb-0">{{ 'stats.hospital_population.allocation.chart_by_location'|trans({}, 'statistics') }}</h3>
-                </div>
-                <div class="card-body pt-2">
-                    <div class="chart-md" data-hospital-population-charts-target="allocationByLocationChart"></div>
-                </div>
-            </div>
+            <twig:ChartCard
+                title="{{ 'stats.hospital_population.allocation.chart_by_location'|trans({}, 'statistics') }}"
+                download
+                class="h-100"
+                headerClass="py-2"
+                bodyClass="pt-2"
+            >
+                <div class="chart-md" data-hospital-population-charts-target="allocationByLocationChart"></div>
+            </twig:ChartCard>
         </div>
     </div>
 
