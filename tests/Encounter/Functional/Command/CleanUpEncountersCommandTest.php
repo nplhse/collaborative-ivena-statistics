@@ -46,7 +46,7 @@ final class CleanUpEncountersCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital' => (string) $this->hospital->getId()]);
+        $exitCode = $tester->execute(['--hospital' => (string) $this->hospital->getId(), '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Removed the encounters without clinical records.', $tester->getDisplay());
@@ -54,6 +54,17 @@ final class CleanUpEncountersCommandTest extends KernelTestCase
             [$this->encounterA],
             array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT id FROM encounter WHERE hospital_id = ? ORDER BY id', [$this->hospital->getId()])),
         );
+    }
+
+    public function testWithoutApplyNothingIsRemoved(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute(['--hospital' => (string) $this->hospital->getId()]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString('Dry run: would remove the encounters without clinical records of hospital', (string) preg_replace('/\s+(?:!\s+)?/', ' ', $tester->getDisplay()));
+        self::assertSame(2, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM encounter WHERE hospital_id = ?', [$this->hospital->getId()]));
     }
 
     public function testANegativeHospitalIsRefused(): void
