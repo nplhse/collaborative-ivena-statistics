@@ -27,7 +27,7 @@ final class ResetTwoFactorCommandTest extends KernelTestCase
         $tester = $this->createCommandTester();
         $tester->setInputs(['yes']);
 
-        $tester->execute(['username' => 'last-admin']);
+        $tester->execute(['user' => (string) $user->getId()]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Two-factor authentication of "last-admin" is switched off.', $tester->getDisplay());
@@ -45,7 +45,7 @@ final class ResetTwoFactorCommandTest extends KernelTestCase
         $tester = $this->createCommandTester();
         $tester->setInputs(['no']);
 
-        $tester->execute(['username' => 'last-admin']);
+        $tester->execute(['user' => (string) $user->getId()]);
 
         self::assertStringContainsString('Aborted.', $tester->getDisplay());
         self::assertTrue($this->reload($user)->isTotpAuthenticationEnabled());
@@ -56,18 +56,28 @@ final class ResetTwoFactorCommandTest extends KernelTestCase
     {
         $tester = $this->createCommandTester();
 
-        $tester->execute(['username' => 'nobody']);
+        $tester->execute(['user' => '999999']);
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('No user "nobody".', $tester->getDisplay());
+        self::assertStringContainsString('No user found with ID 999999.', $tester->getDisplay());
+    }
+
+    public function testAValueThatIsNoIdIsRejected(): void
+    {
+        $tester = $this->createCommandTester();
+
+        $tester->execute(['user' => 'last-admin']);
+
+        self::assertSame(Command::INVALID, $tester->getStatusCode());
+        self::assertStringContainsString('Expected the ID of a user, not "last-admin".', $tester->getDisplay());
     }
 
     public function testUserWithoutTwoFactorNeedsNothing(): void
     {
-        UserFactory::new(['username' => 'plain-user'])->create();
+        $user = UserFactory::new(['username' => 'plain-user'])->create();
         $tester = $this->createCommandTester();
 
-        $tester->execute(['username' => 'plain-user']);
+        $tester->execute(['user' => (string) $user->getId()]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('has no two-factor authentication', $tester->getDisplay());

@@ -11,7 +11,7 @@ use App\Engagement\Application\MonthlyReminderContentBuilder;
 use App\Engagement\Application\MonthlyReminderEmailFooter;
 use App\Engagement\Application\MonthlyReminderNotificationType;
 use App\Engagement\Application\MonthlyReminderSender;
-use App\Engagement\UI\Console\Command\MonthlyReminderPreviewCommand;
+use App\Engagement\UI\Console\Command\SendMonthlyReminderCommand;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Application\Locale\LocaleResolver;
@@ -33,7 +33,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Options, output and sending of the preview command. The numbers in the reminder are tested in
  * MonthlyReminderContentBuilderTest and the Twig tests. Now is 01.07.2026 08:00 (Berlin).
  */
-final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
+final class SendMonthlyReminderCommandTest extends DatabaseKernelTestCase
 {
     use ClockSensitiveTrait;
     use MailerAssertionsTrait;
@@ -52,14 +52,14 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $exitCode = $tester->execute([]);
 
         self::assertSame(Command::INVALID, $exitCode);
-        self::assertStringContainsString('Option --hospital-id is required', $tester->getDisplay());
+        self::assertStringContainsString('Option --hospital is required', $tester->getDisplay());
     }
 
     public function testFailsWhenHospitalIsNotFound(): void
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital-id' => '999999']);
+        $exitCode = $tester->execute(['--hospital' => '999999']);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('not found', $tester->getDisplay());
@@ -70,7 +70,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $hospital = $this->createHospital($this->createOwner());
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => '2026-06-17']);
+        $exitCode = $tester->execute(['--hospital' => (string) $hospital->getId(), '--date' => '2026-06-17']);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('<!DOCTYPE html>', $tester->getDisplay());
@@ -85,7 +85,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $hospital = $this->createHospital($this->createOwner());
         $tester = $this->tester();
 
-        $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => '2026-06-17']);
+        $tester->execute(['--hospital' => (string) $hospital->getId(), '--date' => '2026-06-17']);
 
         $html = $tester->getDisplay();
         self::assertStringContainsString('data-testid="email-footer"', $html);
@@ -102,7 +102,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $hospital = $this->createHospital($this->createOwner());
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => '-1 month']);
+        $exitCode = $tester->execute(['--hospital' => (string) $hospital->getId(), '--date' => '-1 month']);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('April 2026', $tester->getDisplay());
@@ -114,7 +114,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $hospital = $this->createHospital($this->createOwner());
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => 'not a date']);
+        $exitCode = $tester->execute(['--hospital' => (string) $hospital->getId(), '--date' => 'not a date']);
 
         self::assertSame(Command::INVALID, $exitCode);
         self::assertStringContainsString('Could not read --date', $tester->getDisplay());
@@ -125,7 +125,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $hospital = $this->createHospital($this->createOwner('de'), 'Deutsches Testkrankenhaus');
         $tester = $this->tester();
 
-        $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => '2026-06-17']);
+        $tester->execute(['--hospital' => (string) $hospital->getId(), '--date' => '2026-06-17']);
 
         $output = $tester->getDisplay();
         self::assertStringContainsString('Monatsübersicht: Deutsches Testkrankenhaus', $output);
@@ -151,7 +151,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         ]);
         $tester = $this->tester();
 
-        $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--date' => '2026-06-17']);
+        $tester->execute(['--hospital' => (string) $hospital->getId(), '--date' => '2026-06-17']);
 
         $output = $tester->getDisplay();
         $ctaPos = strpos($output, 'Monatsbericht ansehen');
@@ -173,7 +173,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $hospital = $this->createHospital($owner);
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--send' => true, '--date' => '2026-06-17']);
+        $exitCode = $tester->execute(['--hospital' => (string) $hospital->getId(), '--apply' => true, '--date' => '2026-06-17']);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('switched the monthly reminder off', $tester->getDisplay());
@@ -185,7 +185,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         $outputPath = (string) tempnam(sys_get_temp_dir(), 'monthly-reminder-preview-');
         $tester = $this->tester();
 
-        $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--output' => $outputPath, '--date' => '2026-06-17']);
+        $tester->execute(['--hospital' => (string) $hospital->getId(), '--output' => $outputPath, '--date' => '2026-06-17']);
 
         $html = (string) file_get_contents($outputPath);
         unlink($outputPath);
@@ -201,7 +201,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         self::assertNotFalse($catcherSmtp);
         $tester = new CommandTester($this->command('smtp://127.0.0.1:1025', new LocalMailCatcher($this->port($catcherSmtp))));
 
-        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--send' => true]);
+        $exitCode = $tester->execute(['--hospital' => (string) $hospital->getId(), '--apply' => true]);
 
         fclose($catcherSmtp);
         self::assertSame(Command::SUCCESS, $exitCode);
@@ -219,7 +219,7 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
         fclose($closed);
         $tester = new CommandTester($this->command('smtp://127.0.0.1:1025', new LocalMailCatcher($closedPort)));
 
-        $exitCode = $tester->execute(['--hospital-id' => (string) $hospital->getId(), '--send' => true]);
+        $exitCode = $tester->execute(['--hospital' => (string) $hospital->getId(), '--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('Mailpit is not reachable', $tester->getDisplay());
@@ -228,14 +228,14 @@ final class MonthlyReminderPreviewCommandTest extends DatabaseKernelTestCase
 
     private function tester(): CommandTester
     {
-        return new CommandTester(self::getContainer()->get(MonthlyReminderPreviewCommand::class));
+        return new CommandTester(self::getContainer()->get(SendMonthlyReminderCommand::class));
     }
 
-    private function command(string $mailerDsn, LocalMailCatcher $mailCatcher): MonthlyReminderPreviewCommand
+    private function command(string $mailerDsn, LocalMailCatcher $mailCatcher): SendMonthlyReminderCommand
     {
         $container = self::getContainer();
 
-        return new MonthlyReminderPreviewCommand(
+        return new SendMonthlyReminderCommand(
             $container->get(HospitalRepository::class),
             $container->get(MonthlyReminderContentBuilder::class),
             $container->get(BodyRendererInterface::class),

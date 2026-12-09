@@ -106,29 +106,18 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         self::assertSame(1, $repository->count(['username' => 'alice']));
     }
 
-    public function testFindByUsernameTrimsTheInput(): void
+    public function testFindByIdReturnsTheUserOrNull(): void
     {
-        UserFactory::createOne([
+        $alice = UserFactory::createOne([
             'username' => 'alice',
             'email' => 'alice@example.test',
         ]);
 
-        $found = $this->service()->findByUsername('  alice  ');
+        $found = $this->service()->findById((int) $alice->getId());
 
         self::assertInstanceOf(User::class, $found);
         self::assertSame('alice', $found->getUsername());
-    }
-
-    public function testFindByUsernameReturnsNullForBlankInput(): void
-    {
-        UserFactory::createOne([
-            'username' => 'alice',
-            'email' => 'alice@example.test',
-        ]);
-
-        $found = $this->service()->findByUsername('   ');
-
-        self::assertNull($found);
+        self::assertNull($this->service()->findById((int) $alice->getId() + 1000));
     }
 
     public function testPromoteGrantsTheAdminRoleWithAnAuditEntry(): void

@@ -104,7 +104,7 @@ Users can protect their account with a six-digit code from an authenticator app 
   requests that sign in through the remember-me cookie, and an administrator without it who impersonates a user is
   sent out of the impersonation first (#1689).
 - **Reset:** administrators reset it for other accounts on the user's detail page in EasyAdmin (POST with CSRF token,
-  `IS_AUTHENTICATED_FULLY`); for the last administrator an operator runs `app:user:reset-two-factor <username>`.
+  `IS_AUTHENTICATED_FULLY`); for the last administrator an operator runs `app:user:reset-two-factor <user id>`.
   `TwoFactorReset` switches it off, writes the audit intent `user.two_factor.reset_by_admin` or
   `user.two_factor.reset_by_console` and sends the notification `security.two_factor_reset` with a mandatory email.
 - **Availability:** offered only with a valid `APP_TWO_FACTOR_KEY` (64 hex characters) and never in the demo

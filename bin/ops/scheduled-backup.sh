@@ -69,12 +69,12 @@ backups() {
 console=(php "$root/bin/console" --env="${APP_ENV:-prod}" --no-ansi)
 
 if [[ $dry_run -eq 1 ]]; then
-    log "dry run: would run ${console[*]} app:backup:create --no-interaction --target-dir=$target"
+    log "dry run: would run ${console[*]} app:backup:create --no-interaction --output-dir=$target"
     log "dry run: would verify the new backup, then keep the newest $keep backup(s) including it"
 else
     mkdir -p "$target"
     log "Creating a backup in $target"
-    "${console[@]}" app:backup:create --no-interaction --target-dir="$target"
+    "${console[@]}" app:backup:create --no-interaction --output-dir="$target"
 
     newest="$(backups | tail -n 1)"
     [[ -n "$newest" ]] || { log "No backup found in $target after app:backup:create."; exit 1; }

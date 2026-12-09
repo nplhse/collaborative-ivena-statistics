@@ -58,7 +58,7 @@ final class CreateBackupCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $tester->execute(['--target-dir' => $this->target], ['interactive' => false]);
+        $tester->execute(['--output-dir' => $this->target], ['interactive' => false]);
 
         $display = $this->display($tester);
         self::assertStringContainsString('Backup '.$this->target.'/'.self::NAME, $display);
@@ -72,7 +72,7 @@ final class CreateBackupCommandTest extends TestCase
         $tester = $this->tester();
         $tester->setInputs(['yes']);
 
-        $status = $tester->execute(['--target-dir' => $this->target]);
+        $status = $tester->execute(['--output-dir' => $this->target]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('[OK] Backup '.self::NAME.' created (12 B).', $this->display($tester), '4 + 3 + 5 bytes of payload');
@@ -83,7 +83,7 @@ final class CreateBackupCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $tester->execute(['--target-dir' => $this->target], ['interactive' => false]);
+        $tester->execute(['--output-dir' => $this->target], ['interactive' => false]);
 
         $display = $this->display($tester);
         self::assertStringContainsString('Database dump ----', $display);
@@ -95,7 +95,7 @@ final class CreateBackupCommandTest extends TestCase
         $tester = $this->tester();
         $tester->setInputs(['no']);
 
-        $status = $tester->execute(['--target-dir' => $this->target]);
+        $status = $tester->execute(['--output-dir' => $this->target]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('Nothing was written.', $this->display($tester));
@@ -116,7 +116,7 @@ final class CreateBackupCommandTest extends TestCase
         $layout = StorageLayout::deployer($this->fixture->path, new ReleaseDirectory('42', $this->fixture->path.'/releases/42'), [], $this->fixture->path.'/shared', []);
         $tester = $this->tester(layout: $layout);
 
-        $tester->execute(['--target-dir' => $this->fixture->path.'/releases/42/var/backups'], ['interactive' => false]);
+        $tester->execute(['--output-dir' => $this->fixture->path.'/releases/42/var/backups'], ['interactive' => false]);
 
         self::assertStringContainsString('[WARNING] The backup directory lies inside a Deployer release', $this->display($tester));
     }
@@ -125,7 +125,7 @@ final class CreateBackupCommandTest extends TestCase
     {
         $tester = $this->tester(dumpFails: new BackupFailed('pg_dump failed with exit code 1: boom', 'Check the server.'));
 
-        $status = $tester->execute(['--target-dir' => $this->target], ['interactive' => false]);
+        $status = $tester->execute(['--output-dir' => $this->target], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $status);
         $display = $this->display($tester);
@@ -138,7 +138,7 @@ final class CreateBackupCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $status = $tester->execute(['--target-dir' => 'public/backups'], ['interactive' => false]);
+        $status = $tester->execute(['--output-dir' => 'public/backups'], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('lies below public/', $this->display($tester));
@@ -159,7 +159,7 @@ final class CreateBackupCommandTest extends TestCase
     {
         $tester = $this->tester(dumpFails: new \RuntimeException('disk full'));
 
-        $tester->execute(['--target-dir' => $this->target], ['interactive' => false, 'verbosity' => $verbosity]);
+        $tester->execute(['--output-dir' => $this->target], ['interactive' => false, 'verbosity' => $verbosity]);
 
         self::assertSame($shown, str_contains($tester->getDisplay(), 'RuntimeException: disk full'));
     }

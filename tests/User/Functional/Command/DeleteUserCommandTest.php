@@ -32,14 +32,14 @@ final class DeleteUserCommandTest extends KernelTestCase
 
     public function testDeletesUserAfterConfirmation(): void
     {
-        UserFactory::createOne([
+        $alice = UserFactory::createOne([
             'username' => 'alice',
             'email' => 'alice@example.test',
         ]);
         $tester = $this->createCommandTester();
-        $tester->setInputs(['alice', 'yes']);
+        $tester->setInputs(['yes']);
 
-        $tester->execute([]);
+        $tester->execute(['user' => (string) $alice->getId()]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Deleted user "alice"', $tester->getDisplay());

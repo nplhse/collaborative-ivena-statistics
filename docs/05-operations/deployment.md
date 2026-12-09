@@ -140,7 +140,7 @@ Manual checks that `app:check:environment` cannot perform:
 4. Create the first administrative user: `php bin/console app:user:create` (interactive; grant administrator privileges when prompted)
 5. Start Messenger worker — see [messenger-workers.md](messenger-workers.md)
 
-Do not use demo-fixture accounts in production. After setup, existing users can be granted or stripped of `ROLE_ADMIN` with `php bin/console app:user:promote-admin` and `php bin/console app:user:demote-admin`, or removed with `php bin/console app:user:delete` (all identify the user by **username** and ask for confirmation). The last remaining administrator cannot be demoted or deleted. A user who still owns hospitals cannot be deleted until ownership is reassigned.
+Do not use demo-fixture accounts in production. After setup, existing users can be granted or stripped of `ROLE_ADMIN` with `php bin/console app:user:promote-admin <user id>` and `php bin/console app:user:demote-admin <user id>`, or removed with `php bin/console app:user:delete <user id>` (all identify the user by its **ID**, show the username and ask for confirmation). The last remaining administrator cannot be demoted or deleted. A user who still owns hospitals cannot be deleted until ownership is reassigned.
 
 `app:user:create` writes a user; `app:check:environment` only validates configuration.
 

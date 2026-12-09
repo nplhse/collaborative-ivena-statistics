@@ -166,7 +166,7 @@ Instead of one notification per suspected spam, administrators get a weekly coun
   quarantine, with a link to the quarantine view. No message text, links, email addresses or reasons.
 - **Schedule:** Mondays 08:00 Europe/Berlin, scheduler job `feedback_quarantine_summary`
   ([run log](../../05-operations/messenger-monitoring.md#scheduler-jobs-in-the-run-log)). By hand:
-  `php bin/console app:feedback:quarantine-summary` (`--dry-run` only shows the number waiting).
+  `php bin/console app:feedback:quarantine-summary --apply` (without `--apply` it only shows the number waiting).
 - **What counts as new:** automatically quarantined entries with `quarantine_reported_at` null. A
   reviewer's own quarantine counts as known and is never reported; a released entry is not counted.
 - **No duplicates, nothing lost:** `FeedbackQuarantineSummary` locks the pending entries, publishes and
