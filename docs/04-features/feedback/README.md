@@ -155,6 +155,42 @@ the inbox the open normal entries, the quarantine the number in quarantine
 
 The decisions go through `FeedbackQuarantineReview` (Feedback application layer).
 
+### Replies
+
+Issue: #2395. The answer is written in the mail program; the feedback detail page (`/admin/feedback/{id}`) prepares
+everything around it in a **Reply** card (`@Admin/feedback/_reply_card.html.twig`). Quarantined entries never get
+the card: they are not shown in this view, and `FeedbackReplyComposer` returns no reply for them.
+
+- **Text** (`FeedbackReplyComposer` → `FeedbackReply`): a header with the platform name (`app.title`), date and time of
+  the feedback (Europe/Berlin), the category and the page path (without query), then the **complete** message quoted
+  line by line with `> ` (never shortened; `FeedbackMailPreview` is only for the admin notification), then the platform
+  name and `APP_URL` as closing. No reply field and no placeholder.
+- **Language** of subject and text: the user's `locale`; for guests, users without a locale and deleted accounts the
+  application's default locale (`kernel.default_locale`). There is no switch in the card. Keys: `feedback.reply.*`
+  (domain `feedback`).
+- **Subject:** "Re: Your feedback on {platform} (#{id}, {date})" / "Re: Ihr Feedback zu {platform} (#{id}, {date})".
+- **Copy text** copies the text as `text/html` and `text/plain` together, so mail programs that keep formatting
+  show the quote as a block quote; browsers that refuse HTML get the plain text (`assets/lib/clipboard-write.js`,
+  used by `copy-to-clipboard_controller.js`).
+- **Open in mail program** is a `mailto:` link to the user's email or the guest email with the subject and, as plain
+  text body, three empty lines for the answer followed by the text (RFC 6068: UTF-8 percent-encoding, CRLF line
+  breaks). Some mail programs cut or refuse long links (Outlook on Windows at about 2,000 characters): when the
+  encoded link is longer than `FeedbackReply::MAILTO_SAFE_LENGTH` (2,000), the link has recipient and subject only,
+  the same click copies the complete text, and the card says "Text copied, paste it into the mail".
+- Without an address (a guest who left none, or a deleted account) the mail button is hidden and the card says why;
+  the text can still be copied.
+
+**Mark as answered** (detail page, POST with a CSRF token, `FeedbackAnswerRecorder`) sets the status to `done` and
+records `answered_at` and `answered_by_id`. The detail page shows both, the list shows the answered date, and the
+action is hidden once the entry is answered. Opening the mail program never changes the entry.
+
+- Setting the status back to `new` on the edit page **clears** `answered_at` and `answered_by_id`, so a reopened entry
+  is not shown as answered; to answer it again, use the action again.
+- Setting `done` on the edit page records no answer; entries from before #2395 have none either.
+- Quarantined entries cannot be marked as answered. Deleting the administrator's account keeps the answered date
+  and empties `answered_by_id`.
+- Feedback is not audited (`#[Audited]`), so this status change, like the one on the edit page, writes no audit entry.
+
 ## Weekly summary
 
 Instead of one notification per suspected spam, administrators get a weekly count.

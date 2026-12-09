@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Admin\UI\Http\Controller\Feedback;
 
 use App\Admin\UI\Http\Controller\TranslatedEnumChoices;
+use App\Feedback\Application\FeedbackAnswerRecorder;
 use App\Feedback\Application\FeedbackQuarantineReview;
+use App\Feedback\Application\Reply\FeedbackReply;
+use App\Feedback\Application\Reply\FeedbackReplyComposer;
 use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackCategory;
 use App\Feedback\Domain\Enum\FeedbackClassification;
@@ -45,9 +48,13 @@ use Symfony\Component\Translation\TranslatableMessage;
 #[IsGranted('ROLE_ADMIN')]
 final class FeedbackCrudController extends AbstractCrudController
 {
+    public const string ANSWER_CSRF_TOKEN_ID = 'admin_feedback_answer';
+
     public function __construct(
         private readonly FeedbackRepository $feedbackRepository,
         private readonly FeedbackQuarantineReview $review,
+        private readonly FeedbackAnswerRecorder $answerRecorder,
+        private readonly FeedbackReplyComposer $replyComposer,
         private readonly AdminUrlGenerator $adminUrlGenerator,
     ) {
     }
@@ -73,7 +80,38 @@ final class FeedbackCrudController extends AbstractCrudController
             )
             ->setPageTitle(Crud::PAGE_DETAIL, static fn (Feedback $f): string => 'Feedback #'.($f->getId() ?? '?'))
             ->setSearchFields(['message', 'guestEmail', 'routeName', 'appVersion'])
-            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC'])
+            ->overrideTemplate('crud/detail', '@Admin/feedback/detail.html.twig');
+    }
+
+    /** The detail page gets the prepared reply (#2395); quarantined entries never reach it. */
+    #[\Override]
+    public function configureResponseParameters(KeyValueStore $responseParameters): KeyValueStore
+    {
+        $responseParameters = parent::configureResponseParameters($responseParameters);
+        if (Crud::PAGE_DETAIL !== $responseParameters->get('pageName')) {
+            return $responseParameters;
+        }
+
+        $feedback = $responseParameters->get('entity')?->getInstance();
+        $reply = $feedback instanceof Feedback ? $this->replyComposer->compose($feedback) : null;
+        if ($reply instanceof FeedbackReply) {
+            $responseParameters->set('feedback_reply', [
+                'recipient' => $reply->recipient,
+                'locale' => $reply->locale,
+                'subject' => $reply->subject,
+                'header' => $reply->header,
+                'message' => $reply->message,
+                'closing' => $reply->closing,
+                'plain_text' => $reply->plainText(),
+                // Null without a recipient: the mail button is hidden.
+                'mailto_url' => $reply->mailtoUrl(),
+                // False above FeedbackReply::MAILTO_SAFE_LENGTH: the button then copies the text as well.
+                'mailto_carries_text' => $reply->mailtoCarriesText(),
+            ]);
+        }
+
+        return $responseParameters;
     }
 
     /** The default list shows normal feedback only; quarantined entries are reviewed separately. */
@@ -105,10 +143,24 @@ final class FeedbackCrudController extends AbstractCrudController
                 'createdAt' => $feedback->getCreatedAt(),
             ], 'admin'));
 
+        // Sets the status to done and records who answered when (#2395); the reply itself is sent from the mail program.
+        $markAnswered = Action::new('markFeedbackAnswered', new TranslatableMessage('admin.feedback.action.mark_answered', domain: 'admin'), 'fas fa-reply')
+            ->linkToUrl(fn (Feedback $feedback): string => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setController(self::class)
+                ->setAction('markFeedbackAnswered')
+                ->setEntityId($feedback->getId())
+                ->set('token', $this->container->get('security.csrf.token_manager')->getToken(self::ANSWER_CSRF_TOKEN_ID)->getValue())
+                ->generateUrl())
+            ->renderAsForm()
+            ->displayIf(static fn (Feedback $feedback): bool => !$feedback->isAnswered())
+            ->addCssClass('btn btn-primary');
+
         return $actions
             ->disable(Action::NEW, Action::BATCH_DELETE)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->add(Crud::PAGE_INDEX, $quarantine)
+            ->add(Crud::PAGE_DETAIL, $markAnswered)
             ->add(Crud::PAGE_DETAIL, $quarantine)
             ->add(Crud::PAGE_EDIT, Action::INDEX);
     }
@@ -142,6 +194,27 @@ final class FeedbackCrudController extends AbstractCrudController
         }
 
         return $this->redirect($this->adminUrlGenerator->unsetAll()->setController(self::class)->setAction(Action::INDEX)->generateUrl());
+    }
+
+    #[AdminRoute(path: '/{entityId}/mark-answered', name: 'mark_answered', options: ['methods' => ['POST']])]
+    public function markFeedbackAnswered(#[MapEntity(id: 'entityId')] Feedback $feedback, Request $request): RedirectResponse
+    {
+        if (!$this->isCsrfTokenValid(self::ANSWER_CSRF_TOKEN_ID, $request->query->getString('token'))) {
+            $this->addFlash('danger', new TranslatableMessage('flash.admin.feedback.invalid_token', domain: 'admin'));
+        } else {
+            $administrator = $this->getUser();
+            if (!$administrator instanceof User) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $answered = $this->answerRecorder->markAnswered($feedback, $administrator);
+            $this->addFlash(
+                $answered ? 'success' : 'warning',
+                new TranslatableMessage($answered ? 'flash.admin.feedback.answered' : 'flash.admin.feedback.not_answered', domain: 'admin'),
+            );
+        }
+
+        return $this->redirect($this->adminUrlGenerator->unsetAll()->setController(self::class)->setAction(Action::DETAIL)->setEntityId($feedback->getId())->generateUrl());
     }
 
     /**
@@ -179,6 +252,12 @@ final class FeedbackCrudController extends AbstractCrudController
                 FeedbackStatus::DONE->value => 'success',
             ])
             ->setBadgeVariant(BadgeVariant::Dot);
+        // Set by "Mark as answered" only; reopening the entry (status new) clears both.
+        yield DateTimeField::new('answeredAt', new TranslatableMessage('admin.feedback.field.answered_at', domain: 'admin'))
+            ->setFormat('yyyy-MM-dd HH:mm')
+            ->hideOnForm();
+        yield AssociationField::new('answeredBy', new TranslatableMessage('admin.feedback.field.answered_by', domain: 'admin'))
+            ->onlyOnDetail();
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.submission', domain: 'admin'));
         yield IdField::new('id')->onlyOnDetail();

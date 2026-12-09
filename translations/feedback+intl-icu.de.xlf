@@ -121,6 +121,22 @@
         <source>feedback.email.details</source>
         <target>Seite {page} · {date}</target>
       </trans-unit>
+      <trans-unit id="e2048aa33c" resname="feedback.reply.subject">
+        <source>feedback.reply.subject</source>
+        <target>Re: Ihr Feedback zu {platform} (#{id}, {date})</target>
+      </trans-unit>
+      <trans-unit id="e708c5221d" resname="feedback.reply.heading">
+        <source>feedback.reply.heading</source>
+        <target>Ihr Feedback zu {platform} vom {date} um {time} Uhr</target>
+      </trans-unit>
+      <trans-unit id="ca4f3a975d" resname="feedback.reply.category">
+        <source>feedback.reply.category</source>
+        <target>Kategorie: {category}</target>
+      </trans-unit>
+      <trans-unit id="63af1f3c55" resname="feedback.reply.page">
+        <source>feedback.reply.page</source>
+        <target>Seite: {path}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
