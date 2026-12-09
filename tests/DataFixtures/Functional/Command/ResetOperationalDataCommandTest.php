@@ -39,7 +39,7 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
         $this->operationalData();
         self::assertNotSame([], $this->inspector()->blockers());
 
-        $exitCode = $tester->execute(['--force' => true]);
+        $exitCode = $tester->execute(['--apply' => true], ['interactive' => false]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertSame([], $this->inspector()->blockers(), 'a restore can run after the reset');
@@ -54,7 +54,7 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
         $tester = $this->tester();
         $this->operationalData();
 
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('import operational data delete 1', $this->flat($tester->getDisplay()));
@@ -67,7 +67,7 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
         $this->operationalData();
         $tester->setInputs(['no']);
 
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertSame(1, $this->em()->getRepository(Import::class)->count([]));
@@ -79,7 +79,7 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
         $this->operationalData();
         $this->connection()->executeStatement("INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES ('{}', '{}', 'high', NOW(), NOW())");
 
-        $exitCode = $tester->execute(['--force' => true]);
+        $exitCode = $tester->execute(['--apply' => true], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('Stop the workers', $this->flat($tester->getDisplay()));
@@ -95,7 +95,7 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
         self::assertNotNull($lock);
 
         try {
-            $exitCode = $tester->execute(['--force' => true]);
+            $exitCode = $tester->execute(['--apply' => true], ['interactive' => false]);
         } finally {
             $lock->release();
         }
@@ -115,7 +115,7 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
         self::assertInstanceOf(Command::class, $command);
         $tester = new CommandTester($command);
 
-        $exitCode = $tester->execute(['--force' => true]);
+        $exitCode = $tester->execute(['--apply' => true], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('only runs in dev, test, demo, not in "prod"', $this->flat($tester->getDisplay()));

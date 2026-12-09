@@ -71,7 +71,7 @@ final class GenerateImportsCommandTest extends KernelTestCase
         $generator->generate($this->volume(), $this->hospital($hospital), self::MONTH, new \DateTimeImmutable(self::LAST_DAY));
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [$this->publicId($hospital)], '--month' => self::MONTH]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [(string) $hospital], '--month' => self::MONTH, '--apply' => true]));
 
         self::assertStringContainsString('already has allocations', $tester->getDisplay());
         /** @var HospitalProfileResolver $profiles */
@@ -84,7 +84,7 @@ final class GenerateImportsCommandTest extends KernelTestCase
         [$hospital] = $this->hospitalsWithoutData(1);
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [$this->publicId($hospital)], '--month' => '2026-10']));
+        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [(string) $hospital], '--month' => '2026-10', '--apply' => true]));
 
         self::assertStringContainsString('lies after the last day', $tester->getDisplay());
     }
@@ -93,8 +93,30 @@ final class GenerateImportsCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => ['00000000-0000-0000-0000-000000000000'], '--month' => self::MONTH]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => ['999999'], '--month' => self::MONTH, '--apply' => true]));
 
+        self::assertStringContainsString('unknown hospital', $tester->getDisplay());
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
+    }
+
+    public function testAPublicIdInsteadOfTheHospitalIdIsRefused(): void
+    {
+        $tester = $this->tester();
+
+        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => ['00000000-0000-0000-0000-000000000000'], '--month' => self::MONTH, '--apply' => true]));
+
+        self::assertStringContainsString('--hospital expects the ID of a hospital', $tester->getDisplay());
+    }
+
+    public function testWithoutApplyOnlyThePlannedCountsAreShown(): void
+    {
+        [$hospital] = $this->hospitalsWithoutData(1);
+        $tester = $this->tester();
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [(string) $hospital], '--month' => self::MONTH]), $tester->getDisplay());
+
+        self::assertStringContainsString('planned', $tester->getDisplay());
+        self::assertStringContainsString('Re-run with --apply to generate.', $tester->getDisplay());
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
     }
 
@@ -107,7 +129,7 @@ final class GenerateImportsCommandTest extends KernelTestCase
         new Filesystem()->dumpFile($this->directory.'/broken.json', '{"meta": {"format": "ivena-distribution-patterns", "version": 1}}');
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [$this->publicId($hospital)], '--month' => self::MONTH, '--patterns' => $this->directory.'/broken.json']));
+        self::assertSame(Command::FAILURE, $tester->execute(['--hospital' => [(string) $hospital], '--month' => self::MONTH, '--patterns' => $this->directory.'/broken.json', '--apply' => true]));
 
         self::assertStringContainsString('is not a valid pattern package', $tester->getDisplay());
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
@@ -121,12 +143,13 @@ final class GenerateImportsCommandTest extends KernelTestCase
     {
         self::loadFixtureGroups(['allocations']);
         $publicId = (string) $this->connection()->fetchOne('SELECT h.public_id FROM import i JOIN hospital h ON h.id = i.hospital_id WHERE i.file_path LIKE \'synthetic/allocations/%\' ORDER BY i.file_path LIMIT 1');
+        $hospitalId = (int) $this->connection()->fetchOne('SELECT id FROM hospital WHERE public_id = :id', ['id' => $publicId]);
         $this->assertKpisMatchTheUploads('after the full load');
         $this->deleteImport($this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH));
         $this->deleteImport($this->importId(SyntheticImportMarker::CLOSURES, $publicId, self::MONTH));
         $tester = $this->tester();
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [$publicId], '--month' => self::MONTH]), $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => [(string) $hospitalId], '--month' => self::MONTH, '--apply' => true]), $tester->getDisplay());
 
         $importId = $this->importId(SyntheticImportMarker::ALLOCATIONS, $publicId, self::MONTH);
         self::assertGreaterThan(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM allocation_stats_projection WHERE import_id = :id', ['id' => $importId]));

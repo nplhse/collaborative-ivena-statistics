@@ -17,7 +17,7 @@ final class InvalidPatternPackageException extends \RuntimeException
     public function __construct(string $path, array $violations)
     {
         parent::__construct(sprintf(
-            "%s is not a valid pattern package (%d problem(s); app:patterns:validate shows them as a table):\n- %s",
+            "%s is not a valid pattern package (%d problem(s); app:generate:patterns:validate shows them as a table):\n- %s",
             $path,
             \count($violations),
             implode("\n- ", array_map(

@@ -147,11 +147,11 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
         $tester = $this->tester();
         $exitCode = $tester->execute([
-            '--hospital' => $masterData['public_id'],
+            '--hospital' => (string) $id,
             '--annual-volume' => 365,
             '--months' => 6,
             '--closure-share' => 0.02,
-            '--yes' => true,
+            '--apply' => true,
             '--watch' => true,
         ], ['interactive' => false]);
 
@@ -175,6 +175,19 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         );
     }
 
+    public function testWithoutApplyAndWithoutInteractionOnlyTheSummaryIsShown(): void
+    {
+        $before = [$this->countRows('"user"'), $this->countRows('hospital'), $this->countRows('import')];
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute(['--name' => 'Kreisklinik Vorschau', '--tier' => 'basic', '--beds' => 180, '--annual-volume' => 365, '--months' => 6, '--closure-share' => 0], ['interactive' => false]);
+
+        self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
+        self::assertStringContainsString('Kreisklinik Vorschau', $tester->getDisplay());
+        self::assertStringContainsString('Re-run with --apply to create the participant and generate the dataset.', $this->display($tester));
+        self::assertSame($before, [$this->countRows('"user"'), $this->countRows('hospital'), $this->countRows('import')]);
+    }
+
     public function testARefusedDatasetLeavesNoAccountAndNoHospital(): void
     {
         self::loadFixtureGroups(['participation']);
@@ -187,11 +200,10 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
         $generator = self::getContainer()->get(HospitalMonthGenerator::class);
         // Generated data in August 2026, the last month the wizard would generate.
         $generator->generate($volumes->resolve(), $hospital, '2026-08', new \DateTimeImmutable('2026-09-30'));
-        $publicId = (string) $hospital->getPublicId();
         $before = [$this->countRows('"user"'), $this->countRows('hospital'), $this->countRows('hospital_access_grant'), $this->countRows('import')];
 
         $tester = $this->tester();
-        $exitCode = $tester->execute(['--hospital' => $publicId, '--annual-volume' => 365, '--months' => 6, '--closure-share' => 0.05, '--yes' => true], ['interactive' => false]);
+        $exitCode = $tester->execute(['--hospital' => (string) $id, '--annual-volume' => 365, '--months' => 6, '--closure-share' => 0.05, '--apply' => true], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $exitCode);
         $display = $this->display($tester);
@@ -225,7 +237,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
             '--annual-volume' => 365,
             '--months' => 6,
             '--closure-share' => 0,
-            '--yes' => true,
+            '--apply' => true,
         ], ['interactive' => false]);
 
         self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
@@ -256,7 +268,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
             '--annual-volume' => 365,
             '--months' => 6,
             '--closure-share' => 0,
-            '--yes' => true,
+            '--apply' => true,
         ], ['interactive' => false]);
 
         self::assertSame(Command::SUCCESS, $exitCode, $tester->getDisplay());
@@ -293,7 +305,10 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
         yield 'neither a new nor an existing hospital' => [['--annual-volume' => 365], Command::INVALID, 'Pass --name for a new hospital or --hospital for an existing one.'];
         yield 'an unknown tier' => [['--tier' => 'maximal'] + $newHospital, Command::INVALID, '--tier takes basic, extended or full.'];
-        yield 'an unknown prepared location' => [$newHospital + ['--location' => 'nowhere', '--yes' => true], Command::FAILURE, 'Unknown prepared location "nowhere"'];
+        yield 'a public id instead of the hospital ID' => [['--hospital' => '0199a1b2-0000-7000-8000-000000000000', '--annual-volume' => 365], Command::INVALID, '--hospital expects the ID of a hospital, not "0199a1b2-0000-7000-8000-000000000000".'];
+        yield 'an unknown hospital ID' => [['--hospital' => '999999', '--annual-volume' => 365], Command::INVALID, 'No hospital found with ID 999999.'];
+        yield 'a dispatch area by name' => [$newHospital + ['--dispatch-area' => 'Leitstelle Nord'], Command::INVALID, '--dispatch-area expects the ID of a dispatch area, not "Leitstelle Nord".'];
+        yield 'an unknown prepared location' => [$newHospital + ['--location' => 'nowhere', '--apply' => true], Command::FAILURE, 'Unknown prepared location "nowhere"'];
     }
 
     private function tester(): CommandTester

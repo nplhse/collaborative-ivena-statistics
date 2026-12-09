@@ -10,12 +10,13 @@ use App\DataFixtures\Reset\ResetStep;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[AsCommand(
     name: 'app:dev:reset-operational-data',
-    description: 'Development only: delete data that depends on the reference catalog, so a restore can run (ADR 020).',
+    description: 'Development only: delete data that depends on the reference catalog, so a restore can run (ADR 020; preview unless --apply).',
 )]
 final readonly class ResetOperationalDataCommand
 {
@@ -32,10 +33,9 @@ final readonly class ResetOperationalDataCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Show what would be deleted without deleting it', name: 'dry-run')]
-        bool $dryRun = false,
-        #[Option(description: 'Do not ask for confirmation')]
-        bool $force = false,
+        InputInterface $input,
+        #[Option(description: 'Delete the data (asks first unless --no-interaction); without it the command only shows what would be deleted')]
+        bool $apply = false,
     ): int {
         if (!\in_array($this->environment, self::ALLOWED_ENVIRONMENTS, true)) {
             $io->error(sprintf('The reset deletes operational data and only runs in %s, not in "%s".', implode(', ', self::ALLOWED_ENVIRONMENTS), $this->environment));
@@ -66,14 +66,14 @@ final readonly class ResetOperationalDataCommand
                 return Command::FAILURE;
             }
 
-            if ($dryRun) {
+            if (!$apply) {
                 $this->renderSteps($io, $this->reset->preview());
-                $io->success('Dry run: nothing was deleted.');
+                $io->success('Dry run: nothing was deleted. Re-run with --apply to delete it (add --no-interaction to skip the question).');
 
                 return Command::SUCCESS;
             }
 
-            if (!$force && !$io->confirm('Delete this data now?', false)) {
+            if ($input->isInteractive() && !$io->confirm('Delete this data now?', false)) {
                 $io->warning('Nothing was deleted.');
 
                 return Command::FAILURE;

@@ -28,7 +28,6 @@ use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\When;
-use Symfony\Component\Uid\Uuid;
 
 /**
  * The presenter's wizard (#791 step 4): a new synthetic hospital or an existing hospital of the demo database, a
@@ -62,7 +61,7 @@ final readonly class CreateDemoHospitalCommand
         SymfonyStyle $io,
         InputInterface $input,
         OutputInterface $output,
-        #[Option(description: 'Public id of an existing hospital of the demo database (instead of a new one)')]
+        #[Option(description: 'ID of an existing hospital of the demo database (instead of a new one)')]
         string $hospital = '',
         #[Option(description: 'Name of the new hospital')]
         string $name = '',
@@ -70,7 +69,7 @@ final readonly class CreateDemoHospitalCommand
         string $tier = '',
         #[Option(description: 'Beds of the new hospital (the size follows from the bed bands of the synthetic catalog)')]
         ?int $beds = null,
-        #[Option(description: 'Dispatch area of the new hospital (name or id); the federal state follows from it', name: 'dispatch-area')]
+        #[Option(description: 'ID of the dispatch area of the new hospital; the federal state follows from it', name: 'dispatch-area')]
         string $dispatchArea = '',
         #[Option(description: 'Setting of the new hospital: urban, mixed or rural', name: 'location-type')]
         string $locationType = 'mixed',
@@ -88,8 +87,8 @@ final readonly class CreateDemoHospitalCommand
         ?float $longitude = null,
         #[Option(description: 'Generated data of the hospital already in the period: refuse or replace (real imports are never touched)')]
         string $existing = 'refuse',
-        #[Option(description: 'Do not ask for confirmation')]
-        bool $yes = false,
+        #[Option(description: 'Create and generate without asking; without --no-interaction the wizard asks for confirmation, with it the wizard only shows the summary unless --apply is given')]
+        bool $apply = false,
         #[Option(description: 'Follow the background stage until it is done (asked when interactive)')]
         bool $watch = false,
     ): int {
@@ -112,7 +111,12 @@ final readonly class CreateDemoHospitalCommand
             // Without APP_ENV=demo the wizard writes into the development database, which looks alike (same seed).
             $io->warning(\sprintf('This is the %s environment, not the demo: the wizard writes into the database "%s". For the demo database start it with APP_ENV=demo.', $this->environment, $this->database()));
         }
-        if (!$yes && !$io->confirm('Create the participant and generate the dataset?', true)) {
+        if (!$apply && !$input->isInteractive()) {
+            $io->note('Dry run: nothing was written. Re-run with --apply to create the participant and generate the dataset.');
+
+            return Command::SUCCESS;
+        }
+        if (!$apply && !$io->confirm('Create the participant and generate the dataset?', true)) {
             $io->warning('Nothing was written.');
 
             return Command::SUCCESS;
@@ -224,7 +228,7 @@ final readonly class CreateDemoHospitalCommand
         $useExisting = '' !== $hospital || ('' === $name && $interactive && self::EXISTING === $io->choice('Which hospital should the demo show?', [self::NEW, self::EXISTING], self::NEW));
 
         if ($useExisting) {
-            $chosen = '' !== $hospital ? $this->hospitalByPublicId($hospital) : $this->askHospital($io);
+            $chosen = '' !== $hospital ? $this->hospitalById($hospital) : $this->askHospital($io);
             $this->renderHospital($io, $chosen);
             $new = null;
             $existingId = (int) $chosen->getId();
@@ -296,18 +300,16 @@ final readonly class CreateDemoHospitalCommand
         return $hospital;
     }
 
-    private function hospitalByPublicId(string $publicId): Hospital
+    private function hospitalById(string $value): Hospital
     {
-        if (!Uuid::isValid($publicId)) {
-            throw new \InvalidArgumentException(\sprintf('"%s" is not a hospital public id.', $publicId));
-        }
+        $id = HospitalOption::id($value);
         foreach ($this->wizard->existingHospitals() as $hospital) {
-            if ($hospital->getPublicId()?->equals(Uuid::fromString($publicId))) {
+            if ($hospital->getId() === $id) {
                 return $hospital;
             }
         }
 
-        throw new \InvalidArgumentException(\sprintf('Unknown hospital "%s".', $publicId));
+        throw new \InvalidArgumentException(\sprintf('No hospital found with ID %d.', $id));
     }
 
     private function dispatchArea(SymfonyStyle $io, bool $interactive, string $given): DispatchArea
@@ -320,13 +322,17 @@ final readonly class CreateDemoHospitalCommand
             throw new \DomainException('The demo database has no dispatch area. Install it with make demo-install first.');
         }
         if ('' !== $given) {
-            foreach ($areas as $label => $area) {
-                if ($label === $given || (string) $area->getId() === $given) {
+            $id = trim($given);
+            if (!ctype_digit($id) || 0 === (int) $id) {
+                throw new \InvalidArgumentException(\sprintf('--dispatch-area expects the ID of a dispatch area, not "%s".', $given));
+            }
+            foreach ($areas as $area) {
+                if ($area->getId() === (int) $id) {
                     return $area;
                 }
             }
 
-            throw new \InvalidArgumentException(\sprintf('Unknown dispatch area "%s".', $given));
+            throw new \InvalidArgumentException(\sprintf('No dispatch area found with ID %d.', (int) $id));
         }
         $labels = array_map(strval(...), array_keys($areas));
 
@@ -412,7 +418,7 @@ final readonly class CreateDemoHospitalCommand
         $io->newLine();
         $io->section('Result');
         $io->definitionList(
-            ['Hospital' => \sprintf('%s (public id %s)', $provisioning->hospitalName, $provisioning->hospitalPublicId)],
+            ['Hospital' => \sprintf('%s (ID %d)', $provisioning->hospitalName, $provisioning->hospitalId)],
             ['Owner' => (string) $provisioning->ownerName],
             ['Participant login' => $participant->username],
             ['Participant e-mail' => $participant->email],
@@ -424,7 +430,7 @@ final readonly class CreateDemoHospitalCommand
             $io->note([
                 'The participant account and the hospital setup were kept: the login works, but the hospital has no new data.',
                 'Months the run was replacing and had already deleted stay deleted; the retry generates every missing month.',
-                \sprintf('Generate the hospital again without duplicates: %s app:generate:dataset --retry=%s', $this->console(), $runId),
+                \sprintf('Generate the hospital again without duplicates: %s app:generate:dataset --retry=%s --apply', $this->console(), $runId),
                 \sprintf('Details: %s app:generate:run:show %s -v', $this->console(), $runId),
             ]);
 
@@ -434,7 +440,7 @@ final readonly class CreateDemoHospitalCommand
             'Every demo participant has this password. The account is synthetic (e-mail domain demo.invalid) and can open the hospital, its statistics and closure analytics.',
             'The statistics are rebuilt in the background (make demo-consume); you can leave the terminal and continue in the browser. The owner gets an in-app notification once everything is processed.',
             \sprintf('Follow the background stage: %s app:generate:run:show %s', $this->console(), $runId),
-            \sprintf('Upload month for the demo CSV: %s app:demo:csv --hospital=%s', $this->console(), $provisioning->hospitalPublicId),
+            \sprintf('Upload month for the demo CSV: %s app:demo:csv --hospital=%d', $this->console(), $provisioning->hospitalId),
         ]);
     }
 

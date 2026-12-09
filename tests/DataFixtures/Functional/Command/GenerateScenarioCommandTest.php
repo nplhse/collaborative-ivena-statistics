@@ -53,8 +53,13 @@ final class GenerateScenarioCommandTest extends KernelTestCase
         $this->apply('heat', '2026-07-20');
         self::assertNotEquals($before, $this->snapshot(), 'heat adds rows');
         $tester = $this->tester();
+        $applied = $this->snapshot();
 
         self::assertSame(Command::SUCCESS, $tester->execute(['scenario' => 'heat', '--at' => '2026-07-20', '--remove' => true]), $tester->getDisplay());
+        self::assertStringContainsString('Dry run: nothing was deleted.', $tester->getDisplay());
+        self::assertEquals($applied, $this->snapshot(), 'without --apply the removal is only shown');
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['scenario' => 'heat', '--at' => '2026-07-20', '--remove' => true, '--apply' => true]), $tester->getDisplay());
 
         self::assertEquals($before, $this->snapshot());
     }
@@ -63,7 +68,7 @@ final class GenerateScenarioCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['scenario' => 'heat', '--at' => '2026-07-20', '--remove' => true]));
+        self::assertSame(Command::FAILURE, $tester->execute(['scenario' => 'heat', '--at' => '2026-07-20', '--remove' => true, '--apply' => true]));
     }
 
     public function testASecondApplicationIsRefused(): void
@@ -71,7 +76,7 @@ final class GenerateScenarioCommandTest extends KernelTestCase
         $this->apply('icy-road', '2026-01-14');
         $tester = $this->tester();
 
-        self::assertSame(Command::FAILURE, $tester->execute(['scenario' => 'icy-road', '--hospital' => [$this->publicId($this->activeHospital())], '--at' => '2026-01-14']));
+        self::assertSame(Command::FAILURE, $tester->execute(['scenario' => 'icy-road', '--hospital' => [(string) $this->activeHospital()], '--at' => '2026-01-14', '--apply' => true]));
 
         self::assertStringContainsString('already has the scenario', $tester->getDisplay());
     }
@@ -81,9 +86,24 @@ final class GenerateScenarioCommandTest extends KernelTestCase
         $before = $this->snapshot();
         $tester = $this->tester();
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['scenario' => 'heat', '--hospital' => [$this->publicId($this->activeHospital())], '--at' => '2026-07-20', '--dry-run' => true]), $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['scenario' => 'heat', '--hospital' => [(string) $this->activeHospital()], '--at' => '2026-07-20']), $tester->getDisplay());
 
+        self::assertStringContainsString('Re-run with --apply to apply the scenario.', $tester->getDisplay());
         self::assertEquals($before, $this->snapshot());
+    }
+
+    public function testADispatchAreaIsChosenByItsId(): void
+    {
+        $tester = $this->tester();
+        $area = (int) $this->connection()->fetchOne('SELECT dispatch_area_id FROM hospital WHERE id = :id', ['id' => $this->activeHospital()]);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['scenario' => 'heat', '--dispatch-area' => (string) $area, '--at' => '2026-07-20']), $tester->getDisplay());
+        self::assertStringContainsString('Allocations', $tester->getDisplay());
+
+        self::assertSame(Command::INVALID, $tester->execute(['scenario' => 'heat', '--dispatch-area' => 'Nord', '--at' => '2026-07-20']));
+        self::assertStringContainsString('--dispatch-area expects the ID of a dispatch area, not "Nord".', $tester->getDisplay());
+        self::assertSame(Command::INVALID, $tester->execute(['scenario' => 'heat', '--dispatch-area' => '999999', '--at' => '2026-07-20']));
+        self::assertStringContainsString('No dispatch area found with ID 999999.', $tester->getDisplay());
     }
 
     private function apply(string $scenario, string $day): void

@@ -191,13 +191,19 @@ migrations), the Make targets and the composer scripts already pass it; the sche
 | `app:encounter:delete-expired-source-files` | needs `--apply`, which replaces `--dry-run`; the daily scheduled job is unaffected |
 | `app:encounter:match`, `app:encounter:evaluate-matcher` | `--from` without `--to` now runs through yesterday (before: only the `--from` day), as in every command with a day range; pass `--to` for a single day |
 | `app:encounter:curation:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
+| `app:generate:dataset`, `app:generate:imports` | need `--apply`, which replaces `--dry-run`; `--hospital` takes the hospital ID instead of the public id, and so do the keys of the `--profiles` file of `app:generate:dataset`; `app:generate:dataset --from` without `--to` now runs up to the month before last (before: refused) |
+| `app:generate:scenario` | needs `--apply`, which replaces `--dry-run`; `--remove` also needs `--apply` (without it lists the imports); `--dispatch-area` and `--hospital` take IDs instead of the dispatch area name and the hospital public id |
+| `app:demo:hospital:create` | `--apply` replaces `--yes`; with `--no-interaction` and without `--apply` it only shows the summary (before: it wrote); `--hospital` and `--dispatch-area` take IDs instead of the public id and the name |
+| `app:demo:csv`, `app:generate:encounter-files` | `--hospital` takes the hospital ID instead of the public id; `--output-dir` replaces `--dir` |
+| `app:dev:reset-operational-data` | needs `--apply`, which replaces `--dry-run` and `--force`; with `--apply` it still asks unless `--no-interaction` is given |
 
 Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.
 
-### Console commands: renamed diagnostics (#953)
+### Console commands: renamed commands (#953)
 
-Read-only diagnostics are grouped under `app:check:*`. The old names are gone; there are no aliases. Update scripts or
-notes of your own that call them; nothing scheduled calls them.
+Read-only diagnostics are grouped under `app:check:*`, the pattern package commands under `app:generate:patterns:*`.
+The old names are gone; there are no aliases. Update scripts or notes of your own that call them; nothing scheduled
+calls them.
 
 | Old command | New command |
 |---|---|
@@ -207,6 +213,9 @@ notes of your own that call them; nothing scheduled calls them.
 | `app:statistics:closure-volume-diagnostics` | `app:check:closure-volume` |
 | `app:media:check` | `app:media:verify` (only reports without `--apply`; with `--apply` it deletes orphans and stores the result like the scheduled job) |
 | `app:reminder:preview --hospital-id=<id> --send` | `app:reminder:send --hospital=<id> --apply` (without `--apply` it shows the email) |
+| `app:patterns:write-defaults` | `app:generate:patterns:write-defaults` (`--overwrite` replaces `--force`) |
+| `app:patterns:validate` | `app:generate:patterns:validate` |
+| `app:generate:encoding-csv` | `app:dev:generate-encoding-csv` |
 
 New: `app:check:health` runs the checks of `GET /health` on the server and shows every result
 ([health-check.md](health-check.md#console-appcheckhealth)).

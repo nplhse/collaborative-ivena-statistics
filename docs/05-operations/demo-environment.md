@@ -123,14 +123,16 @@ same time and both would deadlock. The rebuilds follow in the background stage o
 If the hospital fails during generation, its new months are rolled back and nothing goes to the
 worker, so the run has no background jobs. The account and the hospital setup stay; months that
 `--existing=replace` had already deleted stay deleted. The wizard prints the first line of the error
-and the retry command (`app:generate:dataset --retry=<run id>`, which generates every missing month).
+and the retry command (`app:generate:dataset --retry=<run id> --apply`, which generates every missing month).
 
-Every answer can be passed as an option, for example to prepare a presentation as a script:
+Every answer can be passed as an option, for example to prepare a presentation as a script. Hospital and
+dispatch area are given by their IDs. With `--no-interaction` the wizard only shows the summary; `--apply` writes
+without asking:
 
 ```bash
 APP_ENV=demo php bin/console app:demo:hospital:create --name="Klinikum Musterstadt" --tier=full --beds=650 \
-    --dispatch-area="Frankfurt" --location=klinikum-musterstadt --annual-volume=26000 --months=12 --closure-share=0.05 --yes
-APP_ENV=demo php bin/console app:demo:hospital:create --hospital=<public id> --annual-volume=18000 --months=12 --closure-share=0.03 --yes
+    --dispatch-area=<id> --location=klinikum-musterstadt --annual-volume=26000 --months=12 --closure-share=0.05 --apply
+APP_ENV=demo php bin/console app:demo:hospital:create --hospital=<id> --annual-volume=18000 --months=12 --closure-share=0.03 --apply
 ```
 
 ### Presenter walkthrough
@@ -147,7 +149,7 @@ APP_ENV=demo php bin/console app:demo:hospital:create --hospital=<public id> --a
    (to the new account, and for an existing hospital also to its owner).
    `app:generate:run:show <run id>` shows the background stage, also later or after a failure: one block
    per hospital, errors shortened to their first line (`-v` shows them in full, and the run settings).
-5. Show the upload: `app:demo:csv --hospital=<public id>` (printed by the wizard) writes the last complete
+5. Show the upload: `app:demo:csv --hospital=<id>` (printed by the wizard) writes the last complete
    month, which the wizard left free; upload it as described below.
 
 ## Upload a month during the presentation
@@ -158,7 +160,7 @@ through the normal upload: form, permission checks, parser, rejects and projecti
 Before the presentation, write the files for the presented hospital:
 
 ```bash
-APP_ENV=demo php bin/console app:demo:csv --hospital=<public id>
+APP_ENV=demo php bin/console app:demo:csv --hospital=<id>
 ```
 
 The command writes two files to `var/demo/csv/`:
@@ -256,8 +258,8 @@ basemap off for good. Details: [hospital-geodata.md](hospital-geodata.md#prepare
 Synthetic data generated in the demo (by the hospital wizard or `app:generate:dataset`) is tracked as a generation run: the data is written synchronously, the projections follow in the worker (`make demo-consume`), and the participant gets an in-app notification once everything is done. Check the progress, including failed or open hospitals:
 
 ```bash
-APP_ENV=demo php bin/console app:generate:dataset --hospital=<public id> --annual-volume=24000 --closure-share=0.05 --dry-run
-APP_ENV=demo php bin/console app:generate:dataset --hospital=<public id> --annual-volume=24000 --closure-share=0.05 --notify
+APP_ENV=demo php bin/console app:generate:dataset --hospital=<id> --annual-volume=24000 --closure-share=0.05            # plan only
+APP_ENV=demo php bin/console app:generate:dataset --hospital=<id> --annual-volume=24000 --closure-share=0.05 --notify --apply
 APP_ENV=demo php bin/console app:generate:run:list
 APP_ENV=demo php bin/console app:generate:run:show
 ```

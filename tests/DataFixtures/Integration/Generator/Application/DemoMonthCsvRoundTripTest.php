@@ -188,13 +188,25 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
         return ['allocations' => $generated->importId, 'closures' => $generated->closureImportId];
     }
 
+    public function testTheExportExpectsAnExistingHospitalId(): void
+    {
+        $tester = new CommandTester(new Application(self::$kernel)->find('app:demo:csv'));
+
+        self::assertSame(Command::INVALID, $tester->execute(['--output-dir' => $this->directory.'/export']));
+        self::assertStringContainsString('Pass --hospital=<id> of an existing hospital.', $tester->getDisplay());
+        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => '0199a1b2-0000-7000-8000-000000000000', '--output-dir' => $this->directory.'/export']));
+        self::assertStringContainsString('--hospital expects the ID of a hospital', $tester->getDisplay());
+        self::assertSame(Command::INVALID, $tester->execute(['--hospital' => '999999', '--output-dir' => $this->directory.'/export']));
+        self::assertStringContainsString('No hospital found with ID 999999.', $tester->getDisplay());
+    }
+
     /**
      * @param array<string, string> $options
      */
     private function export(Hospital $hospital, array $options): CommandTester
     {
         $tester = new CommandTester(new Application(self::$kernel)->find('app:demo:csv'));
-        $tester->execute(['--hospital' => (string) $hospital->getPublicId(), '--dir' => $this->directory.'/export', ...$options]);
+        $tester->execute(['--hospital' => (string) $hospital->getId(), '--output-dir' => $this->directory.'/export', ...$options]);
 
         return $tester;
     }
