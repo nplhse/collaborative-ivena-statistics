@@ -121,16 +121,33 @@ the platform's reach and only documented (Q11).
 
 ### 7. No new copies of names and addresses
 
-Two places copy personal values today, so every new copy would have to be found again on removal. They are switched
-to references:
+Two places copy personal values today: notifications store the username in their translation `parameters`, and
+monthly reminder dispatches store the recipient's e-mail address. A copy goes stale when the person changes the
+username, and every copy has to be found again on removal. Both are switched to references.
 
-- **Notifications** store the id of the account they are about and show its current name when displayed, instead
-  of storing the username in `metadata` (registration, feedback received, hospital assignment requests, encounter
-  key change). Notifications about a removed account show "Deleted user".
-- **Monthly reminder dispatches** keep the recipient's account id instead of the e-mail address; the address is read
-  from the account when the mail is sent.
+**Notifications.** New notifications store the id of the account they are about (`subjectUserId`) instead of
+`username`. A resolver in the Notification context fills `username` when the text is rendered (inbox, dropdown,
+poll and toasts, delivery announcer): the current username, or "Deleted user" for a removed account. It loads all
+accounts of a page in one query. E-mails already read the account when they are sent and do not change. One data
+migration converts the stored rows in SQL:
 
-Existing rows are converted by a migration; values of removed accounts are anonymised as in section 1.
+| Notification | Account id from | Migration |
+|---|---|---|
+| user registered | `parameters.userId` (already stored) | remove `username` |
+| feedback received | `feedback.submitted_by_id` through `parameters.feedbackId` | set `subjectUserId`, remove `username`; guest feedback has none |
+| hospital assignment request | `hospital_assignment_request.requester_id` through `metadata.reference` (`hospital_assignment_request:<id>`) | set `subjectUserId`, remove `username` |
+| encounter key change | not stored (the event only names the actor) | the event gets the actor id for new rows; old rows keep `username` |
+
+Old rows that keep a stored `username` are shown as stored (the resolver only fills it when an id is present), are
+covered by the anonymisation (matching values are replaced), and disappear with the notification retention (unread
+entries after 90 days, read ones 30 days after reading). The fallback can be removed one release later.
+
+**Monthly reminder dispatches.** `recipient_email` is replaced by a nullable `recipient_id` (foreign key to `user`,
+`ON DELETE SET NULL`). The migration fills it by matching the stored address to `user.email` (case-insensitive) and
+then drops `recipient_email`; rows without a match (the address changed since, or the account was deleted) keep
+hospital, period and status without a recipient. Sending still reads the address from the owner at that moment; the
+admin view shows the account, or "Deleted user". New audit entries record the recipient as an account reference;
+the address in older entries is anonymised as in section 1.
 
 ## Consequences
 
