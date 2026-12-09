@@ -133,6 +133,14 @@ final class HospitalPopulationControllerTest extends WebTestCase
             ),
         );
         $this->assertSelectorExists('[data-controller="hospital-population-charts"]');
+        // #2356: each box plot has its own PNG download.
+        self::assertSame(
+            ['Beds by tier – All', 'Beds by tier – Participants', 'Beds by location – All', 'Beds by location – Participants'],
+            $crawler->filter('[data-testid="stats-hospital-population-beds"] [data-controller="chart-download"]')->each(
+                static fn ($node): string => (string) $node->attr('data-chart-download-title-value'),
+            ),
+        );
+        self::assertCount(4, $crawler->filter('[data-testid="stats-hospital-population-beds"] [data-testid="chart-card-download"]'));
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-allocation-basis"]');
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-participation"]');
         self::assertSame('page', $crawler->filter('[data-testid="stats-hospital-population-tab-beds"]')->attr('aria-current'));
@@ -158,6 +166,7 @@ final class HospitalPopulationControllerTest extends WebTestCase
             'Descriptive summary of allocations per participating hospital',
         );
         $this->assertSelectorExists('[data-controller="hospital-population-charts"]');
+        self::assertCount(3, $crawler->filter('[data-testid="stats-hospital-population-allocation-basis"] [data-testid="chart-card-download"]'));
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-beds"]');
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-participation"]');
         self::assertSame('page', $crawler->filter('[data-testid="stats-hospital-population-tab-allocations"]')->attr('aria-current'));

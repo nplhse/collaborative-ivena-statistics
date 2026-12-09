@@ -1,10 +1,41 @@
 {# A card with one chart (#1876). Withheld: title stays; chart, actions, footer and data attributes are not rendered. #}
 {# Inner blocks see the Card's props, so ChartCard's own props are read through chartCard. #}
 {% set chartCard = this %}
-{% set rootAttributes = withheld ? attributes.only('id', 'class', 'data-testid') : attributes %}
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
+{% set downloadable = download and not withheld %}
+{% if withheld %}
+    {% set rootAttributes = attributes.only('id', 'class', 'data-testid') %}
+{% elseif downloadable %}
+    {# #2356: the download action exports the chart the page's controller drew inside this card. #}
+    {% set downloadAttributes = {
+        'data-controller': 'chart-download',
+        'data-chart-download-title-value': downloadTitle ?? title ?? '',
+        'data-chart-download-created-value': 'label.chart_card.download_created'|trans({date: '{date}'}, 'shared'),
+    } %}
+    {% if downloadContext is not null %}
+        {% set downloadAttributes = downloadAttributes|merge({'data-chart-download-context-value': downloadContext}) %}
+    {% endif %}
+    {% set rootAttributes = attributes.defaults(downloadAttributes) %}
+{% else %}
+    {% set rootAttributes = attributes %}
+{% endif %}
+{% set downloadButton %}
+    {% if downloadable %}
+        {# Hidden until the page's controller registers a chart here: an empty chart offers no download. #}
+        {{ chartDownload.button() }}
+    {% endif %}
+{% endset %}
 <twig:Card :title="title" :headerClass="headerClass" :bodyClass="bodyClass" {{ ...rootAttributes }}>
-    <twig:block name="header">{{ block(outerBlocks.header) }}</twig:block>
-    <twig:block name="actions">{% if not chartCard.withheld %}{{ block(outerBlocks.actions) }}{% endif %}</twig:block>
+    <twig:block name="header">
+        {%- set outerHeader %}{{ block(outerBlocks.header) }}{% endset -%}
+        {%- if outerHeader|trim is not empty -%}
+            {{ outerHeader }}
+            {%- if chartCard.download and not chartCard.withheld -%}
+                <div class="card-actions">{{ downloadButton }}</div>
+            {%- endif -%}
+        {%- endif -%}
+    </twig:block>
+    <twig:block name="actions">{% if not chartCard.withheld %}{{ block(outerBlocks.actions) }}{{ downloadButton }}{% endif %}</twig:block>
     <twig:block name="content">
         {% if chartCard.withheld %}
             <twig:Placeholder shape="chart" :chart="chartCard.chart" :size="chartCard.size" :rows="chartCard.rows" :columns="chartCard.columns" data-testid="chart-card-withheld" />

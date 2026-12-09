@@ -88,6 +88,10 @@ final class IndicationDashboardControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="stats-indication-resources"]');
         self::assertSelectorExists('[data-testid="stats-indication-clinical"]');
         self::assertSelectorExists('[data-testid="stats-indication-transport-time"]');
+        // #2356: the chart cards offer the PNG download.
+        foreach (['stats-indication-time-series', 'stats-indication-heatmap', 'stats-indication-age-groups', 'stats-indication-transport-time'] as $id) {
+            self::assertSelectorExists(\sprintf('[data-testid="%s"] [data-testid="chart-card-download"]', $id));
+        }
         self::assertSelectorNotExists('[data-testid="stats-indication-age-histogram"]');
         self::assertSelectorNotExists('[data-testid="stats-indication-weekday"]');
         self::assertSelectorExists('[data-testid="stats-data-quality-indicator"]');

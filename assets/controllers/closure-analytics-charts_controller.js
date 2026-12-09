@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
 import {
     buildHeatmapColorScale,
@@ -137,6 +138,7 @@ export default class extends Controller {
         });
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(this.timeSeriesChartTarget, chart);
     }
 
     async renderHeatmap(ApexCharts, payload) {
@@ -180,6 +182,7 @@ export default class extends Controller {
         });
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(this.heatmapChartTarget, chart);
     }
 
     async renderShares(ApexCharts, shares) {
@@ -219,6 +222,7 @@ export default class extends Controller {
         });
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(this.shareChartTarget, chart);
     }
 
     async renderDistribution(ApexCharts, element, groups, durationLoad) {
@@ -241,6 +245,7 @@ export default class extends Controller {
         const chart = new ApexCharts(element, options);
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(element, chart);
     }
 
     boxPlotOptions(groups, durationLoad, height, axisLabel, labels) {
@@ -416,6 +421,7 @@ export default class extends Controller {
         this.volumeChart = chart;
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(volumeChartRoot, chart);
         placeClosureBandsBehind(volumeChartRoot);
     }
 
@@ -471,6 +477,7 @@ export default class extends Controller {
         const chart = new ApexCharts(element, options);
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(element, chart);
         placeClosureBandsBehind(element);
     }
 
@@ -505,6 +512,7 @@ export default class extends Controller {
         const chart = new ApexCharts(ratioTarget, options);
         this.charts.push(chart);
         await chart.render();
+        registerExportableChart(ratioTarget, chart);
         placeClosureBandsBehind(ratioTarget);
     }
 

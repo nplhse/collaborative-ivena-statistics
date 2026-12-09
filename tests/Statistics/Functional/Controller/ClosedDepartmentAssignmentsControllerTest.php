@@ -57,6 +57,10 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-closed-department-explore-all"]');
         $this->assertSelectorExists('[data-testid="stats-closed-department-time-series"]');
         $this->assertSelectorExists('[data-testid="stats-closed-department-heatmap"]');
+        // #2356: the charts of the page have a PNG download.
+        foreach (['stats-closed-department-time-series', 'stats-closed-department-heatmap'] as $id) {
+            $this->assertSelectorExists(\sprintf('[data-testid="%s"][data-controller="chart-download"] [data-testid="chart-card-download"]', $id));
+        }
 
         $rankingsFrame = $crawler->filter('[data-testid="stats-closed-department-rankings-frame"]');
         self::assertSame('_top', $rankingsFrame->attr('target'));

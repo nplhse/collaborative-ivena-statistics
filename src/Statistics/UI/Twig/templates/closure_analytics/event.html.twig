@@ -154,7 +154,10 @@
                          role="tabpanel"
                          aria-labelledby="closure-event-course-tab"
                          data-testid="closure-event-pane-course">
-                        {{ include('@Statistics/closure_analytics/_volume_detail.html.twig') }}
+                        {# #2356: the event page has no analysis context, so the chart export names the event. #}
+                        {{ include('@Statistics/closure_analytics/_volume_detail.html.twig', {
+                            volumeExportContext: [eventTitle, event.hospitalName, event.startsAt|date('d.m.Y H:i', 'Europe/Berlin')]|join(' · '),
+                        }) }}
                         <turbo-frame id="stats-closure-event-assignments" data-turbo-action="advance">
                             {{ include('@Statistics/closure_analytics/_event_assignments.html.twig') }}
                         </turbo-frame>

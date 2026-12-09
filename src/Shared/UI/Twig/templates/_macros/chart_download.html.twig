@@ -1,0 +1,26 @@
+{#
+    PNG download of one chart (#2356), for markup that is not a ChartCard: a card holding several charts, or a card
+    with its own header. `attributes()` goes on the element that contains the chart (it starts the chart-download
+    controller), `button()` anywhere inside that element. The button stays hidden until the page's chart controller
+    registers a chart there. ChartCard renders the same button through `button()`.
+#}
+{% macro attributes(title, context = null) %}
+    {{- ' ' -}}data-controller="chart-download"
+    data-chart-download-title-value="{{ title }}"
+    data-chart-download-created-value="{{ 'label.chart_card.download_created'|trans({date: '{date}'}, 'shared') }}"
+    {%- if context is not null %} data-chart-download-context-value="{{ context }}"{% endif -%}
+{% endmacro %}
+
+{% macro button(class = '') %}
+    {% set downloadLabel = 'label.chart_card.download'|trans({}, 'shared') %}
+    <button type="button"
+            class="btn btn-sm btn-icon d-print-none{{ class ? ' ' ~ class : '' }}"
+            hidden
+            data-chart-download-target="button"
+            data-action="chart-download#download"
+            title="{{ downloadLabel }}"
+            aria-label="{{ downloadLabel }}"
+            data-testid="chart-card-download">
+        <twig:ux:icon name="tabler:photo-down" class="icon" aria-hidden="true" />
+    </button>
+{% endmacro %}

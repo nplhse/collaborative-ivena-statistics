@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
@@ -169,6 +170,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(this.timeSeriesChartTarget, chart);
         this.timeSeriesInstance = chart;
         this.instances.push(chart);
     }
@@ -224,6 +226,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(this.transportChartTarget, chart);
         this.instances.push(chart);
     }
 
@@ -286,6 +289,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(this.heatmapChartTarget, chart);
         this.heatmapInstance = chart;
     }
 }

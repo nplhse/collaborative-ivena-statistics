@@ -927,8 +927,37 @@ A `Card` with one chart (#1876). Normally it renders its content like a `Card`. 
 | `size` | `lg` | Placeholder height: `lg` or `sm`, matching the chart size class in the content |
 | `rows` / `columns` | `6` / `12` | Bars or heatmap rows, heatmap columns |
 | `headerClass` / `bodyClass` | `py-2` / `null` | Passed to `Card` |
+| `download` | `false` | Download action in the header: the chart as a PNG (#2356); never on a withheld card |
+| `downloadTitle` | `title` | Title in the image; set it when the card uses the `header` block |
+| `downloadContext` | page context | Context line in the image; defaults to the scope and period of the page's analysis context |
 
 Blocks: `header`, `actions`, `content` (default), `footer`. Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
+
+**Download as PNG** (#2356). With `download`, the card gets the `chart-download` controller and an icon button
+(`data-testid="chart-card-download"`) after its own actions, or after a custom `header`. The button exports the chart the
+page's controller drew inside the card, so that controller registers every chart it renders:
+`registerExportableChart(element, chart)` from `assets/lib/chart-export-registry.js`. The button stays hidden until a
+chart is registered in the card, so a chart without data offers no download; a controller that destroys a chart
+without drawing a new one calls `unregisterExportableChart(element)`. The image comes from
+`assets/lib/chart-png-export.js`, which the Analysis Explorer uses too:
+
+- always light, whatever the page theme: the data colours of `chart-colors.js` switch to their light values, ApexCharts
+  draws axis text and grid with its light defaults;
+- the title, and a context line with the page's scope and period (`data-chart-export-context` of
+  `Statistics:AnalysisContext`, or `downloadContext`) and the export date ("Created on 9 Dec 2026", in the page's
+  language);
+- twice the size on screen; file name from title and context plus the date, German umlauts as `ae`, `oe`, `ue`, `ss`.
+
+The image holds only what the chart on the page holds: it is built from the rendered chart's options and series.
+Maps are not exported.
+
+Comparison pages (Benchmarking, Insights compare) pass `downloadContext` with both sides
+(`stats.benchmark.export_context`, "A vs. B"). Markup that is not a `ChartCard` uses the macros in
+`@Shared/_macros/chart_download.html.twig`, which `ChartCard` uses for its button too: `attributes(title, context)` on
+the element around the chart, `button()` inside it. That covers plain `card` markup with its own header (closure
+analytics, closed departments) and cards with several charts, where each chart gets its own download (the bed box plots
+of the hospital population, the closure profile courses). Inside a Twig component's content, such as `<twig:Card>`,
+import the macros within the content: the block does not see the template's imports.
 
 A page-level chart controller with one payload for several cards (for example `indication-dashboard-charts`) stays on its wrapper; the wrapper must leave out `data-controller` and the payload when the comparison is withheld, as `@Statistics/dashboard/_overview_content.html.twig` does:
 

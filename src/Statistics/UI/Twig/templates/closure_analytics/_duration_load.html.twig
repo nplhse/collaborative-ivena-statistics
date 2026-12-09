@@ -1,3 +1,4 @@
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
 <section class="mt-4" data-testid="stats-closure-duration-load">
     <div class="row row-cards g-3">
         <div class="col-12 col-sm-6 col-xl-3">
@@ -54,9 +55,10 @@
 
     <div class="row g-3 mt-3 align-items-start">
         <div class="col-12 col-xl-8">
-            <div class="card h-100" data-testid="stats-closure-duration-shares">
+            <div class="card h-100" data-testid="stats-closure-duration-shares"{{ chartDownload.attributes('stats.closure.duration_load.shares_title'|trans({}, 'statistics')) }}>
                 <div class="card-header">
                     <h3 class="card-title mb-0">{{ 'stats.closure.duration_load.shares_title'|trans({}, 'statistics') }}</h3>
+                    <div class="card-actions">{{ chartDownload.button() }}</div>
                 </div>
                 <div class="card-body">
                     {% if durationLoad.hasEvaluableTime %}

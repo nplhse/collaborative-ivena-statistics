@@ -8,6 +8,7 @@ import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { lineMarkers } from '../lib/chart-markers.js';
+import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { movingAverageSkippingHidden, pointTooltip } from '../lib/suppressed-cells.js';
 
@@ -227,6 +228,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 
@@ -283,6 +285,7 @@ export default class extends Controller {
         const chart = new ApexCharts(element, chartConfig);
 
         chart.render();
+        registerExportableChart(element, chart);
         this.instances.push(chart);
     }
 
@@ -343,6 +346,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(this.heatmapChartTarget, chart);
         this.heatmapInstance = chart;
     }
 }

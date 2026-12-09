@@ -1,5 +1,5 @@
 <div class="col-lg-8 d-flex flex-column gap-3">
-    <twig:ChartCard chart="line" :withheld="comparisonWithheld|default(false)" data-testid="stats-overview-time-series">
+    <twig:ChartCard chart="line" :withheld="comparisonWithheld|default(false)" download :downloadTitle="'stats.indication.section.time_series'|trans({}, 'statistics')" data-testid="stats-overview-time-series">
         <twig:block name="header">
             {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
                 link: overviewPortalLinks.timeSeries[0] ?? null,
@@ -20,6 +20,7 @@
         :rows="7"
         :columns="12"
         :withheld="comparisonWithheld|default(false)"
+        download
         headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
         bodyClass="pt-2 d-flex flex-column"
         data-testid="stats-overview-heatmap"

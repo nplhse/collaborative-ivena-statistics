@@ -238,7 +238,7 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $labels = $this->scopePrimaryMenuLabels($crawler);
         self::assertContains('My hospitals', $labels);
-        self::assertSelectorExists('[data-testid="stats-case-flow-origin-bar"]');
+        self::assertSelectorExists('[data-testid="stats-case-flow-origin-bar"] [data-testid="chart-card-download"]');
         self::assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
     }
 

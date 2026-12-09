@@ -1,6 +1,8 @@
-<div class="card" data-testid="stats-closed-department-transport">
+{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
+<div class="card" data-testid="stats-closed-department-transport"{{ chartDownload.attributes('stats.closed_department.section.transport'|trans({}, 'statistics')) }}>
     <div class="card-header py-2">
         <h3 class="card-title mb-0">{{ 'stats.closed_department.section.transport'|trans({}, 'statistics') }}</h3>
+        <div class="card-actions">{{ chartDownload.button() }}</div>
     </div>
     <div class="card-body">
         <div class="row g-3 mb-3">

@@ -5,6 +5,10 @@ import {
 } from '../lib/build-heatmap-series.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
+import {
+    registerExportableChart,
+    unregisterExportableChart,
+} from '../lib/chart-export-registry.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
 function escapeHtml(value) {
@@ -282,6 +286,7 @@ export default class extends Controller {
         if (this.heatmapInstance) {
             this.heatmapInstance.destroy();
             this.heatmapInstance = null;
+            unregisterExportableChart(this.caseDistributionHeatmapTarget);
         }
 
         const rowLabels = heatmap.rowLabels ?? [];
@@ -372,6 +377,7 @@ export default class extends Controller {
         });
 
         chart.render();
+        registerExportableChart(container, chart);
         this.heatmapInstance = chart;
     }
 
@@ -421,5 +427,6 @@ export default class extends Controller {
 
         this.instances.push(chart);
         void chart.render();
+        registerExportableChart(element, chart);
     }
 }

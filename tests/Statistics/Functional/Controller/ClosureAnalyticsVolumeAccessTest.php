@@ -72,6 +72,12 @@ final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/intervals/'.$this->analysisIntervalId($seed['hospitalId'], 'short-volume'));
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-closure-volume-chart-card"] .card-title', 'Assignments per hour');
+        // #2356: the interval page has no analysis context, so the PNG export names the interval itself.
+        foreach (['stats-closure-volume-chart-card', 'stats-closure-volume-ratio-card'] as $id) {
+            $card = $client->getCrawler()->filter(\sprintf('[data-testid="%s"]', $id));
+            self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
+            self::assertMatchesRegularExpression('/ · \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $card->attr('data-chart-download-context-value'), $id);
+        }
         $this->assertSelectorTextContains('[data-testid="stats-closure-volume-ratio-card"] .card-header', '100 % means as many assignments as usual');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-chart-help"]');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-ratio-help"]');
