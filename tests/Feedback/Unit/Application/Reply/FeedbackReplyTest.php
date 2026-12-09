@@ -18,11 +18,11 @@ final class FeedbackReplyTest extends TestCase
 
     public function testTheMailLinkCarriesRecipientSubjectAndTheTextBelowEmptyLines(): void
     {
-        $reply = new FeedbackReply('anna+feedback@example.test', 'de', 'Re: Ihr Feedback (#42, 08.12.2026)', ['H'], "Grüße\nä", ['C']);
+        $reply = new FeedbackReply('anna+feedback@example.test', 'de', 'Ihr Feedback zu COIS vom 08.12.2026', ['H'], "Grüße\nä", ['C']);
 
         self::assertSame(
             'mailto:anna%2Bfeedback@example.test'
-            .'?subject=Re%3A%20Ihr%20Feedback%20%28%2342%2C%2008.12.2026%29'
+            .'?subject=Ihr%20Feedback%20zu%20COIS%20vom%2008.12.2026'
             // three empty lines for the answer, header, the quote in UTF-8 with CRLF line breaks, closing
             .'&body=%0D%0A%0D%0A%0D%0AH%0D%0A%0D%0A%3E%20Gr%C3%BC%C3%9Fe%0D%0A%3E%20%C3%A4%0D%0A%0D%0AC',
             $reply->mailtoUrl(),

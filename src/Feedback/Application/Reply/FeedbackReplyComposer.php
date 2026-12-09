@@ -66,7 +66,6 @@ final readonly class FeedbackReplyComposer
             locale: $locale,
             subject: $this->translator->trans('feedback.reply.subject', [
                 'platform' => $this->platformName,
-                'id' => (string) $feedback->getId(),
                 'date' => $date,
             ], 'feedback', $locale),
             header: $header,

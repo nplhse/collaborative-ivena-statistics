@@ -123,7 +123,7 @@
       </trans-unit>
       <trans-unit id="e2048aa33c" resname="feedback.reply.subject">
         <source>feedback.reply.subject</source>
-        <target>Re: Ihr Feedback zu {platform} (#{id}, {date})</target>
+        <target>Ihr Feedback zu {platform} vom {date}</target>
       </trans-unit>
       <trans-unit id="e708c5221d" resname="feedback.reply.heading">
         <source>feedback.reply.heading</source>

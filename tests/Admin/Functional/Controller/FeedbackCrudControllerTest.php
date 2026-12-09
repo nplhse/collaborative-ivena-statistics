@@ -226,7 +226,7 @@ final class FeedbackCrudControllerTest extends WebTestCase
 
         $card = $this->replyCard($client, $feedback);
 
-        $subject = \sprintf('Re: Ihr Feedback zu %s (#%d, 08.12.2026)', self::PLATFORM, (int) $feedback->getId());
+        $subject = \sprintf('Ihr Feedback zu %s vom 08.12.2026', self::PLATFORM);
         self::assertSame(['anna@example.test', $subject], [$card->filter('[data-testid="feedback-reply-recipient"]')->text(), $card->filter('[data-testid="feedback-reply-subject"]')->text()]);
         self::assertStringStartsWith(
             \sprintf('Ihr Feedback zu %s vom 08.12.2026 um 14:05 Uhr', self::PLATFORM)."\nKategorie: Fehler\nSeite: /statistics/overview\n\n> Die Grafik ist leer.\n> Bitte prüfen.\n\n".self::PLATFORM,
@@ -247,7 +247,7 @@ final class FeedbackCrudControllerTest extends WebTestCase
         $card = $this->replyCard($client, $feedback);
 
         self::assertSame(
-            ['guest@example.test', \sprintf('Re: Your feedback on %s (#%d, 2026-12-08)', self::PLATFORM, (int) $feedback->getId())],
+            ['guest@example.test', \sprintf('Your feedback on %s from 2026-12-08', self::PLATFORM)],
             [$card->filter('[data-testid="feedback-reply-recipient"]')->text(), $card->filter('[data-testid="feedback-reply-subject"]')->text()],
         );
     }

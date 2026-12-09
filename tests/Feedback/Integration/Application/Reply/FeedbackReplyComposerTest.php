@@ -27,7 +27,7 @@ final class FeedbackReplyComposerTest extends KernelTestCase
 
         self::assertNotNull($reply);
         self::assertSame(
-            ['anna@example.test', 'de', 'Re: Ihr Feedback zu COIS (#42, 08.12.2026)'],
+            ['anna@example.test', 'de', 'Ihr Feedback zu COIS vom 08.12.2026'],
             [$reply->recipient, $reply->locale, $reply->subject],
         );
         self::assertSame(
@@ -52,7 +52,7 @@ final class FeedbackReplyComposerTest extends KernelTestCase
 
         self::assertNotNull($reply);
         self::assertSame(
-            ['ben@example.test', 'en', 'Re: Your feedback on COIS (#42, 2026-12-08)'],
+            ['ben@example.test', 'en', 'Your feedback on COIS from 2026-12-08'],
             [$reply->recipient, $reply->locale, $reply->subject],
         );
         self::assertSame(
@@ -69,7 +69,7 @@ final class FeedbackReplyComposerTest extends KernelTestCase
         $german = $this->composer('de')->compose($guest);
 
         self::assertSame(
-            [['guest@example.test', 'en', 'Re: Your feedback on COIS (#42, 2026-12-08)'], ['guest@example.test', 'de', 'Re: Ihr Feedback zu COIS (#42, 08.12.2026)']],
+            [['guest@example.test', 'en', 'Your feedback on COIS from 2026-12-08'], ['guest@example.test', 'de', 'Ihr Feedback zu COIS vom 08.12.2026']],
             [[$english?->recipient, $english?->locale, $english?->subject], [$german?->recipient, $german?->locale, $german?->subject]],
         );
         self::assertSame('en', self::getContainer()->getParameter('kernel.default_locale'), 'the application default today');
@@ -110,7 +110,7 @@ final class FeedbackReplyComposerTest extends KernelTestCase
         self::assertSame($message, $reply->message);
         self::assertSame(160, substr_count($reply->plainText(), "\n> Zeile mit Ümläuten äöüß."), 'all 160 lines are quoted');
         self::assertStringEndsWith("> Zeile mit Ümläuten äöüß.!\n\nCOIS\nhttps://cois.example.test", $reply->plainText());
-        self::assertSame('mailto:anna@example.test?subject=Re%3A%20Ihr%20Feedback%20zu%20COIS%20%28%2342%2C%2008.12.2026%29', $reply->mailtoUrl());
+        self::assertSame('mailto:anna@example.test?subject=Ihr%20Feedback%20zu%20COIS%20vom%2008.12.2026', $reply->mailtoUrl());
     }
 
     private function composer(string $defaultLocale = 'en'): FeedbackReplyComposer

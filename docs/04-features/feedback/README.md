@@ -168,7 +168,7 @@ the card: they are not shown in this view, and `FeedbackReplyComposer` returns n
 - **Language** of subject and text: the user's `locale`; for guests, users without a locale and deleted accounts the
   application's default locale (`kernel.default_locale`). There is no switch in the card. Keys: `feedback.reply.*`
   (domain `feedback`).
-- **Subject:** "Re: Your feedback on {platform} (#{id}, {date})" / "Re: Ihr Feedback zu {platform} (#{id}, {date})".
+- **Subject:** "Your feedback on {platform} from {date}" / "Ihr Feedback zu {platform} vom {date}", without a reply prefix and without the internal entry number.
 - **Copy text** copies the text as `text/html` and `text/plain` together, so mail programs that keep formatting
   show the quote as a block quote; browsers that refuse HTML get the plain text (`assets/lib/clipboard-write.js`,
   used by `copy-to-clipboard_controller.js`).
