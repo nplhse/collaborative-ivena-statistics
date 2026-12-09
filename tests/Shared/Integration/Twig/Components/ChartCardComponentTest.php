@@ -80,7 +80,7 @@ final class ChartCardComponentTest extends KernelTestCase
         $card = $crawler->filter('[data-testid="cases"]');
         $linked = $crawler->filter('[data-testid="linked"]');
         self::assertSame(
-            ['chart-download demo-chart', 'Cases over time', 'Created on {date}', null, 2, 'Download as image (PNG)'],
+            ['chart-download demo-chart', 'Cases over time', 'Created on {date}', null, 2, 'Download as image (PNG)', 'hidden', 'button'],
             [
                 $card->attr('data-controller'),
                 $card->attr('data-chart-download-title-value'),
@@ -88,6 +88,9 @@ final class ChartCardComponentTest extends KernelTestCase
                 $card->attr('data-chart-download-context-value'),
                 $card->filter('.card-actions button')->count(),
                 $card->filter('[data-testid="chart-card-download"]')->attr('aria-label'),
+                // Hidden until a chart is drawn in the card, so an empty chart offers no download.
+                null === $card->filter('[data-testid="chart-card-download"]')->attr('hidden') ? 'shown' : 'hidden',
+                $card->filter('[data-testid="chart-card-download"]')->attr('data-chart-download-target'),
             ],
         );
         self::assertSame(
