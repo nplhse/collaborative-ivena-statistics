@@ -1,0 +1,9 @@
+{# Hospital cell of the assignment conflicts' data pool table (#1402): the name and the newest open conflict. #}
+<a href="{{ path('app_tools_encounter_assignments_hospital', {id: row.id}) }}" class="fw-medium" target="_top">{{ row.name }}</a>
+<small class="text-secondary d-block">
+    {% if row.newest_open %}
+        {{ 'encounter.assignment.pool.newest_open_on'|trans({date: row.newest_open|date('d.m.Y')}, 'encounter') }}
+    {% else %}
+        {{ 'encounter.assignment.pool.no_open'|trans({}, 'encounter') }}
+    {% endif %}
+</small>

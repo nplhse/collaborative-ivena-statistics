@@ -614,6 +614,17 @@ when the user typed on during a request, and takes the search from the response 
 </twig:block>
 ```
 
+`@Shared/components/data_table/_search_form.html.twig` renders this form with the query hidden fields and the
+search icon; pass `form_id`, `action` and `frame`. The tool entry pages of #1402 use it.
+
+### Rows computed in PHP
+
+Some tables show a few dozen rows that are computed in PHP and cannot be sorted in SQL, for example one row per
+hospital with the counts of a tool (#1402). Pass the rows as arrays to `PaginatorInterface::query($rows)` and
+search and sort them with `App\Shared\UI\Twig\DataTable\DataTableArrayRows::apply()`. The method takes the allowed sort keys
+from the columns class, falls back to the default for any other key, sorts empty values last and breaks ties by
+`name` and `id`. Lists from the database keep searching and sorting in their query.
+
 ### Column config
 
 `property + label + type + options`. Types: `text`, `number`, `datetime`, `link`, `user`, `badge`, `boolean`, `actions`, `custom` (`cellTemplate` with `row` / `column` / `context`).

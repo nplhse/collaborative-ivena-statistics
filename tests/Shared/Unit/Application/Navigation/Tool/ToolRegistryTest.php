@@ -149,6 +149,29 @@ final class ToolRegistryTest extends TestCase
         ], $this->translator());
     }
 
+    public function testRelatedToolsAreTheOtherToolsOfTheTopicInTheUsualOrder(): void
+    {
+        $registry = new ToolRegistry([
+            $this->provider(
+                $this->tool('review', ToolCategory::Matching, ToolTopic::Encounters),
+                $this->tool('validation', ToolCategory::Matching, ToolTopic::Encounters),
+                $this->tool('export', ToolCategory::DataExport, ToolTopic::Allocations),
+            ),
+            $this->provider($this->tool('prep', ToolCategory::DataPreparation, ToolTopic::Encounters, ToolTopic::Imports)),
+        ], $this->translator());
+
+        $related = $registry->relatedTools('review', ToolTopic::Encounters);
+
+        self::assertSame(['validation', 'prep'], array_map(static fn (Tool $tool): string => $tool->key, $related));
+    }
+
+    public function testATopicWithoutOtherToolsHasNoRelatedTools(): void
+    {
+        $registry = new ToolRegistry([$this->provider($this->tool('review', ToolCategory::Matching, ToolTopic::Encounters))], $this->translator());
+
+        self::assertSame([], $registry->relatedTools('review', ToolTopic::Encounters));
+    }
+
     private function tool(string $key, ToolCategory $category, ToolTopic ...$topics): Tool
     {
         return new Tool($key, $key, 'description', 'shared', 'app_tools_index', 'tabler:tool', $category, topics: array_values($topics));

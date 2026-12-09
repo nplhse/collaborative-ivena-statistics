@@ -21,6 +21,7 @@ final readonly class AssignmentConflictToolProvider implements ToolProviderInter
 {
     public const string ASSIGNMENTS = 'encounter_assignments';
 
+    /** @psalm-suppress PossiblyUnusedMethod Autowired; the constants are read by the entry pages (#1402). */
     public function __construct(
         private AuthorizationCheckerInterface $authorizationChecker,
     ) {

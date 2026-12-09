@@ -613,10 +613,6 @@
         <source>encounter.assignment.title</source>
         <target>Zuordnungskonflikte</target>
       </trans-unit>
-      <trans-unit id="Enc686D44562" resname="encounter.assignment.intro">
-        <source>encounter.assignment.intro</source>
-        <target>Datensätze weiterer Behandlungsdaten (zum Beispiel stationäre Aufenthalte), die sich keinem einzelnen Behandlungsfall zuordnen ließen. Wählen Sie ein Krankenhaus, für das Sie prüfen dürfen.</target>
-      </trans-unit>
       <trans-unit id="EncAF2B492E1" resname="encounter.assignment.no_hospitals">
         <source>encounter.assignment.no_hospitals</source>
         <target>Sie dürfen die Behandlungsdaten keines Krankenhauses prüfen.</target>
@@ -989,13 +985,137 @@
         <source>encounter.review.title</source>
         <target>Abgleichsprüfung Notaufnahme</target>
       </trans-unit>
-      <trans-unit id="Enc709F53B6" resname="encounter.review.intro">
-        <source>encounter.review.intro</source>
-        <target>Wählen Sie ein Krankenhaus, dessen Verknüpfungen Sie prüfen dürfen.</target>
-      </trans-unit>
       <trans-unit id="Enc2E9A78BB" resname="encounter.review.no_hospitals">
         <source>encounter.review.no_hospitals</source>
         <target>Sie dürfen für kein Krankenhaus Verknüpfungen prüfen. Die verantwortliche Person des Krankenhauses kann den Behandlungsdaten-Zugriff „Verknüpfungen prüfen“ vergeben.</target>
+      </trans-unit>
+      <trans-unit id="EncE69C2577" resname="encounter.validation.pool.latest_sample_on">
+        <source>encounter.validation.pool.latest_sample_on</source>
+        <target>Letzte Stichprobe {date}</target>
+      </trans-unit>
+      <trans-unit id="Enc016BF005" resname="encounter.validation.pool.no_samples">
+        <source>encounter.validation.pool.no_samples</source>
+        <target>Noch keine Stichprobe</target>
+      </trans-unit>
+      <trans-unit id="EncA0DC9B2B" resname="encounter.validation.pool.judged_of">
+        <source>encounter.validation.pool.judged_of</source>
+        <target>{judged, number} von {items, number}</target>
+      </trans-unit>
+      <trans-unit id="Enc6A1ECBD6" resname="encounter.validation.pool.cases">
+        <source>encounter.validation.pool.cases</source>
+        <target>Fälle</target>
+      </trans-unit>
+      <trans-unit id="EncF63DEDC9" resname="encounter.validation.pool.status_help">
+        <source>encounter.validation.pool.status_help</source>
+        <target>Fälle aller Stichproben der Krankenhäuser in der Tabelle.</target>
+      </trans-unit>
+      <trans-unit id="EncFC78A281" resname="encounter.assignment.pool.newest_open_on">
+        <source>encounter.assignment.pool.newest_open_on</source>
+        <target>Neuester Konflikt {date}</target>
+      </trans-unit>
+      <trans-unit id="Enc786B83E7" resname="encounter.assignment.pool.no_open">
+        <source>encounter.assignment.pool.no_open</source>
+        <target>Keine offenen Konflikte</target>
+      </trans-unit>
+      <trans-unit id="EncFEB1155C" resname="encounter.assignment.pool.records">
+        <source>encounter.assignment.pool.records</source>
+        <target>Datensätze</target>
+      </trans-unit>
+      <trans-unit id="Enc01E0C9BF" resname="encounter.assignment.pool.status_help">
+        <source>encounter.assignment.pool.status_help</source>
+        <target>Datensätze der Krankenhäuser in der Tabelle, die sich keinem einzelnen Behandlungsfall zuordnen ließen.</target>
+      </trans-unit>
+      <trans-unit id="Enc258C5530" resname="encounter.assignment.pool.no_records">
+        <source>encounter.assignment.pool.no_records</source>
+        <target>Keine Konflikte und keine vorerst nicht zugeordneten Datensätze.</target>
+      </trans-unit>
+      <trans-unit id="EncADE34439" resname="encounter.review.pool.linked">
+        <source>encounter.review.pool.linked</source>
+        <target>Verknüpft</target>
+      </trans-unit>
+      <trans-unit id="Enc95931DBE" resname="encounter.review.pool.open">
+        <source>encounter.review.pool.open</source>
+        <target>Offen</target>
+      </trans-unit>
+      <trans-unit id="Enc35C73B72" resname="encounter.review.pool.linked_of">
+        <source>encounter.review.pool.linked_of</source>
+        <target>{linked, number} von {total, number}</target>
+      </trans-unit>
+      <trans-unit id="Enc9CD0AF30" resname="encounter.review.pool.linked_detail">
+        <source>encounter.review.pool.linked_detail</source>
+        <target>{automatic, number} automatisch · {confirmed, number} bestätigt</target>
+      </trans-unit>
+      <trans-unit id="EncA43E1603" resname="encounter.review.pool.no_allocations">
+        <source>encounter.review.pool.no_allocations</source>
+        <target>Keine Zuweisungen</target>
+      </trans-unit>
+      <trans-unit id="EncCB1AADD5" resname="encounter.review.pool.conflicts_badge">
+        <source>encounter.review.pool.conflicts_badge</source>
+        <target>{count, plural, one {# Konflikt} other {# Konflikte}}</target>
+      </trans-unit>
+      <trans-unit id="EncFE13B970" resname="encounter.review.pool.open_detail">
+        <source>encounter.review.pool.open_detail</source>
+        <target>{proposed, number} mit Vorschlag · {none, number} ohne</target>
+      </trans-unit>
+      <trans-unit id="Enc4CCCC397" resname="encounter.review.pool.nothing_open">
+        <source>encounter.review.pool.nothing_open</source>
+        <target>Nichts offen</target>
+      </trans-unit>
+      <trans-unit id="Enc73E60CBD" resname="encounter.review.pool.status_help">
+        <source>encounter.review.pool.status_help</source>
+        <target>Zuweisungen aller Krankenhäuser der Tabelle, jeweils im Monat ihres letzten Notaufnahme-Besuchs.</target>
+      </trans-unit>
+      <trans-unit id="Enc6E0438D7" resname="encounter.review.pool.status_open_proposal">
+        <source>encounter.review.pool.status_open_proposal</source>
+        <target>Offener Vorschlag</target>
+      </trans-unit>
+      <trans-unit id="EncD15712EC" resname="encounter.review.pool.status_no_proposal">
+        <source>encounter.review.pool.status_no_proposal</source>
+        <target>Ohne Vorschlag</target>
+      </trans-unit>
+      <trans-unit id="Enc8FC21425" resname="encounter.review.pool.status_automatic">
+        <source>encounter.review.pool.status_automatic</source>
+        <target>Automatisch verknüpft</target>
+      </trans-unit>
+      <trans-unit id="Enc6B114A12" resname="encounter.review.pool.status_confirmed">
+        <source>encounter.review.pool.status_confirmed</source>
+        <target>Durch Bestätigung verknüpft</target>
+      </trans-unit>
+      <trans-unit id="EncDDC296A1" resname="encounter.review.pool.latest_visit">
+        <source>encounter.review.pool.latest_visit</source>
+        <target>Letzter Besuch {date}</target>
+      </trans-unit>
+      <trans-unit id="Enc8AA9CFCC" resname="encounter.review.pool.no_visits">
+        <source>encounter.review.pool.no_visits</source>
+        <target>Noch keine Notaufnahme-Besuche</target>
+      </trans-unit>
+      <trans-unit id="EncC20B2C27" resname="encounter.review.pool.allocations">
+        <source>encounter.review.pool.allocations</source>
+        <target>Zuweisungen</target>
+      </trans-unit>
+      <trans-unit id="Enc48099029" resname="encounter.review.pool.visits_unlinked">
+        <source>encounter.review.pool.visits_unlinked</source>
+        <target>Ohne Zuweisung</target>
+      </trans-unit>
+      <trans-unit id="Enc9BC206A3" resname="encounter.validation.pool.samples">
+        <source>encounter.validation.pool.samples</source>
+        <target>Stichproben</target>
+      </trans-unit>
+      <trans-unit id="EncCCF5169D" resname="encounter.validation.pool.judged">
+        <source>encounter.validation.pool.judged</source>
+        <target>Beurteilt</target>
+      </trans-unit>
+      <trans-unit id="Enc0F30BC6E" resname="encounter.validation.pool.open">
+        <source>encounter.validation.pool.open</source>
+        <target>Offen</target>
+      </trans-unit>
+      <trans-unit id="EncA92D6284" resname="encounter.assignment.pool.open">
+        <source>encounter.assignment.pool.open</source>
+        <target>Offene Konflikte</target>
+      </trans-unit>
+      <trans-unit id="EncE9FA222B" resname="encounter.assignment.pool.deferred">
+        <source>encounter.assignment.pool.deferred</source>
+        <target>Vorerst nicht zugeordnet</target>
       </trans-unit>
       <trans-unit id="Enc43624B40" resname="encounter.review.allocation_title">
         <source>encounter.review.allocation_title</source>

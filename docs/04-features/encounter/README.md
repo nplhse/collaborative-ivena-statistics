@@ -788,8 +788,10 @@ none linked to another visit than the reference.
 ## Match review
 
 Implemented in #1054. Pages under `/tools/encounter-review` (Tools card "ED match review"): beta role + encounter
-grant `REVIEW` on the hospital, or `ROLE_ADMIN`. With one reviewable hospital the entry opens it directly;
-administrators see every hospital with encounter data. Another hospital's page answers 403, an allocation
+grant `REVIEW` on the hospital, or `ROLE_ADMIN`. The entry page shows the data pool as a table, one row per
+reviewable hospital with its linked and open allocations for the month of its latest visit, next to an overall
+status donut and the related encounter tools, also for a single hospital (#1402,
+[tools.md](../tools.md#differences-between-the-tools)); administrators see every hospital with encounter data. Another hospital's page answers 403, an allocation
 of another hospital under one's own hospital 404.
 
 **Period**: `from`/`to` (whole days, at most 92); by default the calendar month of the hospital's latest
@@ -906,8 +908,9 @@ chain A–V + B–W gives one link more and 6 + 7 − 9 = 4 points more.
 ## Match validation
 
 Implemented in #1057 (ADR 030, "Quality check"). Pages under `/tools/encounter-review/{hospital}/validation`,
-linked from the review overview; access as the review (beta role + encounter grant `REVIEW`, or
-`ROLE_ADMIN`).
+linked from the review overview and from the entry page `/tools/encounter-review?mode=validation`, which
+lists the samples and the judged and open cases of each reviewable hospital (#1402); access as the review
+(beta role + encounter grant `REVIEW`, or `ROLE_ADMIN`).
 
 **Sample** (`MatchValidator::draw()`, populations from `ValidationSampleQuery`): for a period (whole days,
 at most 92, period rules as in the review) up to *n* cases per cell (default 20,
@@ -1344,10 +1347,10 @@ naming rules: [tools.md](../tools.md).
 
 | Tool | Route | Path |
 |---|---|---|
-| ED match review | `app_tools_encounter_review` | `/tools/encounter-review` (hospital list), `/tools/encounter-review/{id}/…` |
-| ED match validation | `app_tools_encounter_review` with `mode=validation` | the same hospital list, linking to `/tools/encounter-review/{id}/validation` |
+| ED match review | `app_tools_encounter_review` | `/tools/encounter-review` (data pool per hospital), `/tools/encounter-review/{id}/…` |
+| ED match validation | `app_tools_encounter_review` with `mode=validation` | the same entry with the validation counts per hospital, linking to `/tools/encounter-review/{id}/validation` |
 | Encounter data preparation | `app_tools_data_prep` | `/tools/data-prep`, `/tools/data-prep/key`, `/tools/data-prep/local-map`, `/tools/data-prep/download` |
-| Assignment conflicts (#1274, #1307) | `app_tools_encounter_assignments` | `/tools/encounter-assignments` (hospitals with grant `REVIEW`; administrators: every hospital with conflicts), `/tools/encounter-assignments/{id}` (open ambiguous and contradictory records of attaching schemas with their candidates and the two decisions, newest 200; deferred records read only below), `POST /tools/encounter-assignments/{id}/conflicts/{pendingId}/assign\|defer` (`app_tools_encounter_assignments_decide`) |
+| Assignment conflicts (#1274, #1307) | `app_tools_encounter_assignments` | `/tools/encounter-assignments` (data pool: open conflicts, records left unassigned for now and newest open conflict of each hospital with grant `REVIEW`; administrators: every hospital with conflicts; #1402), `/tools/encounter-assignments/{id}` (open ambiguous and contradictory records of attaching schemas with their candidates and the two decisions, newest 200; deferred records read only below), `POST /tools/encounter-assignments/{id}/conflicts/{pendingId}/assign\|defer` (`app_tools_encounter_assignments_decide`) |
 | PZC × MTS plausibility table (also needs `ROLE_ENCOUNTER_CATALOG_REVIEWER`, [above](#plausibility-table)) | `app_tools_encounter_plausibility*` | `/tools/encounter-plausibility`, `…/areas/new`, `…/areas/{code}/edit`, `…/areas/{code}/delete`, `…/snapshots/{id}`, `…/snapshots/{id}/{activate,retire,delete}` |
 
 There is no encounter entry in the main navigation anymore: descriptive figures are in Statistics

@@ -655,7 +655,8 @@ was removed) is rejected as `schema_unsupported`. Plugins only use the types und
 **Interface:** `ToolProviderInterface` (`src/Shared/Application/Navigation/Tool/`)
 
 **Registry:** `ToolRegistry`; consumers the Tools landing page `GET /tools` (`@Shared/tools/index.html.twig`),
-the main navigation entry (`SharedNavigationProvider`) and the Tools section of the sitemap
+the main navigation entry (`SharedNavigationProvider`), the Tools section of the sitemap and the "Related tools" box
+on the entry pages of the encounter tools (`relatedTools()`, `@Shared/tools/_related_tools.html.twig`, #1402)
 
 **Implementations:** `IndicationReviewToolProvider` (Allocation, indication matching review),
 `AllocationExportToolProvider` (Allocation, export of the own hospitals' allocations, #1633),

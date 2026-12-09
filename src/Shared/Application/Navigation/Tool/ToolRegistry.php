@@ -93,6 +93,20 @@ final readonly class ToolRegistry
     }
 
     /**
+     * The other tools about the given topic the current user may use, in the order of availableTools(), for a
+     * "related tools" box next to a tool (#1402).
+     *
+     * @return list<Tool>
+     */
+    public function relatedTools(string $toolKey, ToolTopic $topic): array
+    {
+        return array_values(array_filter(
+            $this->availableTools(),
+            static fn (Tool $tool): bool => $tool->key !== $toolKey && $tool->hasTopic($topic),
+        ));
+    }
+
+    /**
      * @param ToolTopic|null $topic only the tools about this topic; null for all tools
      *
      * @return list<ToolGroup>

@@ -116,6 +116,9 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertCount(4, $crawler->filter('[data-test="encounter-validation-item"]'));
         // Drawing changes no link.
         self::assertSame($before, $this->matchRows($this->hospital));
+        // The data pool of the validation counts the sample: 1 sample, 4 cases, 0 judged, 4 open, drawn today.
+        $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
+        self::assertSame([[$this->hospital->getName().' Latest sample 12.11.2026', '1', '0 of 4 0%', '4']], $this->poolRows());
 
         // Case 1, the automatic link: one question, one comparison with the sampled visit; the only other
         // visits (12:20, 18:00) lie outside the review window, so there is no alternative.
@@ -174,6 +177,13 @@ final class MatchValidationControllerTest extends WebTestCase
         // The overview adds up every sample per matcher version.
         $this->client->request(Request::METHOD_GET, $this->validationUrl());
         self::assertSelectorExists('[data-test="encounter-validation-combined"][data-version="'.MatchPlanner::VERSION.'"]');
+
+        // In the data pool all 4 cases are judged now and none is open.
+        $this->client->request(Request::METHOD_GET, '/tools/encounter-review', ['mode' => 'validation']);
+        self::assertSame(
+            [[$this->hospital->getName().' Latest sample 12.11.2026', '1', '4 of 4 100%', '0']],
+            $this->poolRows(),
+        );
     }
 
     /**
@@ -680,5 +690,17 @@ final class MatchValidationControllerTest extends WebTestCase
     private function validationUrl(): string
     {
         return '/tools/encounter-review/'.$this->hospital->getId().'/validation';
+    }
+
+    /**
+     * Cell texts of the data pool table on the last page, row by row.
+     *
+     * @return list<list<string>>
+     */
+    private function poolRows(): array
+    {
+        return array_values($this->client->getCrawler()->filter('[data-testid="encounter-pool-row"]')->each(
+            static fn (Crawler $row): array => array_values($row->filter('td .data-table-cell__value')->each(static fn (Crawler $cell): string => trim($cell->text()))),
+        ));
     }
 }

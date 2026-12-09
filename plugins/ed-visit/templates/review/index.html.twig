@@ -1,6 +1,7 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
 {% set page_title_key = validation ? 'encounter.validation.title' : 'encounter.review.title' %}
+{% set list_query = validation ? {mode: 'validation'} : {} %}
 
 {% block title %}{{ page_title_key|trans({}, 'encounter') }} - {{ parent() }}{% endblock %}
 
@@ -12,22 +13,78 @@
                 { label: t(page_title_key, {}, 'encounter') }
             ]" />
         </twig:block>
+        <twig:block name="context">
+            {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
+        </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
-    <div class="card">
-        <div class="card-body">
-            <p class="text-secondary">{{ 'encounter.review.intro'|trans({}, 'encounter') }}</p>
-            {% if hospitals is empty %}
-                <p class="text-secondary mb-0" data-test="encounter-review-no-hospitals">{{ 'encounter.review.no_hospitals'|trans({}, 'encounter') }}</p>
-            {% else %}
-                <div class="list-group" data-test="encounter-review-hospitals">
-                    {% for id, name in hospitals %}
-                        <a class="list-group-item list-group-item-action" href="{{ path(target_route, {id: id}) }}">{{ name }}</a>
-                    {% endfor %}
+    {% set d = 'encounter' %}
+    <div class="row row-cards">
+        <div class="col-lg-8">
+            <turbo-frame id="encounter-review-pool" data-turbo-action="advance">
+                <div data-test="{{ validation ? 'encounter-validation-pool' : 'encounter-review-pool' }}">
+                    <twig:DataTable
+                        mobileLayout="cards"
+                        mobilePrimaryColumn="name"
+                        mobileBreakpoint="sm"
+                        :paginator="paginator"
+                        paginationRoute="app_tools_encounter_review"
+                        :sortBy="sortBy"
+                        :orderBy="orderBy"
+                        :columns="columns"
+                        rowTestId="encounter-pool-row"
+                        emptyTitle="{{ search is not empty ? 'empty.filtered.title'|trans({}, 'shared') : 'encounter.review.no_hospitals'|trans({}, d) }}"
+                        emptyDescription="{{ search is not empty ? 'empty.filtered.description'|trans({}, 'shared') : '' }}"
+                        emptyIcon="{{ search is not empty ? 'tabler:filter-off' : 'tabler:building-hospital' }}"
+                    >
+                        <twig:block name="search">
+                            {{ include('@Shared/components/data_table/_search_form.html.twig', {
+                                form_id: 'encounter-review-pool-search',
+                                action: path('app_tools_encounter_review', list_query),
+                                frame: 'encounter-review-pool',
+                            }) }}
+                        </twig:block>
+                        <twig:block name="empty_actions">
+                            {% if search is not empty %}
+                                <a class="btn btn-primary" href="{{ path('app_tools_encounter_review', list_query|merge(data_table_view_query())) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                            {% endif %}
+                        </twig:block>
+                    </twig:DataTable>
                 </div>
-            {% endif %}
+            </turbo-frame>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="d-flex flex-column gap-3">
+                {% if validation %}
+                    {{ include('@Shared/tools/_status_card.html.twig', {
+                        segments: [
+                            {key: 'judged', value: totals.judged, color: '#2fb344', label: 'encounter.validation.pool.judged'|trans({}, d)},
+                            {key: 'open', value: totals.open, color: '#adb5bd', label: 'encounter.validation.pool.open'|trans({}, d)},
+                        ],
+                        total_label: 'encounter.validation.pool.cases'|trans({}, d),
+                        help: 'encounter.validation.pool.status_help'|trans({}, d),
+                        empty_text: 'encounter.validation.pool.no_samples'|trans({}, d),
+                        test_id: 'encounter-validation-pool-status',
+                    }) }}
+                {% else %}
+                    {{ include('@Shared/tools/_status_card.html.twig', {
+                        segments: [
+                            {key: 'automatic', value: totals.automatic, color: '#4299e1', label: 'encounter.review.pool.status_automatic'|trans({}, d)},
+                            {key: 'confirmed', value: totals.linked - totals.automatic, color: '#2fb344', label: 'encounter.review.pool.status_confirmed'|trans({}, d)},
+                            {key: 'proposed', value: totals.proposed, color: '#f59f00', label: 'encounter.review.pool.status_open_proposal'|trans({}, d)},
+                            {key: 'no_proposal', value: totals.no_proposal, color: '#adb5bd', label: 'encounter.review.pool.status_no_proposal'|trans({}, d)},
+                        ],
+                        total_label: 'encounter.review.pool.allocations'|trans({}, d),
+                        help: 'encounter.review.pool.status_help'|trans({}, d),
+                        empty_text: 'encounter.review.pool.no_allocations'|trans({}, d),
+                        test_id: 'encounter-review-pool-status',
+                    }) }}
+                {% endif %}
+                {{ include('@Shared/tools/_related_tools.html.twig', {tools: relatedTools, test_id: 'encounter-review-pool-related'}) }}
+            </div>
         </div>
     </div>
 {% endblock %}

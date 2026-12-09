@@ -405,6 +405,14 @@
         <source>tools.topic.encounters</source>
         <target>Behandlungsdaten</target>
       </trans-unit>
+      <trans-unit id="ToolsRelatedTitleDe" resname="tools.related.title">
+        <source>tools.related.title</source>
+        <target>Zugehörige Tools</target>
+      </trans-unit>
+      <trans-unit id="ToolsStatusTitleDe" resname="tools.status.title">
+        <source>tools.status.title</source>
+        <target>Gesamtstatus</target>
+      </trans-unit>
       <trans-unit id="ToolsTopicIndicationsDe" resname="tools.topic.indications">
         <source>tools.topic.indications</source>
         <target>Indikationen</target>

@@ -57,6 +57,38 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
+    public function poolOf(array $hospitalIds): array
+    {
+        if ([] === $hospitalIds) {
+            return [];
+        }
+
+        /** @var list<array{hospital_id: int|string, open: int|string, deferred: int|string, newest_open: ?string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            "SELECT hospital_id,
+                    COUNT(*) FILTER (WHERE status = 'open' AND kind IN (:kinds)) AS open,
+                    COUNT(*) FILTER (WHERE status = 'deferred') AS deferred,
+                    MAX(created_at) FILTER (WHERE status = 'open' AND kind IN (:kinds)) AS newest_open
+             FROM encounter_pending_assignment
+             WHERE hospital_id IN (:hospitals) AND (status = 'deferred' OR (status = 'open' AND kind IN (:kinds)))
+             GROUP BY hospital_id",
+            ['hospitals' => $hospitalIds, 'kinds' => self::CONFLICT_KINDS],
+            ['hospitals' => ArrayParameterType::INTEGER, 'kinds' => ArrayParameterType::STRING],
+        );
+
+        $pool = [];
+        foreach ($rows as $row) {
+            $pool[(int) $row['hospital_id']] = [
+                'open' => (int) $row['open'],
+                'deferred' => (int) $row['deferred'],
+                'newest_open' => null === $row['newest_open'] ? null : new \DateTimeImmutable($row['newest_open']),
+            ];
+        }
+
+        return $pool;
+    }
+
+    #[\Override]
     public function conflictsOf(int $hospitalId, int $limit): array
     {
         /** @var list<array{id: int|string, exchange_schema: string, record_id: string, kind: string, import_id: int|string, import_name: string, created_at: string, candidates: string}> $rows */

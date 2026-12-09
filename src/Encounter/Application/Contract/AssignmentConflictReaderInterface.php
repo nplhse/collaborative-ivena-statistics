@@ -22,6 +22,16 @@ interface AssignmentConflictReaderInterface
     public function countOf(int $hospitalId): int;
 
     /**
+     * Open conflicts, deferred records and the newest open conflict of each given hospital, for the data pool
+     * table of the tool (#1402). Hospitals without any record are missing from the result.
+     *
+     * @param list<int> $hospitalIds
+     *
+     * @return array<int, array{open: int, deferred: int, newest_open: ?\DateTimeImmutable}>
+     */
+    public function poolOf(array $hospitalIds): array;
+
+    /**
      * Newest first.
      *
      * @return list<AssignmentConflict>
