@@ -629,7 +629,7 @@ link to the match review ([extension point](../../02-architecture/extension-poin
 Numbers: only the share of linked visits and what derives from links changes, by keeping links that were lost before;
 a "previously confirmed" proposal counts as unlinked until confirmed.
 
-**Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD] --apply` (without `--apply` it only checks the options)
+**Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD] --apply` (without `--to` through yesterday; without `--apply` it only checks the options)
 prints counts only (including the new links and proposals the plausibility bonus decided). Synthetic encounters
 loaded by the fixtures are not matched until it runs.
 

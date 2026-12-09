@@ -50,6 +50,16 @@ final class MatchEncountersCommandTest extends KernelTestCase
         self::assertMatchesRegularExpression('/\s1\s+1\s+0\s+0\s+0\s/', $tester->getDisplay());
     }
 
+    public function testFromWithoutToRunsThroughYesterday(): void
+    {
+        self::bootKernel();
+        self::mockTime('2026-11-12 09:00:00');
+        $tester = $this->tester();
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => '1', '--from' => '2026-11-09']));
+        self::assertStringContainsString('would match hospital 1 from 2026-11-09 to 2026-11-11', (string) preg_replace('/\s+(?:!\s+)?/', ' ', $tester->getDisplay()));
+    }
+
     public function testRefusesAMissingHospitalOrPeriod(): void
     {
         self::bootKernel();

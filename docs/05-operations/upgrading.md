@@ -189,6 +189,7 @@ migrations), the Make targets and the composer scripts already pass it; the sche
 | `app:feedback:quarantine-summary` | needs `--apply`, which replaces `--dry-run` |
 | `app:encounter:match`, `app:encounter:learn-plausibility`, `app:encounter:retry-assignments`, `app:encounter:clean-up`, `app:encounter:mts-catalog:backfill-first-seen` | need `--apply` |
 | `app:encounter:delete-expired-source-files` | needs `--apply`, which replaces `--dry-run`; the daily scheduled job is unaffected |
+| `app:encounter:match`, `app:encounter:evaluate-matcher` | `--from` without `--to` now runs through yesterday (before: only the `--from` day), as in every command with a day range; pass `--to` for a single day |
 | `app:encounter:curation:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
 
 Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.

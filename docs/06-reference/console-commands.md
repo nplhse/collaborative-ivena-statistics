@@ -82,7 +82,7 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 ### Encounter
 
-Writing commands preview without `--apply`. `--hospital` is the integer hospital ID; `--from`/`--to` of the matcher commands are arrival days (`YYYY-MM-DD`, both inclusive, `--to` defaults to `--from`). Details: [../04-features/encounter/README.md](../04-features/encounter/README.md).
+Writing commands preview without `--apply`. `--hospital` is the integer hospital ID; `--from`/`--to` of the matcher commands are arrival days (`YYYY-MM-DD`, both inclusive; without `--to` through yesterday). Details: [../04-features/encounter/README.md](../04-features/encounter/README.md).
 
 | Command | Purpose |
 |---|---|
