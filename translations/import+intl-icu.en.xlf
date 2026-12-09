@@ -235,7 +235,7 @@
       </trans-unit>
       <trans-unit id="u4I7D4_" resname="title.import.new">
         <source>title.import.new</source>
-        <target>Create new Import</target>
+        <target>New import</target>
       </trans-unit>
       <trans-unit id="tBRiow3" resname="title.import.show">
         <source>title.import.show</source>
