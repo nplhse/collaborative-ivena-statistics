@@ -3529,3 +3529,28 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
 .kpi-sparkline-point:hover::after {
     opacity: 1;
 }
+
+/*
+ * Closed department context cards (#2385): label and figures share a line when they fit. Otherwise the figures move
+ * to their own line below the label, right-aligned, so the label is never truncated.
+ */
+.closed-department-feature-list__head {
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+}
+
+.closed-department-feature-list__label {
+    flex: 0 0 auto;
+    max-width: 100%;
+}
+
+.closed-department-feature-list__label > .text-truncate {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+}
+
+.closed-department-feature-list__figures {
+    flex: 1 0 auto;
+    max-width: 100%;
+}

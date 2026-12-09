@@ -3,10 +3,11 @@
 {% if rows is empty %}
     <p class="text-secondary small mb-0">{{ 'stats.closed_department.empty_section'|trans({}, 'statistics') }}</p>
 {% else %}
+    <div class="closed-department-feature-list">
     {% for row in rows %}
         <div class="{% if not loop.last %}mb-3{% else %}mb-0{% endif %}">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="d-flex align-items-center min-w-0">
+            <div class="d-flex justify-content-between align-items-center mb-1 closed-department-feature-list__head">
+                <span class="d-flex align-items-center min-w-0 closed-department-feature-list__label">
                     {% if showSwatch %}
                         <span class="legend me-2 {{ row.barClass }}"></span>
                     {% endif %}
@@ -18,9 +19,8 @@
                         {% endif %}
                     </span>
                 </span>
-                {# In narrow columns the change wraps below count and share first (large shrink factor), before the label
-                   is truncated, instead of overflowing the card (#954). #}
-                <span class="text-secondary text-end ms-2" style="flex: 0 100 auto;">
+                {# The figures move below the label when both do not fit on one line (#2385, styles in app.css). #}
+                <span class="text-secondary text-end closed-department-feature-list__figures">
                     <span class="text-nowrap">
                     {% if row.suppressionLabel ?? null %}
                     {{ row.suppressionLabel }}
@@ -71,4 +71,5 @@
             </div>
         </div>
     {% endfor %}
+    </div>
 {% endif %}
