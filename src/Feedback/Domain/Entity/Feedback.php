@@ -90,6 +90,15 @@ class Feedback implements \Stringable
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $messageFingerprint = null;
 
+    /** When an administrator marked the entry as answered; cleared when the entry is reopened. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $answeredAt = null;
+
+    /** Administrator who marked the entry as answered; cleared when the entry is reopened. */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $answeredBy = null;
+
     public function __construct()
     {
         $this->createdAt = Clock::get()->now();
@@ -230,11 +239,41 @@ class Feedback implements \Stringable
         return $this->status;
     }
 
+    /** Reopening an entry (status `new`) clears the answer, so it is no longer shown as answered. */
     public function setStatus(FeedbackStatus $status): static
     {
         $this->status = $status;
+        if (FeedbackStatus::NEW === $status) {
+            $this->answeredAt = null;
+            $this->answeredBy = null;
+        }
 
         return $this;
+    }
+
+    /** Marks the entry as answered: the status becomes `done` and the administrator and time are recorded. */
+    public function markAnswered(User $administrator, \DateTimeImmutable $at): static
+    {
+        $this->status = FeedbackStatus::DONE;
+        $this->answeredAt = $at;
+        $this->answeredBy = $administrator;
+
+        return $this;
+    }
+
+    public function isAnswered(): bool
+    {
+        return $this->answeredAt instanceof \DateTimeImmutable;
+    }
+
+    public function getAnsweredAt(): ?\DateTimeImmutable
+    {
+        return $this->answeredAt;
+    }
+
+    public function getAnsweredBy(): ?User
+    {
+        return $this->answeredBy;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

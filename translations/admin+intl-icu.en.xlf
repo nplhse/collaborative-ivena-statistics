@@ -3977,6 +3977,74 @@
         <source>import_quality.flash.nothing_to_reprocess</source>
         <target>No import of this period has rejected rows with this reason any more.</target>
       </trans-unit>
+      <trans-unit id="34e04b05db" resname="admin.feedback.reply.title">
+        <source>admin.feedback.reply.title</source>
+        <target>Reply</target>
+      </trans-unit>
+      <trans-unit id="5b7968a949" resname="admin.feedback.reply.intro">
+        <source>admin.feedback.reply.intro</source>
+        <target>Write the answer in your mail program. The text below tells the recipient which feedback you are answering; it contains the complete message.</target>
+      </trans-unit>
+      <trans-unit id="fb602a0d57" resname="admin.feedback.reply.recipient">
+        <source>admin.feedback.reply.recipient</source>
+        <target>Recipient</target>
+      </trans-unit>
+      <trans-unit id="4c14fb1614" resname="admin.feedback.reply.language">
+        <source>admin.feedback.reply.language</source>
+        <target>Language</target>
+      </trans-unit>
+      <trans-unit id="24e0f0bd9c" resname="admin.feedback.reply.subject">
+        <source>admin.feedback.reply.subject</source>
+        <target>Subject</target>
+      </trans-unit>
+      <trans-unit id="8672e1684b" resname="admin.feedback.reply.text">
+        <source>admin.feedback.reply.text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="70828f2cbf" resname="admin.feedback.reply.copy">
+        <source>admin.feedback.reply.copy</source>
+        <target>Copy text</target>
+      </trans-unit>
+      <trans-unit id="eb5c517220" resname="admin.feedback.reply.open_mail">
+        <source>admin.feedback.reply.open_mail</source>
+        <target>Open in mail program</target>
+      </trans-unit>
+      <trans-unit id="8032948cdd" resname="admin.feedback.reply.no_recipient">
+        <source>admin.feedback.reply.no_recipient</source>
+        <target>No email address: the guest did not leave one, or the account no longer exists. The feedback cannot be answered by email.</target>
+      </trans-unit>
+      <trans-unit id="db95ab0e32" resname="admin.feedback.reply.long_text">
+        <source>admin.feedback.reply.long_text</source>
+        <target>The text is too long for a mail link. The button opens the mail with recipient and subject and copies the text at the same time.</target>
+      </trans-unit>
+      <trans-unit id="dbe6c73eca" resname="admin.feedback.reply.copied_for_mail">
+        <source>admin.feedback.reply.copied_for_mail</source>
+        <target>Text copied, paste it into the mail.</target>
+      </trans-unit>
+      <trans-unit id="1d0785e083" resname="admin.feedback.reply.mark_hint">
+        <source>admin.feedback.reply.mark_hint</source>
+        <target>Once the answer is sent, mark the feedback as answered. Opening the mail program does not change the status.</target>
+      </trans-unit>
+      <trans-unit id="8e843b5fad" resname="admin.feedback.action.mark_answered">
+        <source>admin.feedback.action.mark_answered</source>
+        <target>Mark as answered</target>
+      </trans-unit>
+      <trans-unit id="9384ac35d5" resname="admin.feedback.field.answered_at">
+        <source>admin.feedback.field.answered_at</source>
+        <target>Answered</target>
+      </trans-unit>
+      <trans-unit id="bfdf0f1eee" resname="admin.feedback.field.answered_by">
+        <source>admin.feedback.field.answered_by</source>
+        <target>Answered by</target>
+      </trans-unit>
+      <trans-unit id="9150333d9a" resname="flash.admin.feedback.answered">
+        <source>flash.admin.feedback.answered</source>
+        <target>Feedback marked as answered.</target>
+      </trans-unit>
+      <trans-unit id="85c1e9b297" resname="flash.admin.feedback.not_answered">
+        <source>flash.admin.feedback.not_answered</source>
+        <target>The feedback was not changed: it is answered already or in the quarantine.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -23,7 +23,7 @@ or logs.
 | `APP_HASH_KEY` | Key of the stored case-ID hashes and analytics user keys | yes | yes | at least 32 characters; on upgrade the current `APP_SECRET` value, then never changed. Empty falls back to `APP_SECRET`. ADR 048 |
 | `DATABASE_URL` | Primary database (PostgreSQL) | yes | yes (password) | `postgresql://user:password@host:5432/db?serverVersion=18&charset=utf8` |
 | `MAILER_DSN` | Mail transport | yes | yes (credentials) | Symfony Mailer DSN; `.env` has `null://null`, locally Mailpit `smtp://127.0.0.1:1025` |
-| `APP_URL` | Public base URL for links in mail and exports | yes | no | HTTPS, no trailing slash; default empty |
+| `APP_URL` | Public base URL for links in mail and exports | yes | no | HTTPS, no trailing slash; default empty. Also closes the prepared feedback replies ([feedback](../04-features/feedback/README.md#replies)); empty leaves the URL out |
 | `MAILER_FROM` | Sender address of transactional mail | yes | no | default `no-reply@localhost` |
 
 ## Optional variables

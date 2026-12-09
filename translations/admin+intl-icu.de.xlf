@@ -3977,6 +3977,74 @@
         <source>import_quality.flash.nothing_to_reprocess</source>
         <target>Kein Import dieses Zeitraums hat noch abgelehnte Zeilen mit diesem Grund.</target>
       </trans-unit>
+      <trans-unit id="628fb5daad" resname="admin.feedback.reply.title">
+        <source>admin.feedback.reply.title</source>
+        <target>Antwort</target>
+      </trans-unit>
+      <trans-unit id="2d80bad055" resname="admin.feedback.reply.intro">
+        <source>admin.feedback.reply.intro</source>
+        <target>Schreiben Sie die Antwort in Ihrem Mailprogramm. Der Text unten zeigt der empfangenden Person, auf welches Feedback Sie antworten; er enthält die vollständige Nachricht.</target>
+      </trans-unit>
+      <trans-unit id="1081437ac4" resname="admin.feedback.reply.recipient">
+        <source>admin.feedback.reply.recipient</source>
+        <target>Empfänger</target>
+      </trans-unit>
+      <trans-unit id="f81d0f4564" resname="admin.feedback.reply.language">
+        <source>admin.feedback.reply.language</source>
+        <target>Sprache</target>
+      </trans-unit>
+      <trans-unit id="24eaf4f545" resname="admin.feedback.reply.subject">
+        <source>admin.feedback.reply.subject</source>
+        <target>Betreff</target>
+      </trans-unit>
+      <trans-unit id="acabd1ae63" resname="admin.feedback.reply.text">
+        <source>admin.feedback.reply.text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="19c7160b29" resname="admin.feedback.reply.copy">
+        <source>admin.feedback.reply.copy</source>
+        <target>Text kopieren</target>
+      </trans-unit>
+      <trans-unit id="b48d47a946" resname="admin.feedback.reply.open_mail">
+        <source>admin.feedback.reply.open_mail</source>
+        <target>Im Mailprogramm öffnen</target>
+      </trans-unit>
+      <trans-unit id="ee50a7f633" resname="admin.feedback.reply.no_recipient">
+        <source>admin.feedback.reply.no_recipient</source>
+        <target>Keine E-Mail-Adresse: Der Gast hat keine angegeben, oder das Konto besteht nicht mehr. Das Feedback kann nicht per E-Mail beantwortet werden.</target>
+      </trans-unit>
+      <trans-unit id="af6b7ec08f" resname="admin.feedback.reply.long_text">
+        <source>admin.feedback.reply.long_text</source>
+        <target>Der Text ist zu lang für einen Mail-Link. Die Schaltfläche öffnet die Mail mit Empfänger und Betreff und kopiert gleichzeitig den Text.</target>
+      </trans-unit>
+      <trans-unit id="df6a879176" resname="admin.feedback.reply.copied_for_mail">
+        <source>admin.feedback.reply.copied_for_mail</source>
+        <target>Text kopiert, fügen Sie ihn in die Mail ein.</target>
+      </trans-unit>
+      <trans-unit id="a046ae019b" resname="admin.feedback.reply.mark_hint">
+        <source>admin.feedback.reply.mark_hint</source>
+        <target>Markieren Sie das Feedback als beantwortet, sobald die Antwort gesendet ist. Das Öffnen des Mailprogramms ändert den Status nicht.</target>
+      </trans-unit>
+      <trans-unit id="ca1a3f0fb2" resname="admin.feedback.action.mark_answered">
+        <source>admin.feedback.action.mark_answered</source>
+        <target>Als beantwortet markieren</target>
+      </trans-unit>
+      <trans-unit id="c04bb73985" resname="admin.feedback.field.answered_at">
+        <source>admin.feedback.field.answered_at</source>
+        <target>Beantwortet</target>
+      </trans-unit>
+      <trans-unit id="b63ec7ee59" resname="admin.feedback.field.answered_by">
+        <source>admin.feedback.field.answered_by</source>
+        <target>Beantwortet von</target>
+      </trans-unit>
+      <trans-unit id="8ca0d17389" resname="flash.admin.feedback.answered">
+        <source>flash.admin.feedback.answered</source>
+        <target>Feedback als beantwortet markiert.</target>
+      </trans-unit>
+      <trans-unit id="13595d4c91" resname="flash.admin.feedback.not_answered">
+        <source>flash.admin.feedback.not_answered</source>
+        <target>Das Feedback wurde nicht geändert: Es ist bereits beantwortet oder in der Quarantäne.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

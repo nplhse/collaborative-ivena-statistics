@@ -1,0 +1,61 @@
+{#
+    Prepared reply to a feedback entry (#2395). The answer is written in the mail program; this card prepares
+    header, the complete message and closing. Inline styles keep the quote readable when the copied HTML is pasted
+    into a mail.
+#}
+{# reply: the prepared reply as FeedbackCrudController::configureResponseParameters() passes it #}
+<section class="card mt-4" data-testid="feedback-reply"
+         data-controller="copy-to-clipboard"
+         data-copy-to-clipboard-idle-class-value="btn-secondary"
+         data-copy-to-clipboard-success-class-value="btn-success">
+    <div class="card-header">
+        <h2 class="h5 mb-0"><i class="fas fa-reply me-1" aria-hidden="true"></i>{{ 'admin.feedback.reply.title'|trans({}, 'admin') }}</h2>
+    </div>
+    <div class="card-body">
+        <p class="text-body-secondary">{{ 'admin.feedback.reply.intro'|trans({}, 'admin') }}</p>
+
+        <dl class="row mb-3">
+            <dt class="col-sm-3">{{ 'admin.feedback.reply.recipient'|trans({}, 'admin') }}</dt>
+            <dd class="col-sm-9 text-break" data-testid="feedback-reply-recipient">{{ reply.recipient ?? '—' }}</dd>
+            <dt class="col-sm-3">{{ 'admin.feedback.reply.language'|trans({}, 'admin') }}</dt>
+            <dd class="col-sm-9" data-testid="feedback-reply-locale">{{ reply.locale|locale_name(app.request.locale)|default(reply.locale) }}</dd>
+            <dt class="col-sm-3">{{ 'admin.feedback.reply.subject'|trans({}, 'admin') }}</dt>
+            <dd class="col-sm-9 text-break" data-testid="feedback-reply-subject">{{ reply.subject }}</dd>
+        </dl>
+
+        <h3 class="h6">{{ 'admin.feedback.reply.text'|trans({}, 'admin') }}</h3>
+        <div class="border rounded p-3 mb-3 text-break" lang="{{ reply.locale }}" data-testid="feedback-reply-text" data-copy-to-clipboard-target="htmlSource">
+            <p style="margin:0 0 1em">{% for line in reply.header %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+            <blockquote style="margin:0 0 1em;padding:0 0 0 1em;border-left:3px solid #8c8c8c;white-space:pre-wrap;word-break:break-word">{{ reply.message }}</blockquote>
+            <p style="margin:0">{% for line in reply.closing %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+        </div>
+        {# Plain-text version for the clipboard: the fallback when the browser cannot copy HTML. #}
+        <textarea hidden readonly data-testid="feedback-reply-plain" data-copy-to-clipboard-target="source">{{ reply.plain_text }}</textarea>
+
+        {% if reply.recipient is null %}
+            <div class="alert alert-info" data-testid="feedback-reply-no-recipient">{{ 'admin.feedback.reply.no_recipient'|trans({}, 'admin') }}</div>
+        {% elseif not reply.mailto_carries_text %}
+            <p class="text-body-secondary small" data-testid="feedback-reply-long-text">{{ 'admin.feedback.reply.long_text'|trans({}, 'admin') }}</p>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-secondary" data-testid="feedback-reply-copy" data-copy-to-clipboard-target="button" data-action="copy-to-clipboard#copy">
+                <i class="far fa-copy" aria-hidden="true" data-copy-to-clipboard-target="defaultIcon"></i>
+                <i class="fas fa-check d-none" aria-hidden="true" data-copy-to-clipboard-target="successIcon"></i>
+                {{ 'admin.feedback.reply.copy'|trans({}, 'admin') }}
+            </button>
+            {% if reply.recipient is not null %}
+                <a class="btn btn-secondary" href="{{ reply.mailto_url }}" data-testid="feedback-reply-mail"
+                    {% if not reply.mailto_carries_text %} data-action="copy-to-clipboard#copy" data-copy-to-clipboard-notice-param="true"{% endif %}>
+                    <i class="far fa-envelope" aria-hidden="true"></i>
+                    {{ 'admin.feedback.reply.open_mail'|trans({}, 'admin') }}
+                </a>
+            {% endif %}
+            <span class="text-success d-none" role="status" data-testid="feedback-reply-copied" data-copy-to-clipboard-target="notice">{{ 'admin.feedback.reply.copied_for_mail'|trans({}, 'admin') }}</span>
+        </div>
+
+        {% if not answered|default(false) %}
+            <p class="text-body-secondary small mt-3 mb-0">{{ 'admin.feedback.reply.mark_hint'|trans({}, 'admin') }}</p>
+        {% endif %}
+    </div>
+</section>
