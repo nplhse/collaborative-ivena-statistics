@@ -3,26 +3,25 @@
 {% block title %}{{ 'hospital_assignment_request.title.new'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('title.hospitals.my', {}, 'allocation'), path: path('app_hospitals_index') },
-                { label: t('hospital_assignment_request.title.list', {}, 'allocation'), path: path('app_hospital_assignment_request_index') },
-                { label: t('hospital_assignment_request.title.new', {}, 'allocation') }
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'hospital_assignment_request.title.new'|trans({}, 'allocation') }}</h2>
-                    <div class="text-body-secondary mt-1">{{ 'hospital_assignment_request.intro'|trans({}, 'allocation') }}</div>
-                </div>
-                <div class="col-auto ms-auto">
-                    <twig:Content:HelpLink key="start.hospital_access" />
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader
+        :title="'hospital_assignment_request.title.new'|trans({}, 'allocation')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('title.hospitals.my', {}, 'allocation'), path: path('app_hospitals_index') },
+                    { label: t('hospital_assignment_request.title.list', {}, 'allocation'), path: path('app_hospital_assignment_request_index') },
+                    { label: t('hospital_assignment_request.title.new', {}, 'allocation') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">{{ 'hospital_assignment_request.intro'|trans({}, 'allocation') }}</div>
+        </twig:block>
+        <twig:block name="utilityActions">
+            <twig:Content:HelpLink key="start.hospital_access" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

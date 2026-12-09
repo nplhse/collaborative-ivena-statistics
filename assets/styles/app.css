@@ -316,7 +316,7 @@
 
 /* The list's search field (DataTable `search` block, #954): at the start of the header, sorting and columns stay on its right. */
 .data-table-header > .data-table-search {
-    flex: 1 1 10rem;
+    flex: 1 1 8rem;
     min-width: 0;
     max-width: 20rem;
 }
@@ -331,6 +331,26 @@
     .data-table-header--bulk .data-table-bulk-selection,
     .data-table-header--bulk .data-table-header__actions {
         margin-block: 0;
+    }
+}
+
+/* Phones: sorting and columns show only their icons, so they stay beside the search field; the button keeps its
+   aria-label and title (#954). */
+@media (max-width: 575.98px) {
+    .data-table-toolbar .data-table-toolbar__label {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    .data-table-toolbar .btn:has(> .data-table-toolbar__label) .icon {
+        margin: 0;
     }
 }
 

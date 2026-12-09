@@ -10,19 +10,22 @@
 {% block title %}{{ titleKey|trans({}, 'research') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
-                { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
-                { label: t(titleKey, {}, 'research') }
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <h2 class="page-title">{{ titleKey|trans({}, 'research') }}</h2>
+    <twig:PageHeader
+        :title="titleKey|trans({}, 'research')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
+                    { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
+                    { label: t(titleKey, {}, 'research') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
             <div class="text-body-secondary mt-1">{{ 'data_request.form.intro'|trans({}, 'research') }}</div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

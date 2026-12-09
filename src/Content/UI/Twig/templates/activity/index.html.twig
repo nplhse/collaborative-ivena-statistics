@@ -3,22 +3,18 @@
 {% block title %}{{ 'title.activity'|trans({}, 'content') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.activity', {}, 'shared') }
-        ]" />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'title.activity'|trans({}, 'content') }}</h2>
-                    <div class="text-body-secondary mt-1">
-                        {{ 'activity.timeline.subtitle'|trans({}, 'content') }}
-                    </div>
-                </div>
+    <twig:PageHeader :title="'title.activity'|trans({}, 'content')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.activity', {}, 'shared') }
+            ]" />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">
+                {{ 'activity.timeline.subtitle'|trans({}, 'content') }}
             </div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

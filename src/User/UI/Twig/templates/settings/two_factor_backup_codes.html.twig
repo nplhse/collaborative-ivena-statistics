@@ -3,23 +3,18 @@
 {% block title %}{{ 'title.settings.two_factor_backup_codes'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
-                { label: t('title.settings.security', {}, 'user'), path: path('app_settings_security') },
-                { label: t('title.settings.two_factor', {}, 'user'), path: path('app_settings_two_factor') },
-                { label: t('title.settings.two_factor_backup_codes', {}, 'user') },
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'title.settings.two_factor_backup_codes'|trans({}, 'user') }}</h2>
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader :title="'title.settings.two_factor_backup_codes'|trans({}, 'user')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
+                    { label: t('title.settings.security', {}, 'user'), path: path('app_settings_security') },
+                    { label: t('title.settings.two_factor', {}, 'user'), path: path('app_settings_two_factor') },
+                    { label: t('title.settings.two_factor_backup_codes', {}, 'user') },
+                ]"
+            />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_body %}

@@ -3,29 +3,25 @@
 {% block title %}{{ 'title.blog'|trans({}, 'content') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('link.blog', {}, 'shared'), path: path('app_blog_index') },
-                { label: t(list_title, list_title_params|default({}), 'content') }
-            ]"
-        />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ list_title|trans(list_title_params|default({}), 'content') }}</h2>
-                    <div class="text-body-secondary mt-1">
-                        {{ 'blog.list.range_of_total'|trans({
-                            first: paginator.firstItemNumber|default(0),
-                            last: paginator.lastItemNumber|default(0),
-                            total: paginator.totalItems|default(0),
-                        }, 'content') }}
-                    </div>
-                </div>
+    <twig:PageHeader :title="list_title|trans(list_title_params|default({}), 'content')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('link.blog', {}, 'shared'), path: path('app_blog_index') },
+                    { label: t(list_title, list_title_params|default({}), 'content') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">
+                {{ 'blog.list.range_of_total'|trans({
+                    first: paginator.firstItemNumber|default(0),
+                    last: paginator.lastItemNumber|default(0),
+                    total: paginator.totalItems|default(0),
+                }, 'content') }}
             </div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_body %}
