@@ -16,8 +16,6 @@ interface AdministrativeUserService
 
     public function isIdentityTaken(string $username, string $email): bool;
 
-    public function findByUsername(string $username): ?User;
-
     public function findById(int $id): ?User;
 
     public function countAdministrators(): int;
