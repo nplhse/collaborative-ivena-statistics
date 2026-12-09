@@ -5,30 +5,26 @@
 {% block title %}{{ objectTitle }} - {{ 'data_catalog.title'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="help_breadcrumbs()|merge([
-                    { label: t('data_catalog.title', {}, 'allocation'), path: path('app_help_data_catalog_index') },
-                    { label: objectTitle }
-                ])"
-        />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ objectTitle }}</h2>
-                    <div class="text-body-secondary mt-1">{{ object.descriptionKey|trans({}, object.domain) }}</div>
-                    <div class="mt-2 d-flex flex-wrap gap-2 small">
-                        <span class="badge bg-secondary-lt">{{ 'data_catalog.variable_count'|trans({count: object.variableCount}, 'allocation') }}</span>
-                        <span class="badge {{ object.contributedByPlugin ? 'bg-purple-lt' : 'bg-blue-lt' }}">
-                            {{ (object.contributedByPlugin ? 'data_catalog.origin.plugin' : 'data_catalog.origin.core')|trans({}, 'allocation') }}
-                        </span>
-                        <code class="small">{{ object.table }}</code>
-                    </div>
-                </div>
+    <twig:PageHeader :title="objectTitle">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="help_breadcrumbs()|merge([
+                        { label: t('data_catalog.title', {}, 'allocation'), path: path('app_help_data_catalog_index') },
+                        { label: objectTitle }
+                    ])"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">{{ object.descriptionKey|trans({}, object.domain) }}</div>
+            <div class="mt-2 d-flex flex-wrap gap-2 small">
+                <span class="badge bg-secondary-lt">{{ 'data_catalog.variable_count'|trans({count: object.variableCount}, 'allocation') }}</span>
+                <span class="badge {{ object.contributedByPlugin ? 'bg-purple-lt' : 'bg-blue-lt' }}">
+                    {{ (object.contributedByPlugin ? 'data_catalog.origin.plugin' : 'data_catalog.origin.core')|trans({}, 'allocation') }}
+                </span>
+                <code class="small">{{ object.table }}</code>
             </div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

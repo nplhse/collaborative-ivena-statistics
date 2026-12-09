@@ -3,24 +3,20 @@
 {% block title %}{{ 'title.glossary.index'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="help_breadcrumbs()|merge([
-                    { label: t('title.glossary.index', {}, 'allocation') }
-                ])"
-        />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'title.glossary.index'|trans({}, 'allocation') }}</h2>
-                    <div class="text-body-secondary mt-1">
-                        {{ 'catalog.glossary.index.subtitle'|trans({}, 'allocation') }}
-                    </div>
-                </div>
+    <twig:PageHeader :title="'title.glossary.index'|trans({}, 'allocation')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="help_breadcrumbs()|merge([
+                        { label: t('title.glossary.index', {}, 'allocation') }
+                    ])"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">
+                {{ 'catalog.glossary.index.subtitle'|trans({}, 'allocation') }}
             </div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

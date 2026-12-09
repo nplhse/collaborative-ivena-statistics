@@ -11,41 +11,40 @@
 {% block title %}{{ 'title.indication.review_raw'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    {% import _self as review %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('title.indication.review_worklist', {}, 'allocation'), path: path('app_tools_indication_review') },
-                { label: t('title.indication.review_raw', {}, 'allocation') }
-            ]"
-        />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'title.indication.review_raw_named'|trans(({'%name%': raw.name, '%code%': raw.code}), 'allocation') }}</h2>
-                    <p class="text-secondary mt-1">
-                        <span class="badge bg-secondary-lt">{{ ('indication.review.status.' ~ raw.reviewStatus.value)|trans({}, 'allocation') }}</span>
-                    </p>
-                </div>
-                <div class="col-auto d-flex align-items-center gap-2">
-                    {% if can_edit_match and raw.reviewStatus.value in ['ignored', 'not_matchable'] %}
-                        {{ form_widget(form.reopen, {
-                            label: review.button_label('tabler:refresh', 'btn.indication.reopen'|trans({}, 'allocation')),
-                            label_html: true,
-                            translation_domain: false,
-                            attr: {class: 'btn', form: 'indication-raw-review-form'},
-                        }) }}
-                    {% endif %}
-                    <a href="{{ path('app_tools_indication_review_skip', {publicId: raw.publicId, segment: context.segment.value, search: context.search}) }}" class="btn">
-                        {{ 'btn.indication.skip'|trans({}, 'allocation') }}
-                        <twig:ux:icon name="tabler:player-skip-forward" class="w-3 h-3 ms-1" />
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader
+        :title="'title.indication.review_raw_named'|trans(({'%name%': raw.name, '%code%': raw.code}), 'allocation')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                    { label: t('title.indication.review_worklist', {}, 'allocation'), path: path('app_tools_indication_review') },
+                    { label: t('title.indication.review_raw', {}, 'allocation') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <p class="text-secondary mt-1 mb-0">
+                <span class="badge bg-secondary-lt">{{ ('indication.review.status.' ~ raw.reviewStatus.value)|trans({}, 'allocation') }}</span>
+            </p>
+        </twig:block>
+        <twig:block name="actions">
+            {# Inside a component block _self is the component's template; import this page's macros by name. #}
+            {% import '@Allocation/indications/review_raw.html.twig' as review %}
+            {% if can_edit_match and raw.reviewStatus.value in ['ignored', 'not_matchable'] %}
+                {{ form_widget(form.reopen, {
+                    label: review.button_label('tabler:refresh', 'btn.indication.reopen'|trans({}, 'allocation')),
+                    label_html: true,
+                    translation_domain: false,
+                    attr: {class: 'btn', form: 'indication-raw-review-form'},
+                }) }}
+            {% endif %}
+            <a href="{{ path('app_tools_indication_review_skip', {publicId: raw.publicId, segment: context.segment.value, search: context.search}) }}" class="btn">
+                {{ 'btn.indication.skip'|trans({}, 'allocation') }}
+                <twig:ux:icon name="tabler:player-skip-forward" class="w-3 h-3 ms-1" />
+            </a>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

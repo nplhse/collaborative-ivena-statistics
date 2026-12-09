@@ -3,22 +3,18 @@
 {% block title %}{{ 'data_catalog.title'|trans({}, 'allocation') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="help_breadcrumbs()|merge([
-                    { label: t('data_catalog.title', {}, 'allocation') }
-                ])"
-        />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'data_catalog.title'|trans({}, 'allocation') }}</h2>
-                    <div class="text-body-secondary mt-1">{{ 'data_catalog.subtitle'|trans({}, 'allocation') }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader :title="'data_catalog.title'|trans({}, 'allocation')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="help_breadcrumbs()|merge([
+                        { label: t('data_catalog.title', {}, 'allocation') }
+                    ])"
+            />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-body-secondary mt-1">{{ 'data_catalog.subtitle'|trans({}, 'allocation') }}</div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

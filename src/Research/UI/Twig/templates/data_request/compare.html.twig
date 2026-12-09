@@ -3,20 +3,23 @@
 {% block title %}{{ 'data_request.compare.title'|trans({}, 'research') }} - {{ version.title }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
-                { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
-                { label: t('data_request.title.show', {}, 'research'), path: path('app_data_requests_show', {publicId: dataRequest.publicIdString}) },
-                { label: t('data_request.compare.title', {}, 'research') }
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <h2 class="page-title">{{ 'data_request.compare.title'|trans({}, 'research') }}</h2>
+    <twig:PageHeader
+        :title="'data_request.compare.title'|trans({}, 'research')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
+                    { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
+                    { label: t('data_request.title.show', {}, 'research'), path: path('app_data_requests_show', {publicId: dataRequest.publicIdString}) },
+                    { label: t('data_request.compare.title', {}, 'research') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
             <div class="text-secondary mt-1">{{ version.title }}</div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

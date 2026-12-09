@@ -59,7 +59,7 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('a.nav-link:contains("Most frequent")'));
         self::assertCount(0, $crawler->filter('.badge.text-decoration-none'));
         // The search submits itself.
-        $searchForm = $crawler->filter('[data-controller="autosubmit"]');
+        $searchForm = $crawler->filter('[data-controller~="autosubmit"]');
         self::assertCount(1, $searchForm->filter('input[type="search"]'));
         self::assertCount(0, $searchForm->filter('button[type="submit"]'));
     }

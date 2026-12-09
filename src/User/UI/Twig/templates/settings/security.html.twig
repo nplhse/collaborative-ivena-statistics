@@ -3,21 +3,16 @@
 {% block title %}{{ 'title.settings.security'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
-                { label: t('title.settings.security', {}, 'user') },
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'title.settings.security'|trans({}, 'user') }}</h2>
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader :title="'title.settings.security'|trans({}, 'user')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
+                    { label: t('title.settings.security', {}, 'user') },
+                ]"
+            />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% macro status_badge(on, test) %}

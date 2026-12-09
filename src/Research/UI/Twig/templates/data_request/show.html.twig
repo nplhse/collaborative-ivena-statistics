@@ -27,23 +27,27 @@
 {% endmacro %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
-                { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
-                { label: t('data_request.title.show', {}, 'research') }
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <h2 class="page-title" data-testid="data-request-title">{{ version.title }}</h2>
+    <twig:PageHeader
+        :title="version.title"
+        titleTestId="data-request-title"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('my_requests.title', {}, 'shared'), path: path('app_my_requests') },
+                    { label: t('data_request.title.list', {}, 'research'), path: path('app_data_requests') },
+                    { label: t('data_request.title.show', {}, 'research') }
+                ]"
+            />
+        </twig:block>
+        <twig:block name="context">
             <div class="list-inline list-inline-dots text-secondary mt-1" data-testid="data-request-meta">
                 <twig:AdminObjectId :id="dataRequest.id" />
                 <div class="list-inline-item">{{ include('@Research/data_request/_status_badge.html.twig') }}</div>
                 <div class="list-inline-item" data-testid="data-request-applicant">{{ include('@Research/data_request/_user.html.twig', {person: dataRequest.requester}) }}</div>
             </div>
-        </div>
-    </div>
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

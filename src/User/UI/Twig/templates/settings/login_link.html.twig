@@ -3,22 +3,17 @@
 {% block title %}{{ 'label.settings.login_link'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs
-            :items="[
-                { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
-                { label: t('title.settings.security', {}, 'user'), path: path('app_settings_security') },
-                { label: t('label.settings.login_link', {}, 'user') },
-            ]"
-        />
-        <div class="page-header d-print-none">
-            <div class="row g-2 align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'label.settings.login_link'|trans({}, 'user') }}</h2>
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader :title="'label.settings.login_link'|trans({}, 'user')">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs
+                :items="[
+                    { label: t('title.settings', {}, 'user'), path: path('app_settings_index') },
+                    { label: t('title.settings.security', {}, 'user'), path: path('app_settings_security') },
+                    { label: t('label.settings.login_link', {}, 'user') },
+                ]"
+            />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_body %}

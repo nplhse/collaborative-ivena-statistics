@@ -3,41 +3,39 @@
 {% block title %}{{ 'tools.title'|trans({}, 'shared') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.tools', {}, 'shared') }
-        ]" />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ 'tools.title'|trans({}, 'shared') }}</h2>
-                    <div class="text-secondary mt-1">{{ 'tools.intro'|trans({}, 'shared') }}</div>
-                </div>
-                {% if topics|length > 1 %}
-                    <div class="col-12 col-md-auto mt-3 mt-md-0">
-                        <div class="dropdown" data-testid="tools-topic-filter">
-                            <button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-testid="tools-topic-toggle">
-                                <twig:ux:icon name="tabler:tag" class="icon" />
-                                {{ 'tools.topic.filter_label'|trans({}, 'shared') }}:
-                                {{ topic ? topic.labelKey|trans({}, 'shared') : 'tools.topic.all'|trans({}, 'shared') }}
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end">
-                                <a class="dropdown-item{{ topic is null ? ' active' : '' }}" href="{{ path('app_tools_index') }}" {% if topic is null %}aria-current="true"{% endif %} data-testid="tools-topic-option" data-tools-topic="">
-                                    {{ 'tools.topic.all'|trans({}, 'shared') }}
-                                </a>
-                                {% for option in topics %}
-                                    <a class="dropdown-item{{ option == topic ? ' active' : '' }}" href="{{ path('app_tools_index', {topic: option.value}) }}" {% if option == topic %}aria-current="true"{% endif %} data-testid="tools-topic-option" data-tools-topic="{{ option.value }}">
-                                        {{ option.labelKey|trans({}, 'shared') }}
-                                    </a>
-                                {% endfor %}
-                            </div>
-                        </div>
+    <twig:PageHeader
+        :title="'tools.title'|trans({}, 'shared')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.tools', {}, 'shared') }
+            ]" />
+        </twig:block>
+        <twig:block name="context">
+            <div class="text-secondary mt-1">{{ 'tools.intro'|trans({}, 'shared') }}</div>
+        </twig:block>
+        <twig:block name="actions">
+            {% if topics|length > 1 %}
+                <div class="dropdown" data-testid="tools-topic-filter">
+                    <button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-testid="tools-topic-toggle">
+                        <twig:ux:icon name="tabler:tag" class="icon" />
+                        {{ 'tools.topic.filter_label'|trans({}, 'shared') }}:
+                        {{ topic ? topic.labelKey|trans({}, 'shared') : 'tools.topic.all'|trans({}, 'shared') }}
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        <a class="dropdown-item{{ topic is null ? ' active' : '' }}" href="{{ path('app_tools_index') }}" {% if topic is null %}aria-current="true"{% endif %} data-testid="tools-topic-option" data-tools-topic="">
+                            {{ 'tools.topic.all'|trans({}, 'shared') }}
+                        </a>
+                        {% for option in topics %}
+                            <a class="dropdown-item{{ option == topic ? ' active' : '' }}" href="{{ path('app_tools_index', {topic: option.value}) }}" {% if option == topic %}aria-current="true"{% endif %} data-testid="tools-topic-option" data-tools-topic="{{ option.value }}">
+                                {{ option.labelKey|trans({}, 'shared') }}
+                            </a>
+                        {% endfor %}
                     </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+                </div>
+            {% endif %}
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

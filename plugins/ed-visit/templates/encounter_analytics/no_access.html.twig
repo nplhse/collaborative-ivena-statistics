@@ -10,16 +10,17 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
-            { label: t('stats.encounter.heading', {}, 'statistics') }
-        ]" />
-        <div class="page-header d-print-none">
-            <div class="page-pretitle">{{ 'stats.encounter.pretitle'|trans({}, 'statistics') }}</div>
-            <h2 class="page-title mb-0">{{ 'stats.encounter.heading'|trans({}, 'statistics') }}</h2>
-        </div>
-    </div>
+    <twig:PageHeader
+        :pretitle="'stats.encounter.pretitle'|trans({}, 'statistics')"
+        :title="'stats.encounter.heading'|trans({}, 'statistics')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
+                { label: t('stats.encounter.heading', {}, 'statistics') }
+            ]" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
