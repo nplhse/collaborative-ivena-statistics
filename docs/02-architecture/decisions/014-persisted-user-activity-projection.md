@@ -1,45 +1,47 @@
-# ADR 014: Persistierte User-Activity-Projektion
+# ADR 014: Persisted user activity projection
 
 **Status:** accepted
 
 ## Context
 
-Das öffentliche Nutzerprofil zeigte einen Activity-Feed, der bei jedem Request aus Import-, Content- und User-Daten rekonstruiert wurde (Meilensteine per Rang, Posts, Kommentare, Join-Datum). Das skaliert schlecht, vermischt Read-Model und Fachquellen und kann Hospital-Zuordnungen (Grants, Owner-Wechsel) nicht historisch abbilden.
+The public user profile showed an activity feed that was rebuilt on every request from import, content and user data (milestones by rank, posts, comments, join date). This scales badly, mixes the read model with the source data and cannot represent hospital assignments (grants, owner changes) historically.
 
-Das Projekt hat bereits Application Events als einfache Klassen mit `EventDispatcherInterface` nach erfolgreichem Flush — keine Domain-Event-Infrastruktur, kein Outbox, kein Event Sourcing. Messenger bleibt für Jobs (Import, Projection-Rebuild, Mail) reserviert.
+The project already has application events as plain classes, dispatched with `EventDispatcherInterface` after a successful flush: no domain event infrastructure, no outbox, no event sourcing. Messenger stays reserved for jobs (import, projection rebuild, mail).
 
 ## Decision
 
-Persistierte Read-Side-Projektion `user_activity` im User-Context:
+A persisted read-side projection `user_activity` in the User context:
 
-- Append-only Entity mit Unique-`deduplicationKey` und Feed-Index `(user_id, occurred_at DESC, id DESC)`
-- Schreib-API: Cross-Context-Port `UserActivityRecorderInterface` (ADR 009). Produzierende Contexts dispatchen eigene Application Events; ihre Subscriber rufen den Port auf. Es entsteht keine neue Kante User → Import/Content.
-- Live-Events synchron **nach** Commit/Flush, analog `UserRegistered`. `UserRegistered` ist der einzige JOINED-Trigger (auch nach EasyAdmin-User-Create).
-- Einmaliger idempotenter Backfill (`app:user-activity:backfill`, Default dry-run, Schreiben nur mit `--apply`). Historische Owner-Wechsel kommen aus der Import-Chronologie (Importeur-Segmente), nicht aus dem Audit-Log.
-- Das Profil liest ausschließlich `user_activity` (Keyset-Pagination, JOINED zuletzt). Sidebar-Kennzahlen bleiben über Count-Ports.
+- Append-only entity with a unique `deduplicationKey` and the feed index `(user_id, occurred_at DESC, id DESC)`
+- Write API: the cross-context port `UserActivityRecorderInterface` (ADR 009). Producing contexts dispatch their own application events; their subscribers call the port. No new dependency User → Import/Content arises.
+- Live events synchronously **after** commit/flush, like `UserRegistered`. `UserRegistered` is the only JOINED trigger (also after a user is created in EasyAdmin).
+- A one-time idempotent backfill (`app:user-activity:backfill`, dry run by default, writes only with `--apply`). Historical owner changes come from the import chronology (importer segments), not from the audit log.
+- The profile reads only `user_activity` (keyset pagination, JOINED last). Sidebar figures stay on count ports.
 
-Activity ist **keine** Source of Truth für Zuordnungen oder Importzahlen.
+Activity is **not** a source of truth for assignments or import counts.
+
+> **Note (v0.4-beta):** the backfill has run on every supported installation; `app:user-activity:backfill` was removed with the console command audit (#953). The deduplication keys it used remain the keys of the live events.
 
 ## Consequences
 
 **Positive:**
 
-- Profil-Feed ist eine einfache Keyset-Query
-- Live-Events und Backfill teilen dieselben Dedup-Keys (keine Duplikate)
-- Context-Grenzen bleiben über Ports erhalten
+- The profile feed is a simple keyset query
+- Live events and the backfill share the same deduplication keys (no duplicates)
+- Context boundaries stay intact through ports
 
 **Negative:**
 
-- Feed kann hinter der Fachwelt zurückbleiben, wenn ein Dispatch-Punkt fehlt
-- Owner-Historie aus dem Backfill ist eine Heuristik (Importeur-Wechsel ≠ formales Ownership)
-- Gelöschte Grants lassen sich historisch nicht rekonstruieren; tote Links zu gelöschten Kliniken/Beiträgen bleiben in Snapshots
+- The feed can lag behind the source data when a dispatch point is missing
+- The owner history from the backfill is a heuristic (a change of importer ≠ formal ownership)
+- Deleted grants cannot be reconstructed historically; dead links to deleted hospitals or posts remain in snapshots
 
 ## Alternatives
 
-- **Weiter live rekonstruieren** — rejected; teuer und unvollständig für Hospital-Historie
-- **Event Sourcing / Outbox / neue Queue nur für Activity** — rejected; unverhältnismäßig zum bestehenden Application-Event-Muster
-- **Doctrine-Lifecycle (`postPersist`/`postUpdate`) als Fachhook** — rejected; vermischt Persistenz mit Bedeutung
-- **Audit-Log als Owner-Historie** — rejected; Audit bleibt getrennt und ist nicht für den öffentlichen Feed gedacht
+- **Keep rebuilding live** — rejected; expensive and incomplete for the hospital history
+- **Event sourcing / outbox / a new queue only for activity** — rejected; out of proportion to the existing application event pattern
+- **Doctrine lifecycle (`postPersist`/`postUpdate`) as a domain hook** — rejected; mixes persistence with meaning
+- **Audit log as owner history** — rejected; the audit log stays separate and is not meant for the public feed
 
 ## References
 
