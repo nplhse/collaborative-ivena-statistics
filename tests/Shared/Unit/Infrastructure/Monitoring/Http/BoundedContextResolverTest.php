@@ -21,7 +21,7 @@ final class BoundedContextResolverTest extends TestCase
     {
         self::assertSame(
             'Statistics',
-            $this->resolver->resolveFromController('App\\Statistics\\UI\\Http\\Controller\\DashboardController::index'),
+            $this->resolver->resolveFromController(\App\Statistics\UI\Http\Controller\DashboardController::class.'::index'),
         );
     }
 

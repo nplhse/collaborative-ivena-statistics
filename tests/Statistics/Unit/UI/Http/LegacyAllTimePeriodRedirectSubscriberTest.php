@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  */
 final class LegacyAllTimePeriodRedirectSubscriberTest extends TestCase
 {
-    private const string STATISTICS_CONTROLLER = 'App\\Statistics\\UI\\Http\\Controller\\TopListsController::index';
+    private const string STATISTICS_CONTROLLER = \App\Statistics\UI\Http\Controller\TopListsController::class.'::index';
 
     public function testRedirectsPeriodAllTimeToAllAndKeepsOtherParameters(): void
     {
@@ -36,7 +36,7 @@ final class LegacyAllTimePeriodRedirectSubscriberTest extends TestCase
     {
         $response = $this->dispatch(
             Request::create('/statistics/benchmarking?scope=public&period=year&year=2025&comparison_period=all_time'),
-            'App\\Statistics\\Benchmarking\\UI\\Http\\Controller\\BenchmarkingController::index',
+            \App\Statistics\Benchmarking\UI\Http\Controller\BenchmarkingController::class.'::index',
         );
 
         self::assertInstanceOf(RedirectResponse::class, $response);
@@ -68,7 +68,7 @@ final class LegacyAllTimePeriodRedirectSubscriberTest extends TestCase
         yield 'POST is not redirected' => [Request::create('/statistics/?period=all_time', Request::METHOD_POST), self::STATISTICS_CONTROLLER];
         yield 'other context keeps its own period values' => [
             Request::create('/admin/?period=all_time'),
-            'App\\Admin\\UI\\Http\\Controller\\DashboardController::index',
+            \App\Admin\UI\Http\Controller\DashboardController::class.'::index',
         ];
     }
 
