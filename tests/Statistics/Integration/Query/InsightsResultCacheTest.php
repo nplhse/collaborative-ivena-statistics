@@ -88,6 +88,13 @@ final class InsightsResultCacheTest extends DatabaseKernelTestCase
         );
     }
 
+    public function testTopEntitiesRejectAnUnknownEntityClass(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        self::getContainer()->get(ProjectionTopEntityQuery::class)->fetchTopAggregates(null, null, null, 10, 'specialityId', 'App\\NoSuchEntity');
+    }
+
     public function testCountsComeFromTheCacheUntilTheProjectionChanges(): void
     {
         $count = fn (): int => self::getContainer()->get(ProjectionTimeSeriesQuery::class)->countCreatedInPeriod(new \DateTimeImmutable(self::FROM), new \DateTimeImmutable(self::TO), null);
