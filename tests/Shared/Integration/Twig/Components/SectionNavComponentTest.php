@@ -91,4 +91,18 @@ final class SectionNavComponentTest extends KernelTestCase
         self::assertSame(['Manage access'], $dropdown->filter('.dropdown-header')->each(static fn ($n): string => trim($n->text())));
         self::assertSame('Address', trim($dropdown->filter('.section-nav__current')->text()));
     }
+
+    public function testWithoutAnActiveEntryTheDropdownButtonShowsTheLabel(): void
+    {
+        $items = array_map(static function (array $item): array {
+            unset($item['active']);
+
+            return $item;
+        }, $this->threeTabs());
+
+        $crawler = $this->renderTwigComponent('SectionNav', ['items' => $items, 'label' => 'Sections'])->crawler();
+
+        self::assertSame('Sections', trim($crawler->filter('.section-nav__current')->text()));
+        self::assertCount(0, $crawler->filter('[aria-current="page"]'));
+    }
 }
