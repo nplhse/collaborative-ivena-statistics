@@ -38,11 +38,15 @@ final class MatchEncountersCommandTest extends KernelTestCase
 
         $tester = $this->tester();
         self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => (string) $hospital->getId(), '--from' => '2026-10-11', '--to' => '2026-10-13']));
+        self::assertStringContainsString('Dry run: would match hospital', $tester->getDisplay());
+        self::assertSame([], $this->matchRows($hospital), 'the preview links nothing');
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => (string) $hospital->getId(), '--from' => '2026-10-11', '--to' => '2026-10-13', '--apply' => true]));
         self::assertMatchesRegularExpression('/\s1\s+1\s+1\s+0\s+0\s/', $tester->getDisplay());
         self::assertSame([sprintf('%d-%d auto_accepted 0.9697', $allocation->getId(), $visit)], $this->matchRows($hospital));
 
         // A second run changes nothing.
-        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => (string) $hospital->getId(), '--from' => '2026-10-12']));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--hospital' => (string) $hospital->getId(), '--from' => '2026-10-12', '--apply' => true]));
         self::assertMatchesRegularExpression('/\s1\s+1\s+0\s+0\s+0\s/', $tester->getDisplay());
     }
 

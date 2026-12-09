@@ -53,7 +53,7 @@ final class RetryEncounterAssignmentsCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Retried the waiting encounter assignments.', $tester->getDisplay());
@@ -64,10 +64,21 @@ final class RetryEncounterAssignmentsCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--hospital' => (string) $this->hospital->getId()]);
+        $exitCode = $tester->execute(['--hospital' => (string) $this->hospital->getId(), '--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertSame($this->visitId, $this->stayEncounter());
+    }
+
+    public function testWithoutApplyOnlyTheHospitalsAreNamed(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->execute([]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringContainsString(sprintf('would retry the waiting encounter assignments of 1 hospital(s) (%d)', $this->hospital->getId()), (string) preg_replace('/\s+(?:!\s+)?/', ' ', $tester->getDisplay()));
+        self::assertNull($this->stayEncounter());
     }
 
     public function testANegativeHospitalIsRefused(): void

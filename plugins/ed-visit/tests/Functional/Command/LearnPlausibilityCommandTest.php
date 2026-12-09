@@ -45,7 +45,7 @@ final class LearnPlausibilityCommandTest extends KernelTestCase
         $this->matchDay($hospital);
 
         $tester = $this->tester();
-        self::assertSame(Command::SUCCESS, $tester->execute(['--from' => '2026-10-01', '--to' => '2026-10-31']));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--from' => '2026-10-01', '--to' => '2026-10-31', '--apply' => true]));
 
         $draft = self::getContainer()->get(PlausibilityRepositoryInterface::class)->snapshots()[0];
         self::assertSame([PlausibilitySnapshotOrigin::Learned, 1], [$draft->getOrigin(), $draft->getEligiblePairs()]);
@@ -56,12 +56,21 @@ final class LearnPlausibilityCommandTest extends KernelTestCase
         self::assertMatchesRegularExpression('/cross_fitted\s+1\s+1 \(1\.000\)/', $output);
     }
 
+    public function testWithoutApplyNothingIsLearned(): void
+    {
+        $tester = $this->tester();
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--from' => '2026-10-01', '--to' => '2026-10-31']));
+        self::assertStringContainsString('Dry run: would learn a draft snapshot from the eligible pairs of 2026-10-01 to 2026-10-31', (string) preg_replace('/\s+(?:!\s+)?/', ' ', $tester->getDisplay()));
+        self::assertCount(1, self::getContainer()->get(PlausibilityRepositoryInterface::class)->snapshots(), 'only the seed draft');
+    }
+
     public function testRefusesInvalidDaysAndLearnsNothingWithoutPairs(): void
     {
         $tester = $this->tester();
         self::assertSame(Command::INVALID, $tester->execute(['--from' => '12.10.2026']));
         self::assertSame(Command::INVALID, $tester->execute(['--from' => '2026-10-31', '--to' => '2026-10-01']));
-        self::assertSame(Command::FAILURE, $tester->execute([]));
+        self::assertSame(Command::FAILURE, $tester->execute(['--apply' => true]));
         self::assertStringContainsString('No eligible pairs', $tester->getDisplay());
         self::assertCount(1, self::getContainer()->get(PlausibilityRepositoryInterface::class)->snapshots(), 'only the seed draft');
     }

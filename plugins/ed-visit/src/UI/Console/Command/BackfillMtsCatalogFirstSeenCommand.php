@@ -6,6 +6,7 @@ namespace Cois\Plugin\EdVisit\UI\Console\Command;
 
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogFirstSeenBackfill;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -15,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:encounter:mts-catalog:backfill-first-seen',
-    description: 'Create provisional MTS catalog entries for stored encounter codes that resolve to nothing (ADR 032).',
+    description: 'Create provisional MTS catalog entries for stored encounter codes that resolve to nothing (ADR 032; preview unless --apply).',
 )]
 final readonly class BackfillMtsCatalogFirstSeenCommand
 {
@@ -24,8 +25,17 @@ final readonly class BackfillMtsCatalogFirstSeenCommand
     ) {
     }
 
-    public function __invoke(SymfonyStyle $io): int
-    {
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Option(description: 'Create the entries; without it the command changes nothing')]
+        bool $apply = false,
+    ): int {
+        if (!$apply) {
+            $io->note('Dry run: would create provisional MTS catalog entries for stored codes that resolve to nothing. Nothing was created. Re-run with --apply to create them.');
+
+            return Command::SUCCESS;
+        }
+
         $created = $this->backfill->run();
 
         $rows = [];

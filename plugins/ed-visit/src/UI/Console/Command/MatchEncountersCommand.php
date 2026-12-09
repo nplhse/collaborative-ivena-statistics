@@ -18,7 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:encounter:match',
-    description: 'Link ED visits with the IVENA allocations of a hospital and period (production matcher); existing links and decisions stay.',
+    description: 'Link ED visits with the IVENA allocations of a hospital and period (production matcher; preview unless --apply); existing links and decisions stay.',
 )]
 final readonly class MatchEncountersCommand
 {
@@ -35,6 +35,8 @@ final readonly class MatchEncountersCommand
         string $from = '',
         #[Option(description: 'Last arrival day of the allocations (YYYY-MM-DD), default: same as --from')]
         string $to = '',
+        #[Option(description: 'Link the visits; without it the command only checks the options and names the scope')]
+        bool $apply = false,
     ): int {
         $first = \DateTimeImmutable::createFromFormat('!Y-m-d', $from);
         $last = '' === $to ? $first : \DateTimeImmutable::createFromFormat('!Y-m-d', $to);
@@ -42,6 +44,12 @@ final readonly class MatchEncountersCommand
             $io->error('Pass --hospital=<id> and --from=YYYY-MM-DD, optionally --to=YYYY-MM-DD not before --from.');
 
             return Command::INVALID;
+        }
+
+        if (!$apply) {
+            $io->note(\sprintf('Dry run: would match hospital %d from %s to %s. Nothing was linked. Re-run with --apply to match.', $hospital, $first->format('Y-m-d'), $last->format('Y-m-d')));
+
+            return Command::SUCCESS;
         }
 
         $result = $this->matcher->run(MatchScope::forPeriod($hospital, $first, $last));

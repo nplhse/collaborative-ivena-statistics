@@ -187,6 +187,9 @@ migrations), the Make targets and the composer scripts already pass it; the sche
 | `app:backup:create` | `--output-dir` replaces `--target-dir` (`bin/ops/scheduled-backup.sh` keeps its own `--target-dir` option) |
 | `app:backup:restore` | needs `--apply`, which replaces `--confirm-destructive`; with `--apply` it still asks unless `--no-interaction` is given. `make backup-restore` and `bin/ops/demo-reset.sh` pass it |
 | `app:feedback:quarantine-summary` | needs `--apply`, which replaces `--dry-run` |
+| `app:encounter:match`, `app:encounter:learn-plausibility`, `app:encounter:retry-assignments`, `app:encounter:clean-up`, `app:encounter:mts-catalog:backfill-first-seen` | need `--apply` |
+| `app:encounter:delete-expired-source-files` | needs `--apply`, which replaces `--dry-run`; the daily scheduled job is unaffected |
+| `app:encounter:curation:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
 
 Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`.
 

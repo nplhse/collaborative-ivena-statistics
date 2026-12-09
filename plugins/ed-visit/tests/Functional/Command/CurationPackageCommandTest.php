@@ -54,7 +54,7 @@ final class CurationPackageCommandTest extends KernelTestCase
         self::assertStringContainsString('problem_areas   24', $export->getDisplay());
 
         $import = $this->command('app:encounter:curation:import');
-        self::assertSame(Command::SUCCESS, $import->execute(['--source' => $this->file]));
+        self::assertSame(Command::SUCCESS, $import->execute(['--source' => $this->file, '--apply' => true]));
         self::assertStringContainsString('Nothing to add', $import->getDisplay());
     }
 
@@ -64,7 +64,7 @@ final class CurationPackageCommandTest extends KernelTestCase
         file_put_contents($this->file, CurationPackageData::json(CurationPackageData::newInstance()));
         $tester = $this->command('app:encounter:curation:import');
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file, '--dry-run' => true]));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file]));
 
         $display = $this->flat($tester->getDisplay());
         self::assertStringContainsString('diagrams 2 1 0', $display);
@@ -81,7 +81,7 @@ final class CurationPackageCommandTest extends KernelTestCase
         file_put_contents($this->file, CurationPackageData::json(CurationPackageData::newInstance()));
         $tester = $this->command('app:encounter:curation:import');
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file, '--user' => 'curator']));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file, '--user' => (string) $user->getId(), '--apply' => true]));
         self::assertStringContainsString('Added 10 row(s).', $this->flat($tester->getDisplay()));
         self::assertSame(
             [(string) $user->getId()],
@@ -134,7 +134,7 @@ final class CurationPackageCommandTest extends KernelTestCase
         )));
         $tester = $this->command('app:encounter:curation:import');
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file, '--dry-run' => true]));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file]));
         self::assertStringContainsString('problem area abdominaltrauma: add PZC –; add rules allergie +1', $this->flat($tester->getDisplay()));
     }
 
@@ -143,8 +143,10 @@ final class CurationPackageCommandTest extends KernelTestCase
         file_put_contents($this->file, '{"meta": {"format": "ivena-encounter-curation", "version": 7}}');
         $tester = $this->command('app:encounter:curation:import');
 
-        self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file, '--user' => 'nobody']));
-        self::assertStringContainsString('No user found for "nobody"', $this->flat($tester->getDisplay()));
+        self::assertSame(Command::INVALID, $tester->execute(['--source' => $this->file, '--user' => 'nobody']));
+        self::assertStringContainsString('--user expects the ID of a user, not "nobody".', $this->flat($tester->getDisplay()));
+        self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file, '--user' => '999999']));
+        self::assertStringContainsString('No user found with ID 999999.', $this->flat($tester->getDisplay()));
 
         UserFactory::createOne(['username' => 'admin']);
         self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file]));
