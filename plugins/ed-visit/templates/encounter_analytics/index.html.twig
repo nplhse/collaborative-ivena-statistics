@@ -30,16 +30,10 @@
         </twig:block>
         <twig:block name="secondaryActions">
             {% if canReview %}
-                <div class="btn-group" role="group" data-testid="encounter-overview-review-links">
-                    <a class="btn" href="{{ path('app_tools_encounter_review_overview', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-review-link">
-                        <twig:ux:icon name="tabler:list-check" class="icon icon-sm" />
-                        {{ 'encounter.review.title'|trans({}, 'encounter') }}
-                    </a>
-                    <a class="btn" href="{{ path('app_tools_encounter_validation', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-validation-link">
-                        <twig:ux:icon name="tabler:clipboard-check" class="icon icon-sm" />
-                        {{ 'encounter.validation.title'|trans({}, 'encounter') }}
-                    </a>
-                </div>
+                <a class="btn" href="{{ path('app_tools_encounter_validation', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-validation-link">
+                    <twig:ux:icon name="tabler:clipboard-check" class="icon icon-sm" />
+                    {{ 'encounter.validation.title'|trans({}, 'encounter') }}
+                </a>
             {% endif %}
             {{ include('@Statistics/_header_secondary_actions.html.twig') }}
         </twig:block>
@@ -48,6 +42,15 @@
         </twig:block>
         <twig:block name="trailingActions">
             {{ include('@Statistics/_header_scope_actions.html.twig') }}
+        </twig:block>
+        {# #2359: the match review is the page's primary action for reviewers; the validation stays in "More". #}
+        <twig:block name="primaryActions">
+            {% if canReview %}
+                <a class="btn btn-primary" href="{{ path('app_tools_encounter_review_overview', {id: hospitalId}|merge(reviewQuery)) }}" data-testid="encounter-overview-review-link">
+                    <twig:ux:icon name="tabler:list-check" class="icon icon-sm" />
+                    {{ 'encounter.review.header_action'|trans({}, 'encounter') }}
+                </a>
+            {% endif %}
         </twig:block>
     </twig:PageHeader>
 {% endblock %}

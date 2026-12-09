@@ -14,7 +14,7 @@
         <twig:block name="context">
             <div class="text-secondary mt-1">{{ 'tools.intro'|trans({}, 'shared') }}</div>
         </twig:block>
-        <twig:block name="actions">
+        <twig:block name="trailingActions">
             {% if topics|length > 1 %}
                 <div class="dropdown" data-testid="tools-topic-filter">
                     <button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-testid="tools-topic-toggle">

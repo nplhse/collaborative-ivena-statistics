@@ -33,7 +33,7 @@
             {% endif %}
             {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
         </twig:block>
-        <twig:block name="actions">
+        <twig:block name="trailingActions">
             {% if hospitals|length > 1 %}
                 <div class="dropdown" data-testid="encounter-visit-list-hospital-switch">
                     <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -47,6 +47,8 @@
                     </div>
                 </div>
             {% endif %}
+        </twig:block>
+        <twig:block name="actions">
             <twig:FilterDrawerTrigger
                 drawerId="encounter-visit-filters"
                 :activeCount="filter.activeCount"

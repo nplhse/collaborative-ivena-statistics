@@ -981,6 +981,10 @@
         <source>encounter.key_change.modal.keep</source>
         <target>Ihre bisherigen Behandlungsfälle bleiben erhalten. Laden Sie danach nur noch neue Zeiträume hoch. Das lässt sich nicht rückgängig machen.</target>
       </trans-unit>
+      <trans-unit id="EncReviewHeaderAction" resname="encounter.review.header_action">
+        <source>encounter.review.header_action</source>
+        <target>Abgleichsprüfung</target>
+      </trans-unit>
       <trans-unit id="Enc78837119" resname="encounter.review.title">
         <source>encounter.review.title</source>
         <target>Abgleichsprüfung Notaufnahme</target>
