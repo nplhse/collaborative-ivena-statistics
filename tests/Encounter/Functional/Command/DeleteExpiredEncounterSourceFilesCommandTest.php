@@ -55,12 +55,12 @@ final class DeleteExpiredEncounterSourceFilesCommandTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testTheDryRunListsTheExpiredFileAndDeletesNothing(): void
+    public function testWithoutApplyTheExpiredFileIsListedAndNothingIsDeleted(): void
     {
         $importId = $this->expiredUpload();
         $tester = $this->tester();
 
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertMatchesRegularExpression('/'.$importId.'\s+would delete/', $tester->getDisplay());
@@ -72,7 +72,7 @@ final class DeleteExpiredEncounterSourceFilesCommandTest extends KernelTestCase
         $importId = $this->expiredUpload();
         $tester = $this->tester();
 
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertMatchesRegularExpression('/'.$importId.'\s+deleted/', $tester->getDisplay());
@@ -83,7 +83,7 @@ final class DeleteExpiredEncounterSourceFilesCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('No encounter upload file is past the retention period.', $tester->getDisplay());

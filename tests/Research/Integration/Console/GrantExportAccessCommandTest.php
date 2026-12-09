@@ -42,12 +42,12 @@ final class GrantExportAccessCommandTest extends KernelTestCase
         self::assertStringContainsString('is the application user', $tester->getDisplay());
     }
 
-    public function testADryRunOnlyShowsTheStatements(): void
+    public function testWithoutApplyItOnlyShowsTheStatements(): void
     {
         $role = $this->role();
         $tester = $this->tester(\sprintf('postgresql://%s:secret@127.0.0.1:5432/app', $role));
 
-        $exitCode = $tester->execute(['--dry-run' => true]);
+        $exitCode = $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('GRANT SELECT', $tester->getDisplay());
@@ -59,7 +59,7 @@ final class GrantExportAccessCommandTest extends KernelTestCase
         $role = $this->role();
         $tester = $this->tester(\sprintf('postgresql://%s:secret@127.0.0.1:5432/app', $role));
 
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertTrue($this->mayRead($role, 'allocation', 'urgency'));

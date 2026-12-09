@@ -15,7 +15,7 @@ final readonly class ProfileUserLookup
 {
     /**
      * Route requirement of `{username}`: one path segment. Wider than UserUsernameConstraints::PATTERN, because
-     * usernames from before that rule (e.g. with spaces, see NormalizeUsernamesCommand) still get a profile link.
+     * usernames from before that rule (e.g. with spaces) still get a profile link.
      */
     public const string ROUTE_REQUIREMENT = '[^/]+';
 

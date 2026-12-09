@@ -52,7 +52,7 @@ final class ProposeReferenceCatalogFromRejectsCommandTest extends KernelTestCase
         $outputDir = sys_get_temp_dir().'/reference-from-rejects-'.bin2hex(random_bytes(4));
         $tester = $this->commandTester();
 
-        $exitCode = $tester->execute(['--output' => $outputDir]);
+        $exitCode = $tester->execute(['--output-dir' => $outputDir]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertFileDoesNotExist($outputDir.'/catalog.yaml');
@@ -81,7 +81,7 @@ final class ProposeReferenceCatalogFromRejectsCommandTest extends KernelTestCase
         $tester = $this->commandTester();
         $this->writtenDir = Path::join((string) self::getContainer()->getParameter('kernel.project_dir'), $relative);
 
-        $exitCode = $tester->execute(['--output' => $relative, '--min-count' => '2']);
+        $exitCode = $tester->execute(['--output-dir' => $relative, '--min-count' => '2']);
 
         self::assertSame(Command::SUCCESS, $exitCode);
         self::assertStringContainsString('Proposed catalog values: 0', $tester->getDisplay());

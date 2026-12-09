@@ -17,7 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:allocation:backfill-indications',
-    description: 'Repair/sync indication_raw.normalized from target and copy normalized IDs onto allocations (optional projection rebuild). Not for routine use.',
+    description: 'Repair/sync indication_raw.normalized from target and copy normalized IDs onto allocations (optional projection rebuild; preview unless --apply). Not for routine use.',
 )]
 final readonly class BackfillAllocationIndicationNormalizedCommand
 {
@@ -35,7 +35,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
         OutputInterface $output,
         #[MapInput] BackfillAllocationIndicationNormalizedInput $input,
     ): int {
-        $dryRun = $input->dryRun;
+        $dryRun = !$input->apply;
         $syncRaw = !$input->skipRawSync;
         $backfillAllocations = !$input->skipAllocations;
         $rebuildProjection = $input->rebuildProjection;
@@ -59,7 +59,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
         );
 
         if ($dryRun) {
-            $io->success('Dry run finished. Re-run without --dry-run to apply changes.');
+            $io->success('Dry run finished. Re-run with --apply to write the changes.');
 
             return Command::SUCCESS;
         }
@@ -86,7 +86,7 @@ final readonly class BackfillAllocationIndicationNormalizedCommand
                 $output->writeln('');
             }
         } else {
-            $io->writeln('<comment>Projection not rebuilt. Use --rebuild-projection or <info>app:statistics:rebuild-projection</info> so Top indications reflect the backfill.</comment>');
+            $io->writeln('<comment>Projection not rebuilt. Use --rebuild-projection or <info>app:statistics:rebuild-projection --apply</info> so Top indications reflect the backfill.</comment>');
         }
 
         $io->success(sprintf('Backfill finished in %.2fs.', $this->durations->elapsedSeconds($started)));

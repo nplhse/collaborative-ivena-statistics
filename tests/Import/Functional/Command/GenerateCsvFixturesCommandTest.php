@@ -61,7 +61,7 @@ final class GenerateCsvFixturesCommandTest extends KernelTestCase
         $kernel = self::$kernel;
         self::assertNotNull($kernel);
 
-        return new CommandTester(new Application($kernel)->find('app:generate:encoding-csv'));
+        return new CommandTester(new Application($kernel)->find('app:dev:generate-encoding-csv'));
     }
 
     /**

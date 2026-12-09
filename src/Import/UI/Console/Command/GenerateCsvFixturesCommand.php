@@ -12,7 +12,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 #[AsCommand(
-    name: 'app:generate:encoding-csv',
+    name: 'app:dev:generate-encoding-csv',
     description: 'Generate CSV encoding fixtures (dev/test only).',
 )]
 final readonly class GenerateCsvFixturesCommand

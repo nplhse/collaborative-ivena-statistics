@@ -51,7 +51,7 @@ final class RestoreBackupCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        $status = $tester->execute(['backup' => $this->backup, '--confirm-destructive' => true], ['interactive' => false]);
+        $status = $tester->execute(['backup' => $this->backup, '--apply' => true], ['interactive' => false]);
 
         self::assertSame(Command::SUCCESS, $status);
         $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());

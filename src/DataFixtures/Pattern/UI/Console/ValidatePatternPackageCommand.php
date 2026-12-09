@@ -17,7 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\When;
 
 #[AsCommand(
-    name: 'app:patterns:validate',
+    name: 'app:generate:patterns:validate',
     description: 'Development only: check an allocation pattern package (JSON) against the format and the reference catalog (ADR 022).',
 )]
 #[When(env: 'dev')]

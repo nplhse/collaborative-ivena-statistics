@@ -14,7 +14,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:statistics:closure-rebuild-requests',
-    description: 'List unconsumed closure rebuild requests, re-queue failed ones or process open ones now.',
+    description: 'List unconsumed closure rebuild requests, re-queue failed ones or process open ones now (actions preview unless --apply).',
 )]
 final readonly class ClosureRebuildRequestsCommand
 {
@@ -33,14 +33,20 @@ final readonly class ClosureRebuildRequestsCommand
         bool $retryFailed = false,
         #[Option(description: 'Process the open requests now, as the worker does (incremental where they carry a range)')]
         bool $run = false,
+        #[Option(description: 'Carry out --retry-failed and --run; without it they are only previewed')]
+        bool $apply = false,
     ): int {
         $io->title('Closure rebuild requests');
 
-        if ($retryFailed) {
+        if (($retryFailed || $run) && !$apply) {
+            $this->preview($io, $hospital, $retryFailed, $run);
+        }
+
+        if ($retryFailed && $apply) {
             $count = $this->requests->retryFailed($hospital);
             $io->success(sprintf('%d failed requests re-queued.', $count));
         }
-        if ($run) {
+        if ($run && $apply) {
             $started = $this->durations->start();
             $this->rebuild->consume(true, 'console');
             $io->success(sprintf('Open requests processed (%.1fs).', $this->durations->elapsedSeconds($started)));
@@ -80,9 +86,25 @@ final readonly class ClosureRebuildRequestsCommand
         );
         $io->note('A claimed request belongs to the running rebuild, or to a run that ended; the next rebuild claims it again.');
         if (!$retryFailed && [] !== array_filter($rows, static fn (array $row): bool => null !== $row['failed_at'])) {
-            $io->note('Re-queue failed requests with --retry-failed after fixing the cause.');
+            $io->note('Re-queue failed requests with --retry-failed --apply after fixing the cause.');
         }
 
         return Command::SUCCESS;
+    }
+
+    private function preview(SymfonyStyle $io, ?int $hospital, bool $retryFailed, bool $run): void
+    {
+        $rows = $this->requests->unconsumed($hospital);
+        $failed = \count(array_filter($rows, static fn (array $row): bool => null !== $row['failed_at']));
+        $open = \count($rows) - $failed;
+        $planned = [];
+        if ($retryFailed) {
+            $planned[] = sprintf('re-queue %d failed request(s)', $failed);
+        }
+        if ($run) {
+            $planned[] = sprintf('process the %d open or claimed request(s) now (after a re-queue also the re-queued ones)', $open);
+        }
+
+        $io->note(sprintf('Dry run: would %s. Nothing was changed. Re-run with --apply to do it.', implode(' and ', $planned)));
     }
 }

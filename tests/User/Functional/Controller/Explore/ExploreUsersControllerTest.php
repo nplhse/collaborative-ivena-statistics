@@ -12,9 +12,13 @@ use App\Content\Infrastructure\Factory\PostFactory;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
+use App\User\Application\Activity\UserActivityDeduplicationKey;
+use App\User\Application\Activity\UserActivityWrite;
+use App\User\Application\Contract\UserActivityRecorderInterface;
+use App\User\Domain\Entity\User;
+use App\User\Domain\Enum\UserActivityType;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
-use App\User\Infrastructure\Activity\UserActivityBackfill;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -30,7 +34,7 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  * order are in `ListExploreUsersQueryTest`, the normalised query string in `UserQueryParametersTest`; which role gets
  * which badge in `UserPublicRoleResolverTest`; the hospital fields (dispatch area, state, location, tier, size, beds)
  * in `UserHospitalRelationsQueryTest`; order and paging of the activity feed in `UserProfileActivityQueryTest`, that
- * drafts are not backfilled in `UserActivityBackfillTest`; the avatar in `UserAvatarComponentTest`; the cards layout
+ * drafts record no activity in `ContentActivityNotifierTest`; the avatar in `UserAvatarComponentTest`; the cards layout
  * in `DataTableComponentTest` and the filter drawer in `FilterDrawerComponentTest` / `FilterDrawerTriggerComponentTest`.
  * That a board member gets no administration access is in `AdminAccessTest`.
  */
@@ -139,7 +143,7 @@ final class ExploreUsersControllerTest extends WebTestCase
         yield 'activity in other case keeps the query' => ['/explore/user/ADA.LOVELACE/activity?cursor=abc', '/explore/user/Ada.Lovelace/activity?cursor=abc'];
         yield 'unicode username' => ['/explore/user/j%C3%BCrgen', null];
         yield 'unicode username, other case' => ['/explore/user/J%C3%9CRGEN', '/explore/user/j%C3%BCrgen'];
-        // usernames from before the username rule keep a profile (NormalizeUsernamesCommand renames them)
+        // usernames from before the username rule keep a profile
         yield 'legacy username with a space' => ['/explore/user/John%20Doe', null];
     }
 
@@ -405,7 +409,7 @@ final class ExploreUsersControllerTest extends WebTestCase
             ],
             ['createdBy' => $alice, 'title' => 'Draft Profile Post', 'status' => PostStatus::DRAFT, 'publishedAt' => null],
         ]);
-        $this->backfillActivity();
+        $this->recordActivity($alice);
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/user/alice');
 
@@ -426,12 +430,12 @@ final class ExploreUsersControllerTest extends WebTestCase
     public function testJoinOnlyProfileDoesNotRenderLazyActivityFrame(): void
     {
         $client = $this->createClientAsParticipant();
-        UserFactory::createOne([
+        $newcomer = UserFactory::createOne([
             'username' => 'newcomer',
             'roles' => [UserRole::USER, UserRole::PARTICIPANT],
             'createdAt' => new \DateTimeImmutable('2026-08-01 00:00:00'),
         ]);
-        $this->backfillActivity();
+        $this->recordActivity($newcomer);
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/user/newcomer');
 
@@ -472,7 +476,7 @@ final class ExploreUsersControllerTest extends WebTestCase
             'content' => 'Secret draft comment',
             'createdAt' => new \DateTimeImmutable('2026-04-01 12:00:00'),
         ]);
-        $this->backfillActivity();
+        $this->recordActivity($alice);
         $next = $client->request(Request::METHOD_GET, '/explore/user/alice')->filter('[data-testid="profile-activity-next"]');
 
         $crawler = $client->request(Request::METHOD_GET, (string) $next->attr('src'), [], [], ['HTTP_TURBO_FRAME' => (string) $next->attr('id')]);
@@ -488,10 +492,29 @@ final class ExploreUsersControllerTest extends WebTestCase
     }
 
     /**
-     * The profile feed reads the user_activity projection; the tests fill it the way the backfill command does.
+     * The profile feed reads the user_activity projection. The tests record the join and the published posts of the
+     * user the way the live subscribers do (`UserRegisteredActivitySubscriber`, `ContentActivitySubscriber`).
      */
-    private function backfillActivity(): void
+    private function recordActivity(User $user): void
     {
-        self::getContainer()->get(UserActivityBackfill::class)->run(true);
+        $userId = (int) $user->getId();
+        $recorder = self::getContainer()->get(UserActivityRecorderInterface::class);
+        $recorder->record(new UserActivityWrite(
+            userId: $userId,
+            type: UserActivityType::JOINED,
+            occurredAt: $user->getCreatedAt(),
+            deduplicationKey: UserActivityDeduplicationKey::joined($userId),
+        ));
+
+        foreach (PostFactory::repository()->findBy(['createdBy' => $user, 'status' => PostStatus::PUBLISHED]) as $post) {
+            $postId = (int) $post->getId();
+            $recorder->sync(new UserActivityWrite(
+                userId: $userId,
+                type: UserActivityType::POST_PUBLISHED,
+                occurredAt: $post->getPublishedAt() ?? $user->getCreatedAt(),
+                deduplicationKey: UserActivityDeduplicationKey::postPublished($userId, $postId),
+                metadata: ['postId' => $postId, 'title' => (string) $post->getTitle(), 'slug' => (string) $post->getSlug()],
+            ));
+        }
     }
 }

@@ -17,11 +17,11 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class SendFeedbackQuarantineSummaryCommandTest extends DatabaseKernelTestCase
 {
-    public function testDryRunOnlyCounts(): void
+    public function testWithoutApplyItOnlyCounts(): void
     {
         $this->quarantinedFeedback();
 
-        $tester = $this->command(['--dry-run' => true]);
+        $tester = $this->command([]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Entries waiting for the summary: 1', $tester->getDisplay());
@@ -32,7 +32,7 @@ final class SendFeedbackQuarantineSummaryCommandTest extends DatabaseKernelTestC
     {
         $this->quarantinedFeedback();
 
-        $tester = $this->command([]);
+        $tester = $this->command(['--apply' => true]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Summary sent for 1 quarantined entry.', $tester->getDisplay());
@@ -41,7 +41,7 @@ final class SendFeedbackQuarantineSummaryCommandTest extends DatabaseKernelTestC
 
     public function testWithoutNewEntriesNoSummaryIsSent(): void
     {
-        $tester = $this->command([]);
+        $tester = $this->command(['--apply' => true]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Nothing new in quarantine; no summary sent.', $tester->getDisplay());

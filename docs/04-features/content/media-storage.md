@@ -32,10 +32,9 @@ them.
 | `/media/<YYYY>/<MM>/<uuid>.<ext>` | the file of a public media item, `Cache-Control: public, max-age=31536000, immutable`, `ETag`, inline with the original name |
 
 The route is stateless (no session, no cookie, no usage tracking) and answers `404` for anything that is not a public
-media item with an existing file. `MediaPublicUrlResolver` builds the URL of a media item and reads a storage key back
-from a URL found in content; the snippets of the media library and the page image analysis
-(`app:content:analyze-page-images`) use it. The old URLs `/uploads/media/<filename>` of releases before v0.3 answer
-`404` since v0.4-beta (#1450); the page image analysis treats them like any other URL that is not a media URL.
+media item with an existing file. `MediaPublicUrlResolver` builds the URL of a media item; the snippets of the media
+library use it. The old URLs `/uploads/media/<filename>` of
+releases before v0.3 answer `404` since v0.4-beta (#1450).
 
 An image snippet pasted into a rich-text field (page rich text, highlight, cards, accordion, blog post) is stored as it
 is: the admin editor carries it as a block it does not edit, and saving puts the original snippet back (#2078, details
@@ -59,7 +58,8 @@ installation, or a backup from before v0.3, goes through a v0.3 release first
 
 ## Integrity check
 
-`app:media:check [--full] [--dry-run]` runs daily at 05:10 (Europe/Berlin, job `media_integrity_check`):
+The scheduler runs the check daily at 05:10 (Europe/Berlin, job `media_integrity_check`); by hand it is
+`app:media:verify [--full] [--apply]`, which only reports without `--apply`:
 
 | Finding | Detection | Action |
 |---|---|---|

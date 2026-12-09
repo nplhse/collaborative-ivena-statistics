@@ -33,7 +33,7 @@ final readonly class ProposeReferenceCatalogFromRejectsCommand
         SymfonyStyle $io,
         #[MapInput] ProposeReferenceCatalogFromRejectsInput $input,
     ): int {
-        $outputDir = $this->resolvePath($input->output);
+        $outputDir = $this->resolvePath($input->outputDir);
         $this->filesystem->mkdir($outputDir);
 
         $result = $this->proposer->propose(minCount: $input->minCount);

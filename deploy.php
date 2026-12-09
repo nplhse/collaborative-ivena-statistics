@@ -158,7 +158,7 @@ task('maintenance:report-after-failure', function () {
 // closed and allowlist changes apply. Without RESEARCH_DATABASE_URL the command does nothing.
 desc('Limit the export role of data extract requests to the allowlisted columns');
 task('research:grant-export-access', function () {
-    run('cd {{release_or_current_path}} && {{bin/console}} app:research:grant-export-access {{console_options}}');
+    run('cd {{release_or_current_path}} && {{bin/console}} app:research:grant-export-access --apply {{console_options}}');
 });
 
 desc('Reset OPcache after deploy');
@@ -186,11 +186,3 @@ after('deploy:publish', 'maintenance:off-after-deploy');
 after('deploy:failed', 'messenger:restart-after-failure');
 after('deploy:failed', 'maintenance:report-after-failure');
 after('deploy:failed', 'deploy:unlock');
-
-set('content_analyze_page_images_options', '--backfill-dimensions --migrate-size');
-
-desc('Analyze page images, backfill media dimensions, and migrate layout sizes on the server');
-task('content:analyze-page-images', function () {
-    $options = get('content_analyze_page_images_options');
-    run('cd {{current_path}} && {{bin/console}} app:content:analyze-page-images '.$options.' {{console_options}}');
-});

@@ -255,7 +255,7 @@ synthetic data generator) holds the same lock through `whileRebuildsPaused()`:
 the worker waits instead of deadlocking with it on `closure_analysis_source`,
 and requests made in the writing process stay open for its own rebuild
 afterwards.
-`app:statistics:rebuild-closure-volume-projection` rebuilds analysis and volume
+`app:statistics:rebuild-closure-volume-projection --apply` rebuilds analysis and volume
 for every hospital, or for the hospitals given with `--hospital`. There is no
 projection version. `--reference-window=backward` uses all reference weeks
 before the event; it exists for comparison runs only, and `job_run.metrics`
@@ -303,8 +303,9 @@ A request moves through these states (all timestamps Europe/Berlin):
   run retries it. Messenger retries the message three times.
 - **failed:** after three claims (failed or orphaned) `failed_at` parks the
   request. `app:statistics:closure-rebuild-requests` lists unconsumed requests
-  with their range; `--retry-failed` re-queues failed ones with a fresh budget,
-  `--run` processes the open ones now as the worker would.
+  with their range; `--retry-failed --apply` re-queues failed ones with a fresh budget,
+  `--run --apply` processes the open ones now as the worker would (without
+  `--apply` both are only previewed).
 
 An hourly scheduler message (minute 40) consumes requests nobody picked up, for
 example after a killed console rebuild. It skips the run while another rebuild

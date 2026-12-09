@@ -10,29 +10,26 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class HospitalGeoCommandInput
 {
-    #[Option(description: 'Process a single hospital by Doctrine ID', name: 'hospital-id')]
+    #[Option(description: 'Process a single hospital by ID', name: 'hospital')]
     #[Assert\Positive]
     public ?int $hospitalId = null;
 
-    #[Option(description: 'Process all hospitals in a dispatch area by Doctrine ID', name: 'dispatch-area-id')]
+    #[Option(description: 'Process all hospitals in a dispatch area by ID', name: 'dispatch-area')]
     #[Assert\Positive]
     public ?int $dispatchAreaId = null;
 
-    #[Option(description: 'Process all hospitals in a federal state by Doctrine ID', name: 'state-id')]
+    #[Option(description: 'Process all hospitals in a federal state by ID', name: 'state')]
     #[Assert\Positive]
     public ?int $stateId = null;
 
     #[Option(description: 'For dispatch-area or state scope: only participating hospitals', name: 'participating-only')]
     public bool $participatingOnly = false;
 
-    #[Option(description: 'Preview hospitals without calling OpenRouteService (default)', name: 'dry-run')]
-    public bool $dryRun = false;
-
-    #[Option(description: 'Call OpenRouteService and persist results', name: 'apply')]
+    #[Option(description: 'Call OpenRouteService and persist results; without it the command only previews the hospitals', name: 'apply')]
     public bool $apply = false;
 
-    #[Option(description: 'Overwrite existing geographic data', name: 'force')]
-    public bool $force = false;
+    #[Option(description: 'Overwrite existing geographic data', name: 'overwrite')]
+    public bool $overwrite = false;
 
     #[Option(description: 'Pause between OpenRouteService requests in milliseconds (default: 3500)', name: 'delay-ms')]
     public int $delayMs = 3500;
@@ -47,7 +44,7 @@ final class HospitalGeoCommandInput
             return null;
         }
 
-        return 'Specify exactly one of --hospital-id, --dispatch-area-id, or --state-id.';
+        return 'Specify exactly one of --hospital, --dispatch-area or --state.';
     }
 
     public function toScope(): HospitalGeoScope

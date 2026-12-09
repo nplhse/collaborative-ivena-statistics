@@ -14,7 +14,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:user:demote-admin` with the real service and database. Every answer and branch (not interactive, invalid or
- * unknown username, no administrator, last administrator, abort) is in the unit `DemoteUserFromAdminCommandTest`.
+ * unknown ID, no administrator, last administrator, abort) is in the unit `DemoteUserFromAdminCommandTest`.
  */
 #[ResetDatabase]
 final class DemoteUserFromAdminCommandTest extends KernelTestCase
@@ -41,9 +41,9 @@ final class DemoteUserFromAdminCommandTest extends KernelTestCase
             'roles' => [UserRole::USER, UserRole::ADMIN, UserRole::PARTICIPANT],
         ]);
         $tester = $this->createCommandTester();
-        $tester->setInputs(['alice', 'yes']);
+        $tester->setInputs(['yes']);
 
-        $tester->execute([]);
+        $tester->execute(['user' => (string) $user->getId()]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Removed ROLE_ADMIN from "alice"', $tester->getDisplay());

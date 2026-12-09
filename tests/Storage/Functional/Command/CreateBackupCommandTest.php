@@ -41,7 +41,7 @@ final class CreateBackupCommandTest extends KernelTestCase
     {
         $tester = $this->tester();
 
-        $status = $tester->execute(['--target-dir' => $this->fixture->path.'/backups'], ['interactive' => false]);
+        $status = $tester->execute(['--output-dir' => $this->fixture->path.'/backups'], ['interactive' => false]);
 
         self::assertSame(Command::SUCCESS, $status);
         $display = $tester->getDisplay();

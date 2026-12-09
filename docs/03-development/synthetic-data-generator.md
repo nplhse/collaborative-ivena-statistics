@@ -122,18 +122,18 @@ A pattern package is the same distributions as a JSON file: format `ivena-distri
 The code defaults pass the same validation; the PHP classes stay their source. Whether the installed catalog has every name and PZC code of a package is the catalog check of the generator ([Generator on another catalog](#generator-on-another-catalog)): it runs with the vocabulary of the selected pattern set, through the mapping file.
 
 ```bash
-php bin/console app:patterns:write-defaults                  # var/patterns/defaults.json (--output, --force)
-php bin/console app:patterns:validate defaults.json          # a file name in var/patterns/ or a path
-php bin/console app:patterns:validate defaults.json --no-catalog   # format only, no database
+php bin/console app:generate:patterns:write-defaults                  # var/patterns/defaults.json (--output, --overwrite)
+php bin/console app:generate:patterns:validate defaults.json          # a file name in var/patterns/ or a path
+php bin/console app:generate:patterns:validate defaults.json --no-catalog   # format only, no database
 ```
 
-Both commands exist in `dev` and `test` only. Without `--no-catalog`, `app:patterns:validate` also runs the catalog check of the generator with the package's patterns.
+Both commands exist in `dev` and `test` only. Without `--no-catalog`, `app:generate:patterns:validate` also runs the catalog check of the generator with the package's patterns.
 
 **Selecting a package.** `FIXTURES_PATTERNS` selects the patterns of the fixture, `--patterns` overrides it for `app:generate:imports` and `app:generate:scenario`:
 
 ```bash
 FIXTURES_PATTERNS=tuned.json make reset
-php bin/console app:generate:imports --hospital=<public id> --month=2026-09 --patterns=tuned.json
+php bin/console app:generate:imports --hospital=<id> --month=2026-09 --patterns=tuned.json --apply
 ```
 
 The package is read and validated, and the catalog check runs with its names and PZC codes, before the first row is written; an invalid package or a missing name stops the run with every problem. Coherence rules, hospital profiles, closures and the random streams are the same whatever the source, so the same package and seed give the same rows, and the code defaults written as a package give exactly the rows of `defaults`. The allocation and closure markers record the source: `defaults`, or the package checksum (`synthetic/allocations/seed-740/<checksum>/<hospital public id>/2026-09.csv`). The slot is built by `PatternSource`; structural patterns (#876) will add a part after `+` when they are not the defaults. A month that exists with any source is refused.
@@ -156,8 +156,8 @@ All closure values are general knowledge, not measured: the reference data of #8
 ## Adding a month later
 
 ```bash
-php bin/console app:generate:imports --hospital=<public id> --month=2026-10 --dry-run
-php bin/console app:generate:imports --hospital=<public id> --hospital=<public id> --month=2026-10
+php bin/console app:generate:imports --hospital=<id> --month=2026-10                        # planned counts only
+php bin/console app:generate:imports --hospital=<id> --hospital=<id> --month=2026-10 --apply
 ```
 
 The month gets the same rows as inside a full load with the same seed. A month after the last day (`FIXTURES_UNTIL` or yesterday) and a month that already has allocations, closures or a synthetic import for the hospital are refused; existing imports are never changed. The new imports run through the processing pipeline.
@@ -167,7 +167,7 @@ The month gets the same rows as inside a full load with the same seed. A month a
 With `--async` the command records a generation run and leaves the projections to a Messenger worker instead of waiting for them; `--notify` also notifies the owner of each hospital in-app once its data is fully processed. Without these options nothing is tracked and the pipeline runs synchronously as before.
 
 ```bash
-php bin/console app:generate:imports --hospital=<public id> --month=2026-10 --async --notify
+php bin/console app:generate:imports --hospital=<id> --month=2026-10 --async --notify --apply
 php bin/console messenger:consume async_priority_low       # projects the run
 php bin/console app:generate:run:list
 php bin/console app:generate:run:show <run id>             # newest run without an id
@@ -181,16 +181,16 @@ Per hospital the worker rebuilds the allocation projection of its imports and th
 `app:generate:dataset` (dev, test and demo, #877) generates a shared period for one hospital, several hospitals or every participating hospital, each with its own volume and structure. It always records a generation run: allocations are written synchronously, projections follow in the Messenger worker as above.
 
 ```bash
-php bin/console app:generate:dataset --all-participating --dry-run                    # plan only, writes nothing
-php bin/console app:generate:dataset --hospital=<public id> --hospital=<public id>   # default period, see below
-php bin/console app:generate:dataset --hospital=<public id> --from=2025-10 --to=2026-08 --annual-volume=24000 --closure-share=0.05
-php bin/console app:generate:dataset --all-participating --profiles=var/demo/profiles.json --existing=replace --notify
-php bin/console app:generate:dataset --retry=<run id>                                 # hospitals that failed during generation
+php bin/console app:generate:dataset --all-participating                              # plan only, writes nothing
+php bin/console app:generate:dataset --hospital=<id> --hospital=<id> --apply          # default period, see below
+php bin/console app:generate:dataset --hospital=<id> --from=2025-10 --to=2026-08 --annual-volume=24000 --closure-share=0.05 --apply
+php bin/console app:generate:dataset --all-participating --profiles=var/demo/profiles.json --existing=replace --notify --apply
+php bin/console app:generate:dataset --retry=<run id> --apply                         # hospitals that failed during generation
 ```
 
 - **Scope.** Exactly one of `--hospital` (repeatable) and `--all-participating`. "All" takes the hospitals marked as participating and nothing else.
-- **Period.** Whole months. Without `--from`/`--to` it is `--months` (12) up to the month before last: on 28 October 2026 that is 2025-09 to 2026-08, and September stays free for the demo CSV upload (`app:demo:csv`). A month is generated up to yesterday at most.
-- **Profiles.** Without a selection each hospital draws its profile from tier, size and seed (`HospitalProfileResolver`). `--annual-volume`, `--closure-share` and `--configuration` set a `ProfileSelection` for a single hospital; `--profiles` reads a JSON object `{"<public id>": {"annual_volume": 24000, "closure_share": 0.05, "cathlab": false}}` for several (fields: `configuration`, `cathlab`, `neurosurgery`, `stroke_unit`, `trauma_level`, `obstetrics`, `paediatrics`, `tier`, `size`, `beds`, `annual_volume`, `closure_share`). Hospital master data is never changed.
+- **Period.** Whole months, `--from`/`--to` as `YYYY-MM`, both inclusive. Without them it is `--months` (12) up to the month before last; `--from` alone also runs up to the month before last, `--to` alone takes `--months` months up to it: on 28 October 2026 that is 2025-09 to 2026-08, and September stays free for the demo CSV upload (`app:demo:csv`). A month is generated up to yesterday at most.
+- **Profiles.** Without a selection each hospital draws its profile from tier, size and seed (`HospitalProfileResolver`). `--annual-volume`, `--closure-share` and `--configuration` set a `ProfileSelection` for a single hospital; `--profiles` reads a JSON object `{"<hospital id>": {"annual_volume": 24000, "closure_share": 0.05, "cathlab": false}}` for several (fields: `configuration`, `cathlab`, `neurosurgery`, `stroke_unit`, `trauma_level`, `obstetrics`, `paediatrics`, `tier`, `size`, `beds`, `annual_volume`, `closure_share`). Hospital master data is never changed.
 - **Checks before writing.** Environment, pattern package and catalog, the period, and per hospital: participating, an owner with participant access, dispatch area and state, a usable profile, no other run still writing it. A blocked hospital refuses the whole run and the plan names what is missing; `--skip-blocked` leaves blocked hospitals out instead, and the summary lists them with the reason.
 - **Existing data (`--existing`).** Real imports (every import that is not a synthetic marker, such as uploads and `app:demo:csv`) are never touched: a hospital with real data in the period is blocked in every mode.
 
@@ -214,8 +214,8 @@ Scenarios are laid over existing data and only add rows: per affected hospital t
 
 ```bash
 php bin/console app:generate:scenario                                    # list the scenarios
-php bin/console app:generate:scenario icy-road --dispatch-area=Kassel --at=2026-01-14 --dry-run
-php bin/console app:generate:scenario mci --hospital=<public id> --at=2026-02-03
+php bin/console app:generate:scenario icy-road --dispatch-area=<id> --at=2026-01-14    # planned counts only
+php bin/console app:generate:scenario mci --hospital=<id> --at=2026-02-03 --apply
 ```
 
 | Scenario | Effect |
@@ -225,11 +225,11 @@ php bin/console app:generate:scenario mci --hospital=<public id> --at=2026-02-03
 | `flu-wave` | 2–4 weeks with about 25 % more respiratory cases and extra internal medicine closures |
 | `heat` | 3–5 days with about 30 % more collapses and internal emergencies |
 
-An MCI spreads its patients by tier and size: full care and large hospitals take more, every hospital at least one. `--intensity` (0.5–2.0, default 1) scales extra cases, MCI patients and closures. `--remove` deletes every import of the scenario that starts on `--at` (with the configured seed or `--seed`) through the regular import deletion, then rebuilds the closure volume, the views and the KPIs of the upload days:
+An MCI spreads its patients by tier and size: full care and large hospitals take more, every hospital at least one. `--intensity` (0.5–2.0, default 1) scales extra cases, MCI patients and closures. `--remove --apply` deletes every import of the scenario that starts on `--at` (with the configured seed or `--seed`; without `--apply` it lists them) through the regular import deletion, then rebuilds the closure volume, the views and the KPIs of the upload days:
 
 ```bash
-php bin/console app:generate:scenario flu-wave --dispatch-area=Kassel --at=2026-01-05 --intensity=1.5
-php bin/console app:generate:scenario flu-wave --at=2026-01-05 --remove
+php bin/console app:generate:scenario flu-wave --dispatch-area=<id> --at=2026-01-05 --intensity=1.5 --apply
+php bin/console app:generate:scenario flu-wave --at=2026-01-05 --remove --apply
 ```
 
 The same scenario, start day, seed and intensity give the same rows; applying a scenario twice to a hospital and start day is refused. The imports run through the processing pipeline.
@@ -262,7 +262,7 @@ Synthetic ED visits for the encounter pilot (#1052, [encounter README](../04-fea
 Two output paths:
 
 - **Database** (`SyntheticEncounterLoader::load()`, `SyntheticEncounterWriter`): one completed import of type `ENCOUNTER` per month, path `synthetic/encounters/seed-<seed>/<hospital public id>/<month>.csv` (no file; the dataset engine sees neither real nor generated allocation data in it), profile `synthetic`. Rows go through the import's row mapper and `insertIfNew()`, so they are stored as an upload would store them. The hospital's key state gets the check value of the synthetic key (`SyntheticEncounterKey`, derived from seed and hospital); a hospital with encounter data under another key, or with a key change in progress, is refused. The writer returns the encounter id with the truth of each visit.
-- **Files** (`app:generate:encounter-files --hospital=<public id> --month=YYYY-MM [--seed=] [--dir=]`, default `var/encounter-synthetic/<hospital>/<month>/`): the key file `encounter-key.json` for the data preparation tool, two overlapping canonical `ed_visit` exports (`SyntheticEncounterExports`: part 1 days 1–20, part 2 from day 11) and `truth.json` (case key, fingerprints, group, true allocation id and noise flags per visit, allocations without visit). Uploaded in order as "Encounter data (beta)", part 2 counts the visits of days 11–20 as known, and a late assessment on those days gets a new fingerprint and is reported as a suspected duplicate.
+- **Files** (`app:generate:encounter-files --hospital=<id> --month=YYYY-MM [--seed=] [--output-dir=]`, default `var/encounter-synthetic/<hospital public id>/<month>/`): the key file `encounter-key.json` for the data preparation tool, two overlapping canonical `ed_visit` exports (`SyntheticEncounterExports`: part 1 days 1–20, part 2 from day 11) and `truth.json` (case key, fingerprints, group, true allocation id and noise flags per visit, allocations without visit). Uploaded in order as "Encounter data (beta)", part 2 counts the visits of days 11–20 as known, and a late assessment on those days gets a new fingerprint and is reported as a suspected duplicate.
 
 **Fixtures:** the `encounters` group (part of `dev`, so also of the demo install) loads the visits of the demo hospital of `foo` for the last three months of the period (`EncounterFixture`); other hospitals get none. `foo`, the owner of that hospital, gets `ROLE_ENCOUNTER_BETA` and an encounter grant with `UPLOAD`, `REVIEW` and `VIEW_CASES` for it, so the demo user sees the visits; administrators see them through their role.
 
@@ -367,7 +367,7 @@ Generator coverage lives under `tests/DataFixtures/` (`Unit/`, `Integration/`, `
 
 - `Unit/Generator/Application/ImportBatchPlannerTest.php` — daily counts, independent of other hospitals and months; the profile's rate (volume factor, explicit annual volume) replaces the preset rate
 - `Integration/Generator/Application/HospitalMonthGeneratorTest.php` — a month added later equals the month of a full load (upload time included), leaves other imports alone and is refused twice; explicit annual volume and closure share
-- `Functional/Command/GenerateImportsCommandTest.php` — `app:generate:imports` refuses a month with data, after the last day, an unknown hospital and an invalid pattern package; a free month runs through the pipeline and `kpi_daily` matches the imports of every upload day
+- `Functional/Command/GenerateImportsCommandTest.php` — `app:generate:imports` refuses a month with data, after the last day, an unknown hospital, a public id instead of the ID and an invalid pattern package, and writes nothing without `--apply`; a free month runs through the pipeline and `kpi_daily` matches the imports of every upload day
 - `Unit/Generator/Application/UploadTimeTest.php` — upload one to three days after the data, during office hours, never after the period
 - `Unit/Generator/Application/SyntheticImportMarkerTest.php` — marker path round trip
 - `Integration/Generator/Application/Scenario/PresetScenarioTest.php` — the `medium` preset spreads one MCI over 2–4 hospitals, its rows are in the projection and the KPIs
@@ -377,12 +377,12 @@ Generator coverage lives under `tests/DataFixtures/` (`Unit/`, `Integration/`, `
 - `Unit/Structure/Dto/VolumeAndTiltTest.php` — bed factor and tilt of categories, old age and urgency 1 with hand-checkable numbers
 - `Unit/Generator/Application/ClosurePlannerTest.php` — number of events from the share by hand (ten departments, 10 %, 30 days: 47.74 events), the merged closed share of a year matches 5 % and 10 %, no closures without a share, valid intervals of at most 24 hours, whole days from midnight, all three event types, sizes and care levels, more Monday than Sunday events, same per seed, only offered departments
 - `Integration/Generator/Application/Scenario/ScenarioGeneratorTest.php`, `ScenarioPlanTest.php`, `Unit/Generator/Application/Scenario/ScenarioCatalogTest.php` — overlays add only their rows, are uploaded after their days and counted in the KPIs, MCI patients, flu closures; same plan per seed, intensity
-- `Functional/Command/GenerateScenarioCommandTest.php` — `app:generate:scenario`: removal restores counts, projection and KPIs, nothing left to remove, refused twice, a dry run writes nothing
+- `Functional/Command/GenerateScenarioCommandTest.php` — `app:generate:scenario`: removal restores counts, projection and KPIs (and only lists the imports without `--apply`), nothing left to remove, refused twice, a preview writes nothing, dispatch areas by ID
 - `Integration/Generator/Application/Catalog/InterchangeableCatalogTest.php` — a second synthetic catalog with other labels, public ids, insert order and two normalized indications for one code: the composed catalog keeps the synthetic hospitals, the check lists exactly the renamed names, the load stops before the first row without mapping, with mapping the rows use only the mapped catalog and are the same whatever the database ids; ambiguous aliases, pinned codes, unknown mapping entries, `app:generate:check-catalog`; the second catalog is `Support/AlternativeCatalog.php`
 - `Unit/Generator/Application/Catalog/CatalogMappingTest.php`, `GeneratorVocabularyTest.php` — mapping file format and errors, the vocabulary of every source
 - `Integration/Allocation/SyntheticAllocationGeneratorTest.php` — on one load of `allocations` for the class: two generator runs on the same catalog give the same content, the period ends yesterday (also half past midnight in Berlin), MCI cases in their month, cath lab cases only where the profile has one, allocations and closures only in offered departments, no indication the hospital lacks the capability for, `department_was_closed` exactly during a closure, imports processed like uploads, all three closure event types
 - `Unit/Generator/Infrastructure/Random/RandomStreamsTest.php`, `Unit/Generator/NoGlobalRandomnessTest.php` — random streams, no global random functions
-- `Unit/Pattern/Package/PatternPackageReaderTest.php`, `Unit/Pattern/Application/DefaultPatternPackageTest.php`, `PatternSetLoaderTest.php`, `Functional/Command/PatternPackageCommandsTest.php` — the code defaults round-trip through writer, reader and validator unchanged, same bytes per package, departments by generator key, invalid packages name table and key, the loader (`defaults`, a file in `var/patterns/`, invalid and missing files), `app:patterns:*` commands with the catalog check
+- `Unit/Pattern/Package/PatternPackageReaderTest.php`, `Unit/Pattern/Application/DefaultPatternPackageTest.php`, `PatternSetLoaderTest.php`, `Functional/Command/PatternPackageCommandsTest.php` — the code defaults round-trip through writer, reader and validator unchanged, same bytes per package, departments by generator key, invalid packages name table and key, the loader (`defaults`, a file in `var/patterns/`, invalid and missing files), `app:generate:patterns:*` commands with the catalog check
 - `Integration/Generator/Application/HospitalMonthGeneratorTest.php` also: the code defaults written as a package give the same rows, the markers record the checksum (an invalid package: `GenerateImportsCommandTest`)
 - `Unit/Pattern/Application/*Test.php` — default patterns as data (rare flags, shares that add up to one, PZC codes, the share of category 7), indication groups (urgency 2 as the common case, age bands, polytrauma apart from other multiple injuries), coherence rules
 - `Integration/Pattern/Application/PatternSamplerTest.php` — the default patterns sampled against the synthetic catalog, loaded once for the class: no impossible combinations in 300 cases per pattern, codes with the same wording stay apart, only offered departments, gated codes not drawn

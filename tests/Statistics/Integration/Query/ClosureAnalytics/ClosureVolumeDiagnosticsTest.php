@@ -18,7 +18,6 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\ClosureVolumeDiagnosticsInterface;
 use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
-use App\Statistics\Application\Contract\ClosureVolumeSnapshotInterface;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -32,62 +31,6 @@ final class ClosureVolumeDiagnosticsTest extends KernelTestCase
 {
     use Factories;
     use RebuildsClosureAnalysis;
-
-    #[Test]
-    public function snapshotDetectsIdenticalAndChangedProjection(): void
-    {
-        $connection = $this->buildProjection();
-        $snapshots = self::getContainer()->get(ClosureVolumeSnapshotInterface::class);
-
-        $rows = $snapshots->save('baseline');
-        self::assertGreaterThan(0, $rows);
-        self::assertSame([['name' => 'baseline', 'rows' => $rows]], $snapshots->list());
-
-        $identical = $snapshots->compare('baseline');
-        self::assertSame(0, $identical['changed_rows'] + $identical['only_in_snapshot'] + $identical['only_in_current']);
-
-        $connection->executeStatement(
-            // One value of one metric-hour; the view reads it from the table that stores the projection.
-            'UPDATE closure_volume_population_hour SET emergency_expected_area = coalesce(emergency_expected_area, 0) + 1 WHERE ctid = (SELECT ctid FROM closure_volume_population_hour WHERE emergency_bucket_end IS NOT NULL ORDER BY event_id, scope, speciality_id, department_id, bucket_start LIMIT 1)',
-        );
-        $changed = $snapshots->compare('baseline');
-        self::assertSame(1, $changed['changed_rows']);
-        self::assertSame(1, $changed['changed_columns']['expected_area']);
-        self::assertCount(1, $changed['largest_differences']);
-
-        $snapshots->drop('baseline');
-        self::assertSame([], $snapshots->list());
-    }
-
-    #[Test]
-    public function legacySnapshotIsComparedOnDepartmentUrgencyMetricsTheEventClosed(): void
-    {
-        $connection = $this->buildProjection();
-        $snapshots = self::getContainer()->get(ClosureVolumeSnapshotInterface::class);
-        // A snapshot in the pre-ADR 015 shape: urgency × stratum, rows only for closed urgencies.
-        $connection->executeStatement(<<<'SQL'
-CREATE TABLE closure_volume_snapshot_legacy AS
-SELECT event_id, scope, hospital_id, speciality_id, department_id,
-       CASE metric_kind WHEN 'emergency' THEN 1 WHEN 'inpatient' THEN 2 ELSE 3 END AS urgency_code,
-       'base'::varchar AS stratum,
-       bucket_start, bucket_end, in_closure, observed_area, expected_area, observed_hospital, expected_hospital,
-       evaluable_seconds, bucket_seconds, reference_slot_count, reference_assignment_count, reference_mode,
-       influenced, quality, reference_cutoff
-FROM closure_volume_hour
-WHERE scope = 'department' AND metric_kind IN ('emergency', 'inpatient', 'outpatient') AND closure_relevance = 'closed'
-SQL);
-        $connection->executeStatement(
-            "INSERT INTO closure_volume_snapshot_legacy SELECT event_id, scope, hospital_id, speciality_id, department_id, urgency_code, 'resus', bucket_start, bucket_end, in_closure, observed_area, expected_area, observed_hospital, expected_hospital, evaluable_seconds, bucket_seconds, reference_slot_count, reference_assignment_count, reference_mode, influenced, quality, reference_cutoff FROM closure_volume_snapshot_legacy",
-        );
-
-        $result = $snapshots->compare('legacy');
-
-        self::assertTrue($result['legacy']);
-        self::assertGreaterThan(0, $result['snapshot_rows']);
-        self::assertSame($result['snapshot_rows'], $result['current_rows'], 'Legacy resus rows and comparison-only metrics stay out.');
-        self::assertSame(0, $result['changed_rows'] + $result['only_in_snapshot'] + $result['only_in_current']);
-        self::assertArrayNotHasKey('closure_relevance', $result['changed_columns']);
-    }
 
     #[Test]
     public function diagnosticsReportEveryHospitalWithClosures(): void
@@ -105,16 +48,7 @@ SQL);
         self::assertTrue($provisional[0]['not_derived']);
     }
 
-    #[Test]
-    public function snapshotNamesAreValidated(): void
-    {
-        self::bootKernel();
-        $this->expectException(\InvalidArgumentException::class);
-
-        self::getContainer()->get(ClosureVolumeSnapshotInterface::class)->save('Bad-Name');
-    }
-
-    private function buildProjection(): Connection
+    private function buildProjection(): void
     {
         self::bootKernel();
         /** @var Connection $connection */
@@ -123,8 +57,6 @@ SQL);
         $this->rebuildClosureAnalysis();
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($seed['importId']);
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
-
-        return $connection;
     }
 
     /**

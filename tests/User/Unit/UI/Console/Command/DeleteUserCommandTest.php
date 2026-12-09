@@ -14,7 +14,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\Validator\Validation;
 
 /**
  * Every answer and refusal of `app:user:delete`, with a stubbed service and the real username constraints. The deletion
@@ -31,7 +30,7 @@ final class DeleteUserCommandTest extends TestCase
     {
         $tester = $this->tester($this->alice());
 
-        $status = $tester->execute([], ['interactive' => false]);
+        $status = $tester->execute(['user' => '7'], ['interactive' => false]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('must be run interactively', $this->display($tester));
@@ -42,9 +41,9 @@ final class DeleteUserCommandTest extends TestCase
     {
         $alice = $this->alice();
         $tester = $this->tester($alice);
-        $tester->setInputs(['alice', 'yes']);
+        $tester->setInputs(['yes']);
 
-        $tester->execute([]);
+        $tester->execute(['user' => '7']);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Delete user "alice" (alice@example.test)? This cannot be undone.', $this->display($tester));
@@ -52,36 +51,32 @@ final class DeleteUserCommandTest extends TestCase
         self::assertSame([$alice], $this->deleted);
     }
 
-    public function testAsksAgainForAnInvalidUsername(): void
+    public function testRejectsAValueThatIsNoId(): void
     {
-        $alice = $this->alice();
-        $tester = $this->tester($alice);
-        $tester->setInputs(['ab', 'alice', 'yes']);
+        $tester = $this->tester($this->alice());
 
-        $tester->execute([]);
+        $status = $tester->execute(['user' => 'alice']);
 
-        $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('This value is too short.', $this->display($tester));
-        self::assertSame([$alice], $this->deleted);
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('Expected the ID of a user, not "alice".', $this->display($tester));
+        self::assertSame([], $this->deleted);
     }
 
-    public function testFailsForAnUnknownUsername(): void
+    public function testFailsForAnUnknownId(): void
     {
         $tester = $this->tester(null);
-        $tester->setInputs(['unknown-user']);
 
-        $status = $tester->execute([]);
+        $status = $tester->execute(['user' => '8']);
 
         self::assertSame(Command::FAILURE, $status);
-        self::assertStringContainsString('No user found with username "unknown-user".', $this->display($tester));
+        self::assertStringContainsString('No user found with ID 8.', $this->display($tester));
     }
 
     public function testRefusesTheLastAdministratorBeforeAskingForConfirmation(): void
     {
         $tester = $this->tester($this->alice()->setRoles([UserRole::USER, UserRole::ADMIN]), administrators: 1);
-        $tester->setInputs(['alice']);
 
-        $status = $tester->execute([]);
+        $status = $tester->execute(['user' => '7']);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString(UserNotDeletableException::LAST_ADMINISTRATOR, $this->display($tester));
@@ -92,9 +87,8 @@ final class DeleteUserCommandTest extends TestCase
     public function testRefusesAHospitalOwnerBeforeAskingForConfirmation(): void
     {
         $tester = $this->tester($this->alice()->addHospital(new Hospital()));
-        $tester->setInputs(['alice']);
 
-        $status = $tester->execute([]);
+        $status = $tester->execute(['user' => '7']);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString(UserNotDeletableException::OWNS_HOSPITALS, $this->display($tester));
@@ -106,9 +100,9 @@ final class DeleteUserCommandTest extends TestCase
     {
         $alice = $this->alice()->setRoles([UserRole::USER, UserRole::ADMIN]);
         $tester = $this->tester($alice, administrators: 2);
-        $tester->setInputs(['alice', 'yes']);
+        $tester->setInputs(['yes']);
 
-        $tester->execute([]);
+        $tester->execute(['user' => '7']);
 
         $tester->assertCommandIsSuccessful();
         self::assertSame([$alice], $this->deleted);
@@ -117,9 +111,9 @@ final class DeleteUserCommandTest extends TestCase
     public function testAbortDeletesNothing(): void
     {
         $tester = $this->tester($this->alice());
-        $tester->setInputs(['alice', 'no']);
+        $tester->setInputs(['no']);
 
-        $tester->execute([]);
+        $tester->execute(['user' => '7']);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Aborted.', $this->display($tester));
@@ -129,9 +123,9 @@ final class DeleteUserCommandTest extends TestCase
     public function testReportsWhenOtherRecordsStillReferenceTheUser(): void
     {
         $tester = $this->tester($this->alice(), deleteFails: UserNotDeletableException::referenced());
-        $tester->setInputs(['alice', 'yes']);
+        $tester->setInputs(['yes']);
 
-        $status = $tester->execute([]);
+        $status = $tester->execute(['user' => '7']);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString(UserNotDeletableException::REFERENCED, $this->display($tester));
@@ -152,7 +146,7 @@ final class DeleteUserCommandTest extends TestCase
     private function tester(?User $found, int $administrators = 1, ?UserNotDeletableException $deleteFails = null): CommandTester
     {
         $service = $this->createStub(AdministrativeUserService::class);
-        $service->method('findByUsername')->willReturnCallback(static fn (string $username): ?User => $username === $found?->getUserIdentifier() ? $found : null);
+        $service->method('findById')->willReturnCallback(static fn (int $id): ?User => 7 === $id ? $found : null);
         $service->method('countAdministrators')->willReturn($administrators);
         $service->method('delete')->willReturnCallback(function (User $user) use ($deleteFails): void {
             if ($deleteFails instanceof UserNotDeletableException) {
@@ -161,6 +155,6 @@ final class DeleteUserCommandTest extends TestCase
             $this->deleted[] = $user;
         });
 
-        return new CommandTester(new DeleteUserCommand($service, Validation::createValidator()));
+        return new CommandTester(new DeleteUserCommand($service));
     }
 }

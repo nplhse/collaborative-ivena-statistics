@@ -76,7 +76,7 @@ if [[ "${DEMO_REBUILD:-}" == "yes" || ! -f "$SNAPSHOT_DIR/release" || "$(cat "$S
 
     ops_log "Taking a new snapshot in $BACKUP_DIR"
     rm -rf "$BACKUP_DIR"
-    console app:backup:create --target-dir="$BACKUP_DIR"
+    console app:backup:create --output-dir="$BACKUP_DIR"
     echo "$RELEASE" > "$SNAPSHOT_DIR/release"
 else
     ops_log "Restoring the demo snapshot of release $RELEASE"
@@ -84,7 +84,7 @@ else
     # thrown away now, so it goes with it; "failed" does not block the restore and is replaced with the database.
     console dbal:run-sql "DELETE FROM messenger_messages WHERE queue_name <> 'failed'"
     # Without an argument the restore takes the newest backup in BACKUP_DIR, the snapshot.
-    console app:backup:restore --confirm-destructive
+    console app:backup:restore --apply
 fi
 
 if [[ -f var/log/demo.log ]]; then

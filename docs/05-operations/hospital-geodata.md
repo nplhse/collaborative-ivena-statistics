@@ -26,9 +26,9 @@ Hospital users and reviewers do **not** load or refresh geographic data in the U
 | What you see | Meaning | Who fixes it |
 |--------------|---------|--------------|
 | Orange destination pin | Hospital has street-level (or at least stored) coordinates | — |
-| No destination pin | `Hospital.latitude` / `longitude` are empty | Operator: `app:geo:geocode-hospitals --hospital-id=… --apply` |
+| No destination pin | `Hospital.latitude` / `longitude` are empty | Operator: `app:geo:geocode-hospitals --hospital=… --apply` |
 | Travel-time band around the destination | An isochrone file exists and the recorded travel time is between 5 and 50 minutes | — |
-| Pin but no travel-time band | No isochrone file yet, origin mismatch after a coordinate change, or travel time outside 5–50 minutes | Operator: `app:geo:fetch-isochrones --hospital-id=… --apply` (geocode first if the pin is missing) |
+| Pin but no travel-time band | No isochrone file yet, origin mismatch after a coordinate change, or travel time outside 5–50 minutes | Operator: `app:geo:fetch-isochrones --hospital=… --apply` (geocode first if the pin is missing) |
 | District polygons / origin highlight | Map asset for Hesse and neighbouring areas; independent of OpenRouteService | See [orientation-map.md](../04-features/allocation/orientation-map.md) and [Adding another federal state](#adding-another-federal-state) |
 
 The hospital-population statistics map uses a separate city/PLZ centroid YAML for local and CI fixtures. It is not updated by these commands.
@@ -43,12 +43,12 @@ Both commands share the same interface. Specify **exactly one** scope:
 
 | Option | Effect |
 |--------|--------|
-| `--hospital-id=` | One hospital, including non-participating |
-| `--dispatch-area-id=` | All hospitals in that dispatch area |
-| `--state-id=` | All hospitals in that federal state |
-| `--participating-only` | With dispatch-area or state: only `isParticipating` hospitals. Ignored (with a warning) together with `--hospital-id` |
+| `--hospital=` | One hospital, including non-participating |
+| `--dispatch-area=` | All hospitals in that dispatch area |
+| `--state=` | All hospitals in that federal state |
+| `--participating-only` | With dispatch-area or state: only `isParticipating` hospitals. Ignored (with a warning) together with `--hospital` |
 
-Existing data is skipped unless `--force` is passed. Runs are idempotent: re-run the same command to fill remaining hospitals after a stop.
+Existing data is skipped unless `--overwrite` is passed. Runs are idempotent: re-run the same command to fill remaining hospitals after a stop.
 
 ## Prerequisites
 
@@ -73,30 +73,30 @@ Typical order:
 1. Participating hospitals in one dispatch area or state
 2. Additional dispatch areas
 3. The rest of the state (omit `--participating-only`)
-4. A single hospital with `--force` when an address or pin must be refreshed
+4. A single hospital with `--overwrite` when an address or pin must be refreshed
 
 Always dry-run first (default; no OpenRouteService calls):
 
 ```bash
-php bin/console app:geo:geocode-hospitals --state-id=<stateId> --participating-only
-php bin/console app:geo:geocode-hospitals --state-id=<stateId> --participating-only --apply --force
-php bin/console app:geo:fetch-isochrones --state-id=<stateId> --participating-only
-php bin/console app:geo:fetch-isochrones --state-id=<stateId> --participating-only --apply --force
+php bin/console app:geo:geocode-hospitals --state=<stateId> --participating-only
+php bin/console app:geo:geocode-hospitals --state=<stateId> --participating-only --apply --overwrite
+php bin/console app:geo:fetch-isochrones --state=<stateId> --participating-only
+php bin/console app:geo:fetch-isochrones --state=<stateId> --participating-only --apply --overwrite
 ```
 
-`--force` on isochrones is needed when cutting over files that have no `properties.origin` yet. After that, a later geocode that moves a hospital is picked up by `app:geo:fetch-isochrones --apply` **without** `--force`.
+`--overwrite` on isochrones is needed when cutting over files that have no `properties.origin` yet. After that, a later geocode that moves a hospital is picked up by `app:geo:fetch-isochrones --apply` **without** `--overwrite`.
 
 On production, run from the current release after deploy (`cd <deploy_path>/current`, see [paths on the server](deployment.md#paths-on-the-server)). Keep `var/geo/hospital-isochrones` as a Deployer **shared** directory so files survive releases. See [deployment.md](deployment.md).
 
 ## First-time setup or cut-over from city centroids
 
-Existing coordinates from `config/hospital_population/geocoding.yaml` (and fixtures) are **city/PLZ centroids**, not street points. The first street-level pass **must** use `--force`.
+Existing coordinates from `config/hospital_population/geocoding.yaml` (and fixtures) are **city/PLZ centroids**, not street points. The first street-level pass **must** use `--overwrite`.
 
 ```bash
-php bin/console app:geo:geocode-hospitals --state-id=<stateId>
-php bin/console app:geo:geocode-hospitals --state-id=<stateId> --apply --force
-php bin/console app:geo:fetch-isochrones --state-id=<stateId>
-php bin/console app:geo:fetch-isochrones --state-id=<stateId> --apply --force
+php bin/console app:geo:geocode-hospitals --state=<stateId>
+php bin/console app:geo:geocode-hospitals --state=<stateId> --apply --overwrite
+php bin/console app:geo:fetch-isochrones --state=<stateId>
+php bin/console app:geo:fetch-isochrones --state=<stateId> --apply --overwrite
 ```
 
 ## New hospitals (same federal state)
@@ -104,18 +104,18 @@ php bin/console app:geo:fetch-isochrones --state-id=<stateId> --apply --force
 Hospitals without coordinates:
 
 ```bash
-php bin/console app:geo:geocode-hospitals --state-id=<stateId>
-php bin/console app:geo:geocode-hospitals --state-id=<stateId> --apply
-php bin/console app:geo:fetch-isochrones --state-id=<stateId> --apply
+php bin/console app:geo:geocode-hospitals --state=<stateId>
+php bin/console app:geo:geocode-hospitals --state=<stateId> --apply
+php bin/console app:geo:fetch-isochrones --state=<stateId> --apply
 ```
 
-No `--force` unless you intend to overwrite already geocoded coordinates. Narrow with `--dispatch-area-id` or `--hospital-id` when only a few hospitals are new.
+No `--overwrite` unless you intend to overwrite already geocoded coordinates. Narrow with `--dispatch-area` or `--hospital` when only a few hospitals are new.
 
 ## Address or coordinate change
 
 1. Fix the hospital address in the database (admin / import).
-2. `app:geo:geocode-hospitals --hospital-id=<id> --apply --force` after a dry-run review. `--force` is required because coordinates already exist.
-3. `app:geo:fetch-isochrones --hospital-id=<id> --apply` — refetches the file when the stored origin no longer matches.
+2. `app:geo:geocode-hospitals --hospital=<id> --apply --overwrite` after a dry-run review. `--overwrite` is required because coordinates already exist.
+3. `app:geo:fetch-isochrones --hospital=<id> --apply` — refetches the file when the stored origin no longer matches.
 
 ## Districts and their boundaries
 
@@ -128,7 +128,7 @@ admin under **Data → Districts**:
 3. The district shows whether the boundary is missing, being fetched or failed. A failed fetch, or one that did not finish
    within 15 minutes, can be started again. An existing boundary is not replaced.
 
-A dispatch area has a complete map area once every assigned district has a boundary. `app:geo:check-dispatch-areas`
+A dispatch area has a complete map area once every assigned district has a boundary. `app:check:dispatch-areas`
 lists the areas with allocations that are not complete yet.
 
 ## Adding another federal state
@@ -143,7 +143,7 @@ Map **polygons** (dispatch-area outlines) come from the database. A new dispatch
 
 | Status | Meaning |
 |--------|---------|
-| `skip` | Coordinates already set; skipped unless `--force` |
+| `skip` | Coordinates already set; skipped unless `--overwrite` |
 | `geocode` | Dry-run: would call OpenRouteService. Apply: wrote a street-level match |
 | `missing-address` | No street, or neither postal code nor city |
 | `unusable-match` | Result was missing, not Germany, or a coarse layer (`locality`, …) |
@@ -162,7 +162,7 @@ If `city` looks like a 5-digit PLZ and `postalCode` does not, the command swaps 
 | `failed` | HTTP/transport error (run continues) |
 | `rate-limited` | Provider limit reached after one retry; run aborts (exit 1) |
 
-Both commands preview by default. `--apply` writes. `--apply --dry-run` together: `--apply` wins (warning). `--delay-ms=0` is for tests only. The summary lists how many OpenRouteService requests are required before any writes in dry-run, and how many were executed after `--apply`.
+Both commands preview by default. `--apply` writes. `--delay-ms=0` is for tests only. The summary lists how many OpenRouteService requests are required before any writes in dry-run, and how many were executed after `--apply`.
 
 ## Prepared locations (offline use)
 
@@ -193,24 +193,24 @@ php bin/console app:geo:prepare-location klinikum-musterstadt --label="Klinikum 
 php bin/console app:geo:prepare-location klinikum-musterstadt --lat=50.5 --lng=8.25 --apply
 
 # From a hospital that already has coordinates; reuses its isochrone file when the origin matches (0 requests)
-php bin/console app:geo:prepare-location klinikum-musterstadt --from-hospital-id=<id> --apply
+php bin/console app:geo:prepare-location klinikum-musterstadt --from-hospital=<id> --apply
 ```
 
 The geocoding rules are those of `app:geo:geocode-hospitals` (street-level matches only). If no
-usable match comes back, pass `--lat`/`--lng`. An existing slug is only replaced with `--force`. Rate
+usable match comes back, pass `--lat`/`--lng`. An existing slug is only replaced with `--overwrite`. Rate
 limits abort after one retry; re-run later.
 
 ### Use offline
 
 ```bash
 php bin/console app:geo:list-prepared-locations
-php bin/console app:geo:apply-prepared-location klinikum-musterstadt --hospital-id=<id>          # preview
-php bin/console app:geo:apply-prepared-location klinikum-musterstadt --hospital-id=<id> --apply
+php bin/console app:geo:apply-prepared-location klinikum-musterstadt --hospital=<id>          # preview
+php bin/console app:geo:apply-prepared-location klinikum-musterstadt --hospital=<id> --apply
 ```
 
 Applying needs no network and no API key. It
 
-- sets the hospital's latitude/longitude (different existing coordinates only with `--force`),
+- sets the hospital's latitude/longitude (different existing coordinates only with `--overwrite`),
 - fills the address only when street, postal code and city are all empty,
 - writes the isochrone file through the regular store, so every map and the heatmap read it as usual,
 - never changes name, dispatch area, state or any other master data.
@@ -253,6 +253,6 @@ points to another tile server, set `MAP_TILE_ATTRIBUTION` to match it and add th
 
 - Do not call OpenRouteService on allocation show, hospital show, or fixture load.
 - Do not commit `.env` or the API key.
-- Do not treat fixture/YAML centroids as street-accurate in production; re-geocode with `--force` once.
+- Do not treat fixture/YAML centroids as street-accurate in production; re-geocode with `--overwrite` once.
 - Do not delete `shared/var/geo/hospital-isochrones` on deploy; if it is empty, re-run the fetch command.
 - Do not commit prepared location files or use real places in tests; tests use made-up addresses.

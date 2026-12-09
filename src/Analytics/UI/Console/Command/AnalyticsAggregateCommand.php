@@ -8,6 +8,7 @@ use App\Analytics\Application\Service\AnalyticsDailyAggregationService;
 use App\Analytics\Application\Service\AnalyticsRawRetentionService;
 use App\Analytics\Domain\AnalyticsCalendar;
 use App\Analytics\UI\Console\Input\AnalyticsAggregateInput;
+use App\Shared\UI\Console\Input\DayRange;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\MapInput;
 use Symfony\Component\Console\Command\Command;
@@ -15,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:analytics:aggregate',
-    description: 'Aggregate completed analytics days into daily statistics and purge expired raw events (idempotent per day).',
+    description: 'Aggregate completed analytics days into daily statistics and purge expired raw events (idempotent per day; preview unless --apply).',
 )]
 final readonly class AnalyticsAggregateCommand
 {
@@ -25,34 +26,46 @@ final readonly class AnalyticsAggregateCommand
     ) {
     }
 
+    private const int DEFAULT_DAYS = 1;
+
     public function __invoke(
         SymfonyStyle $io,
         #[MapInput] AnalyticsAggregateInput $input,
     ): int {
-        if ($input->cleanupOnly && null !== $input->date && '' !== $input->date) {
-            $io->error('The --cleanup-only option cannot be combined with --date.');
+        if ($input->cleanupOnly && (null !== $input->from || null !== $input->to || null !== $input->days)) {
+            $io->error('The --cleanup-only option cannot be combined with --from, --to or --days.');
 
-            return Command::FAILURE;
+            return Command::INVALID;
         }
 
         if ($input->cleanupOnly && $input->noCleanup) {
             $io->error('The --cleanup-only and --no-cleanup options cannot be combined.');
 
-            return Command::FAILURE;
+            return Command::INVALID;
         }
 
-        if ($input->dryRun && !$input->cleanupOnly && !$input->noCleanup) {
-            $io->warning('--dry-run only previews cleanup; aggregation still writes daily statistics unless --cleanup-only is set.');
+        $range = null;
+        if (!$input->cleanupOnly) {
+            try {
+                $range = DayRange::fromOptions($input->from, $input->to, $input->days, self::DEFAULT_DAYS, AnalyticsCalendar::yesterday());
+            } catch (\InvalidArgumentException $exception) {
+                $io->error($exception->getMessage());
+
+                return Command::INVALID;
+            }
         }
 
         try {
-            if (!$input->cleanupOnly) {
-                $dates = $this->resolveDates($input);
-                $this->aggregateDates($io, $dates);
+            if ($range instanceof DayRange) {
+                if ($input->apply) {
+                    $this->aggregateDates($io, $range);
+                } else {
+                    $io->note(sprintf('Dry run: would aggregate %d day(s) (%s) into daily statistics, replacing their rows.', $range->count(), $range->label()));
+                }
             }
 
             if (!$input->noCleanup) {
-                $this->runCleanup($io, $input->dryRun);
+                $this->runCleanup($io, !$input->apply);
             }
         } catch (\Throwable $exception) {
             $io->error($exception->getMessage());
@@ -60,13 +73,14 @@ final readonly class AnalyticsAggregateCommand
             return Command::FAILURE;
         }
 
+        if (!$input->apply) {
+            $io->note('Nothing was written or deleted. Re-run with --apply to aggregate and clean up.');
+        }
+
         return Command::SUCCESS;
     }
 
-    /**
-     * @param non-empty-list<\DateTimeImmutable> $dates
-     */
-    private function aggregateDates(SymfonyStyle $io, array $dates): void
+    private function aggregateDates(SymfonyStyle $io, DayRange $range): void
     {
         $totalRows = 0;
         $totalRequests = 0;
@@ -74,7 +88,7 @@ final readonly class AnalyticsAggregateCommand
         $daysKept = 0;
         $daysWithoutAccessCounts = 0;
 
-        foreach ($dates as $aggregationDate) {
+        foreach ($range->days as $aggregationDate) {
             $result = $this->aggregationService->aggregateForDate($aggregationDate);
             if ($result->keptExisting) {
                 ++$daysKept;
@@ -89,18 +103,17 @@ final readonly class AnalyticsAggregateCommand
             }
         }
 
-        $dayCount = \count($dates);
         $summary = sprintf(
-            'Analytics aggregation finished: %d aggregate row(s) written from %d request(s); %d of %d day(s) with data%s.',
+            'Analytics aggregation finished: %d aggregate row(s) written from %d request(s); %d of %d day(s) with data (%s).',
             $totalRows,
             $totalRequests,
             $daysWithData,
-            $dayCount,
-            $this->formatPeriodSuffix($dates),
+            $range->count(),
+            $range->label(),
         );
 
         if ($daysWithoutAccessCounts > 0) {
-            $summary .= sprintf(' %d day(s) have unclassified requests and got no access counts; run app:analytics:classify-accesses --apply and aggregate them again.', $daysWithoutAccessCounts);
+            $summary .= sprintf(' %d day(s) have requests recorded before the counted-access flag existed and got no access counts.', $daysWithoutAccessCounts);
         }
 
         if ($daysKept > 0) {
@@ -134,55 +147,5 @@ final readonly class AnalyticsAggregateCommand
         }
 
         $io->success($message);
-    }
-
-    /**
-     * @return non-empty-list<\DateTimeImmutable>
-     */
-    private function resolveDates(AnalyticsAggregateInput $input): array
-    {
-        if (\is_string($input->date) && '' !== $input->date) {
-            return [$this->parseDate($input->date)];
-        }
-
-        $days = $input->days;
-        if ($days < 1 || $days > 366) {
-            throw new \InvalidArgumentException('The --days option must be between 1 and 366.');
-        }
-
-        $yesterday = AnalyticsCalendar::yesterday();
-        $dates = [$yesterday];
-        for ($offset = 1; $offset < $days; ++$offset) {
-            array_unshift($dates, $yesterday->sub(new \DateInterval(sprintf('P%dD', $offset))));
-        }
-
-        return $dates;
-    }
-
-    /**
-     * @param non-empty-list<\DateTimeImmutable> $dates
-     */
-    private function formatPeriodSuffix(array $dates): string
-    {
-        $first = $dates[0]->format('Y-m-d');
-        $last = $dates[\count($dates) - 1]->format('Y-m-d');
-
-        return $first === $last ? sprintf(' (%s)', $first) : sprintf(' (%s … %s)', $first, $last);
-    }
-
-    private function parseDate(string $dateOption): \DateTimeImmutable
-    {
-        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $dateOption, AnalyticsCalendar::timezone());
-        $errors = \DateTimeImmutable::getLastErrors();
-        if (
-            false === $parsed
-            || ($errors['warning_count'] ?? 0) > 0
-            || ($errors['error_count'] ?? 0) > 0
-            || $parsed->format('Y-m-d') !== $dateOption
-        ) {
-            throw new \InvalidArgumentException(sprintf('Invalid --date "%s". Expected format YYYY-MM-DD.', $dateOption));
-        }
-
-        return $parsed;
     }
 }

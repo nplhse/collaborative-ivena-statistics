@@ -17,7 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:encounter:clean-up',
-    description: 'Remove encounters without clinical records (also when an IVENA allocation is assigned; the allocation stays).',
+    description: 'Remove encounters without clinical records (also when an IVENA allocation is assigned; the allocation stays; preview unless --apply).',
 )]
 final readonly class CleanUpEncountersCommand
 {
@@ -30,11 +30,19 @@ final readonly class CleanUpEncountersCommand
         SymfonyStyle $io,
         #[Option(description: 'Hospital id; all hospitals with encounters when left out')]
         int $hospital = 0,
+        #[Option(description: 'Remove the encounters; without it the command only names the scope')]
+        bool $apply = false,
     ): int {
         if ($hospital < 0) {
             $io->error('Pass --hospital=<id> or leave it out.');
 
             return Command::INVALID;
+        }
+
+        if (!$apply) {
+            $io->note(\sprintf('Dry run: would remove the encounters without clinical records of %s. Nothing was removed. Re-run with --apply to remove them.', $hospital > 0 ? 'hospital '.$hospital : 'every hospital with encounters'));
+
+            return Command::SUCCESS;
         }
 
         $result = $this->cleanup->run($hospital > 0 ? $hospital : null);

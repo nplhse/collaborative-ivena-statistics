@@ -47,7 +47,7 @@ final readonly class PreparedLocationPreparer
         }
 
         if (!$force && $this->store->exists($request->slug)) {
-            return $this->failure($dryRun, sprintf('Prepared location "%s" already exists. Pass --force to replace it.', $request->slug));
+            return $this->failure($dryRun, sprintf('Prepared location "%s" already exists. Pass --overwrite to replace it.', $request->slug));
         }
 
         $hospital = null;

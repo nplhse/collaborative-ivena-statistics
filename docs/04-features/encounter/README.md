@@ -297,7 +297,7 @@ report. Nothing is retried while a key change is in progress, nor records of an 
 record or encounter that changed meanwhile (record gone or already attached, encounter deleted) is
 skipped and stays for the next retry. A record that names an IVENA allocation is retried after the next
 encounter import or by the command; a matcher run that links the allocation later does not start a retry
-yet. Manual run: `php bin/console app:encounter:retry-assignments [--hospital=<id>]` (all hospitals with
+yet. Manual run: `php bin/console app:encounter:retry-assignments [--hospital=<id>] --apply` (all hospitals with
 waiting records when left out).
 
 The **encounter hospital lock** (`EncounterHospitalLockInterface`, a transaction-level advisory lock per
@@ -325,7 +325,7 @@ Each hospital runs in its own transaction under the encounter hospital lock, so 
 record to an existing encounter or assigns an allocation either finishes first (the encounter then has a
 record and stays) or starts after the cleanup (and creates a new encounter). If a foreign key still refuses
 the deletion, the hospital is rolled back and counted as skipped. Manual run:
-`php bin/console app:encounter:clean-up [--hospital=<id>]` (all hospitals with encounters when left out).
+`php bin/console app:encounter:clean-up [--hospital=<id>] --apply` (all hospitals with encounters when left out).
 
 ### Upload file retention
 
@@ -343,7 +343,7 @@ error analysis and reprocessing after a bug fix (ADR 026, #1049).
   ([messenger-monitoring.md](../../05-operations/messenger-monitoring.md#scheduler-jobs-in-the-run-log)).
 - Imports with a pending or running run are left for the next day. A file that is already gone is
   marked as deleted; a failed deletion is logged and retried the next day.
-- Manual run: `php bin/console app:encounter:delete-expired-source-files [--dry-run]` (import ids only;
+- Manual run: `php bin/console app:encounter:delete-expired-source-files [--apply]` (lists the files without `--apply`) (import ids only;
   not recorded as a job run).
 - Afterwards the detail page shows "File deleted on …"; download and reprocess are no longer offered
   and refused. The import record, its report, rejects and the imported encounters stay.
@@ -558,7 +558,7 @@ run over their allocations.
 **Rollout of `1.2.0`**: the migration adds the three plausibility columns; existing pairs get no snapshot, no level
 and `plausibility_decisive` false. Nothing is rescored on deploy. Until an administrator or reviewer activates a
 snapshot, `1.2.0` differs from `1.1.0` only by the rendezvous rule. To apply `1.2.0` and a newly activated snapshot to
-open proposals and unlinked cases of past months, run `app:encounter:match --hospital=<id> --from=… --to=…` per
+open proposals and unlinked cases of past months, run `app:encounter:match --hospital=<id> --from=… --to=… --apply` per
 hospital; check the effect first with `app:encounter:evaluate-matcher --snapshot=<id>`.
 
 **Runs** (`EncounterMatcher`, one transaction under the encounter hospital lock, which the review and the import take too). An automatic link is also written as the encounter's effective assignment in the same transaction (#1300):
@@ -629,7 +629,7 @@ link to the match review ([extension point](../../02-architecture/extension-poin
 Numbers: only the share of linked visits and what derives from links changes, by keeping links that were lost before;
 a "previously confirmed" proposal counts as unlinked until confirmed.
 
-**Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD]`
+**Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD] --apply` (without `--to` through yesterday; without `--apply` it only checks the options)
 prints counts only (including the new links and proposals the plausibility bonus decided). Synthetic encounters
 loaded by the fixtures are not matched until it runs.
 
@@ -733,7 +733,7 @@ changes the active snapshot. Run it with the button "Learn draft" on `/tools/enc
 `ROLE_ENCOUNTER_CATALOG_REVIEWER` with the beta role; all data) or on the console:
 
 ```bash
-php bin/console app:encounter:learn-plausibility [--from=YYYY-MM-DD] [--to=YYYY-MM-DD]
+php bin/console app:encounter:learn-plausibility [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] --apply
 ```
 
 The console prints the period, the eligible pairs, the parameters and the replay over all hospitals and per hospital
@@ -1279,7 +1279,7 @@ the links to the data catalog need the participant role.
   row (`create`, intent `encounter.mts_catalog.first_seen_created` with kind, code and import id). They appear in the
   back office lists (Admin → Data → MTS catalog) with status `provisional` and their first-seen time, to name,
   merge or curate.
-- **Backfill.** `php bin/console app:encounter:mts-catalog:backfill-first-seen` creates the same entries for
+- **Backfill.** `php bin/console app:encounter:mts-catalog:backfill-first-seen --apply` creates the same entries for
   codes already stored in `encounter` (first seen = creation time of the oldest encounter with the code);
   safe to run again. Run it once when releasing #1157.
 - **Catalog for the tool (#1157).** `GET /data-prep/mts-catalog.json` (public, read only) serves the curated

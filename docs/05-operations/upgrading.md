@@ -96,8 +96,8 @@ If a request is marked failed, the table is empty although closures were importe
 failed with that error, rebuild once (it also returns the closure burden cache to the new data):
 
 ```bash
-php bin/console app:statistics:rebuild-closure-volume-projection
-php bin/console app:statistics:closure-rebuild-requests --retry-failed
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
+php bin/console app:statistics:closure-rebuild-requests --retry-failed --apply
 ```
 
 A projection that was built without that error has no such hour and keeps the same numbers.
@@ -111,7 +111,7 @@ those closures keep the old bounds until the next rebuild. Rebuild once after th
 #2301 above):
 
 ```bash
-php bin/console app:statistics:rebuild-closure-volume-projection
+php bin/console app:statistics:rebuild-closure-volume-projection --apply
 ```
 
 Other closures keep their numbers.
@@ -126,12 +126,103 @@ aggregated again. The scheduled job only re-aggregates yesterday and today. Re-a
 (30, 90 and 365 days):
 
 ```bash
-php bin/console app:kpi:aggregate --days=365
+php bin/console app:kpi:aggregate --days=365          # preview: lists the days
+php bin/console app:kpi:aggregate --days=365 --apply
 ```
 
-The command writes at once (there is no preview) and is idempotent per day, so it can be repeated. Days older than
-365 days are re-aggregated one by one with `--date=YYYY-MM-DD` if needed
+The command is idempotent per day, so it can be repeated. Older days are re-aggregated with
+`--from=YYYY-MM-DD --to=YYYY-MM-DD --apply` if needed
 ([Manual command](../04-features/kpi/kpi-aggregation.md#manual-command)).
+
+### Console commands: removed one-time commands (#953)
+
+These commands served upgrades and repairs that are complete on every supported installation. They are removed
+without replacement; nothing scheduled calls them. Scripts or notes of your own that call them must be updated.
+
+| Removed command | Was used for |
+|---|---|
+| `app:user:normalize-usernames` | v0.1-beta → v0.2-beta |
+| `app:hospital:backfill-participating-since` | v0.1-beta → v0.2-beta |
+| `app:user:backfill-created-at` | v0.1-beta → v0.2-beta |
+| `app:user-activity:backfill` | v0.1-beta → v0.2-beta |
+| `app:explore:backfill-public-ids` and `bin/backfill-public-ids-until-done` | v0.1-beta → v0.2-beta |
+| `app:audit:purge-import-assessments` | v0.1-beta → v0.2-beta |
+| `app:analytics:classify-accesses` | v0.2.7-beta → v0.3-beta |
+| `app:audit:backfill-derived` | v0.2.7-beta → v0.3-beta |
+| `app:import:repair-indication-corruption` | repair of issue 521 |
+| `app:import:repair-lost-line-breaks` | repair of #1006 |
+| `app:statistics:closure-volume-snapshot` | comparison runs during the closure volume rework (ADR 015) |
+| `app:content:analyze-page-images` and the Deployer task `content:analyze-page-images` | migration of page image sizes |
+
+### Console commands: preview by default (#953)
+
+These commands now only preview what they would do and change nothing unless `--apply` is given. Add `--apply` to
+scripts, cron jobs or notes of your own that run them. Deployer (`research:grant-export-access` after the
+migrations), the Make targets and the composer scripts already pass it; the scheduled jobs do not use the commands.
+
+| Command | What changed |
+|---|---|
+| `app:kpi:aggregate` | needs `--apply`; `--date=YYYY-MM-DD` is replaced by `--from` and `--to` (both inclusive); `--days` stays |
+| `app:analytics:aggregate` | needs `--apply`, which replaces `--dry-run`; `--date` is replaced by `--from` and `--to` |
+| `app:storage:analyze` | `--apply` replaces `--persist` |
+| `app:notification:reconcile` | needs `--apply` |
+| `app:statistics:rebuild-projection` | needs `--apply` |
+| `app:statistics:rebuild-closure-volume-projection` | needs `--apply` |
+| `app:statistics:refresh-mviews` | needs `--apply` |
+| `app:research:grant-export-access` | needs `--apply`, which replaces `--dry-run` |
+| `app:import:requeue-all` | needs `--apply`, which replaces `--dry-run`; `--only-id` and `--only-ids` are replaced by `--import` (repeatable or comma-separated); `--notify-user` takes the user ID instead of the username. `bin/requeue-all-until-done` passes `--apply` |
+| `app:import:start` | `--notify-user` takes the user ID instead of the username (the command still dispatches at once) |
+| `app:import:discard-failed-rows` | `--apply` replaces `--force` |
+| `app:statistics:closure-rebuild-requests` | `--retry-failed` and `--run` need `--apply`; the list stays read-only |
+| `app:statistics:deduplicate-projection` | needs `--apply`, which replaces `--dry-run` |
+| `app:statistics:explorer-views:sync` | needs `--apply` |
+| `app:geo:geocode-hospitals`, `app:geo:fetch-isochrones` | `--hospital`, `--dispatch-area`, `--state` replace `--hospital-id`, `--dispatch-area-id`, `--state-id`; `--overwrite` replaces `--force`; `--dry-run` is gone (preview is the default) |
+| `app:geo:prepare-location` | `--from-hospital` replaces `--from-hospital-id`; `--overwrite` replaces `--force`; `--dry-run` is gone |
+| `app:geo:apply-prepared-location` | `--hospital` replaces `--hospital-id`; `--overwrite` replaces `--force`; `--dry-run` is gone |
+| `app:reference:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
+| `app:reference:propose-from-rejects` | `--output-dir` replaces `--output` (it names a directory) |
+| `app:allocation:backfill-indications` | needs `--apply`, which replaces `--dry-run` |
+| `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin` | take the user ID as argument (`app:user:delete 7`) instead of asking for the username; they still ask for confirmation and show the username |
+| `app:user:reset-two-factor` | takes the user ID instead of the username |
+| `app:backup:create` | `--output-dir` replaces `--target-dir` (`bin/ops/scheduled-backup.sh` keeps its own `--target-dir` option) |
+| `app:backup:restore` | needs `--apply`, which replaces `--confirm-destructive`; with `--apply` it still asks unless `--no-interaction` is given. `make backup-restore` and `bin/ops/demo-reset.sh` pass it |
+| `app:feedback:quarantine-summary` | needs `--apply`, which replaces `--dry-run` |
+| `app:encounter:match`, `app:encounter:learn-plausibility`, `app:encounter:retry-assignments`, `app:encounter:clean-up`, `app:encounter:mts-catalog:backfill-first-seen` | need `--apply` |
+| `app:encounter:delete-expired-source-files` | needs `--apply`, which replaces `--dry-run`; the daily scheduled job is unaffected |
+| `app:encounter:match`, `app:encounter:evaluate-matcher` | `--from` without `--to` now runs through yesterday (before: only the `--from` day), as in every command with a day range; pass `--to` for a single day |
+| `app:encounter:curation:import` | needs `--apply`, which replaces `--dry-run`; `--user` takes the user ID (default: the user `admin`) |
+| `app:generate:dataset`, `app:generate:imports` | need `--apply`, which replaces `--dry-run`; `--hospital` takes the hospital ID instead of the public id, and so do the keys of the `--profiles` file of `app:generate:dataset`; `app:generate:dataset --from` without `--to` now runs up to the month before last (before: refused) |
+| `app:generate:scenario` | needs `--apply`, which replaces `--dry-run`; `--remove` also needs `--apply` (without it lists the imports); `--dispatch-area` and `--hospital` take IDs instead of the dispatch area name and the hospital public id |
+| `app:demo:hospital:create` | `--apply` replaces `--yes`; with `--no-interaction` and without `--apply` it only shows the summary (before: it wrote); `--hospital` and `--dispatch-area` take IDs instead of the public id and the name |
+| `app:demo:csv`, `app:generate:encounter-files` | `--hospital` takes the hospital ID instead of the public id; `--output-dir` replaces `--dir` |
+| `app:dev:reset-operational-data` | needs `--apply`, which replaces `--dry-run` and `--force`; with `--apply` it still asks unless `--no-interaction` is given |
+
+Invalid options of `app:kpi:aggregate` and `app:analytics:aggregate` now exit with `2` instead of `1`; so does a value
+that is not an ID (for example a public id or a name) in the `--hospital`, `--dispatch-area` and `--user` options.
+
+### Console commands: renamed commands (#953)
+
+Read-only diagnostics are grouped under `app:check:*`, the pattern package commands under `app:generate:patterns:*`.
+The old names are gone; there are no aliases. Update scripts or notes of your own that call them; nothing scheduled
+calls them.
+
+| Old command | New command |
+|---|---|
+| `app:env:check` | `app:check:environment` (an unknown `--check-profile` now exits with `2`) |
+| `app:geo:check-dispatch-areas` | `app:check:dispatch-areas` |
+| `app:allocation:audit-indication-review` | `app:check:indication-review` (`--json` is now `--format=json`) |
+| `app:statistics:closure-volume-diagnostics` | `app:check:closure-volume` |
+| `app:media:check` | `app:media:verify` (only reports without `--apply`; with `--apply` it deletes orphans and stores the result like the scheduled job) |
+| `app:reminder:preview --hospital-id=<id> --send` | `app:reminder:send --hospital=<id> --apply` (without `--apply` it shows the email) |
+| `app:patterns:write-defaults` | `app:generate:patterns:write-defaults` (`--overwrite` replaces `--force`) |
+| `app:patterns:validate` | `app:generate:patterns:validate` |
+| `app:generate:encoding-csv` | `app:dev:generate-encoding-csv` |
+
+New: `app:check:health` runs the checks of `GET /health` on the server and shows every result
+([health-check.md](health-check.md#console-appcheckhealth)).
+
+The rules behind these changes (names, options, preview and `--apply`, exit codes) are in
+[console-commands.md](../06-reference/console-commands.md#conventions).
 
 ## v0.3.3-beta → v0.3.4-beta
 

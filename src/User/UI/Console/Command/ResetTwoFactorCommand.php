@@ -7,6 +7,7 @@ namespace App\User\UI\Console\Command;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Repository\UserRepository;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorReset;
+use App\User\UI\Console\ConsoleUserArgument;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -20,7 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:user:reset-two-factor',
-    description: 'Switch off two-factor authentication of a user identified by username.',
+    description: 'Switch off two-factor authentication of a user identified by ID (asks for confirmation).',
 )]
 final readonly class ResetTwoFactorCommand
 {
@@ -32,15 +33,23 @@ final readonly class ResetTwoFactorCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument(description: 'Username of the account')]
-        string $username,
+        #[Argument(description: ConsoleUserArgument::DESCRIPTION, name: 'user')]
+        string $userArgument,
     ): int {
-        $user = $this->userRepository->findOneBy(['username' => $username]);
+        $userId = ConsoleUserArgument::id($userArgument);
+        if (null === $userId) {
+            $io->error(ConsoleUserArgument::invalidMessage($userArgument));
+
+            return Command::INVALID;
+        }
+
+        $user = $this->userRepository->find($userId);
         if (!$user instanceof User) {
-            $io->error(\sprintf('No user "%s".', $username));
+            $io->error(ConsoleUserArgument::unknownMessage($userId));
 
             return Command::FAILURE;
         }
+        $username = $user->getUserIdentifier();
 
         if (!$user->isTotpAuthenticationEnabled()) {
             $io->note(\sprintf('User "%s" has no two-factor authentication.', $username));

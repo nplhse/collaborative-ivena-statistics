@@ -41,18 +41,18 @@ final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
     {
         $this->saveRequest('2026-05-10 14:00:00');
 
-        $this->tester->execute(['--date' => '2026-05-10', '--no-cleanup' => true]);
+        $this->tester->execute(['--from' => '2026-05-10', '--to' => '2026-05-10', '--no-cleanup' => true, '--apply' => true]);
 
         $this->tester->assertCommandIsSuccessful();
         self::assertStringContainsString(
-            'Analytics aggregation finished: 3 aggregate row(s) written from 1 request(s); 1 of 1 day(s) with data (2026-05-10). 1 day(s) have unclassified requests and got no access counts',
+            'Analytics aggregation finished: 3 aggregate row(s) written from 1 request(s); 1 of 1 day(s) with data (2026-05-10). 1 day(s) have requests recorded before the counted-access flag existed and got no access counts',
             $this->display(),
         );
     }
 
     public function testAggregatesTheLastDaysUpToYesterday(): void
     {
-        $this->tester->execute(['--days' => '2', '--no-cleanup' => true]);
+        $this->tester->execute(['--days' => '2', '--no-cleanup' => true, '--apply' => true]);
 
         $this->tester->assertCommandIsSuccessful();
         self::assertStringContainsString('0 of 2 day(s) with data (2026-11-17 … 2026-11-18). No raw analytics rows in the selected period.', $this->display());
@@ -64,7 +64,7 @@ final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
         self::getContainer()->get(AnalyticsDailyAggregationService::class)->aggregateForDate(new \DateTimeImmutable('2026-10-10'));
         self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM analytics_request');
 
-        $this->tester->execute(['--date' => '2026-10-10', '--no-cleanup' => true]);
+        $this->tester->execute(['--from' => '2026-10-10', '--to' => '2026-10-10', '--no-cleanup' => true, '--apply' => true]);
 
         $this->tester->assertCommandIsSuccessful();
         self::assertStringContainsString('1 already aggregated day(s) without raw rows kept unchanged.', $this->display());
@@ -76,21 +76,26 @@ final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
         $this->saveRequest('2026-10-10 10:00:00');
         self::getContainer()->get(AnalyticsDailyAggregationService::class)->aggregateForDate(new \DateTimeImmutable('2026-10-10'));
 
-        $this->tester->execute(['--cleanup-only' => true]);
+        $this->tester->execute(['--cleanup-only' => true, '--apply' => true]);
 
         $this->tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Raw retention deleted 1 request(s) across 1 aggregated day(s) older than 30 day(s).', $this->display());
         self::assertStringNotContainsString('Analytics aggregation finished', $this->display());
     }
 
-    public function testDryRunWarnsThatAggregationStillWritesAndOnlyPreviewsTheCleanup(): void
+    public function testWithoutApplyAggregationAndCleanupAreOnlyPreviewed(): void
     {
-        $this->tester->execute(['--date' => '2026-11-18', '--dry-run' => true]);
+        $this->saveRequest('2026-11-18 10:00:00');
+
+        $this->tester->execute(['--from' => '2026-11-18', '--to' => '2026-11-18']);
 
         $this->tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('--dry-run only previews cleanup; aggregation still writes daily statistics unless --cleanup-only is set.', $this->display());
+        self::assertStringContainsString('Dry run: would aggregate 1 day(s) (2026-11-18) into daily statistics', $this->display());
         // The note wraps before "older than 30 day(s)".
         self::assertStringContainsString('Raw retention would delete 0 request(s) across 0 aggregated day(s)', $this->display());
+        self::assertStringContainsString('Re-run with --apply', $this->display());
+        self::assertStringNotContainsString('Analytics aggregation finished', $this->display());
+        self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM analytics_aggregation_run'));
     }
 
     /**
@@ -101,7 +106,7 @@ final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
     {
         $exitCode = $this->tester->execute($options);
 
-        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertSame(Command::INVALID, $exitCode);
         self::assertStringContainsString($message, $this->display());
     }
 
@@ -110,9 +115,9 @@ final class AnalyticsAggregateCommandTest extends DatabaseKernelTestCase
      */
     public static function provideInvalidOptions(): iterable
     {
-        yield 'no date' => [['--date' => 'not-a-date'], 'Invalid --date "not-a-date". Expected format YYYY-MM-DD.'];
+        yield 'no date' => [['--from' => 'not-a-date'], 'Invalid --from "not-a-date". Expected format YYYY-MM-DD.'];
         yield 'zero days' => [['--days' => '0', '--no-cleanup' => true], 'The --days option must be between 1 and 366.'];
-        yield 'cleanup only with a date' => [['--cleanup-only' => true, '--date' => '2026-05-10'], 'The --cleanup-only option cannot be combined with --date.'];
+        yield 'cleanup only with a date' => [['--cleanup-only' => true, '--from' => '2026-05-10'], 'The --cleanup-only option cannot be combined with --from, --to or --days.'];
         yield 'cleanup only without cleanup' => [['--cleanup-only' => true, '--no-cleanup' => true], 'The --cleanup-only and --no-cleanup options cannot be combined.'];
     }
 

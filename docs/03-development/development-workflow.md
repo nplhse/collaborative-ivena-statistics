@@ -176,9 +176,9 @@ See [translations.md](translations.md) and [../06-reference/glossary-i18n-de.md]
 ### Aggregate admin KPIs
 
 ```bash
-php bin/console app:kpi:aggregate              # last 30 days ending yesterday
-php bin/console app:kpi:aggregate --days=1     # yesterday only
-php bin/console app:kpi:aggregate --date=2026-06-01
+php bin/console app:kpi:aggregate --apply                 # last 30 days ending yesterday
+php bin/console app:kpi:aggregate --days=1 --apply        # yesterday only
+php bin/console app:kpi:aggregate --from=2026-06-01 --apply   # 2026-06-01 through yesterday
 ```
 
 Details: [../04-features/kpi/kpi-aggregation.md](../04-features/kpi/kpi-aggregation.md)
@@ -215,7 +215,7 @@ Dispatch history is stored in `monthly_reminder_dispatch` (keyed by upload month
 **Local preview:**
 
 ```bash
-php bin/console app:reminder:preview --hospital-id=ID --send
+php bin/console app:reminder:send --hospital=ID --apply
 ```
 
 ### Refresh cache and assets

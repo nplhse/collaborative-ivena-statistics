@@ -47,33 +47,24 @@ final class FetchHospitalIsochronesCommandTest extends TestCase
     {
         return [
             'no scope' => ['options' => []],
-            'two scopes' => ['options' => ['--hospital-id' => 1, '--dispatch-area-id' => 1]],
+            'two scopes' => ['options' => ['--hospital' => 1, '--dispatch-area' => 1]],
         ];
-    }
-
-    public function testApplyWinsOverDryRun(): void
-    {
-        $tester = $this->tester([]);
-
-        $tester->execute(['--state-id' => 1, '--apply' => true, '--dry-run' => true, '--delay-ms' => 0]);
-
-        self::assertStringContainsString('Both --apply and --dry-run were passed; --apply takes precedence.', $this->display($tester));
     }
 
     public function testParticipatingOnlyIsIgnoredForOneHospital(): void
     {
         $tester = $this->tester([$this->hospital('Klinik')]);
 
-        $tester->execute(['--hospital-id' => 1, '--participating-only' => true]);
+        $tester->execute(['--hospital' => 1, '--participating-only' => true]);
 
-        self::assertStringContainsString('--participating-only is ignored when --hospital-id is set.', $this->display($tester));
+        self::assertStringContainsString('--participating-only is ignored when --hospital is set.', $this->display($tester));
     }
 
     public function testAnUnknownScopeFails(): void
     {
         $tester = $this->tester([]);
 
-        $status = $tester->execute(['--state-id' => 2]);
+        $status = $tester->execute(['--state' => 2]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('Unknown federal state', $tester->getDisplay());
@@ -83,7 +74,7 @@ final class FetchHospitalIsochronesCommandTest extends TestCase
     {
         $tester = $this->tester([$this->hospital('Mit Koordinaten'), $this->hospital('Ohne Koordinaten', null, null)]);
 
-        $status = $tester->execute(['--state-id' => 1]);
+        $status = $tester->execute(['--state' => 1]);
 
         $display = $tester->getDisplay();
         self::assertSame(Command::SUCCESS, $status);
@@ -98,7 +89,7 @@ final class FetchHospitalIsochronesCommandTest extends TestCase
     {
         $tester = $this->tester([$this->hospital('Klinik')], [HospitalIsochroneFetchOutcome::success($this->geojson())]);
 
-        $status = $tester->execute(['--state-id' => 1, '--apply' => true, '--delay-ms' => 0]);
+        $status = $tester->execute(['--state' => 1, '--apply' => true, '--delay-ms' => 0]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('Wrote 1 isochrone file(s).', $this->display($tester));
@@ -111,7 +102,7 @@ final class FetchHospitalIsochronesCommandTest extends TestCase
             [HospitalIsochroneFetchOutcome::success($this->geojson()), HospitalIsochroneFetchOutcome::failed()],
         );
 
-        $status = $tester->execute(['--state-id' => 1, '--apply' => true, '--delay-ms' => 0]);
+        $status = $tester->execute(['--state' => 1, '--apply' => true, '--delay-ms' => 0]);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('Wrote 1 file(s); 1 request(s) failed.', $this->display($tester));
@@ -124,7 +115,7 @@ final class FetchHospitalIsochronesCommandTest extends TestCase
             [HospitalIsochroneFetchOutcome::success($this->geojson()), HospitalIsochroneFetchOutcome::rateLimited(), HospitalIsochroneFetchOutcome::rateLimited()],
         );
 
-        $status = $tester->execute(['--state-id' => 1, '--apply' => true, '--delay-ms' => 0]);
+        $status = $tester->execute(['--state' => 1, '--apply' => true, '--delay-ms' => 0]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('rate limit reached after writing 1 file(s)', $this->display($tester));

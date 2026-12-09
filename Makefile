@@ -135,7 +135,7 @@ logs: ## Show live logs
 
 db-readonly-role: ## Create the read-only role app_ro for the export connection and limit it to the allowlist (data extract requests)
 	@$(DOCKER) compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < docker/db/init/10-research-readonly.sql
-	@$(CONSOLE) app:research:grant-export-access
+	@$(CONSOLE) app:research:grant-export-access --apply
 
 ## —— Symfony 🎵 ———————————————————————————————————————————————————————————————
 compile: ## Execute some tasks before deployment
@@ -169,8 +169,8 @@ demo-install: ## Create the demo DB app_demo with synthetic data (DEMO_PRESET=la
 	@rm -rf var/demo/imports var/demo/media
 	@mkdir -p var/demo/imports/rejects var/demo/media
 	@$(FIXTURES_XDEBUG) FIXTURES_PROFILE=$(DEMO_PRESET) $(DEMO_CONSOLE) doctrine:fixtures:load --group=dev --no-interaction
-	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:rebuild-closure-volume-projection
-	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:refresh-mviews
+	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:rebuild-closure-volume-projection --apply
+	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:refresh-mviews --apply
 
 # Fails when app_demo already holds an installation and DEMO_CONFIRM is not "yes".
 demo-install-guard:
@@ -203,7 +203,7 @@ demo-consume: ## Run the Messenger worker of the demo environment
 
 demo-reminder: ## Send the monthly reminder of a demo hospital to Mailpit (HOSPITAL=<id>; needs: docker compose up -d mailer)
 	@if [ -z "$(HOSPITAL)" ]; then echo "Usage: make demo-reminder HOSPITAL=<hospital id>" >&2; exit 1; fi
-	@$(DEMO_CONSOLE) app:reminder:preview --hospital-id=$(HOSPITAL) --send
+	@$(DEMO_CONSOLE) app:reminder:send --hospital=$(HOSPITAL) --apply
 
 ## —— Backups 💾 ———————————————————————————————————————————————————————————————
 backup: ## Full backup with manifest to BACKUP_DIR or var/backups (app:backup:create; Docker database when it runs)
@@ -213,10 +213,10 @@ backup-verify: ## Verify the newest backup in BACKUP_DIR, or BACKUP=<directory> 
 	@BACKUP_PG_TOOLS=$${BACKUP_PG_TOOLS:-$$($(DOCKER) compose ps --status running --services 2>/dev/null | grep -qx database && echo docker || echo local)} $(CONSOLE) app:backup:verify $(BACKUP)
 
 backup-restore: ## Restore the newest backup in BACKUP_DIR, or BACKUP=<directory>; asks first (app:backup:restore; Docker database when it runs)
-	@BACKUP_PG_TOOLS=$${BACKUP_PG_TOOLS:-$$($(DOCKER) compose ps --status running --services 2>/dev/null | grep -qx database && echo docker || echo local)} $(CONSOLE) app:backup:restore $(BACKUP)
+	@BACKUP_PG_TOOLS=$${BACKUP_PG_TOOLS:-$$($(DOCKER) compose ps --status running --services 2>/dev/null | grep -qx database && echo docker || echo local)} $(CONSOLE) app:backup:restore $(BACKUP) --apply
 
 env-check: ## Validate environment variables (dev profile; use --check-profile=beta on server)
-	@$(CONSOLE) app:env:check --skip-database
+	@$(CONSOLE) app:check:environment --skip-database
 
 fixtures: ## Purge the database and load dev demo fixtures
 	@$(FIXTURES_XDEBUG) $(SYMFONY) composer load-fixtures

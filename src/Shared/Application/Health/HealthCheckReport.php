@@ -11,7 +11,8 @@ final readonly class HealthCheckReport
     /**
      * @param array<string, string>            $checks
      * @param list<string>                     $publicCheckKeys contributed checks shown on GET /health besides the database
-     * @param array<string, HealthCheckStatus> $statuses        status of each check, for ops surfaces
+     * @param array<string, HealthCheckStatus> $statuses        status of each check that ran, for ops surfaces
+     * @param bool                             $checksSkipped   the remaining checks did not run (database unreachable)
      */
     public function __construct(
         public HealthCheckStatus $status,
@@ -19,12 +20,19 @@ final readonly class HealthCheckReport
         public array $checks,
         private array $publicCheckKeys = [],
         public array $statuses = [],
+        public bool $checksSkipped = false,
     ) {
     }
 
     public function statusOf(string $key): HealthCheckStatus
     {
         return $this->statuses[$key] ?? HealthCheckStatus::Healthy;
+    }
+
+    /** False for a check that is listed but could not run, e.g. `messenger_failed` while the database is down. */
+    public function wasExecuted(string $key): bool
+    {
+        return isset($this->statuses[$key]);
     }
 
     public function httpStatusCode(): int

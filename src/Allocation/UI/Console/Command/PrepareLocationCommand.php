@@ -13,7 +13,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:geo:prepare-location',
-    description: 'Prepare a location (coordinates and isochrones) for offline use, e.g. in the demo (default: dry-run preview).',
+    description: 'Prepare a location (coordinates and isochrones) for offline use, e.g. in the demo (preview unless --apply).',
 )]
 final readonly class PrepareLocationCommand
 {
@@ -27,9 +27,6 @@ final readonly class PrepareLocationCommand
         #[MapInput] PrepareLocationCommandInput $input,
     ): int {
         $apply = $input->apply;
-        if ($apply && $input->dryRun) {
-            $io->warning('Both --apply and --dry-run were passed; --apply takes precedence.');
-        }
 
         $coordinateError = $input->coordinateError();
         if (null !== $coordinateError) {
@@ -39,7 +36,7 @@ final readonly class PrepareLocationCommand
         }
 
         $io->title('Prepare location');
-        $report = $this->preparer->run($input->toRequest(), $apply, $input->force, $input->delayMs);
+        $report = $this->preparer->run($input->toRequest(), $apply, $input->overwrite, $input->delayMs);
 
         if ([] !== $report->steps) {
             $io->table(['Step', 'Detail', 'Status'], $report->steps);
@@ -66,7 +63,7 @@ final readonly class PrepareLocationCommand
         }
 
         $io->success(sprintf(
-            'Stored prepared location "%s". Apply it offline with: app:geo:apply-prepared-location %s --hospital-id=<id> --apply',
+            'Stored prepared location "%s". Apply it offline with: app:geo:apply-prepared-location %s --hospital=<id> --apply',
             $report->location->slug ?? '',
             $report->location->slug ?? '',
         ));

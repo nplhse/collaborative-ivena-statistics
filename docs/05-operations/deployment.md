@@ -37,17 +37,9 @@ storage on deploy. Since v0.4-beta nothing reads the old directory any more, the
 first deploy of v0.4 the installation must run v0.3 with every file moved; the database migration stops otherwise.
 Once v0.4 runs, `shared/public/uploads/media` (on the demo host `shared/public/uploads/demo`) can be deleted.
 
-**Integrity check.** The scheduler runs `app:media:check` daily at 05:10 (Europe/Berlin): missing or damaged files
+**Integrity check.** The scheduler runs the media integrity check (by hand: `app:media:verify --apply`) daily at 05:10 (Europe/Berlin): missing or damaged files
 show up in the admin dashboard and `/health` (check `media`) and are sent to administrators; files no media item refers
 to are deleted after 24 hours ([media storage](../04-features/content/media-storage.md)).
-
-**Post-deploy maintenance** (requires the `app:content:analyze-page-images` console
-command in the deployed release):
-
-```bash
-vendor/bin/dep content:analyze-page-images coishub.uber.space
-vendor/bin/dep content:analyze-page-images coishub.uber.space -o content_analyze_page_images_options="--dry-run"
-```
 
 ### Data extract archives (shared across releases)
 
@@ -67,12 +59,12 @@ If the shared directory is empty after a deploy, or after hospital coordinates w
 ```bash
 cd <deploy_path>/current
 php bin/console dbal:run-sql "SELECT id, name FROM state ORDER BY id"
-php bin/console app:geo:geocode-hospitals --state-id=<stateId>
-php bin/console app:geo:geocode-hospitals --state-id=<stateId> --apply --force
-php bin/console app:geo:fetch-isochrones --state-id=<stateId> --apply --force
+php bin/console app:geo:geocode-hospitals --state=<stateId>
+php bin/console app:geo:geocode-hospitals --state=<stateId> --apply --overwrite
+php bin/console app:geo:fetch-isochrones --state=<stateId> --apply --overwrite
 ```
 
-The first geocode run needs `--force` because existing coordinates are city/postal-code centroids. Full operator runbook (new hospitals, address changes, adding a federal state): [hospital-geodata.md](hospital-geodata.md).
+The first geocode run needs `--overwrite` because existing coordinates are city/postal-code centroids. Full operator runbook (new hospitals, address changes, adding a federal state): [hospital-geodata.md](hospital-geodata.md).
 
 Related docs:
 
@@ -110,12 +102,12 @@ Validate server configuration before going live:
 ```bash
 cd <deploy_path>/current
 set -a && source ../shared/.env.local && set +a
-php bin/console app:env:check --check-profile=prod
+php bin/console app:check:environment --check-profile=prod
 ```
 
-Use `--skip-database` only for a quick env-format check without a DB ping. See [../06-reference/configuration.md](../06-reference/configuration.md) for `app:env:check` profiles.
+Use `--skip-database` only for a quick env-format check without a DB ping. See [../06-reference/configuration.md](../06-reference/configuration.md) for `app:check:environment` profiles.
 
-Manual checks that `app:env:check` cannot perform:
+Manual checks that `app:check:environment` cannot perform:
 
 - [ ] `APP_ENV=prod` and `APP_DEBUG=0` in `shared/.env.local`
 - [ ] `APP_HASH_KEY` backed up together with `shared/.env.local`; a new installation generates it once, an existing one keeps its value (never change it, see [secrets and rotation](../06-reference/configuration.md#secrets-and-rotation))
@@ -132,7 +124,7 @@ Manual checks that `app:env:check` cannot perform:
 - [ ] Backups scheduled on Uberspace (cron — see [backup-restore.md](backup-restore.md))
 - [ ] Sentry Uptime Monitor on `GET /health` — see [health-check.md](health-check.md)
 - [ ] Storage budget set: `STORAGE_BUDGET_BYTES` in `shared/.env.local` — see [../06-reference/configuration.md](../06-reference/configuration.md#storage-monitoring)
-- [ ] First storage measurement stored, so health is not `unavailable` until the scheduled run at 03:30: `cd <deploy_path>/current && php bin/console app:storage:analyze --persist` — see [../04-features/storage/README.md](../04-features/storage/README.md)
+- [ ] First storage measurement stored, so health is not `unavailable` until the scheduled run at 03:30: `cd <deploy_path>/current && php bin/console app:storage:analyze --apply` — see [../04-features/storage/README.md](../04-features/storage/README.md)
 
 ### P1 - before first invite (beta)
 
@@ -143,14 +135,14 @@ Manual checks that `app:env:check` cannot perform:
 ## Bootstrap order on a new server
 
 1. Configure `shared/.env.local`
-2. `php bin/console app:env:check --check-profile=prod`
+2. `php bin/console app:check:environment --check-profile=prod`
 3. Deploy / migrate database
 4. Create the first administrative user: `php bin/console app:user:create` (interactive; grant administrator privileges when prompted)
 5. Start Messenger worker — see [messenger-workers.md](messenger-workers.md)
 
-Do not use demo-fixture accounts in production. After setup, existing users can be granted or stripped of `ROLE_ADMIN` with `php bin/console app:user:promote-admin` and `php bin/console app:user:demote-admin`, or removed with `php bin/console app:user:delete` (all identify the user by **username** and ask for confirmation). The last remaining administrator cannot be demoted or deleted. A user who still owns hospitals cannot be deleted until ownership is reassigned.
+Do not use demo-fixture accounts in production. After setup, existing users can be granted or stripped of `ROLE_ADMIN` with `php bin/console app:user:promote-admin <user id>` and `php bin/console app:user:demote-admin <user id>`, or removed with `php bin/console app:user:delete <user id>` (all identify the user by its **ID**, show the username and ask for confirmation). The last remaining administrator cannot be demoted or deleted. A user who still owns hospitals cannot be deleted until ownership is reassigned.
 
-`app:user:create` writes a user; `app:env:check` only validates configuration.
+`app:user:create` writes a user; `app:check:environment` only validates configuration.
 
 ## Local Deployer setup
 
@@ -194,7 +186,7 @@ Typical order (Symfony recipe plus project tasks):
 2. Asset map compile and cache warmup
 3. **`maintenance:on`** — `app:maintenance on` of the new release: from now on only administrators can use the application ([maintenance mode](#maintenance-mode))
 4. **`messenger:stop`** — `systemctl --user stop messenger.service`, so no worker or scheduler runs during the migrations. With the PHP extension `pcntl` the worker finishes its current message first (up to `TimeoutStopSec`); without it the message is interrupted and delivered again. If the deploy fails after this step, the worker is started again on the previous release
-5. Database migrations, then **`research:grant-export-access`** — `app:research:grant-export-access` limits the export role of data extract requests to the allowlisted columns (#1636, [ADR 049](../02-architecture/decisions/049-column-privileges-for-the-export-role.md)); without `RESEARCH_DATABASE_URL` it does nothing
+5. Database migrations, then **`research:grant-export-access`** — `app:research:grant-export-access --apply` limits the export role of data extract requests to the allowlisted columns (#1636, [ADR 049](../02-architecture/decisions/049-column-privileges-for-the-export-role.md)); without `RESEARCH_DATABASE_URL` it does nothing
 6. Symlink switch to the new release (`current`)
 7. **`messenger:restart`** — `systemctl --user restart messenger.service`
 8. **`maintenance:off-after-deploy`** — `app:maintenance off`, unless the deploy runs with `-o keep_maintenance=true`. A failed deploy leaves the maintenance mode on

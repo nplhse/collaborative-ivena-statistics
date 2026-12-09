@@ -34,6 +34,19 @@ final class RebuildClosureVolumeProjectionCommandTest extends KernelTestCase
     use Factories;
     use RebuildsClosureAnalysis;
 
+    public function testWithoutApplyOnlyTheScopeIsShown(): void
+    {
+        self::bootKernel();
+        $tester = new CommandTester(self::getContainer()->get(RebuildClosureVolumeProjectionCommand::class));
+
+        $exitCode = $tester->execute(['--hospital' => ['7', '3'], '--reference-window' => 'backward']);
+
+        self::assertSame(0, $exitCode);
+        $display = (string) preg_replace('/\s+(?:!\s+)?/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('Dry run: would rebuild the closure analysis and closure_volume_hour for hospital(s) 7, 3 with the backward reference window.', $display);
+        self::assertStringNotContainsString('Closure volume projection rebuilt', $display);
+    }
+
     #[Test]
     public function commandRebuildsClosureVolumeProjection(): void
     {
@@ -47,7 +60,7 @@ final class RebuildClosureVolumeProjectionCommandTest extends KernelTestCase
         /** @var RebuildClosureVolumeProjectionCommand $command */
         $command = self::getContainer()->get(RebuildClosureVolumeProjectionCommand::class);
         $tester = new CommandTester($command);
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--apply' => true]);
         $tester->assertCommandIsSuccessful();
         self::assertSame(0, $exitCode);
 
@@ -77,7 +90,7 @@ final class RebuildClosureVolumeProjectionCommandTest extends KernelTestCase
         /** @var RebuildClosureVolumeProjectionCommand $command */
         $command = self::getContainer()->get(RebuildClosureVolumeProjectionCommand::class);
         $tester = new CommandTester($command);
-        $tester->execute(['--hospital' => [(string) $seed['hospitalId']]]);
+        $tester->execute(['--hospital' => [(string) $seed['hospitalId']], '--apply' => true]);
 
         $tester->assertCommandIsSuccessful();
         $display = $tester->getDisplay();
@@ -117,7 +130,7 @@ final class RebuildClosureVolumeProjectionCommandTest extends KernelTestCase
         ]);
 
         $tester = new CommandTester(self::getContainer()->get(ClosureRebuildRequestsCommand::class));
-        $tester->execute(['--run' => true]);
+        $tester->execute(['--run' => true, '--apply' => true]);
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Open requests processed', $tester->getDisplay());

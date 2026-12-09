@@ -45,7 +45,7 @@ final class AnalyzeStorageCommandTest extends TestCase
     public static function invalidOptions(): iterable
     {
         yield 'unknown format' => [['--format' => 'xml'], 'Unknown format "xml"; use table or json.'];
-        yield '--no-notify without --persist' => [['--no-notify' => true], '--no-notify only applies together with --persist.'];
+        yield '--no-notify without --apply' => [['--no-notify' => true], '--no-notify only applies together with --apply.'];
     }
 
     /**
@@ -145,12 +145,12 @@ final class AnalyzeStorageCommandTest extends TestCase
     public static function persistedRuns(): iterable
     {
         yield 'first run, notified' => [
-            ['--persist' => true],
+            ['--apply' => true],
             [],
             'Stored as the measurement of 2026-10-26. Storage alerts and the daily report were triggered.',
         ];
         yield 'second run, not notified' => [
-            ['--persist' => true, '--no-notify' => true],
+            ['--apply' => true, '--no-notify' => true],
             [StorageMeasurementBuilder::create(day: StubStorageAnalyzer::MEASURED_ON)],
             'Stored as the measurement of 2026-10-26, replacing the earlier run of that day. Storage alerts and the daily report were not triggered (--no-notify).',
         ];
@@ -195,7 +195,7 @@ final class AnalyzeStorageCommandTest extends TestCase
     {
         $tester = $this->tester();
 
-        $tester->execute(['--persist' => true, '--format' => 'json']);
+        $tester->execute(['--apply' => true, '--format' => 'json']);
 
         $payload = json_decode($tester->getDisplay(), true, 16, \JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);
@@ -208,7 +208,7 @@ final class AnalyzeStorageCommandTest extends TestCase
         $lock->acquire();
         $tester = $this->tester();
 
-        $status = $tester->execute(['--persist' => true]);
+        $status = $tester->execute(['--apply' => true]);
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('Another storage measurement is running; try again when it has finished.', $this->display($tester));

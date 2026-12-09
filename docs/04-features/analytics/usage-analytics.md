@@ -164,18 +164,10 @@ listed route no longer exists.
 
 ### Rows recorded before the flag
 
-Rows recorded before `counted_access` existed are `NULL`. Classify them once after the deploy:
-
-```bash
-php bin/console app:analytics:classify-accesses          # preview
-php bin/console app:analytics:classify-accesses --apply  # write
-```
-
-Only the stored fields are available for them (status, route, device type). Method and request
-headers were not recorded, so frame navigations on page routes and non-GET requests with a 2xx
-response are counted for these rows. Already classified rows are never changed; running the command
-again is safe. Raw rows only exist for the last `app.analytics.raw_retention_days` days
-([aggregation-and-retention.md](aggregation-and-retention.md)); older days cannot be classified.
+Rows recorded before `counted_access` existed are `NULL`. They were classified once after the v0.3-beta deploy
+from their stored fields (status, route, device type); the one-time command was removed in v0.4-beta (#953). Raw rows
+only exist for the last `app.analytics.raw_retention_days` days
+([aggregation-and-retention.md](aggregation-and-retention.md)), so no unclassified rows remain after that period.
 
 ## Removed analytics
 

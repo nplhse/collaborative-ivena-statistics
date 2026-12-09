@@ -600,7 +600,7 @@ the migrations is all a deployment needs:
   `ImportRerunParticipantInterface`, `ImportDetailSectionProviderInterface` with `ImportDetailSection`,
   `AllocationIdentityKey` (ADR 050); and the
   extension points for navigation, tools, DataTable and audit (Shared), Explore and My Hospitals (Allocation),
-  `HospitalLookupInterface`, the [Statistics page API](#statistics-pages), and for synthetic data (dev, test and
+  `DayRange` for the `--from`/`--to`/`--days` options of console commands (#953), `HospitalLookupInterface`, the [Statistics page API](#statistics-pages), and for synthetic data (dev, test and
   demo only) a fixture API: `FixtureHospitals`, `PatternAllocationFixture`, `FixtureVolumeResolver`,
   `ImportBatchPlanner`, `RandomStreams`, [`FixturePurgeParticipantInterface`](#fixture-purge-participants),
   `EncounterAccessGrant`, `EncounterImport`, `ImportDataCoverage`. A bundle loads its fixture services only in the

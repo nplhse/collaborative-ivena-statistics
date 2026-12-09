@@ -50,7 +50,7 @@ Business logic: `IndicationRawReviewService`
 
 `IndicationKey::normalizeText()` collapses whitespace, treats ASCII `"`, typographic `“”„`, leftover `\"`, and the mixed-quote leftover `\OMI\""` as the same quote, and removes spaces around `/`. Quote variants of the same PZC + label share one `IndicationRaw` hash.
 
-One-time repair of already imported stubs, quote variants, and the mixed-quote STEMI leftover (`\OMI\""`): production runbook in [repair-indication-corruption.md](../import/repair-indication-corruption.md).
+Background of the one-time repair of stubs, quote variants, and the mixed-quote STEMI leftover (`\OMI\""`): [repair-indication-corruption.md](../import/repair-indication-corruption.md).
 
 ## Permissions
 
@@ -71,13 +71,13 @@ when the first matcher or the reviewer has no id (#1870).
 Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations keep `indication_normalized_id` NULL and statistics stay empty. Consume the queue or run this command with `--rebuild-projection`.
 
 ```bash
-php bin/console app:allocation:backfill-indications
-php bin/console app:allocation:backfill-indications --dry-run
+php bin/console app:allocation:backfill-indications          # preview: rows that would change
+php bin/console app:allocation:backfill-indications --apply
 ```
 
 | Option | Description |
 |--------|-------------|
-| `--dry-run` | Report without writing |
+| `--apply` | Write the changes; without it the command only reports |
 | `--skip-raw-sync` | Skip raw table sync |
 | `--skip-allocations` | Skip allocation copy |
 | `--rebuild-projection` | Rebuild stats projection after backfill |
@@ -86,10 +86,12 @@ Service: `BackfillAllocationIndicationNormalizedService`
 
 Async variant: `BackfillAllocationsForIndicationRawMessage` → `BackfillAllocationsForIndicationRawHandler`.
 
-## Audit
+## Consistency check
 
 ```bash
-php bin/console app:allocation:audit-indication-review
+php bin/console app:check:indication-review                  # table, exit code 1 when a FAIL check reports issues
+php bin/console app:check:indication-review --format=json
+php bin/console app:check:indication-review --show-samples   # sample row IDs of WARN/FAIL checks
 ```
 
 ## Code locations
@@ -102,4 +104,4 @@ php bin/console app:allocation:audit-indication-review
 
 - [../../02-architecture/permission-model.md](../../02-architecture/permission-model.md)
 - [explore-allocation-list.md](explore-allocation-list.md)
-- [Repair CSV indication corruption](../import/repair-indication-corruption.md)
+- [CSV indication corruption (issue 521)](../import/repair-indication-corruption.md)

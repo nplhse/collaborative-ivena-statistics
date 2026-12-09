@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\UI\Console\Command;
 
+use App\Shared\UI\Console\Input\DayRange;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidationReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\PlausibilityRepositoryInterface;
@@ -16,6 +17,7 @@ use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilityLookup;
 use Cois\Plugin\EdVisit\Application\Validation\MatcherEvaluation;
 use Cois\Plugin\EdVisit\Application\Validation\ScoreBands;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
@@ -60,7 +62,7 @@ final readonly class EvaluateMatcherCommand
         int $hospital = 0,
         #[Option(description: 'First arrival day of the allocations (YYYY-MM-DD)')]
         string $from = '',
-        #[Option(description: 'Last arrival day of the allocations (YYYY-MM-DD), default: same as --from')]
+        #[Option(description: 'Last arrival day of the allocations (YYYY-MM-DD, inclusive), default: yesterday')]
         string $to = '',
         #[Option(description: 'Auto-accept threshold instead of the configured one')]
         ?float $autoAccept = null,
@@ -79,13 +81,21 @@ final readonly class EvaluateMatcherCommand
         #[Option(description: 'Plausibility snapshot id for the pass-2 bonus (also a draft), or "none"; default: the active snapshot')]
         string $snapshot = '',
     ): int {
-        $first = \DateTimeImmutable::createFromFormat('!Y-m-d', $from);
-        $last = '' === $to ? $first : \DateTimeImmutable::createFromFormat('!Y-m-d', $to);
-        if ($hospital < 1 || !$first instanceof \DateTimeImmutable || !$last instanceof \DateTimeImmutable || $last < $first) {
-            $io->error('Pass --hospital=<id> and --from=YYYY-MM-DD, optionally --to=YYYY-MM-DD not before --from.');
+        if ($hospital < 1 || '' === trim($from)) {
+            $io->error('Pass --hospital=<id> and --from=YYYY-MM-DD, optionally --to=YYYY-MM-DD (default: yesterday).');
 
             return Command::INVALID;
         }
+
+        try {
+            $range = DayRange::fromOptions($from, $to, null, 1, Clock::get()->now()->modify('yesterday'));
+        } catch (\InvalidArgumentException $exception) {
+            $io->error($exception->getMessage());
+
+            return Command::INVALID;
+        }
+        $first = $range->first();
+        $last = $range->last();
 
         try {
             $replayed = MatchWeights::named($weights)->with($label, $this->parsePoints($points), $noMatchPoints);

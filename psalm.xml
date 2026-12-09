@@ -142,7 +142,6 @@
             <errorLevel type="suppress">
                 <file name="src/Import/Application/ImportDispatchExitCode.php" />
                 <file name="src/Import/Application/ImportAllowedFileTypes.php" />
-                <file name="src/Shared/Application/PublicId/PublicIdBackfillExitCode.php" />
             </errorLevel>
         </UnusedConstructor>
     </issueHandlers>
