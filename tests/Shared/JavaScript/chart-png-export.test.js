@@ -7,8 +7,10 @@ import { describe, it } from 'node:test';
 
 import { DARK_CHART_COLORS, LIGHT_CHART_COLORS } from '../../../assets/lib/chart-colors.js';
 import {
+    EXPORTABLE_CHANGED_EVENT,
     exportableChartIn,
     registerExportableChart,
+    unregisterExportableChart,
 } from '../../../assets/lib/chart-export-registry.js';
 import {
     buildChartExportOptions,
@@ -113,13 +115,17 @@ describe('formatExportContext', () => {
 });
 
 describe('chart export registry', () => {
-    /** A minimal element: the registry only reads and sets one attribute and searches below the root. */
+    /** A minimal element: the registry reads and sets one attribute, searches below the root and dispatches events. */
     function element(children = []) {
         const attributes = new Set();
+        const events = [];
 
         return {
+            events,
             hasAttribute: (name) => attributes.has(name),
             setAttribute: (name) => attributes.add(name),
+            removeAttribute: (name) => attributes.delete(name),
+            dispatchEvent: (event) => events.push(event),
             querySelectorAll: () =>
                 children.filter((child) => child.hasAttribute('data-chart-exportable')),
         };
@@ -136,6 +142,23 @@ describe('chart export registry', () => {
         assert.equal(exportableChartIn(card), first);
         registerExportableChart(chartElement, second);
         assert.equal(exportableChartIn(card), second);
+    });
+
+    it('tells the card when a chart comes or goes, so the download action shows only with a chart', () => {
+        const chartElement = element();
+        const card = element([chartElement]);
+
+        registerExportableChart(chartElement, { id: 1 });
+        unregisterExportableChart(chartElement);
+
+        assert.equal(exportableChartIn(card), null);
+        assert.deepEqual(
+            chartElement.events.map((event) => [event.type, event.bubbles]),
+            [
+                [EXPORTABLE_CHANGED_EVENT, true],
+                [EXPORTABLE_CHANGED_EVENT, true],
+            ],
+        );
     });
 });
 

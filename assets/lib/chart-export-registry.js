@@ -7,6 +7,13 @@ const charts = new WeakMap();
 
 export const EXPORTABLE_ATTRIBUTE = 'data-chart-exportable';
 
+/** Bubbles from the chart element whenever its chart is registered or removed, so a download action can show or hide. */
+export const EXPORTABLE_CHANGED_EVENT = 'chart-export:changed';
+
+function notify(element) {
+    element.dispatchEvent?.(new CustomEvent(EXPORTABLE_CHANGED_EVENT, { bubbles: true }));
+}
+
 /**
  * @param {Element} element the element the chart was rendered into
  * @param {object} chart the ApexCharts instance
@@ -14,6 +21,18 @@ export const EXPORTABLE_ATTRIBUTE = 'data-chart-exportable';
 export function registerExportableChart(element, chart) {
     charts.set(element, chart);
     element.setAttribute(EXPORTABLE_ATTRIBUTE, '');
+    notify(element);
+}
+
+/**
+ * The chart in `element` was destroyed and nothing replaced it (for example no data after a mode switch).
+ *
+ * @param {Element} element
+ */
+export function unregisterExportableChart(element) {
+    charts.delete(element);
+    element.removeAttribute(EXPORTABLE_ATTRIBUTE);
+    notify(element);
 }
 
 /**
