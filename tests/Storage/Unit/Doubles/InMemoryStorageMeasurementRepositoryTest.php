@@ -9,10 +9,13 @@ use App\Tests\Storage\Contract\StorageMeasurementRepositoryContract;
 use App\Tests\Support\Storage\InMemoryStorageMeasurementRepository;
 use App\Tests\Support\Storage\StorageMeasurementBuilder;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
-final class InMemoryStorageMeasurementRepositoryTest extends StorageMeasurementRepositoryContract
+final class InMemoryStorageMeasurementRepositoryTest extends TestCase
 {
+    use StorageMeasurementRepositoryContract;
+
     private InMemoryStorageMeasurementRepository $repository;
 
     #[\Override]

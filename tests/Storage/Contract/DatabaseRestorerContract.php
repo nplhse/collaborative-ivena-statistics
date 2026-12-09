@@ -6,7 +6,6 @@ namespace App\Tests\Storage\Contract;
 
 use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Application\Contract\DatabaseRestorerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Expectations every DatabaseRestorerInterface meets (ADR 038, "Restore"; #1897), so that the fake used by the unit
@@ -15,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * Fixture of each implementation: the current database holds 3 allocation rows; restoring the dump produces 2
  * hospital rows.
  */
-abstract class DatabaseRestorerContract extends KernelTestCase
+trait DatabaseRestorerContract
 {
     protected const string SUFFIX = '20261121t080000z';
 

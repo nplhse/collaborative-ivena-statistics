@@ -9,10 +9,13 @@ use App\Tests\User\Doubles\InMemoryAccountLockWriter;
 use App\User\Application\Contract\AccountLockWriterInterface;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
-final class InMemoryAccountLockWriterTest extends AccountLockWriterContract
+final class InMemoryAccountLockWriterTest extends TestCase
 {
+    use AccountLockWriterContract;
+
     private InMemoryAccountLockWriter $writer;
 
     protected function setUp(): void

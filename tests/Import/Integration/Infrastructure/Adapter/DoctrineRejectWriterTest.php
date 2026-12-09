@@ -14,12 +14,15 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\ReadOnlyAssociationReferencer;
 use App\Tests\Import\Contract\RejectWriterContract;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
-final class DoctrineRejectWriterTest extends RejectWriterContract
+final class DoctrineRejectWriterTest extends KernelTestCase
 {
+    use RejectWriterContract;
+
     use Factories;
 
     private EntityManagerInterface $em;

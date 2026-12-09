@@ -8,11 +8,14 @@ use App\Import\Application\Contracts\RejectWriterInterface;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\SplCsvRejectWriter;
 use App\Tests\Import\Contract\RejectWriterContract;
+use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 
-final class SplCsvRejectWriterContractTest extends RejectWriterContract
+final class SplCsvRejectWriterContractTest extends TestCase
 {
+    use RejectWriterContract;
+
     private string $rejectsBaseDir;
 
     private SplCsvRejectWriter $writer;

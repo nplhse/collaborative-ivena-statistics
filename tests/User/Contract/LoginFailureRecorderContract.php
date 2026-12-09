@@ -6,14 +6,13 @@ namespace App\Tests\User\Contract;
 
 use App\User\Application\Contract\LoginFailureRecorderInterface;
 use App\User\Domain\Enum\LoginFailureKind;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Expectations every LoginFailureRecorderInterface meets. The fake runs them as a unit test, LoginFailureRecorder
  * against PostgreSQL (testing.md, fakes and the database). Extends KernelTestCase for the integration subclass; the unit
  * subclass never boots the kernel.
  */
-abstract class LoginFailureRecorderContract extends KernelTestCase
+trait LoginFailureRecorderContract
 {
     public function testEveryCallIsOneRecordOfItsKind(): void
     {
