@@ -345,6 +345,10 @@
         <source>link.sitemap</source>
         <target>Sitemap</target>
       </trans-unit>
+      <trans-unit id="BreadcrumbBackToEn" resname="breadcrumb.back_to">
+        <source>breadcrumb.back_to</source>
+        <target>Back to</target>
+      </trans-unit>
       <trans-unit id="PageHeaderMoreEn" resname="page_header.more">
         <source>page_header.more</source>
         <target>More</target>

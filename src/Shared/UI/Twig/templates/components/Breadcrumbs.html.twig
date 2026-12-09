@@ -1,7 +1,16 @@
 {# Labels arrive as display text: t(...) labels are translated by the component, plain strings are printed as they are (#1141). #}
 <div{{ attributes }}>
     <nav aria-label="breadcrumb" class="mt-2 mb-2">
-        <ol class="breadcrumb breadcrumb-arrows">
+        {% set parent = this.parentItem %}
+        {% if parent %}
+            {# Phones: one back link to the parent page instead of the whole trail (#954). #}
+            <a class="breadcrumb-back d-md-none" href="{{ parent.path }}" data-testid="breadcrumb-back">
+                <twig:ux:icon name="tabler:chevron-left" class="icon" aria-hidden="true" />
+                <span class="visually-hidden">{{ 'breadcrumb.back_to'|trans({}, 'shared') }}</span>
+                {{ parent.label }}
+            </a>
+        {% endif %}
+        <ol class="breadcrumb breadcrumb-arrows{% if parent %} d-none d-md-flex{% endif %}">
             {% for item in this.fullItems %}
                 <li class="breadcrumb-item {% if loop.last %}active{% endif %}">
                     {% if item.path is defined and not loop.last %}
