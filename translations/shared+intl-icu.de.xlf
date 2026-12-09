@@ -133,10 +133,6 @@
         <source>link.import</source>
         <target>Import</target>
       </trans-unit>
-      <trans-unit id="lnkImportsDe" resname="link.imports">
-        <source>link.imports</source>
-        <target>Importe</target>
-      </trans-unit>
       <trans-unit id="lnkIndicDe" resname="link.indications">
         <source>link.indications</source>
         <target>Indikationen</target>
