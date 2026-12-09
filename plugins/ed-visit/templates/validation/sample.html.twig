@@ -17,7 +17,7 @@
         <twig:block name="context">
             <span class="text-secondary" data-test="encounter-validation-sample-meta">{{ 'encounter.validation.sample_meta'|trans({version: sample.matcherVersion, size: sample.sampleSize, seed: sample.seed}, 'encounter') }}</span>
         </twig:block>
-        <twig:block name="actions">
+        <twig:block name="primaryActions">
             {% if next %}
                 <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_item', {id: hospital.id, sampleId: sample.id, itemId: next.id}) }}" data-test="encounter-validation-continue">
                     {{ 'encounter.validation.continue'|trans({}, 'encounter') }}

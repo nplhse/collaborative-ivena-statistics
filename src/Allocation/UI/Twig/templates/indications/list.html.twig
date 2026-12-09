@@ -23,7 +23,7 @@
         <twig:block name="context">
             {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
         </twig:block>
-        <twig:block name="actions">
+        <twig:block name="secondaryActions">
             {{ include('@Allocation/catalog/_list_top_list_action.html.twig', {dimension: 'indication'}) }}
             <a href="{{ path('app_tools_indication_review') }}" class="btn" target="_top">
                 <twig:ux:icon name="tabler:clipboard-check" class="w-3 h-3 me-1" />

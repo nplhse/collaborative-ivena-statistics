@@ -15,15 +15,22 @@
         <twig:block name="context">
             {{ include('@Shared/components/data_table/_page_result_count.html.twig') }}
         </twig:block>
+        {# #2359: "Start reviewing" is the primary action; without review permission "Start matching" takes its place. #}
         <twig:block name="actions">
-            {% if can_edit_match %}
+            {% if can_edit_match and can_review %}
                 <a href="{{ path('app_tools_indication_review_start_matching') }}" class="btn" target="_top">
                     {{ 'btn.indication.start_matching'|trans({}, 'allocation') }}
                 </a>
             {% endif %}
+        </twig:block>
+        <twig:block name="primaryActions">
             {% if can_review %}
-                <a href="{{ path('app_tools_indication_review_start_reviewing') }}" class="btn" target="_top">
+                <a href="{{ path('app_tools_indication_review_start_reviewing') }}" class="btn btn-primary" target="_top">
                     {{ 'btn.indication.start_reviewing'|trans({}, 'allocation') }}
+                </a>
+            {% elseif can_edit_match %}
+                <a href="{{ path('app_tools_indication_review_start_matching') }}" class="btn btn-primary" target="_top">
+                    {{ 'btn.indication.start_matching'|trans({}, 'allocation') }}
                 </a>
             {% endif %}
         </twig:block>

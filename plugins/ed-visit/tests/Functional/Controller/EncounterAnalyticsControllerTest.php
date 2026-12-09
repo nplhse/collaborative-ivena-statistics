@@ -214,7 +214,8 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
 
         $this->page($this->hospitalA, self::OCTOBER);
         self::assertSelectorExists('[data-kpi="visits"]');
-        self::assertSelectorNotExists('[data-testid="encounter-overview-review-links"]', 'Upload grant alone: no review.');
+        self::assertSelectorNotExists('[data-testid="encounter-overview-review-link"]', 'Upload grant alone: no review.');
+        self::assertSelectorNotExists('[data-testid="encounter-overview-validation-link"]', 'Upload grant alone: no validation.');
 
         $reviewer = $this->user();
         HospitalAccessGrantFactory::createOne([
@@ -229,6 +230,9 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         $id = (string) $this->hospitalA->getId();
         $crawler = $this->page($this->hospitalA, self::OCTOBER);
         self::assertSame('/tools/encounter-review/'.$id.'/overview?from=2026-10-01&to=2026-10-31', $crawler->filter('[data-testid="encounter-overview-review-link"]')->attr('href'));
+        // #2359: the match review is the primary action; the validation sits in the "More" menu.
+        self::assertCount(1, $crawler->filter('.page-header__primary [data-testid="encounter-overview-review-link"].btn-primary'));
+        self::assertCount(1, $crawler->filter('[data-testid="page-header-more-secondary"] [data-testid="encounter-overview-validation-link"]'));
         self::assertSame('/tools/encounter-review/'.$id.'/validation?from=2026-10-01&to=2026-10-31', $crawler->filter('[data-testid="encounter-overview-validation-link"]')->attr('href'));
 
         $crawler = $this->page($this->hospitalA, ['period' => 'year', 'year' => '2026']);

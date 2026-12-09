@@ -44,6 +44,21 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testStartingTheReviewIsThePrimaryHeaderAction(): void
+    {
+        // #2359: at most one primary action; with both permissions, "Start reviewing" is it.
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review');
+
+        self::assertResponseIsSuccessful();
+        $primary = $crawler->filter('.page-header__primary a.btn-primary');
+        self::assertCount(1, $primary);
+        self::assertSame('/tools/indication-review/start/reviewing', $primary->attr('href'));
+        self::assertCount(1, $crawler->filter('.page-header__tools a.btn:not(.btn-primary)[href="/tools/indication-review/start/matching"]'));
+    }
+
     public function testWorklistRendersSegmentTabsAndTheSearch(): void
     {
         $client = self::createClient();

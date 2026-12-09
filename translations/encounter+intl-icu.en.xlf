@@ -981,6 +981,10 @@
         <source>encounter.key_change.modal.keep</source>
         <target>Your existing encounters are kept. Afterwards only upload new periods. This cannot be undone.</target>
       </trans-unit>
+      <trans-unit id="EncReviewHeaderAction" resname="encounter.review.header_action">
+        <source>encounter.review.header_action</source>
+        <target>Match review</target>
+      </trans-unit>
       <trans-unit id="Enc78837119" resname="encounter.review.title">
         <source>encounter.review.title</source>
         <target>ED match review</target>
