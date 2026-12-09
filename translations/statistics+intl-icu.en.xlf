@@ -1713,10 +1713,6 @@
         <source>stats.overview.executive.trends.seasonal_hint</source>
         <target>Longer periods may reveal seasonal patterns.</target>
       </trans-unit>
-      <trans-unit id="statsOvEx31" resname="stats.overview.executive.indication.trend">
-        <source>stats.overview.executive.indication.trend</source>
-        <target>Trend</target>
-      </trans-unit>
       <trans-unit id="statsOvEx32" resname="stats.overview.executive.indication.other">
         <source>stats.overview.executive.indication.other</source>
         <target>Other</target>

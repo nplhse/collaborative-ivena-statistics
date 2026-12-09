@@ -4813,10 +4813,6 @@
         <source>stats.overview.executive.indication.other</source>
         <target>Sonstige</target>
       </trans-unit>
-      <trans-unit id="De1bcb0a9a" resname="stats.overview.executive.indication.trend">
-        <source>stats.overview.executive.indication.trend</source>
-        <target>Trend</target>
-      </trans-unit>
       <trans-unit id="Deca8ca241" resname="stats.overview.executive.kpi.age_80_plus">
         <source>stats.overview.executive.kpi.age_80_plus</source>
         <target>Alter 80+</target>

@@ -352,7 +352,7 @@ too.
 
 **Overview.** Since #1041 the Overview has the filter drawer, and every drawer filter applies to every number on
 it: the summary tiles, the distributions, the charts (time series, heatmaps, transport), the resources and clinical
-features, the top indications and their trend against the previous period, the top-reports frame, both sides of the
+features, the top indications, the top-reports frame, both sides of the
 self-benchmark frame and the isochrone origin map. Numerator and denominator are both filtered, so shares refer to
 the filtered count. The comparison rule (#1857) is checked on the filtered cases: a filter that leaves too few
 hospitals withholds the figures. The age-group card normally runs the Explorer analysis; the Explorer cannot express
