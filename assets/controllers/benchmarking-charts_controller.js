@@ -9,6 +9,7 @@ import {
     registerExportableChart,
     unregisterExportableChart,
 } from '../lib/chart-export-registry.js';
+import { groupedBarPlotOptions } from '../lib/grouped-bar-plot-options.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 
 function escapeHtml(value) {
@@ -397,12 +398,7 @@ export default class extends Controller {
                 fontFamily: 'inherit',
             },
             plotOptions: {
-                bar: {
-                    horizontal,
-                    columnWidth: '55%',
-                    barHeight: horizontal ? (options.barHeight ?? '70%') : undefined,
-                    borderRadius: horizontal ? 3 : undefined,
-                },
+                bar: groupedBarPlotOptions({ horizontal, barHeight: options.barHeight }),
             },
             dataLabels: { enabled: false },
             stroke: { show: true, width: 1, colors: ['transparent'] },
