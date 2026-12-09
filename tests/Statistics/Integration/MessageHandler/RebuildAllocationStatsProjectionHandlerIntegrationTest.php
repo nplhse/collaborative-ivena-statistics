@@ -162,6 +162,7 @@ final class RebuildAllocationStatsProjectionHandlerIntegrationTest extends Kerne
             $container->get(ImportAllocationRangeReaderInterface::class),
             $container->get(LoggerInterface::class),
             $container->get(AllocationProjectionRunTelemetryInterface::class),
+            $container->get(MessageBusInterface::class),
         );
 
         try {

@@ -158,6 +158,27 @@ final class MonthlyReminderContentBuilderTest extends DatabaseKernelTestCase
     }
 
     /**
+     * Without emergency cases there is no emergency share to compare: the urgency buckets (inpatient, outpatient) are
+     * passed over and the note is left out (#2230: covered with fixed cases instead of random fixture data).
+     */
+    public function testNoEmergencyCasesGiveNoUrgencyNote(): void
+    {
+        $hospital = $this->createHospital();
+        $import = $this->createImport($hospital);
+        flush_after(function () use ($hospital, $import): void {
+            $this->createAllocations($hospital, $import, 20, '2026-05-15', ['urgency' => AllocationUrgency::INPATIENT]);
+            $this->createAllocations($hospital, $import, 10, '2026-04-15', ['urgency' => AllocationUrgency::OUTPATIENT]);
+        });
+        $this->rebuildProjection($import);
+
+        $content = $this->builder->build($hospital, $this->referenceDate, 'en');
+
+        self::assertTrue($content->isPersonalized);
+        self::assertSame(20, $content->allocationCount);
+        self::assertNull($content->urgencyBenchmarkNote);
+    }
+
+    /**
      * #2275: the year-over-year change of a monthly reminder compares the reporting month May 2026 (15 allocations) with
      * May 2025 (10), which lies before the chart (July 2025 – June 2026): +50.0 %.
      */

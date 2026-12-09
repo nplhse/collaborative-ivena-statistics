@@ -87,7 +87,7 @@ final class PostCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('label.blog.post', domain: 'content'))
             ->setEntityLabelInPlural(new TranslatableMessage('label.blog.posts', domain: 'content'))
             ->setSearchFields(['id', 'title', 'slug', 'category.name', 'tags.name'])
-            ->setDefaultSort(['publishedAt' => 'DESC']);
+            ->setDefaultSort(['publishedAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

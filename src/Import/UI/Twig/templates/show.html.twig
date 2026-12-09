@@ -90,8 +90,8 @@
             <div class="col-12 mb-3">
                 <twig:Card title="{{ 'label.import.section.source_file'|trans({}, 'import') }}">
                     {% set readableSize = (import.fileSize >= 1048576)
-                        ? ((import.fileSize / 1048576.0)|number_format(2, ',', '.')) ~ ' MB'
-                        : ((import.fileSize / 1024.0)|number_format(0, ',', '.')) ~ ' KB'
+                        ? ((import.fileSize / 1048576.0)|format_number({fraction_digit: 2, rounding_mode: 'halfup'})) ~ ' MB'
+                        : ((import.fileSize / 1024.0)|format_number({fraction_digit: 0, rounding_mode: 'halfup'})) ~ ' KB'
                     %}
                     <div class="datagrid">
                         <div class="datagrid-item">
@@ -119,13 +119,13 @@
                             <div class="datagrid-title">{{ 'import.field.fileSize'|trans({}, 'import') }}</div>
                             <div class="datagrid-content">
                                 {{ readableSize }}
-                                <span class="text-secondary">({{ import.fileSize|number_format(0, ',', '.') }} B)</span>
+                                <span class="text-secondary">({{ (import.fileSize ?? 0)|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} B)</span>
                             </div>
                         </div>
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'import.field.rowCount'|trans({}, 'import') }}</div>
                             <div class="datagrid-content">
-                                {{ import.rowCount|number_format(0, ',', '.') }}
+                                {{ (import.rowCount ?? 0)|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
                             </div>
                         </div>
                         <div class="datagrid-item">
@@ -158,7 +158,7 @@
                     {% import '@Shared/_macros/status.html.twig' as macros %}
                     {% set isMs = import.runTime is not null and import.runTime > 1000 %}
                     {% set runTimeHuman = isMs
-                        ? ((import.runTime / 1000.0)|number_format(2, ',', '.')) ~ ' s'
+                        ? ((import.runTime / 1000.0)|format_number({fraction_digit: 2, rounding_mode: 'halfup'})) ~ ' s'
                         : (import.runTime ?? 0) ~ ' ms'
                     %}
                     <div class="datagrid">

@@ -80,7 +80,7 @@ final class HospitalAssignmentRequestCrudController extends AbstractCrudControll
         return $crud
             ->setEntityLabelInSingular(new TranslatableMessage('admin.hospital_assignment_request.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.hospital_assignment_request.entity.plural', domain: 'admin'))
-            ->setDefaultSort(['createdAt' => 'DESC'])
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC'])
             ->setSearchFields(['requestedHospitalName', 'hospital.name', 'requester.username', 'requester.email'])
             ->overrideTemplate('crud/detail', '@Admin/hospital_assignment_request/detail.html.twig');
     }

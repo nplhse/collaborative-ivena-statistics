@@ -166,8 +166,9 @@ final readonly class ImportAllocationsMessageHandler
             return;
         }
 
-        // #1005: a layout the importer does not understand ends the run before any row is mapped.
-        $unsupported = $this->structureGuard->failUnsupported($context, $source, ImportType::ALLOCATION);
+        // #1005: a layout the importer does not understand ends the run before any row is mapped. The same read puts
+        // the format profile of the file on the import (#1993); a passing run writes it with markAsRunning() below.
+        $unsupported = $this->structureGuard->failUnsupported($context, $source, ImportType::ALLOCATION, $import);
         if (null !== $unsupported) {
             $this->telemetry->end($unsupported ? ImportRunStatus::Failed->value : ImportRunStatus::Superseded->value);
 
@@ -300,6 +301,16 @@ final readonly class ImportAllocationsMessageHandler
         $source = $this->resolveSourceFile($import);
         if ($source instanceof ImportRunReasonCode) {
             $reason = $source->describe();
+            $this->markFailed($import, $reason);
+            $this->dispatchImportOutcome($importId, $reason);
+
+            return;
+        }
+
+        // #1005 / #2337: the same structure check as a run, before the rows of an earlier run are removed. It also
+        // puts the format profile on the import (#1993), which markAsRunning() below writes when the file passes.
+        if ($this->structureGuard->failUnsupportedWithoutRun($source, ImportType::ALLOCATION, $import)) {
+            $reason = ImportRunReasonCode::FormatUnsupported->describe();
             $this->markFailed($import, $reason);
             $this->dispatchImportOutcome($importId, $reason);
 

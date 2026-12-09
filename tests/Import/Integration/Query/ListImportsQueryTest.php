@@ -10,9 +10,11 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Service\ImportListAccess;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Entity\ImportReject;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Import\Infrastructure\Query\ImportQualityQuery;
 use App\Import\Infrastructure\Query\ListImportsQuery;
 use App\Import\UI\Http\DTO\ListImportQueryParametersDTO;
 use App\Tests\Import\Doubles\StubImportTypeExtension;
@@ -301,6 +303,41 @@ final class ListImportsQueryTest extends KernelTestCase
         self::assertGreaterThanOrEqual(1, $paginator->getTotalItems());
     }
 
+    public function testRejectReasonFilterShowsVisibleImportsWithThatReasonAndValue(): void
+    {
+        [$owner, $foreignImport] = $this->seedTwoOwnersWithImports();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $ownImport = $em->getRepository(Import::class)->findOneBy(['name' => 'Own Import']);
+        self::assertInstanceOf(Import::class, $ownImport);
+        $message = 'REF_NOT_FOUND | Reference not found for "department" | field=department | value="%s"';
+        foreach ([[$ownImport, 'Geriatrie'], [$foreignImport, 'Geriatrie']] as [$import, $value]) {
+            $reject = new ImportReject();
+            $reject->setImport($import);
+            $reject->setMessages([\sprintf($message, $value)]);
+            $em->persist($reject);
+        }
+        $em->flush();
+
+        $reason = 'REF_NOT_FOUND | Reference not found for "department"';
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN'], 'username' => 'admin-'.bin2hex(random_bytes(4))]);
+
+        self::assertSame(['Foreign Import', 'Own Import'], $this->sorted($this->extractImportNames($this->paginateImports($admin, new ListImportQueryParametersDTO(rejectField: 'department', rejectReason: $reason)))));
+        self::assertSame(['Own Import'], $this->extractImportNames($this->paginateImports($owner, new ListImportQueryParametersDTO(rejectField: 'department', rejectReason: $reason, rejectValue: 'Geriatrie'))), 'the filter does not widen what a user may see');
+        self::assertSame([], $this->extractImportNames($this->paginateImports($admin, new ListImportQueryParametersDTO(rejectField: 'department', rejectReason: $reason, rejectValue: 'Palliativ'))));
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @return list<string>
+     */
+    private function sorted(array $names): array
+    {
+        sort($names);
+
+        return $names;
+    }
+
     /**
      * @return array{0: User, 1: Import}
      */
@@ -411,6 +448,7 @@ final class ListImportsQueryTest extends KernelTestCase
             $container->get(EntityManagerInterface::class),
             $container->get(ImportListAccess::class),
             new ImportTypeExtensionRegistry([new StubImportTypeExtension(true, $encounterHospitalIds)]),
+            $container->get(ImportQualityQuery::class),
         );
     }
 }

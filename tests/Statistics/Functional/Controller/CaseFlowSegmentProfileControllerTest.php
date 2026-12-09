@@ -104,14 +104,14 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Emergency Care');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Inpatient Care');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Outpatient Care');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29,4 pp');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '-29,4 pp');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29.4 pp');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '-29.4 pp');
         // Share differences are descriptive, so they carry no assessment colour (#1230).
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-group-urgency"] span.text-secondary[aria-label]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-urgency"] .text-green');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-urgency"] .text-red');
         // 100,0 % segment share vs. 70,6 % population share: a difference in percentage points, not a relative change.
-        $this->assertSelectorTextNotContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29,4%');
+        $this->assertSelectorTextNotContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29.4%');
         $this->assertSelectorTextNotContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'U1');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-kpis"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-median"]');
@@ -131,9 +131,9 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
             'stats-case-flow-segment-profile-frame',
             $page->filter('[data-testid="stats-case-flow-segment-tab-overview"]')->attr('data-turbo-frame'),
         );
-        $payloadJson = (string) $page->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
-        $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame(['type' => 'travel_time_band', 'id' => '10_20'], $payload['geographicMap']['selectedSegment']);
+        $mapJson = (string) $page->filter('[data-geo-map-payload-value]')->first()->attr('data-geo-map-payload-value');
+        $map = json_decode(html_entity_decode($mapJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(['type' => 'travel_time_band', 'id' => '10_20'], $map['selectedSegment']);
     }
 
     public function testDispatchAreaOriginUsesCatchmentAndKeepsDrawerInFrameUrl(): void

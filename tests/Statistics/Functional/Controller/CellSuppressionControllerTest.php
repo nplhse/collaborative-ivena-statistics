@@ -156,7 +156,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
 
         $this->assertResponseIsSuccessful();
         // Side A: the 4 CPR cases of one hospital; side B has no CPR case.
-        self::assertStringContainsString('< 3 hospitals / 0,0%', $crawler->filter('[data-testid="stats-insights-compare-clinical"]')->text());
+        self::assertStringContainsString('< 3 hospitals / 0.0%', $crawler->filter('[data-testid="stats-insights-compare-clinical"]')->text());
     }
 
     public function testMonthlyReportHidesSmallDepartmentsAndExplainsThem(): void

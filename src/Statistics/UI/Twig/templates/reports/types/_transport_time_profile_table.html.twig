@@ -38,7 +38,7 @@
                                 {% elseif cell.isEmpty %}
                                     <span class="text-secondary">—</span>
                                 {% elseif row.kind == 'count' %}
-                                    {{ cell.count|number_format(0, ',', '.') }}
+                                    {{ cell.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
                                 {% elseif row.kind == 'ranked' %}
                                     <div class="stats-ttp-ranked-cell">
                                         {% if cell.linkUrl %}
@@ -47,7 +47,7 @@
                                             <span class="stats-ttp-ranked-label">{{ cell.entityLabel }}</span>
                                         {% endif %}
                                         <div class="small text-secondary stats-ttp-ranked-meta">
-                                            {{ cell.percent|number_format(1, ',', '.') }}%
+                                            {{ cell.percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%
                                             · #{{ cell.rank }}
                                         </div>
                                         {% if cell.enteredTop or (cell.rankDelta is not null and cell.rankDelta != 0) %}
@@ -65,7 +65,7 @@
                                     </div>
                                 {% else %}
                                     <div class="d-flex flex-column align-items-end gap-1 w-100" title="n={{ cell.count }}">
-                                        <div>{{ cell.percent|number_format(1, ',', '.') }}%</div>
+                                        <div>{{ cell.percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
                                         {% if cell.deltaBadgeClass %}
                                             <twig:Statistics:DeltaIndicator
                                                 :value="cell.deltaPp"

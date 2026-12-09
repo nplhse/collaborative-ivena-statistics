@@ -42,7 +42,7 @@ final class PostCommentCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('label.blog.comment', domain: 'content'))
             ->setEntityLabelInPlural(new TranslatableMessage('label.blog.comments', domain: 'content'))
             ->setSearchFields(['id', 'content', 'author.username', 'post.title'])
-            ->setDefaultSort(['createdAt' => 'DESC']);
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 
     #[\Override]

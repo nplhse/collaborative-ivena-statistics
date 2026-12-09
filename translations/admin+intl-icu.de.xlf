@@ -2573,6 +2573,78 @@
         <source>admin.import.field.checksum</source>
         <target>Prüfsumme</target>
       </trans-unit>
+      <trans-unit id="admCrudImportFieldsetFileFormatDe" resname="admin.fieldset.file_format">
+        <source>admin.fieldset.file_format</source>
+        <target>Dateiformat</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileHelpDe" resname="admin.import.format_profile.help">
+        <source>admin.import.format_profile.help</source>
+        <target>Merkmale der Quelldatei, erfasst bei jedem Lauf, der die Datei liest. Sie zeigen, welche IVENA-Exportvariante das Krankenhaus liefert, und verändern den Import nicht.</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldProfileDe" resname="admin.import.format_profile.field.profile">
+        <source>admin.import.format_profile.field.profile</source>
+        <target>Formatprofil</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileNotRecordedDe" resname="admin.import.format_profile.not_recorded">
+        <source>admin.import.format_profile.not_recorded</source>
+        <target>Noch nicht erfasst; der nächste Lauf dieses Imports erfasst es, zum Beispiel eine erneute Verarbeitung.</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldEncodingDe" resname="admin.import.format_profile.field.encoding">
+        <source>admin.import.format_profile.field.encoding</source>
+        <target>Zeichenkodierung</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldLineEndingsDe" resname="admin.import.format_profile.field.line_endings">
+        <source>admin.import.format_profile.field.line_endings</source>
+        <target>Zeilenenden</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldQuotingDe" resname="admin.import.format_profile.field.quoting">
+        <source>admin.import.format_profile.field.quoting</source>
+        <target>Anführungszeichen</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldRecordsDe" resname="admin.import.format_profile.field.records">
+        <source>admin.import.format_profile.field.records</source>
+        <target>Datensätze</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldClosureLayoutDe" resname="admin.import.format_profile.field.closure_layout">
+        <source>admin.import.format_profile.field.closure_layout</source>
+        <target>Aufbau der Schließungen</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldColumnsDe" resname="admin.import.format_profile.field.columns">
+        <source>admin.import.format_profile.field.columns</source>
+        <target>Spalten</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileFieldUnknownColumnsDe" resname="admin.import.format_profile.field.unknown_columns">
+        <source>admin.import.format_profile.field.unknown_columns</source>
+        <target>Unbekannte Spalten</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueEncodingDe" resname="admin.import.format_profile.value.encoding">
+        <source>admin.import.format_profile.value.encoding</source>
+        <target>{bom, select, yes {{encoding} mit Byte Order Mark} other {{encoding} ohne Byte Order Mark}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueLineEndingsDe" resname="admin.import.format_profile.value.line_endings">
+        <source>admin.import.format_profile.value.line_endings</source>
+        <target>{style, select, NONE {Keine Zeilenumbrüche} MIXED {Gemischt} other {{style}}} (Datensätze mit Ende CRLF: {crlf}, LF: {lf}, CR: {cr}); Zeilenumbrüche in Feldern: {in_fields}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueQuotingDe" resname="admin.import.format_profile.value.quoting">
+        <source>admin.import.format_profile.value.quoting</source>
+        <target>{style, select, all {Alle Felder in Anführungszeichen} none {Kein Feld in Anführungszeichen} other {Teilweise in Anführungszeichen}} ({quoted} von {total} Feldern)</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueRecordsDe" resname="admin.import.format_profile.value.records">
+        <source>admin.import.format_profile.value.records</source>
+        <target>{records, plural, one {# Datensatz} other {# Datensätze}}, davon {multi_line} über mehrere Zeilen (bis zu {max_lines, plural, one {# Zeile} other {# Zeilen}}); längster: Datensatz {longest} mit {bytes} Bytes</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueClosureLayoutDe" resname="admin.import.format_profile.value.closure_layout">
+        <source>admin.import.format_profile.value.closure_layout</source>
+        <target>{layout, select, grouped {Gruppiert: {grouped, plural, one {# Datensatz nennt} other {# Datensätze nennen}} mehrere Abteilungen} other {Flach: eine Abteilung je Datensatz}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueColumnsDe" resname="admin.import.format_profile.value.columns">
+        <source>admin.import.format_profile.value.columns</source>
+        <target>{columns} Spalten; {other, plural, =0 {kein Datensatz mit anderer Spaltenzahl} one {# Datensatz mit anderer Spaltenzahl} other {# Datensätze mit anderer Spaltenzahl}}</target>
+      </trans-unit>
+      <trans-unit id="admImportFormatProfileValueNoUnknownColumnsDe" resname="admin.import.format_profile.value.no_unknown_columns">
+        <source>admin.import.format_profile.value.no_unknown_columns</source>
+        <target>Keine</target>
+      </trans-unit>
       <trans-unit id="admCrudImportRejectFieldLineDe" resname="admin.import_reject.field.line">
         <source>admin.import_reject.field.line</source>
         <target>Zeile</target>
@@ -3724,6 +3796,186 @@
       <trans-unit id="admHospitalUploadCycleObservedDe" resname="admin.hospital.upload_cycle.observed">
         <source>admin.hospital.upload_cycle.observed</source>
         <target>etwa alle {days, plural, one {# Tag} other {# Tage}}</target>
+      </trans-unit>
+      <trans-unit id="impQualDe01" resname="import_quality.title">
+        <source>import_quality.title</source>
+        <target>Importqualität</target>
+      </trans-unit>
+      <trans-unit id="impQualDe02" resname="import_quality.menu">
+        <source>import_quality.menu</source>
+        <target>Importqualität</target>
+      </trans-unit>
+      <trans-unit id="impQualDe03" resname="import_quality.link">
+        <source>import_quality.link</source>
+        <target>Ablehnungsgründe und Importqualität</target>
+      </trans-unit>
+      <trans-unit id="impQualDe04" resname="import_quality.filter.hospital">
+        <source>import_quality.filter.hospital</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="impQualDe05" resname="import_quality.filter.all_hospitals">
+        <source>import_quality.filter.all_hospitals</source>
+        <target>Alle Krankenhäuser</target>
+      </trans-unit>
+      <trans-unit id="impQualDe06" resname="import_quality.filter.apply">
+        <source>import_quality.filter.apply</source>
+        <target>Anwenden</target>
+      </trans-unit>
+      <trans-unit id="impQualDe07" resname="import_quality.period.label">
+        <source>import_quality.period.label</source>
+        <target>Zeitraum</target>
+      </trans-unit>
+      <trans-unit id="impQualDe08" resname="import_quality.period.days">
+        <source>import_quality.period.days</source>
+        <target>{days, number} Tage</target>
+      </trans-unit>
+      <trans-unit id="impQualDe09" resname="import_quality.scope">
+        <source>import_quality.scope</source>
+        <target>Zuweisungsimporte mit Status Teilweise oder Abgeschlossen, deren Exportzeitraum {from} – {until} überschneidet. Ein Grund oder Wert ist neu, wenn kein solcher Import der {comparison, number} Tage davor ihn hatte.</target>
+      </trans-unit>
+      <trans-unit id="impQualDe10" resname="import_quality.kpi.imports">
+        <source>import_quality.kpi.imports</source>
+        <target>Importe</target>
+      </trans-unit>
+      <trans-unit id="impQualDe11" resname="import_quality.kpi.rows">
+        <source>import_quality.kpi.rows</source>
+        <target>Gelesene Zeilen</target>
+      </trans-unit>
+      <trans-unit id="impQualDe12" resname="import_quality.kpi.passed">
+        <source>import_quality.kpi.passed</source>
+        <target>Importiert</target>
+      </trans-unit>
+      <trans-unit id="impQualDe13" resname="import_quality.kpi.rejected">
+        <source>import_quality.kpi.rejected</source>
+        <target>Abgelehnt</target>
+      </trans-unit>
+      <trans-unit id="impQualDe14" resname="import_quality.kpi.rate">
+        <source>import_quality.kpi.rate</source>
+        <target>Ablehnungsquote</target>
+      </trans-unit>
+      <trans-unit id="impQualDe15" resname="import_quality.kpi.new_reasons">
+        <source>import_quality.kpi.new_reasons</source>
+        <target>Neue Gründe</target>
+      </trans-unit>
+      <trans-unit id="impQualDe16" resname="import_quality.section.reasons">
+        <source>import_quality.section.reasons</source>
+        <target>Häufigste Ablehnungsgründe</target>
+      </trans-unit>
+      <trans-unit id="impQualDe17" resname="import_quality.section.latest">
+        <source>import_quality.section.latest</source>
+        <target>Letzte Importe (bis zu {count, number})</target>
+      </trans-unit>
+      <trans-unit id="impQualDe18" resname="import_quality.empty.reasons">
+        <source>import_quality.empty.reasons</source>
+        <target>Keine abgelehnten Zeilen in diesem Zeitraum.</target>
+      </trans-unit>
+      <trans-unit id="impQualDe19" resname="import_quality.empty.imports">
+        <source>import_quality.empty.imports</source>
+        <target>Keine Importe in diesem Zeitraum.</target>
+      </trans-unit>
+      <trans-unit id="impQualDe20" resname="import_quality.table.field">
+        <source>import_quality.table.field</source>
+        <target>Feld</target>
+      </trans-unit>
+      <trans-unit id="impQualDe21" resname="import_quality.table.reason">
+        <source>import_quality.table.reason</source>
+        <target>Grund / Wert</target>
+      </trans-unit>
+      <trans-unit id="impQualDe22" resname="import_quality.table.rows">
+        <source>import_quality.table.rows</source>
+        <target>Zeilen</target>
+      </trans-unit>
+      <trans-unit id="impQualDe23" resname="import_quality.table.imports">
+        <source>import_quality.table.imports</source>
+        <target>Importe</target>
+      </trans-unit>
+      <trans-unit id="impQualDe24" resname="import_quality.table.hospitals">
+        <source>import_quality.table.hospitals</source>
+        <target>Krankenhäuser</target>
+      </trans-unit>
+      <trans-unit id="impQualDe25" resname="import_quality.table.actions">
+        <source>import_quality.table.actions</source>
+        <target>Aktionen</target>
+      </trans-unit>
+      <trans-unit id="impQualDe26" resname="import_quality.table.import">
+        <source>import_quality.table.import</source>
+        <target>Import</target>
+      </trans-unit>
+      <trans-unit id="impQualDe27" resname="import_quality.table.hospital">
+        <source>import_quality.table.hospital</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="impQualDe28" resname="import_quality.table.status">
+        <source>import_quality.table.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="impQualDe29" resname="import_quality.table.export_period">
+        <source>import_quality.table.export_period</source>
+        <target>Exportzeitraum</target>
+      </trans-unit>
+      <trans-unit id="impQualDe30" resname="import_quality.table.rows_read">
+        <source>import_quality.table.rows_read</source>
+        <target>Gelesene Zeilen</target>
+      </trans-unit>
+      <trans-unit id="impQualDe31" resname="import_quality.table.rows_passed">
+        <source>import_quality.table.rows_passed</source>
+        <target>Importiert</target>
+      </trans-unit>
+      <trans-unit id="impQualDe32" resname="import_quality.table.rows_rejected">
+        <source>import_quality.table.rows_rejected</source>
+        <target>Abgelehnt</target>
+      </trans-unit>
+      <trans-unit id="impQualDe33" resname="import_quality.table.rejection_rate">
+        <source>import_quality.table.rejection_rate</source>
+        <target>Ablehnungsquote</target>
+      </trans-unit>
+      <trans-unit id="impQualDe34" resname="import_quality.value.present">
+        <source>import_quality.value.present</source>
+        <target>Wert vorhanden</target>
+      </trans-unit>
+      <trans-unit id="impQualDe35" resname="import_quality.value.empty">
+        <source>import_quality.value.empty</source>
+        <target>(leer)</target>
+      </trans-unit>
+      <trans-unit id="impQualDe36" resname="import_quality.badge.new">
+        <source>import_quality.badge.new</source>
+        <target>Neu</target>
+      </trans-unit>
+      <trans-unit id="impQualDe37" resname="import_quality.badge.new_value">
+        <source>import_quality.badge.new_value</source>
+        <target>Neuer Wert</target>
+      </trans-unit>
+      <trans-unit id="impQualDe38" resname="import_quality.action.create">
+        <source>import_quality.action.create</source>
+        <target>Anlegen</target>
+      </trans-unit>
+      <trans-unit id="impQualDe39" resname="import_quality.action.imports">
+        <source>import_quality.action.imports</source>
+        <target>{count, plural, =1 {Betroffener Import} other {# betroffene Importe}}</target>
+      </trans-unit>
+      <trans-unit id="impQualDe40" resname="import_quality.action.reprocess">
+        <source>import_quality.action.reprocess</source>
+        <target>Alle neu verarbeiten</target>
+      </trans-unit>
+      <trans-unit id="impQualDe41" resname="import_quality.action.reprocess_confirm">
+        <source>import_quality.action.reprocess_confirm</source>
+        <target>{count, plural, =1 {Den betroffenen Import neu verarbeiten?} other {Alle # betroffenen Importe als einen Sammellauf neu verarbeiten?}} Das Anlegen eines Katalogeintrags startet keine Neuverarbeitung von selbst.</target>
+      </trans-unit>
+      <trans-unit id="impQualDe42" resname="import_quality.drilldown.summary">
+        <source>import_quality.drilldown.summary</source>
+        <target>{count, plural, =1 {Betroffenen Import anzeigen} other {Die # betroffenen Importe anzeigen}}</target>
+      </trans-unit>
+      <trans-unit id="impQualDe43" resname="import_quality.drilldown.rows">
+        <source>import_quality.drilldown.rows</source>
+        <target>{count, plural, =1 {eine abgelehnte Zeile} other {# abgelehnte Zeilen}}</target>
+      </trans-unit>
+      <trans-unit id="impQualDe44" resname="import_quality.footnote">
+        <source>import_quality.footnote</source>
+        <target>Nur für Administratoren. Werte werden für Katalog- und Codefelder angezeigt; bei Freitext, Einsatznummern, Datum, Uhrzeit und Alter wird nur angezeigt, ob ein Wert vorhanden war. Die Zahlen dieser Seite fließen nicht in die Statistik, die Datenqualitätsansicht oder den Score ein.</target>
+      </trans-unit>
+      <trans-unit id="impQualDe45" resname="import_quality.flash.nothing_to_reprocess">
+        <source>import_quality.flash.nothing_to_reprocess</source>
+        <target>Kein Import dieses Zeitraums hat noch abgelehnte Zeilen mit diesem Grund.</target>
       </trans-unit>
     </body>
   </file>

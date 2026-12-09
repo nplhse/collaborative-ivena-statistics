@@ -15,7 +15,7 @@
                     <span class="d-inline-flex align-items-center">
                         <span class="legend me-1 {{ segment.barClass }}"></span>
                         <span>{{ segment.labelTranslationKey|trans({}, statistics_label_domain(segment.labelTranslationKey)) }}</span>
-                        <span class="text-secondary text-nowrap ms-1">{{ segment.count|number_format(0, ',', '.') }} ({{ segment.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%)</span>
+                        <span class="text-secondary text-nowrap ms-1">{{ segment.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} ({{ segment.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%)</span>
                     </span>
                 {% endfor %}
             </div>

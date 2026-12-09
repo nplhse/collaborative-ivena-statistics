@@ -51,6 +51,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -220,7 +221,7 @@ trait AnalysisExplorerTestSupport
     protected function createExplorerResultsTablePresenter(TranslatorInterface $translator): ExplorerResultsTablePresenter
     {
         $metricRegistry = $this->createMetricRegistry();
-        $metricValueFormatter = new MetricValueFormatter($metricRegistry);
+        $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
 
         return new ExplorerResultsTablePresenter(
             $translator,

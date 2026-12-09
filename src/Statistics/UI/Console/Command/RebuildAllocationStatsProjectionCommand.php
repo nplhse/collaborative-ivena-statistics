@@ -9,12 +9,15 @@ use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationProjectionRunTelemetryInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
+use App\Statistics\Application\Message\WarmBenchmarkingCache;
+use App\Statistics\Application\Message\WarmCaseFlowCache;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsCommand(
     name: 'app:statistics:rebuild-projection',
@@ -30,6 +33,7 @@ final readonly class RebuildAllocationStatsProjectionCommand
         private MaterializedViewRefresherInterface $materializedViewRefresher,
         private AllocationProjectionRunTelemetryInterface $telemetry,
         private DurationClockInterface $durations,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -86,6 +90,9 @@ final readonly class RebuildAllocationStatsProjectionCommand
             return Command::FAILURE;
         }
         $this->telemetry->end();
+        // Warm the benchmarking and Case Flow default views for the new projection in the worker (#2327, #2346).
+        $this->messageBus->dispatch(new WarmBenchmarkingCache());
+        $this->messageBus->dispatch(new WarmCaseFlowCache());
 
         $durationSeconds = $this->durations->elapsedSeconds($started);
         $io->success(sprintf(

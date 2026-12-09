@@ -10,6 +10,7 @@ use App\Statistics\ClosureAnalytics\Application\ClosureEventAssignmentPopulation
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventAllocationRow;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventAssignmentRowContext;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosurePhaseStratumCount;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeClock;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use Doctrine\DBAL\Connection;
@@ -80,8 +81,8 @@ SQL;
         ClosureEventAssignmentPopulation $population,
         ClosureVolumeStratum $stratum,
     ): array {
-        $beforeFrom = $startsAt->modify(sprintf('-%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
-        $afterTo = $endsAt->modify(sprintf('+%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
+        $beforeFrom = ClosureVolumeClock::hoursBefore($startsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
+        $afterTo = ClosureVolumeClock::hoursAfter($endsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
         [$populationSql, $stratumSql, $params, $types] = $this->population(
             $eventId,
             $hospitalId,
@@ -138,8 +139,8 @@ SQL, $params, $types);
         \DateTimeImmutable $endsAt,
         ClosureEventAssignmentPopulation $population,
     ): array {
-        $beforeFrom = $startsAt->modify(sprintf('-%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
-        $afterTo = $endsAt->modify(sprintf('+%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
+        $beforeFrom = ClosureVolumeClock::hoursBefore($startsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
+        $afterTo = ClosureVolumeClock::hoursAfter($endsAt, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
         [$populationSql, , $params, $types] = $this->population(
             $eventId,
             $hospitalId,

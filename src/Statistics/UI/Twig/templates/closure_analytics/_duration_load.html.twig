@@ -69,7 +69,7 @@
                             ] %}
                                 <div class="col-12 col-md-4">
                                     <div class="subheader">{{ item.label|trans({}, 'statistics') }}</div>
-                                    <div class="h3 mb-0">{{ durationLoad.sharePercent(item.seconds)|number_format(1, ',', '.') }}%</div>
+                                    <div class="h3 mb-0">{{ durationLoad.sharePercent(item.seconds)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
                                     <div class="text-secondary">{{ durationLoad.minutes(item.seconds)|closure_duration }}</div>
                                 </div>
                             {% endfor %}

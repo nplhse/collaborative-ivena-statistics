@@ -18,6 +18,13 @@ Source: CSV or plain-text files (`.csv`, `.txt`) uploaded through the import UI.
 
 Excel files (`.xls`, `.xlsx`) are **not** supported. The importer reads rows via `SplCsvRowReader`; users must export spreadsheet data as CSV first.
 
+The reader accepts UTF-8 (with or without byte order mark) and ISO-8859-1 (`EncodingDetector`), and LF, CRLF or CR
+line endings. A file that ends its lines with CR only (classic Mac, some macOS tools; #2338) is recognised by its first
+line break (`SplCsvStreamFactory::usesCrLineEndings()`, first 8 KB) and read through the stream filter
+`CrLineEndingFilter` after the conversion to UTF-8, which turns every lone CR into LF; a CR at the end of a read chunk
+waits for the next chunk, so a CRLF is never split. Files with LF or CRLF are read unchanged. The filtered stream is
+never rewound, because the filter keeps state between chunks.
+
 ## Who may upload
 
 The upload form (`/import/new`) is only offered to users who can submit it (#1351). `ImportUploadTargets` lists, per import type, the hospitals the user may upload to; the form offers only those hospitals and types, the type field shows only the types allowed for the chosen hospital (Stimulus controller `import-type-fields`), and the controller checks the submitted combination again. A participant without any upload right is sent to the import list with a notice.
@@ -143,6 +150,13 @@ preconditions (`ImportFileStructureGuard`): before the rows of an earlier run ar
 them. The facts go into one reject (`FORMAT_UNSUPPORTED | Unsupported file layout | missing columns … | records …
 | header columns … | records with another column count … | first at record …`, records counted with the header as
 record 1), which shows in the reject list of the import. Empty files keep the existing `no_rows` result.
+
+A legacy message without run id ([import-runs.md](import-runs.md#legacy-messages-and-deployment)) runs the same check
+(#2337): the import fails with the same reject before the rows of an earlier run are removed, only without an
+`ImportRun`.
+
+The same read records the [format profile](format-profile.md) of the file on the import (#1993), whether the check
+passes or not.
 
 ## Allocation rows: incomplete source values
 

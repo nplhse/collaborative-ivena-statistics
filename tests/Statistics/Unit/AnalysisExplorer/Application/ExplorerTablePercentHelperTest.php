@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerTablePercentHelper;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\Translator;
 
 final class ExplorerTablePercentHelperTest extends TestCase
 {
@@ -18,7 +19,7 @@ final class ExplorerTablePercentHelperTest extends TestCase
         $metricRegistry = new MetricRegistry();
         $this->helper = new ExplorerTablePercentHelper(
             $metricRegistry,
-            new MetricValueFormatter($metricRegistry),
+            new MetricValueFormatter($metricRegistry, new Translator('de')),
         );
     }
 

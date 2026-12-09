@@ -7,6 +7,7 @@ namespace App\Statistics\Infrastructure\Query\Privacy;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
+use App\Statistics\Infrastructure\Query\GroupingSetMask;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -79,8 +80,9 @@ final class DualSideHospitals
     }
 
     /**
-     * Hospitals behind grouped rows, keyed "<dimension>.<key>". Each group is formed per hospital first, so no
-     * DISTINCT sort is needed.
+     * Hospitals behind grouped rows, keyed "<dimension>.<key>". One pass over the projection (#2316): every branch is
+     * one grouping set of hospital and key, so the cells are counted per hospital first and no DISTINCT sort is
+     * needed. A row outside a branch's condition, or with a NULL key, belongs to no cell of that branch.
      *
      * @param array<string, array{string, string|null}>                                                                      $branches dimension => [key expression, condition]
      * @param array<string, mixed>                                                                                           $params
@@ -90,35 +92,63 @@ final class DualSideHospitals
      */
     public static function distribution(Connection $connection, array $branches, string $predA, string $predB, array $params, array $types): array
     {
-        $selects = [];
-        foreach ($branches as $dimension => [$keyExpression, $condition]) {
-            $selects[] = sprintf(
-                "SELECT '%s' AS dimension, k AS bucket_key,
-    STRING_AGG(h::text, ',') FILTER (WHERE a > 0) AS side_a_hospitals,
-    STRING_AGG(h::text, ',') FILTER (WHERE b > 0) AS side_b_hospitals
-FROM (
-    SELECT %s AS k, hospital_id AS h, COUNT(*) FILTER (WHERE is_side_a) AS a, COUNT(*) FILTER (WHERE is_side_b) AS b
-    FROM scoped%s GROUP BY 1, 2
-) g
-GROUP BY k",
-                $dimension,
-                $keyExpression,
-                null === $condition ? '' : ' WHERE '.$condition,
+        if ([] === $branches) {
+            return [[], []];
+        }
+
+        $keys = [];
+        $keyColumns = [];
+        foreach (array_values($branches) as $index => [$keyExpression, $condition]) {
+            $column = 'k'.$index;
+            $keys[] = $column;
+            $keyColumns[] = sprintf(
+                '(%s)::text AS %s',
+                null === $condition ? $keyExpression : sprintf('CASE WHEN %s THEN %s END', $condition, $keyExpression),
+                $column,
             );
         }
 
+        $cells = [];
+        foreach (array_keys($branches) as $index => $dimension) {
+            $cells[] = sprintf(
+                "SELECT '%s' AS dimension, k%d AS bucket_key, h, a, b FROM grouped WHERE grouping_set = %d",
+                $dimension,
+                $index,
+                GroupingSetMask::of($keys, ['k'.$index]),
+            );
+        }
+
+        $keyList = implode(', ', $keys);
         $sql = sprintf(
-            'WITH scoped AS (
-    SELECT *, (%s) AS is_side_a, (%s) AS is_side_b
+            'WITH keyed AS (
+    SELECT hospital_id AS h, (%s) AS is_side_a, (%s) AS is_side_b,
+        %s
     FROM allocation_stats_projection
     WHERE (%s OR %s)
+),
+grouped AS (
+    SELECT GROUPING(%s) AS grouping_set, h, %s,
+        COUNT(*) FILTER (WHERE is_side_a) AS a, COUNT(*) FILTER (WHERE is_side_b) AS b
+    FROM keyed
+    GROUP BY GROUPING SETS (%s)
+),
+cells AS (
+%s
 )
-%s',
+SELECT dimension, bucket_key,
+    STRING_AGG(h::text, \',\') FILTER (WHERE a > 0) AS side_a_hospitals,
+    STRING_AGG(h::text, \',\') FILTER (WHERE b > 0) AS side_b_hospitals
+FROM cells
+GROUP BY dimension, bucket_key',
             $predA,
             $predB,
+            implode(",\n        ", $keyColumns),
             $predA,
             $predB,
-            implode("\nUNION ALL\n", $selects),
+            $keyList,
+            $keyList,
+            implode(', ', array_map(static fn (string $key): string => '(h, '.$key.')', $keys)),
+            implode("\nUNION ALL\n", $cells),
         );
 
         /** @var list<array{dimension: string, bucket_key: ?string, side_a_hospitals: ?string, side_b_hospitals: ?string}> $rows */

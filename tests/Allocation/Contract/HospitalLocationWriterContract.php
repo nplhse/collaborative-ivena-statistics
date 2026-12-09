@@ -6,12 +6,11 @@ namespace App\Tests\Allocation\Contract;
 
 use App\Allocation\Application\Contracts\HospitalLocationWriterInterface;
 use App\Allocation\Domain\Entity\Hospital;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Expectations every HospitalLocationWriterInterface meets.
  */
-abstract class HospitalLocationWriterContract extends KernelTestCase
+trait HospitalLocationWriterContract
 {
     public function testTheChangedLocationsOfAllHospitalsAreStored(): void
     {

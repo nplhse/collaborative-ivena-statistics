@@ -371,8 +371,8 @@ SQL,
             }
         }
         [$windowStart, $windowEnd] = $this->window->loadRange($from, $to);
-        $windowStart = $windowStart->modify(sprintf('-%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
-        $windowEnd = $windowEnd->modify(sprintf('+%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
+        $windowStart = ClosureVolumeClock::hoursBefore($windowStart, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
+        $windowEnd = ClosureVolumeClock::hoursAfter($windowEnd, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
         if ($windowEnd > $now) {
             $windowEnd = $now;
         }
@@ -662,8 +662,8 @@ SQL,
         $known = [];
         foreach ($eventStarts as $eventId => $start) {
             [$from, $to] = $this->window->loadRange($start, $eventEnds[$eventId]);
-            $from = $from->modify(sprintf('-%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
-            $to = $to->modify(sprintf('+%d hours', ClosureVolumeReferenceConfig::CONTEXT_HOURS));
+            $from = ClosureVolumeClock::hoursBefore($from, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
+            $to = ClosureVolumeClock::hoursAfter($to, ClosureVolumeReferenceConfig::CONTEXT_HOURS);
             if ($to > $now) {
                 $to = $now;
             }

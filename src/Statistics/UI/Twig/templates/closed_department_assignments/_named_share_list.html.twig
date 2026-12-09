@@ -41,10 +41,10 @@
                                 {% if row.suppressionLabel ?? null %}
                                 {{ row.suppressionLabel }}
                                 {% else %}
-                                {{ row.closedCount|number_format(0, ',', '.') }}
+                                {{ row.closedCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
                                 {% endif %}
                                 {% if row.shareOfClosed is not null %}
-                                    &nbsp;·&nbsp;{{ row.shareOfClosed|number_format(1, ',', '.') }}%
+                                    &nbsp;·&nbsp;{{ row.shareOfClosed|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%
                                 {% endif %}
                             </span>
                         </div>

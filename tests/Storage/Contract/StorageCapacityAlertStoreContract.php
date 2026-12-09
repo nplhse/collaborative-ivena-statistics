@@ -6,12 +6,11 @@ namespace App\Tests\Storage\Contract;
 
 use App\Storage\Application\Contract\StorageCapacityAlertStoreInterface;
 use App\Storage\Domain\Enum\CapacityLevel;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Expectations every StorageCapacityAlertStoreInterface meets (ADR 017, "Notifications").
  */
-abstract class StorageCapacityAlertStoreContract extends KernelTestCase
+trait StorageCapacityAlertStoreContract
 {
     public function testTheLastNotifiedLevelIsNormalBeforeAnyRecording(): void
     {

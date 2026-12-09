@@ -72,8 +72,9 @@ final readonly class RejectMessageNormalizer
 
     private function extractField(string $message): string
     {
-        if (preg_match('/\bfield=([A-Za-z0-9_\.]+)/', $message, $matches)) {
-            return $matches[1];
+        // The field runs up to the next " | " or the end; it may contain spaces ("state for dispatchArea", #2336).
+        if (preg_match('/\bfield=([^|]+)/', $message, $matches) && '' !== trim($matches[1])) {
+            return trim($matches[1]);
         }
 
         if (preg_match('/\bfor "([A-Za-z0-9_\.]+)"/', $message, $matches)) {
@@ -92,7 +93,8 @@ final readonly class RejectMessageNormalizer
      */
     private function extractRejectedValue(string $message, string $field, array $row): string
     {
-        if (preg_match('/\bvalue="([^"]*)"/', $message, $matches)) {
+        // ImportException::summarize() puts the value last and does not escape quotes in it (#2335).
+        if (preg_match('/\|\s*value="(.*)"\s*$/s', $message, $matches) || preg_match('/\bvalue="([^"]*)"/', $message, $matches)) {
             return $this->normalizeScalarValue($matches[1], $message);
         }
 

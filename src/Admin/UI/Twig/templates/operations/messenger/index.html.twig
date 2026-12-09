@@ -3,14 +3,14 @@
 {% block content_title %}{{ 'ops.messenger.title'|trans({}, 'admin') }}{% endblock %}
 
 {% macro rate(value) %}
-    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|number_format(1, ',', '.') }} %{% endif %}
+    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %{% endif %}
 {% endmacro %}
 
 {% macro duration(ms) %}
     {% if ms is null %}
         <span class="text-secondary">–</span>
     {% elseif ms >= 1000 %}
-        <span class="text-nowrap">{{ (ms / 1000)|number_format(1, ',', '.') }} s</span>
+        <span class="text-nowrap">{{ (ms / 1000)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} s</span>
     {% else %}
         <span class="text-nowrap">{{ ms }} ms</span>
     {% endif %}
@@ -40,21 +40,21 @@
         <div class="col-sm-6 col-xl-2">
             <div class="card h-100"><div class="card-body">
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.handled'|trans({}, 'admin') }}</div>
-                <div class="fs-3 fw-bold" data-messenger-kpi="handled">{{ totals.handled|number_format(0, ',', '.') }}</div>
+                <div class="fs-3 fw-bold" data-messenger-kpi="handled">{{ totals.handled|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.after_retry'|trans({count: totals.handledAfterRetry}, 'admin') }}</div>
             </div></div>
         </div>
         <div class="col-sm-6 col-xl-2">
             <div class="card h-100"><div class="card-body">
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.failed'|trans({}, 'admin') }}{{ include('@Admin/_info_tooltip.html.twig', {text: 'ops.messenger.footnote'|trans({}, 'admin')}) }}</div>
-                <div class="fs-3 fw-bold{{ totals.failed > 0 ? ' text-danger' : '' }}" data-messenger-kpi="failed">{{ totals.failed|number_format(0, ',', '.') }}</div>
+                <div class="fs-3 fw-bold{{ totals.failed > 0 ? ' text-danger' : '' }}" data-messenger-kpi="failed">{{ totals.failed|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.success_rate'|trans({}, 'admin') }}: {{ _self.rate(totals.successRate) }}</div>
             </div></div>
         </div>
         <div class="col-sm-6 col-xl-2">
             <div class="card h-100"><div class="card-body">
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.retried'|trans({}, 'admin') }}</div>
-                <div class="fs-3 fw-bold{{ totals.retried > 0 ? ' text-warning' : '' }}" data-messenger-kpi="retried">{{ totals.retried|number_format(0, ',', '.') }}</div>
+                <div class="fs-3 fw-bold{{ totals.retried > 0 ? ' text-warning' : '' }}" data-messenger-kpi="retried">{{ totals.retried|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.retry_rate'|trans({}, 'admin') }}: {{ _self.rate(totals.retryRate) }}</div>
             </div></div>
         </div>
@@ -68,7 +68,7 @@
         <div class="col-sm-6 col-xl-2">
             <div class="card h-100"><div class="card-body">
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.pending'|trans({}, 'admin') }}</div>
-                <div class="fs-3 fw-bold" data-messenger-kpi="pending">{{ report.pending|number_format(0, ',', '.') }}</div>
+                <div class="fs-3 fw-bold" data-messenger-kpi="pending">{{ report.pending|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.waiting'|trans({count: report.waitingForRetry}, 'admin') }}</div>
             </div></div>
         </div>

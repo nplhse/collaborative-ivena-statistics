@@ -21,7 +21,7 @@
                 {% if kpi.suppressionLabel|default(null) %}
                 <div class="h1 mt-2 mb-0">{{ kpi.suppressionLabel }}</div>
                 {% else %}
-                <div class="h1 mt-2 mb-0">{{ kpi.value|number_format(0, ',', '.') }}</div>
+                <div class="h1 mt-2 mb-0">{{ kpi.value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
                 {% endif %}
                 {% endif %}
             </div>
@@ -55,7 +55,7 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|number_format(0, ',', '.') ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>
@@ -95,7 +95,7 @@
                         <div class="d-flex align-items-center">
                             <span class="legend me-2 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|number_format(0, ',', '.') ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
+                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
                         </div>
                     {% endfor %}
                 </div>

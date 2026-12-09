@@ -53,6 +53,34 @@ final class InsightCompareInsightEngineTest extends TestCase
         self::assertSame(InsightCompareInsightSeverity::Critical, $insights[0]->severity);
     }
 
+    /**
+     * Severity of a rate insight by its ratio A/B (#2230: fixed data for each step instead of the random fixtures).
+     * Physician is medically critical (critical from 2.0), weekend is not (critical from 2.5); both are elevated from 1.5.
+     *
+     * @return iterable<string, array{string, int, int, InsightCompareInsightSeverity}>
+     */
+    public static function severityByRatio(): iterable
+    {
+        yield 'physician 64 % vs. 40 %: ratio 1.6' => ['physician', 64, 40, InsightCompareInsightSeverity::Elevated];
+        yield 'physician 80 % vs. 40 %: ratio 2.0' => ['physician', 80, 40, InsightCompareInsightSeverity::Critical];
+        yield 'weekend 28 % vs. 20 %: ratio 1.4' => ['weekend', 28, 20, InsightCompareInsightSeverity::Neutral];
+        yield 'weekend 40 % vs. 20 %: ratio 2.0' => ['weekend', 40, 20, InsightCompareInsightSeverity::Elevated];
+        yield 'weekend 50 % vs. 20 %: ratio 2.5' => ['weekend', 50, 20, InsightCompareInsightSeverity::Critical];
+    }
+
+    #[DataProvider('severityByRatio')]
+    public function testSeverityFollowsTheRatio(string $id, int $countA, int $countB, InsightCompareInsightSeverity $expected): void
+    {
+        $insights = $this->engine->build(
+            $this->sideCounts(total: 100, withPhysician: 'physician' === $id ? $countA : 0, weekend: 'weekend' === $id ? $countA : 0),
+            $this->sideCounts(total: 100, withPhysician: 'physician' === $id ? $countB : 0, weekend: 'weekend' === $id ? $countB : 0),
+        );
+
+        $byId = array_column(array_map(static fn (InsightCompareInsight $insight): array => [$insight->id, $insight], $insights), 1, 0);
+        self::assertArrayHasKey($id, $byId);
+        self::assertSame($expected, $byId[$id]->severity);
+    }
+
     public function testDoesNotEmitLowDirectionRateInsights(): void
     {
         $ids = $this->insightIds($this->engine->build(

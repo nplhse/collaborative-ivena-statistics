@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Adapter;
 
+use App\Import\Application\Contracts\CsvRecordObserverInterface;
 use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Infrastructure\Charset\EncodingDetector;
 
@@ -52,6 +53,15 @@ final class SplCsvRowReader implements RowReaderInterface
      */
     private array $pendingLines = [];
 
+    /** Raw text of the record read last, with its line breaks (for the observer). */
+    private string $lastRaw = '';
+
+    /** Physical lines of the record read last. */
+    private int $lastPhysicalLines = 0;
+
+    /** Whether the file ends its lines with CR only and is read with CR converted to LF (#2338). */
+    private readonly bool $crLineEndings;
+
     /**
      * Upper bound for one record that spans several physical lines. IVENA closure exports
      * list up to a few hundred departments in one cell (a few KB); a quote that never
@@ -68,6 +78,7 @@ final class SplCsvRowReader implements RowReaderInterface
         string $enclosure = '"',
         string $escape = '',
         ?IvenaQuotedCsvParser $csvParser = null,
+        private readonly ?CsvRecordObserverInterface $observer = null,
     ) {
         $path = $file->getRealPath();
         if (false === $path) {
@@ -75,12 +86,14 @@ final class SplCsvRowReader implements RowReaderInterface
         }
 
         $sourceEncoding = $this->detector->detectFromPath($path, $this->encodingHint);
+        $this->crLineEndings = $this->streamFactory->usesCrLineEndings($path);
 
         $this->file = $this->streamFactory->openUtf8($path, $sourceEncoding, $delimiter, $enclosure, $escape, readCsv: false);
         $this->delimiter = $delimiter;
         $this->enclosure = $enclosure;
         $this->escape = $escape;
         $this->csvParser = $csvParser ?? new IvenaQuotedCsvParser();
+        $this->observer?->fileOpened($sourceEncoding, "\xEF\xBB\xBF" === @file_get_contents($path, false, null, 0, 3));
 
         $this->rawHeaderRow = $this->readUtf8Row();
         if (null === $this->rawHeaderRow) {
@@ -120,6 +133,8 @@ final class SplCsvRowReader implements RowReaderInterface
                 continue;
             }
 
+            $this->observer?->recordRead($this->observedRaw(), $this->lastPhysicalLines);
+
             yield $utf8;
         }
     }
@@ -150,6 +165,8 @@ final class SplCsvRowReader implements RowReaderInterface
         if (false === $row || $row === [null]) {
             return null;
         }
+
+        $this->observer?->headerRead($this->observedRaw());
 
         $out = [];
         foreach ($row as $i => $value) {
@@ -187,6 +204,8 @@ final class SplCsvRowReader implements RowReaderInterface
             $next = \strlen($line) <= self::MAX_RECORD_BYTES ? $this->nextLine() : null;
             if (null === $next) {
                 $this->pendingLines = [...$readAhead, ...$this->pendingLines];
+                $this->lastRaw = $first;
+                $this->lastPhysicalLines = 1;
 
                 return $this->parseRecord($first);
             }
@@ -195,6 +214,9 @@ final class SplCsvRowReader implements RowReaderInterface
             $line .= $next;
             $parsed = $this->parseRecord($line);
         }
+
+        $this->lastRaw = $line;
+        $this->lastPhysicalLines = 1 + \count($readAhead);
 
         return $parsed;
     }
@@ -210,6 +232,15 @@ final class SplCsvRowReader implements RowReaderInterface
         }
 
         return $this->file->fgets();
+    }
+
+    /**
+     * The record read last as the observer should see it: in a CR file the line breaks the stream filter turned into
+     * LF are CRs again, so the format profile reports the file's own line endings (#1993, #2338).
+     */
+    private function observedRaw(): string
+    {
+        return $this->crLineEndings ? (string) preg_replace('/(?<!\r)\n/', "\r", $this->lastRaw) : $this->lastRaw;
     }
 
     private function normalizeLineBreaks(string $value): string

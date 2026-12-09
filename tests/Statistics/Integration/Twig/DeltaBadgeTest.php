@@ -24,8 +24,8 @@ final class DeltaBadgeTest extends KernelTestCase
         ]);
 
         self::assertStringContainsString('badge bg-green-lt stats-rank-shift-badge', $html);
-        self::assertStringContainsString('+1,2%', $html);
-        self::assertStringContainsString('aria-label="+1,2% versus comparison A"', $html);
+        self::assertStringContainsString('+1.2%', $html);
+        self::assertStringContainsString('aria-label="+1.2% versus comparison A"', $html);
         self::assertStringContainsString('data-testid="delta"', $html);
         self::assertStringNotContainsString('pp', $html);
     }
@@ -58,8 +58,8 @@ final class DeltaBadgeTest extends KernelTestCase
 
         self::assertStringContainsString('badge bg-red-lt stats-rank-shift-badge stats-ttp-marker', $html);
         self::assertStringContainsString('title="Regular: 8,0 %"', $html);
-        self::assertStringContainsString('-4,5%', $html);
-        self::assertStringContainsString('aria-label="-4,5% versus the overall population"', $html);
+        self::assertStringContainsString('-4.5%', $html);
+        self::assertStringContainsString('aria-label="-4.5% versus the overall population"', $html);
     }
 
     public function testZeroNeutralTextOmitsDirectionalColour(): void
@@ -74,7 +74,7 @@ final class DeltaBadgeTest extends KernelTestCase
         ]);
 
         self::assertStringContainsString('class="text-secondary text-nowrap"', $html);
-        self::assertStringContainsString('0,0%', $html);
+        self::assertStringContainsString('0.0%', $html);
         self::assertStringNotContainsString('text-green', $html);
         self::assertStringNotContainsString('text-red', $html);
         self::assertStringNotContainsString('badge', $html);
@@ -121,7 +121,7 @@ final class DeltaBadgeTest extends KernelTestCase
             'ariaKey' => 'stats.top_lists.comparison.delta.aria',
         ]);
 
-        self::assertStringContainsString('+1,2 min', $html);
+        self::assertStringContainsString('+1.2 min', $html);
     }
 
     public function testDecimalUnitUsesOneDecimalPlaceWithoutSuffix(): void
@@ -134,7 +134,7 @@ final class DeltaBadgeTest extends KernelTestCase
             'ariaKey' => 'stats.closure.volume.deviation.absolute.aria',
         ]);
 
-        self::assertStringContainsString('+1,3', $html);
+        self::assertStringContainsString('+1.3', $html);
         self::assertStringNotContainsString('%', $html);
     }
 
@@ -161,8 +161,8 @@ final class DeltaBadgeTest extends KernelTestCase
         ]);
 
         self::assertStringContainsString('bg-secondary-lt', $html);
-        self::assertMatchesRegularExpression('/0,0%\s*</', $html);
-        self::assertStringNotContainsString('+0,0%', $html);
+        self::assertMatchesRegularExpression('/0.0%\s*</', $html);
+        self::assertStringNotContainsString('+0.0%', $html);
         self::assertStringNotContainsString('bg-green-lt', $html);
         self::assertStringNotContainsString('bg-red-lt', $html);
     }
@@ -181,16 +181,16 @@ final class DeltaBadgeTest extends KernelTestCase
 
     public function testPercentagePointsUseSpelledOutUnitForTitleAndAccessibleName(): void
     {
-        // Share 25,0 % vs. 20,0 %: +5,0 percentage points.
+        // Share 25.0% vs. 20.0%: +5.0 percentage points.
         $html = $this->render([
             'value' => 5.0,
             'unit' => 'pp',
             'ariaKey' => 'stats.top_lists.comparison.delta.aria',
         ]);
 
-        self::assertMatchesRegularExpression('/>\+5,0 pp\s*</', $html);
+        self::assertMatchesRegularExpression('/>\+5.0 pp\s*</', $html);
         self::assertStringContainsString('title="percentage points (difference between two shares)"', $html);
-        self::assertStringContainsString('aria-label="+5,0 percentage points (difference between two shares) versus comparison A"', $html);
+        self::assertStringContainsString('aria-label="+5.0 percentage points (difference between two shares) versus comparison A"', $html);
         self::assertStringNotContainsString('%', $html);
     }
 
@@ -216,11 +216,39 @@ final class DeltaBadgeTest extends KernelTestCase
     }
 
     /**
+     * Same digits and rounding (half up) in both languages, only the separators follow the reader (#2003).
+     *
+     * @return iterable<string, array{float, string, string, string}>
+     */
+    public static function separatorsByLocale(): iterable
+    {
+        yield 'percent with thousands' => [1234.5, 'percent', '+1.234,5%', '+1,234.5%'];
+        yield 'count with thousands' => [-1234.0, 'count', '-1.234', '-1,234'];
+        yield 'minutes, 1.25 rounds half up' => [1.25, 'minutes', '+1,3 Min.', '+1.3 min'];
+        yield 'decimal, -2.45 rounds half up' => [-2.45, 'decimal', '-2,5', '-2.5'];
+        yield 'percentage points' => [2.5, 'pp', '+2,5 %-Punkte', '+2.5 pp'];
+    }
+
+    #[DataProvider('separatorsByLocale')]
+    public function testSeparatorsFollowTheReadersLocale(float $value, string $unit, string $german, string $english): void
+    {
+        $props = ['value' => $value, 'unit' => $unit, 'display' => 'text', 'ariaKey' => 'stats.top_lists.comparison.delta.aria'];
+
+        self::assertMatchesRegularExpression('/>'.preg_quote($english, '/').'\s*</', $this->render($props));
+        self::assertMatchesRegularExpression('/>'.preg_quote($german, '/').'\s*</', $this->render($props, 'de'));
+    }
+
+    /**
      * @param array<string, mixed> $props
      */
-    private function render(array $props): string
+    private function render(array $props, ?string $locale = null): string
     {
         self::bootKernel();
+        if (null !== $locale) {
+            $translator = self::getContainer()->get('translator');
+            self::assertInstanceOf(LocaleAwareInterface::class, $translator);
+            $translator->setLocale($locale);
+        }
 
         return (string) $this->renderTwigComponent('Statistics:DeltaIndicator', $props);
     }

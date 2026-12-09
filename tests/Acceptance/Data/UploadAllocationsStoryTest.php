@@ -32,7 +32,7 @@ final class UploadAllocationsStoryTest extends AcceptanceTestCase
             ->assertSeeIn('[data-testid="import-status-badge"]', 'Partial')
             ->assertSeeIn('#import-imported-records', '4 Allocations imported')
             ->assertSee('Rejected rows 1')
-            ->assertSee('Rejection Rate 20,00%')
+            ->assertSee('Rejection Rate 20.00%')
             ->visit('/explore/allocation')
             ->assertSee('4 results across 1 page.')
             ->visit(sprintf('/statistics/?scope=hospital:%d&period=all', $hospital->getId()))

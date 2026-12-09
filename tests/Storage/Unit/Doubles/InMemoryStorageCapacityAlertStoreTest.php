@@ -8,10 +8,13 @@ use App\Storage\Application\Contract\StorageCapacityAlertStoreInterface;
 use App\Tests\Storage\Contract\StorageCapacityAlertStoreContract;
 use App\Tests\Support\Storage\InMemoryStorageCapacityAlertStore;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
-final class InMemoryStorageCapacityAlertStoreTest extends StorageCapacityAlertStoreContract
+final class InMemoryStorageCapacityAlertStoreTest extends TestCase
 {
+    use StorageCapacityAlertStoreContract;
+
     private InMemoryStorageCapacityAlertStore $store;
 
     #[\Override]

@@ -64,7 +64,7 @@ final class JobRunCrudController extends AbstractCrudController
             ->setEntityLabelInPlural($this->t('entity.plural'))
             ->setPageTitle(Crud::PAGE_INDEX, $this->t('entity.plural'))
             ->setPageTitle(Crud::PAGE_DETAIL, $this->t('entity.singular'))
-            ->setDefaultSort(['startedAt' => 'DESC'])
+            ->setDefaultSort(['startedAt' => 'DESC', 'id' => 'DESC'])
             ->setPaginatorPageSize(50)
             ->setSearchFields(['id', 'importRunId', 'errorClass']);
     }

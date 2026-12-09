@@ -10,6 +10,7 @@ use App\Storage\Infrastructure\Backup\PostgresTools;
 use App\Tests\Storage\Contract\DatabaseRestorerContract;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The schema switch against a scratch database of its own: renaming schema public in the test database would
@@ -18,8 +19,10 @@ use Doctrine\DBAL\DriverManager;
  * stand-in creates the restored tables with SQL. What the fake shares with it is in DatabaseRestorerContract; this
  * test adds the schemas, the dump filter, the row counts and the preflight.
  */
-final class PostgresDatabaseRestorerTest extends DatabaseRestorerContract
+final class PostgresDatabaseRestorerTest extends KernelTestCase
 {
+    use DatabaseRestorerContract;
+
     /** PostgreSQL cuts identifiers after 63 bytes. */
     private const int MAX_IDENTIFIER = 63;
 

@@ -6,13 +6,12 @@ namespace App\Tests\Import\Contract;
 
 use App\Import\Application\Contracts\RejectWriterInterface;
 use App\Import\Domain\Entity\Import;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Expectations every RejectWriterInterface meets: start() begins a run with a count of 0, every write() is counted,
  * and after close() each reject can be read back with its line, messages and row, in write order.
  */
-abstract class RejectWriterContract extends KernelTestCase
+trait RejectWriterContract
 {
     public function testTheCountIsZeroAfterStart(): void
     {

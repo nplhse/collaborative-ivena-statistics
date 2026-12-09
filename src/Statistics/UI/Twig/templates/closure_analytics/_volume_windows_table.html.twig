@@ -9,11 +9,11 @@
 {% endmacro %}
 
 {% macro observedCell(window) %}
-    {% if window is null or window.observedArea is null %}—{% else %}{{ window.observedArea|number_format(1, ',', '.') }}{% endif %}
+    {% if window is null or window.observedArea is null %}—{% else %}{{ window.observedArea|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}{% endif %}
 {% endmacro %}
 
 {% macro expectedCell(window) %}
-    {% if window is null or window.expectedArea is null %}—{% else %}{{ window.expectedArea|number_format(1, ',', '.') }}{% endif %}
+    {% if window is null or window.expectedArea is null %}—{% else %}{{ window.expectedArea|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}{% endif %}
 {% endmacro %}
 
 {% macro deviationCell(window) %}
@@ -50,7 +50,7 @@
     {% elseif window.quality.value == 'ongoing' %}
         —
     {% else %}
-        {{ (window.evaluableSeconds / 60)|number_format(0, ',', '.') ~ ' / ' ~ (window.requestedSeconds / 60)|number_format(0, ',', '.') }}
+        {{ (window.evaluableSeconds / 60)|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' / ' ~ (window.requestedSeconds / 60)|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
     {% endif %}
 {% endmacro %}
 

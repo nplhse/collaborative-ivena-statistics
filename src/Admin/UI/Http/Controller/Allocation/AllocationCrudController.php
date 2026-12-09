@@ -42,7 +42,9 @@ final class AllocationCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('admin.allocation.entity.singular', domain: 'admin'))
             ->setEntityLabelInPlural(new TranslatableMessage('admin.allocation.entity.plural', domain: 'admin'))
             ->setSearchFields(['id', 'import.name', 'hospital.name', 'indicationRaw.name'])
-            ->setDefaultSort(['createdAt' => 'DESC'])
+            // Imported allocations often share created_at; id makes the order unique, so paging neither repeats nor
+            // skips a row (#2312).
+            ->setDefaultSort(['createdAt' => 'DESC', 'id' => 'DESC'])
             // The list joins no collection (only to-one associations for search and sort), so the paginator can read
             // one page directly instead of first collecting distinct ids over the whole table (#1197).
             ->setPaginatorFetchJoinCollection(false);

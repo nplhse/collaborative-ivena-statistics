@@ -85,19 +85,20 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '15');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '100%');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '17,3');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-kpis"]', '17.3');
 
         $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
         $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame('Cases', $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-cases-label-value'));
         self::assertSame('system_flow', $payload['mode']);
-        self::assertNotEmpty($payload['mapFeatures']);
-        self::assertSame((string) $dispatchArea->getId(), $payload['mapFeatures'][0]['geoKey']);
-        $this->assertHasMapFeature($payload['mapFeatures'][0]['geoKey']);
-        self::assertArrayHasKey('geographicMap', $payload);
-        self::assertContains('originChoropleth', $payload['geographicMap']['layers']);
-        self::assertArrayNotHasKey('flowStackedBar', $payload);
+        // The charts get only what they read; the map data is in the map's own attribute, once (#2334).
+        self::assertSame(['mode', 'originBar', 'transportTime'], array_keys($payload));
+        $map = $this->mapPayload($crawler);
+        self::assertNotEmpty($map['mapFeatures']);
+        self::assertSame((string) $dispatchArea->getId(), $map['mapFeatures'][0]['geoKey']);
+        $this->assertHasMapFeature($map['mapFeatures'][0]['geoKey']);
+        self::assertContains('originChoropleth', $map['layers']);
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-optgroup-origin"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-transport"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
@@ -440,11 +441,10 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertSelectorTextSame('[data-testid="stats-case-flow-flow-local-count"]', '13');
         $this->assertSelectorTextSame('[data-testid="stats-case-flow-flow-total-count"]', '16');
 
-        $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
-        $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
+        $map = $this->mapPayload($crawler);
 
-        self::assertSame($areaA->getId(), $payload['geographicMap']['selectedDispatchAreaId']);
-        self::assertContains('destinationHospitals', $payload['geographicMap']['compactLayers']);
+        self::assertSame($areaA->getId(), $map['selectedDispatchAreaId']);
+        self::assertContains('destinationHospitals', $map['compactLayers']);
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
     }
 
@@ -519,10 +519,13 @@ final class CaseFlowControllerTest extends WebTestCase
             ]);
 
             $this->assertResponseIsSuccessful();
-            $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
-            $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
-            self::assertContains('originChoropleth', $payload['geographicMap']['compactLayers']);
-            self::assertContains('isochroneBands', $payload['geographicMap']['compactLayers']);
+            $map = $this->mapPayload($crawler);
+            self::assertContains('originChoropleth', $map['compactLayers']);
+            self::assertContains('isochroneBands', $map['compactLayers']);
+            self::assertArrayHasKey('isochrone', $map);
+            // The isochrones are in the page once, in the map's payload; the charts do not carry them (#2334).
+            $chartsJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
+            self::assertSame(['mode', 'originBar', 'transportTime'], array_keys(json_decode(html_entity_decode($chartsJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR)));
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-origin"][checked]');
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-isochrones"][checked]');
             $this->assertSelectorNotExists('[data-testid="stats-geo-map-layer-destinations"]');
@@ -542,5 +545,17 @@ final class CaseFlowControllerTest extends WebTestCase
         return $crawler
             ->filter('[data-testid="stats-analysis-context-scope-group"] option')
             ->each(static fn (Crawler $node): string => trim($node->text()));
+    }
+
+    /**
+     * The payload of the case flow map (`geographic_map/_map.html.twig`).
+     *
+     * @return array<string, mixed>
+     */
+    private function mapPayload(Crawler $crawler): array
+    {
+        $json = (string) $crawler->filter('[data-geo-map-payload-value]')->first()->attr('data-geo-map-payload-value');
+
+        return json_decode(html_entity_decode($json, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
     }
 }

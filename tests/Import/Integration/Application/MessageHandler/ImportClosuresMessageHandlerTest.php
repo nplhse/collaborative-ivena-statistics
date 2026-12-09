@@ -27,6 +27,7 @@ use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -107,6 +108,41 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertFalse($coverage->isEmpty());
     }
 
+    public function testLegacyMessageStoresTheFormatProfile(): void
+    {
+        ['id' => $id] = $this->arrangeRunnableImport();
+
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+
+        // #2337: a legacy message reads the file through the same structure check as a run.
+        $profile = $this->imports->find($id)?->getFormatProfile();
+        self::assertSame([1, ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT], [$profile?->records, $profile?->closureLayout()]);
+    }
+
+    public function testLegacyMessageWithAnUnsupportedLayoutFailsAndKeepsTheEarlierIntervals(): void
+    {
+        ['id' => $id, 'path' => $path] = $this->arrangeRunnableImport();
+        // The first message stores one interval.
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+        // #2337: a file of another layout (two columns only) is stopped before the earlier intervals are removed.
+        \file_put_contents($path, "\"Spalte A\";\"Spalte B\"\n\"1\";\"2\"\n");
+        $this->listenForOutcomes();
+
+        $this->handler->__invoke(new ImportClosuresMessage($id));
+
+        self::assertSame([$id], $this->failed);
+        self::assertSame([], $this->completed);
+        $this->em->clear();
+        $import = $this->imports->find($id);
+        self::assertInstanceOf(Import::class, $import);
+        self::assertSame(ImportStatus::FAILED, $import->getStatus());
+        self::assertSame(1, $this->intervalCount($id), 'The earlier intervals stay.');
+        self::assertSame(2, $import->getFormatProfile()?->headerColumns);
+        $messages = $this->em->getConnection()->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = :id', ['id' => $id]);
+        self::assertCount(1, $messages);
+        self::assertStringContainsString('FORMAT_UNSUPPORTED', (string) $messages[0]);
+    }
+
     public function testSecondLegacyMessageReplacesTheIntervalsOfTheFirst(): void
     {
         ['id' => $id] = $this->arrangeRunnableImport();
@@ -175,6 +211,27 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportRunStatus::Completed, $storedRun->getStatus());
         self::assertSame(1, $storedRun->getRowsTotal());
         self::assertSame(1, $this->imports->find($id)?->getRunCount());
+        // #1993: the run stored the format profile of the file it read.
+        $profile = $this->imports->find($id)?->getFormatProfile();
+        self::assertSame([1, ImportFileFormatProfile::CLOSURE_LAYOUT_FLAT], [$profile?->records, $profile?->closureLayout()]);
+    }
+
+    /**
+     * #2338: a closure list that ends its lines with CR only imports like any other file.
+     */
+    public function testAFileWithCrLineEndingsImportsItsRows(): void
+    {
+        $secondRow = str_replace(['01.01.2026', '00:10:00', '01:10:00', '00:20:22'], ['03.01.2026', '10:00:00', '11:00:00', '10:05:00'], self::VALID_ROW);
+        ['id' => $id, 'path' => $path] = $this->arrangeRunnableImport(self::VALID_ROW.$secondRow);
+        \file_put_contents($path, \str_replace("\n", "\r", (string) \file_get_contents($path)));
+        $run = $this->lifecycle->register($id, ImportRunTrigger::Console);
+
+        $this->handler->__invoke($this->messageFor($id, $run));
+
+        self::assertSame(ImportRunStatus::Completed, $this->storedRun($run)->getStatus());
+        self::assertSame(2, $this->storedRun($run)->getRowsTotal());
+        self::assertSame(2, $this->intervalCount($id));
+        self::assertSame(ImportFileFormatProfile::LINE_ENDING_CR, $this->imports->find($id)?->getFormatProfile()?->lineEnding());
     }
 
     public function testRedeliveredMessageOfAFinishedRunIsAcknowledgedWithoutProcessing(): void
@@ -319,6 +376,8 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         self::assertSame(ImportRunStatus::Failed, $stored->getStatus());
         self::assertSame(ImportRunReasonCode::FormatUnsupported, $stored->getReasonCode());
         self::assertSame(1, $this->intervalCount($id), 'The earlier run\'s intervals stay.');
+        // #1993: the profile describes the file of the failed run.
+        self::assertSame(2, $this->imports->find($id)?->getFormatProfile()?->headerColumns);
     }
 
     public function testRunAboveTheRejectionLimitDiscardsItsIntervalsAndKeepsTheRejects(): void

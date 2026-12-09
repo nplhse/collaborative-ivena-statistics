@@ -4,18 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\Benchmarking\UI\Http\Controller;
 
-use App\Allocation\Domain\Enum\HospitalPermission;
-use App\Statistics\Application\CellSuppression\CellSuppressionContext;
-use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
-use App\Statistics\Application\ComparisonPrivacyGate;
-use App\Statistics\Application\ComparisonScopeResolver;
 use App\Statistics\Application\DTO\StatisticsFilter;
-use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsQueryKeys;
-use App\Statistics\Benchmarking\Application\BenchmarkCriteriaFactory;
 use App\Statistics\Benchmarking\Application\BenchmarkDefaultResolver;
-use App\Statistics\Benchmarking\Application\BenchmarkReportService;
+use App\Statistics\Benchmarking\Application\BenchmarkPageReportBuilder;
 use App\Statistics\Benchmarking\Application\BenchmarkSelectionQueryBuilder;
 use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
@@ -38,10 +30,7 @@ final class BenchmarkingController extends AbstractController
 {
     public function __construct(
         private readonly BenchmarkDefaultResolver $benchmarkDefaultResolver,
-        private readonly BenchmarkReportService $benchmarkReportService,
-        private readonly BenchmarkCriteriaFactory $benchmarkCriteriaFactory,
-        private readonly ComparisonScopeResolver $comparisonScopeResolver,
-        private readonly StatisticsContextFactory $statisticsContextFactory,
+        private readonly BenchmarkPageReportBuilder $benchmarkPageReportBuilder,
         private readonly StatisticsPublicScopeRedirector $publicScopeRedirector,
         private readonly BenchmarkSelectionViewModelFactory $benchmarkSelectionViewModelFactory,
         private readonly BenchmarkChartPayloadFactory $benchmarkChartPayloadFactory,
@@ -50,11 +39,8 @@ final class BenchmarkingController extends AbstractController
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly BenchmarkSelectionFormDataFactory $benchmarkSelectionFormDataFactory,
-        private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
-        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
-        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -74,25 +60,10 @@ final class BenchmarkingController extends AbstractController
             return $this->redirectToRoute('app_stats_benchmarking', $publicRedirect['query']);
         }
 
-        $comparisonFilter = $this->comparisonScopeResolver->resolve($request, $user, $filter, HospitalPermission::Benchmarking);
-        $context = $this->statisticsContextFactory->create(
-            $user,
-            $filter,
-            comparisonFilter: $comparisonFilter,
-            // #1041: the drawer applies to both sides alike.
-            drawerFilter: $this->drawerFilterFactory->fromRequest($request),
-        );
-        $criteria = $this->benchmarkCriteriaFactory->create($context, $comparisonFilter);
-        // #1857: each side must pass the comparison rule, otherwise the whole comparison is withheld. The rule is
-        // checked on the cases the drawer keeps (#1041), so a filter cannot reveal a single hospital.
-        $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $criteria->primaryScope, $criteria->primaryPeriod, $context->drawerFilter)
-            || $this->comparisonPrivacyGate->isWithheld($user, $criteria->comparisonScope, $criteria->comparisonPeriod, $context->drawerFilter);
-        // #1858: small cells of each side are hidden from restricted viewers.
-        $report = $this->benchmarkReportService->build(
-            $criteria,
-            $context->drawerFilter,
-            $comparisonWithheld ? CellSuppressionContext::none() : $this->cellSuppressionViewer->context($user),
-        );
+        $built = $this->benchmarkPageReportBuilder->build($request, $user, $filter);
+        $comparisonFilter = $built->comparisonFilter;
+        $report = $built->report;
+        $comparisonWithheld = $built->comparisonWithheld;
 
         $selection = $this->benchmarkSelectionViewModelFactory->create(
             $request,

@@ -76,6 +76,20 @@ final class PrivacyHospitalQueriesTest extends DatabaseKernelTestCase
         self::assertSame(['gender.female' => [102], 'gender.male' => [103]], $sideB);
     }
 
+    /**
+     * A row outside a branch's condition belongs to no cell (#2230: covered with fixed rows, no longer by chance).
+     * Only the CPR rows count: hospital 101 on side A, 103 on side B; 102 has no CPR row and appears nowhere.
+     */
+    public function testARowOutsideTheConditionOfABranchBelongsToNoCell(): void
+    {
+        $branches = ['cpr_gender' => ['gender_code::text', 'is_cpr']];
+
+        [$sideA, $sideB] = DualSideHospitals::distribution($this->connection(), $branches, self::SIDE_A, self::SIDE_B, [], []);
+
+        self::assertSame(['cpr_gender.1' => [101]], $sideA);
+        self::assertSame(['cpr_gender.1' => [103]], $sideB);
+    }
+
     public function testASliceBranchCountsPerGroupWithOrWithoutTheHospitals(): void
     {
         $columns = ['gender' => 'gender_code'];
