@@ -129,10 +129,6 @@
         <source>link.import</source>
         <target>Import</target>
       </trans-unit>
-      <trans-unit id="4wLkxRO" resname="link.imports">
-        <source>link.imports</source>
-        <target>Imports</target>
-      </trans-unit>
       <trans-unit id="fEFqowr" resname="link.indications">
         <source>link.indications</source>
         <target>Indications</target>

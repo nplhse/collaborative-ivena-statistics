@@ -705,10 +705,6 @@
         <source>label.hospital_tier</source>
         <target>Versorgungsstufe</target>
       </trans-unit>
-      <trans-unit id="Dec09e83f3" resname="label.hospitals.participating">
-        <source>label.hospitals.participating</source>
-        <target>Teilnehmende Krankenhäuser</target>
-      </trans-unit>
       <trans-unit id="De10f3a456" resname="label.html">
         <source>label.html</source>
         <target>HTML</target>
