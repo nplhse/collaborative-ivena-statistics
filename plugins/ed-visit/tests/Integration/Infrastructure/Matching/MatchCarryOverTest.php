@@ -485,7 +485,7 @@ final class MatchCarryOverTest extends KernelTestCase
     }
 
     /**
-     * @return list<array<string, mixed>> the import's allocation rows without id and with a new public id, ordered by arrival
+     * @return list<array<string, mixed>> the import's allocation rows without id and public id, ordered by arrival
      */
     private function allocationRows(Import $ivena): array
     {
@@ -493,7 +493,7 @@ final class MatchCarryOverTest extends KernelTestCase
 
         return array_map(static function (array $row): array {
             unset($row['id']);
-            $row['public_id'] = Uuid::v4()->toRfc4122();
+            unset($row['public_id']);
             foreach ($row as $column => $value) {
                 if (\is_resource($value)) {
                     $row[$column] = stream_get_contents($value);
@@ -510,6 +510,8 @@ final class MatchCarryOverTest extends KernelTestCase
     private function writeAgain(array $rows): void
     {
         foreach ($rows as $row) {
+            // A run writes new rows, each with a public id of its own.
+            $row['public_id'] = Uuid::v4()->toRfc4122();
             $types = array_map(static fn (mixed $value): string => \is_bool($value) ? 'boolean' : (\is_int($value) ? 'integer' : 'string'), $row);
             $types['case_id_hash'] = 'binary';
             $this->connection()->insert('allocation', $row, $types);
