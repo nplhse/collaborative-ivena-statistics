@@ -1,0 +1,61 @@
+{# Cells of the assignment conflict tabs (#1402). `row` is an AssignmentConflict (open) or a DeferredAssignment; `context` carries hospital_id and schema_labels. #}
+{% set d = 'encounter' %}
+{% if column.key == 'schema' %}
+    <span data-record="{{ row.recordId }}">{{ context.schema_labels[row.schema]|trans }}</span>
+{% elseif column.key == 'record' %}
+    <span data-record="{{ row.recordId }}">{{ context.schema_labels[row.schema]|trans }} · {{ 'encounter.assignment.record'|trans({id: row.recordId}, d) }}</span>
+    <div class="small"><a href="{{ path('app_import_show', {id: row.importId}) }}" target="_top">{{ row.importName }}</a></div>
+{% elseif column.key == 'kind' %}
+    <span data-test="encounter-assignment-kind">{{ ('encounter.assignment.kind.' ~ row.kind.value)|trans({}, d) }}</span>
+{% elseif column.key == 'import' %}
+    <a href="{{ path('app_import_show', {id: row.importId}) }}" target="_top">{{ row.importName }}</a>
+{% elseif column.key == 'candidates' %}
+    {% set decide = row.state is defined %}
+    {% if decide %}
+        {% set state = row.state %}
+        {% set token = csrf_token('encounter_assignment_' ~ row.id) %}
+        {% set decide_path = path('app_tools_encounter_assignments_decide', {id: context.hospital_id, pendingId: row.id, action: 'assign'}) %}
+    {% endif %}
+    <ul class="list-unstyled mb-0">
+        {% for candidate in row.candidates %}
+            <li class="d-flex align-items-center gap-2 mb-1" data-test="encounter-assignment-candidate" data-encounter="{{ candidate.encounterId }}">
+                <span>
+                    {% if candidate.link is not null %}
+                        <a href="{{ candidate.link }}" target="_top">{{ candidate.anchorAt|format_datetime('short', 'short') }}</a>
+                    {% elseif candidate.anchorAt is not null %}
+                        <span>{{ candidate.anchorAt|format_datetime('short', 'short') }}</span>
+                    {% else %}
+                        <span class="text-secondary">{{ 'encounter.assignment.candidate_gone'|trans({}, d) }}</span>
+                    {% endif %}
+                    <span class="text-secondary">· {{ ('encounter.assignment.reason.' ~ candidate.reason.value)|trans({}, d) }}</span>
+                </span>
+                {% if decide and candidate.anchorAt is not null %}
+                    <form method="post" action="{{ decide_path }}" class="ms-auto" data-test="encounter-assignment-assign-form">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <input type="hidden" name="kind" value="{{ state.kind.value }}">
+                        <input type="hidden" name="candidates" value="{{ state.encounterIdList }}">
+                        <input type="hidden" name="encounter" value="{{ candidate.encounterId }}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary" title="{{ 'encounter.assignment.action.assign_label'|trans({}, d) }}" data-test="encounter-assignment-assign">
+                            {{ 'encounter.assignment.action.assign'|trans({}, d) }}
+                        </button>
+                    </form>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% elseif column.key == 'decision' %}
+    {% set state = row.state %}
+    <form method="post" action="{{ path('app_tools_encounter_assignments_decide', {id: context.hospital_id, pendingId: row.id, action: 'defer'}) }}" data-test="encounter-assignment-defer-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('encounter_assignment_' ~ row.id) }}">
+        <input type="hidden" name="kind" value="{{ state.kind.value }}">
+        <input type="hidden" name="candidates" value="{{ state.encounterIdList }}">
+        <button type="submit" class="btn btn-sm btn-outline-secondary" data-test="encounter-assignment-defer">
+            {{ 'encounter.assignment.action.defer'|trans({}, d) }}
+        </button>
+    </form>
+{% elseif column.key == 'decided' %}
+    <span data-test="encounter-assignment-deferred-decision">
+        {{ row.decidedBy ?? 'encounter.assignment.decided_by_unknown'|trans({}, d) }}
+        <span class="d-block small text-secondary">{{ row.decidedAt|format_datetime('short', 'short') }}</span>
+    </span>
+{% endif %}

@@ -106,7 +106,7 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="encounter-validation-sample-meta"]', 'Matcher '.MatchPlanner::VERSION);
         // The sample list names the reviewer who drew it by display name (#1240).
         $this->client->request(Request::METHOD_GET, $this->validationUrl());
-        self::assertSelectorTextContains('[data-test="encounter-validation-sample"]', 'Rita Review');
+        self::assertSelectorTextContains('[data-testid="encounter-validation-sample"]', 'Rita Review');
 
         // Judged of sampled and the population when drawn, in the summary column.
         self::assertSame(['0 of 1 judged', '1 in period'], $this->reportCells($crawler, 'report-automatic-0.90–0.99', ['progress', 'population']));

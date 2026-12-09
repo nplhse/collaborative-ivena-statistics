@@ -99,7 +99,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
 
         $crawler = $this->followToConflictPage();
         self::assertSelectorTextContains('.alert-success', 'The record was assigned.');
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-conflict"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'));
         self::assertSame(1, $this->decisionCount());
         self::assertSame($this->encounters['B'], $this->stayEncounter());
     }
@@ -107,17 +107,21 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     public function testLeavingUnassignedMovesTheRecordToTheDeferredSection(): void
     {
         $crawler = $this->conflictPage();
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-deferred"]'));
+        // Two tabs (#1402): open conflicts and the records left unassigned for now.
+        self::assertSame(['Open (1)', 'Left unassigned for now (0)'], $crawler->filter('ul.nav-tabs .nav-link')->each(static fn (Crawler $tab): string => trim($tab->text())));
 
         $this->client->submit($this->deferForm($crawler));
 
         $crawler = $this->followToConflictPage();
         self::assertSelectorTextContains('.alert-success', 'The record was left unassigned for now.');
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-conflict"]'));
-        $deferred = $crawler->filter('[data-test="encounter-assignment-deferred-record"]');
+        self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'));
+        self::assertSelectorTextContains('[data-test="encounter-assignment-conflicts"] .empty-title', 'There are no open assignment conflicts.');
+        $crawler = $this->client->click($crawler->filter('ul.nav-tabs .nav-link')->eq(1)->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('ul.nav-tabs .nav-link.active', 'Left unassigned for now (1)');
+        $deferred = $crawler->filter('[data-testid="encounter-assignment-deferred-record"]');
         self::assertCount(1, $deferred);
         self::assertStringContainsString((string) $this->reviewer->getUsername(), $deferred->filter('[data-test="encounter-assignment-deferred-decision"]')->text());
-        self::assertStringContainsString('Left unassigned for now (1)', $crawler->filter('[data-test="encounter-assignment-deferred-toggle"]')->text());
         self::assertNull($this->stayEncounter());
     }
 
@@ -144,7 +148,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
 
         $crawler = $this->followToConflictPage();
         self::assertSelectorTextContains('.alert-warning', 'The assignment has changed since the page was loaded.');
-        self::assertCount(3, $crawler->filter('[data-test="encounter-assignment-conflict"] [data-test="encounter-assignment-candidate"]'), 'The page shows the fresh conflict with B, C and F.');
+        self::assertCount(3, $crawler->filter('[data-testid="encounter-assignment-conflict"] [data-test="encounter-assignment-candidate"]'), 'The page shows the fresh conflict with B, C and F.');
         self::assertSame(0, $this->decisionCount());
         self::assertNull($this->stayEncounter());
     }
@@ -233,7 +237,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertSelectorTextContains('.alert-warning', 'The assignment has changed since the page was loaded.');
         self::assertSame(0, $this->decisionCount(), 'The old form decides nothing.');
         self::assertSame($this->encounters['B'], $this->stayEncounter(), 'The targeted retry attached the stay to B, its only candidate now.');
-        self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-conflict"]'), 'The conflict cannot stay open.');
+        self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'), 'The conflict cannot stay open.');
     }
 
     private function conflictPage(): Crawler

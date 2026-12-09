@@ -36,39 +36,25 @@
         </div>
 
         <div class="col-lg-8">
-            <div class="card" data-test="encounter-validation-samples">
-                <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.validation.samples_title'|trans({}, 'encounter') }}</h3>
-                </div>
-                {% if samples is empty %}
-                    <div class="card-body">
-                        <twig:EmptyState :title="'encounter.validation.no_samples'|trans({}, 'encounter')" icon="tabler:clipboard-check" />
-                    </div>
-                {% else %}
-                    <div class="table-responsive">
-                        <table class="table card-table table-vcenter">
-                            <thead>
-                                <tr>
-                                    <th>{{ 'encounter.validation.column.period'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.column.version'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.column.drawn'|trans({}, 'encounter') }}</th>
-                                    <th class="w-1"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% import '@Shared/_macros/users.html.twig' as users %}
-                                {% for sample in samples %}
-                                    <tr data-test="encounter-validation-sample">
-                                        <td>{{ sample.periodFrom|date('d.m.Y') }} – {{ sample.periodTo|date('d.m.Y') }}</td>
-                                        <td>{{ sample.matcherVersion }}</td>
-                                        <td class="text-secondary">{{ sample.createdAt|date('d.m.Y H:i') }}{% if sample.createdBy %} · {{ users.link(sample.createdBy, {avatar: 'inline'}) }}{% endif %}</td>
-                                        <td><a class="btn btn-sm" href="{{ path('app_tools_encounter_validation_sample', {id: hospital.id, sampleId: sample.id}) }}">{{ 'encounter.validation.open_sample'|trans({}, 'encounter') }}</a></td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
+            <div data-test="encounter-validation-samples">
+                <twig:DataTable
+                    :title="'encounter.validation.samples_title'|trans({}, 'encounter')"
+                    mobileLayout="cards"
+                    mobilePrimaryColumn="period"
+                    mobileBreakpoint="sm"
+                    :paginator="samples"
+                    paginationRoute="app_tools_encounter_validation"
+                    :columns="[
+                        {key: 'period', type: 'custom', label: 'encounter.validation.column.period', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                        {key: 'version', type: 'text', label: 'encounter.validation.column.version', labelDomain: 'encounter', property: 'matcherVersion'},
+                        {key: 'drawn', type: 'custom', label: 'encounter.validation.column.drawn', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                        {key: 'action', type: 'custom', label: '', align: 'end', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                    ]"
+                    :cellContext="{hospital_id: hospital.id}"
+                    rowTestId="encounter-validation-sample"
+                    :emptyTitle="'encounter.validation.no_samples'|trans({}, 'encounter')"
+                    emptyIcon="tabler:clipboard-check"
+                />
             </div>
         </div>
     </div>
