@@ -160,7 +160,7 @@ Rules from the mobile review (#954) that apply to every page, in addition to the
 - `min-w-0` is a project utility in `assets/styles/app.css` (`min-width: 0`); Bootstrap and Tabler do not ship it. Put it
   on a flex or grid child that holds `text-truncate` or long text, otherwise the child keeps its content width and the
   row overflows.
-- Below 576 px rows with `g-4`/`gx-4` (and `g-5`/`gx-5`) get a 1rem horizontal gutter, so they fit the container's
+- Below 992 px rows with `g-4`/`gx-4` (and `g-5`/`gx-5`) get a 1rem horizontal gutter, so they fit the container's
   side padding.
 - The pagination theme (`@Shared/pagination/theme.html.twig`) shows only the arrows for previous and next below 576 px;
   the links keep their accessible names.

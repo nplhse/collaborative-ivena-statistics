@@ -193,4 +193,35 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('d-flex flex-wrap align-items-center justify-content-end gap-2', $html);
         self::assertStringNotContainsString('btn-list', $html);
     }
+
+    public function testThePrimaryActionJoinsTheToolsWhenNoContextActionSitsBetween(): void
+    {
+        // #954: phones keep filter, "More" and the primary action together next to a short title.
+        $crawler = $this->renderTwigComponent('PageHeader', ['title' => 'Imports'], null, [
+            'actions' => '<button type="button" class="btn" data-testid="filter">Filter</button>',
+            'primaryActions' => '<a class="btn btn-primary" href="/new" data-testid="new">New</a>',
+        ])->crawler();
+
+        $tools = $crawler->filter('.page-header__tools');
+        self::assertCount(1, $tools);
+        self::assertCount(1, $tools->filter('[data-testid="filter"]'));
+        self::assertCount(1, $tools->filter('.page-header__primary [data-testid="new"]'));
+    }
+
+    public function testContextActionsSeparateTheToolsFromThePrimaryAction(): void
+    {
+        $crawler = $this->renderTwigComponent('PageHeader', ['title' => 'Hospitals'], null, [
+            'actions' => '<button type="button" class="btn" data-testid="filter">Filter</button>',
+            'trailingActions' => '<div data-testid="scope">Scope</div>',
+            'primaryActions' => '<a class="btn btn-primary" href="/new" data-testid="new">New</a>',
+        ])->crawler();
+
+        self::assertCount(0, $crawler->filter('.page-header__tools [data-testid="new"]'));
+        $order = $crawler->filter('.page-header__actions > div > *')->each(
+            static fn ($node): string => (string) ($node->attr('data-testid') ?? $node->attr('class')),
+        );
+        self::assertSame('scope', $order[1]);
+        self::assertStringContainsString('page-header__tools', $order[0]);
+        self::assertStringContainsString('page-header__primary', $order[2]);
+    }
 }

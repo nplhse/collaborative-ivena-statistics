@@ -7,10 +7,10 @@
 }
 
 /*
- * Phones: the container has 0.5rem side padding, so a 1.5rem gutter (g-4, gx-4) pushes rows 4px past the screen.
+ * Below lg the container has 0.5rem side padding, so a 1.5rem gutter (g-4, gx-4) pushes rows 4px past the screen.
  * Narrow the horizontal gutter to fit the container padding (#954).
  */
-@media (max-width: 575.98px) {
+@media (max-width: 991.98px) {
     .row.g-4,
     .row.gx-4,
     .row.g-5,

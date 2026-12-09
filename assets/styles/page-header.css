@@ -1,14 +1,14 @@
 /*
  * Page header (`PageHeader` component, #954). Loaded after Tabler.
  *
- * - The title never gets squeezed or covered: it keeps at least 18rem next to the actions; when the actions do not
- *   fit beside it, they wrap into a row of their own below the title.
- * - Below md the actions always start their own row, right-aligned like on wider screens.
+ * - The title never gets squeezed or covered: from md it keeps at least 18rem next to the actions; below md it keeps
+ *   its one-line width. When the actions do not fit beside it, they wrap into a row of their own below the title,
+ *   right-aligned; when they fit, they stay on the title's row.
  * - Secondary actions sit inline from xl and in a "More" dropdown below. Utility actions (print, help) follow them,
  *   in the menu below a divider. The toggle reads "More" with a caret on
  *   tablets and is an icon only on phones.
  * - Phones: "More" shows only its icon. The filter drawer trigger drops its label only when a primary action shares
- *   its row; the count and the clear button stay. Both names stay available to screen readers.
+ *   its tools unit; the count and the clear button stay. Both names stay available to screen readers.
  */
 
 /* Tabler's .page-header is a wrapping column flexbox, which sizes the row to its content; keep it at full width. */
@@ -19,6 +19,23 @@
 .page-header__row > .page-header__heading {
     flex: 1 1 18rem;
     min-width: min(18rem, 100%);
+}
+
+/* Phones: the title keeps its one-line width (up to the full row), so short titles share their row with the
+   actions and only titles that would need to wrap push the actions below them. Bootstrap gives .row children
+   width: 100%, which is reset here. */
+@media (max-width: 767.98px) {
+    .page-header__row > .page-header__heading {
+        flex: 1 0 auto;
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* Only the title itself decides; pretitle and context lines wrap within the width the title leaves. */
+    .page-header__heading > :not(.page-title, h1, h2) {
+        contain: inline-size;
+    }
 }
 
 /* With a leading avatar the title column shares its row with it; the avatar never shrinks. Phones hide it, so the
@@ -42,10 +59,37 @@
     justify-content: flex-end;
 }
 
+/*
+ * Phones: the action block dissolves into the header row, so its parts wrap on their own. The tools unit (filter,
+ * "More", and the primary action when no context action sits between them) stays next to a title that fits on one
+ * line and moves below it, right-aligned, only when it does not fit. Context actions (scope, period) take a full row;
+ * a primary action after them gets its own right-aligned row.
+ */
 @media (max-width: 767.98px) {
-    .page-header__row > .page-header__actions {
+    .page-header__row > .page-header__actions,
+    .page-header__actions > .btn-list {
+        display: contents;
+    }
+
+    .page-header__actions > .btn-list > * {
+        flex: 0 0 auto;
+        max-width: 100%;
+        margin: var(--tblr-gutter-y, 0.5rem) 0 0 !important;
+        padding-inline: calc(var(--tblr-gutter-x, 0.5rem) * 0.5);
+    }
+
+    .page-header__actions > .btn-list > .page-header__tools {
+        flex-wrap: nowrap;
+        margin-inline-start: auto !important;
+    }
+
+    .page-header__actions > .btn-list > :not(.page-header__tools, .page-header__primary) {
         flex: 1 1 100%;
-        margin-inline-start: 0 !important;
+    }
+
+    .page-header__actions > .btn-list > .page-header__primary {
+        justify-content: flex-end;
+        margin-inline-start: auto !important;
     }
 }
 
@@ -82,7 +126,7 @@
         padding-inline: 0.5rem;
     }
 
-    .page-header__actions:has(> .btn-list > .btn-primary) .btn:has(> .filter-drawer-trigger__label) > svg {
+    .page-header__tools:has(> .page-header__primary) .btn:has(> .filter-drawer-trigger__label) > svg {
         margin: 0;
     }
 
@@ -91,7 +135,7 @@
     }
 
     .page-header__more-label,
-    .page-header__actions:has(> .btn-list > .btn-primary) .filter-drawer-trigger__label {
+    .page-header__tools:has(> .page-header__primary) .filter-drawer-trigger__label {
         position: absolute !important;
         width: 1px !important;
         height: 1px !important;
