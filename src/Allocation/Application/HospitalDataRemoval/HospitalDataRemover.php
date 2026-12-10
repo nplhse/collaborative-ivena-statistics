@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Allocation\Application\HospitalDataRemoval;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalDataRemovalRun;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
@@ -17,7 +18,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * Starts the removal of a hospital's data (#1539, ADR 052 section 9) and previews what it takes.
  *
  * Requesting it marks the hospital at once: it no longer participates, has no responsible person, and uploads are
- * refused. The data itself is removed in the background (RemoveHospitalDataMessageHandler); the hospital row stays.
+ * refused. A run records the progress per step for the person who started it. The data itself is removed in the
+ * background (RemoveHospitalDataMessageHandler); the hospital row stays.
  */
 final readonly class HospitalDataRemover
 {
@@ -59,16 +61,21 @@ final readonly class HospitalDataRemover
     }
 
     /**
+     * @return HospitalDataRemovalRun the run, which the person who started it can follow
+     *
      * @throws HospitalDataRemovalRefusedException when a removal of the hospital is already running
      */
-    public function request(Hospital $hospital, ?User $requestedBy): void
+    public function request(Hospital $hospital, ?User $requestedBy): HospitalDataRemovalRun
     {
         if ($hospital->isDataRemovalPending()) {
             throw HospitalDataRemovalRefusedException::alreadyRunning();
         }
 
         $hospitalId = $hospital->getId() ?? throw new \LogicException('Only a stored hospital has data.');
-        $hospital->requestDataRemoval($this->clock->now());
+        $now = $this->clock->now();
+        $hospital->requestDataRemoval($now);
+        $run = new HospitalDataRemovalRun($hospital, $requestedBy, $this->stepKeys(), $now);
+        $this->entityManager->persist($run);
 
         $this->auditContext->beginIntent(self::REQUESTED_INTENT, ['hospital_id' => $hospitalId]);
         try {
@@ -77,6 +84,24 @@ final readonly class HospitalDataRemover
             $this->auditContext->endIntent();
         }
 
-        $this->bus->dispatch(new RemoveHospitalDataMessage($hospitalId, $requestedBy?->getId()));
+        $runId = $run->getId() ?? throw new \LogicException('The run was not stored.');
+        $this->bus->dispatch(new RemoveHospitalDataMessage($hospitalId, $runId, $requestedBy?->getId()));
+
+        return $run;
+    }
+
+    /**
+     * The step keys in the order the participants run, for the run and the page that follows it.
+     *
+     * @return list<string>
+     */
+    public function stepKeys(): array
+    {
+        $keys = [];
+        foreach ($this->participants as $participant) {
+            $keys[] = $participant->key();
+        }
+
+        return $keys;
     }
 }

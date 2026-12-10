@@ -15,6 +15,7 @@ final readonly class RemoveHospitalDataMessage
 {
     public function __construct(
         public int $hospitalId,
+        public int $runId,
         public ?int $requestedByUserId,
     ) {
     }

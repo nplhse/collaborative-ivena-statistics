@@ -103,6 +103,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | `import_batch_run` | `options.initiatedByUserId` (JSON, id only) |
 | `generation_run` (no entity; synthetic data, ADR 022, not used in production) | `initiated_by_id` |
 | `hospital` | `created_by_id`, `updated_by_id`; `owner_id` never points to a removed account: owners transfer the role first |
+| `hospital_data_removal_run` | `requested_by_id`: who started the removal of a hospital's data (#1539) |
 | `hospital_access_grant`, `encounter_access_grant` of other people | `created_by_id`, `updated_by_id` |
 | `hospital_assignment_request` | `decided_by_id`, `previous_owner_id`; own requests see below |
 | master data: `assignment`, `department`, `dispatch_area`, `district`, `indication_group`, `indication_normalized`, `indication_raw` (also `reviewed_by_id`, `first_matched_by_id`), `infection`, `occasion`, `secondary_transport`, `speciality`, `state` | `created_by_id`, `updated_by_id` |

@@ -9,6 +9,8 @@ use App\Allocation\Application\HospitalDataRemoval\HospitalDataRemover;
 use App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage;
 use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalDataRemovalRun;
+use App\Allocation\Domain\Enum\HospitalDataRemovalStatus;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
@@ -75,7 +77,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         [$a, $b, $owner, $admin] = $this->twoHospitals();
         $aId = (int) $a->getId();
         $bId = (int) $b->getId();
-        $sourceFile = $this->importWithAllocation($a);
+        $sourceFile = (string) $this->importWithAllocation($a);
         $this->importWithAllocation($b);
         HospitalAccessGrantFactory::createOne(['hospital' => $a, 'createdBy' => $admin]);
         $this->connection->insert('terms_acceptance', ['user_id' => $owner->getId(), 'hospital_id' => $aId, 'kind' => 'upload_authority', 'terms_version' => '1', 'accepted_at' => '2026-11-01 10:00:00', 'locale' => 'en', 'content_hash' => str_repeat('a', 64)]);
@@ -84,7 +86,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
 
         self::assertSame(['imports' => 1, 'allocations' => 1], array_intersect_key($remover->preview($a)['imports'] ?? [], ['imports' => 1, 'allocations' => 1]));
 
-        $remover->request($a, $admin);
+        $run = $remover->request($a, $admin);
 
         foreach (['import', 'allocation', 'allocation_stats_projection', 'hospital_access_grant', 'terms_acceptance', 'kpi_daily'] as $table) {
             self::assertSame(0, $this->rows($table, $aId), $table.' of A');
@@ -100,6 +102,14 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertNull($hospital->getOwner());
         self::assertFalse($hospital->isDataRemovalPending());
         self::assertEquals(new \DateTimeImmutable('2026-12-10 12:00:00'), $hospital->getDataRemovedAt());
+
+        $stored = $this->storedRun((int) $run->getId());
+        self::assertSame(HospitalDataRemovalStatus::Completed, $stored->getStatus());
+        self::assertNotNull($stored->getFinishedAt());
+        self::assertSame($admin->getId(), $stored->getRequestedBy()?->getId());
+        self::assertSame(['encounters', 'imports', 'allocation'], \array_slice(array_keys($stored->getSteps()), 0, 3), 'the steps in the order they run');
+        self::assertSame(['completed'], array_values(array_unique(array_column($stored->getSteps(), 'status'))));
+        self::assertSame(1, $stored->getSteps()['imports']['counts']['imports'] ?? null);
 
         $entry = $this->connection->fetchAssociative("SELECT actor_id, outcome, metadata FROM audit_log WHERE intent = 'hospital.data_removed' AND entity_id = :id", ['id' => (string) $aId]);
         self::assertIsArray($entry);
@@ -124,28 +134,43 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertContains($b->getId(), $uploadable);
     }
 
-    public function testARunningImportMakesTheJobWaitAndKeepsEverything(): void
+    public function testARunningImportMakesTheJobWaitAndARetrySkipsTheFinishedSteps(): void
     {
         [$a, , , $admin] = $this->twoHospitals();
-        $this->importWithAllocation($a, ImportStatus::RUNNING);
-        $a->requestDataRemoval(new \DateTimeImmutable('2026-12-10 12:00:00'));
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $importId = $this->importWithAllocation($a, ImportStatus::RUNNING, returnId: true);
+        $run = $this->pendingRun($a, $admin);
+        $message = new RemoveHospitalDataMessage((int) $a->getId(), (int) $run->getId(), $admin->getId());
+        $handler = self::getContainer()->get(RemoveHospitalDataMessageHandler::class);
 
         try {
-            self::getContainer()->get(RemoveHospitalDataMessageHandler::class)(new RemoveHospitalDataMessage((int) $a->getId(), $admin->getId()));
+            $handler($message);
             self::fail('A running import must make the job wait.');
         } catch (RecoverableMessageHandlingException) {
         }
 
         self::assertSame(1, $this->rows('import', (int) $a->getId()));
         self::assertTrue($this->reload((int) $a->getId())->isDataRemovalPending());
+        $waiting = $this->storedRun((int) $run->getId());
+        self::assertSame(HospitalDataRemovalStatus::Waiting, $waiting->getStatus());
+        self::assertSame('completed', $waiting->getSteps()['encounters']['status'], 'the encounter step finished before');
+        self::assertSame('waiting', $waiting->getSteps()['imports']['status']);
+        self::assertSame('pending', $waiting->getSteps()['kpi']['status']);
         self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE intent = 'hospital.data_removed'"));
+
+        // The import ends; the retry finishes the removal.
+        $this->connection->update('import', ['status' => ImportStatus::FAILED->value], ['id' => $importId]);
+        $handler($message);
+
+        $finished = $this->storedRun((int) $run->getId());
+        self::assertSame(HospitalDataRemovalStatus::Completed, $finished->getStatus());
+        self::assertSame(1, $finished->getSteps()['imports']['counts']['imports'] ?? null);
+        self::assertSame(0, $this->rows('import', (int) $a->getId()));
     }
 
     public function testASecondRequestWhileItRunsIsRefused(): void
     {
         [$a, , , $admin] = $this->twoHospitals();
-        $a->requestDataRemoval(new \DateTimeImmutable('2026-12-10 12:00:00'));
+        $this->pendingRun($a, $admin);
 
         $this->expectException(HospitalDataRemovalRefusedException::class);
 
@@ -171,9 +196,9 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
     }
 
     /**
-     * @return string the absolute path of the import's source file
+     * @return ($returnId is true ? int : string) the import's id, or the absolute path of its source file
      */
-    private function importWithAllocation(Hospital $hospital, ImportStatus $status = ImportStatus::COMPLETED): string
+    private function importWithAllocation(Hospital $hospital, ImportStatus $status = ImportStatus::COMPLETED, bool $returnId = false): int|string
     {
         $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
         $absolutePath = Path::join((string) self::getContainer()->getParameter('app.imports_base_dir'), '_tests', getenv('TEST_TOKEN') ?: '0', bin2hex(random_bytes(6)).'.csv');
@@ -197,7 +222,29 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         AllocationFactory::createOne(['import' => $import, 'hospital' => $hospital, 'dispatchArea' => $hospital->getDispatchArea(), 'state' => $hospital->getState(), 'indicationRaw' => IndicationRawFactory::random(), 'indicationNormalized' => IndicationNormalizedFactory::random()]);
         self::getContainer()->get(RebuildAllocationStatsProjectionHandler::class)(new RebuildAllocationStatsProjection((int) $import->getId()));
 
-        return $absolutePath;
+        return $returnId ? (int) $import->getId() : $absolutePath;
+    }
+
+    /** A requested removal whose message is not handled yet. */
+    private function pendingRun(Hospital $hospital, User $requestedBy): HospitalDataRemovalRun
+    {
+        $hospital->requestDataRemoval(new \DateTimeImmutable('2026-12-10 12:00:00'));
+        $run = new HospitalDataRemovalRun($hospital, $requestedBy, self::getContainer()->get(HospitalDataRemover::class)->stepKeys(), new \DateTimeImmutable('2026-12-10 12:00:00'));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($run);
+        $entityManager->flush();
+
+        return $run;
+    }
+
+    private function storedRun(int $runId): HospitalDataRemovalRun
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $run = $entityManager->find(HospitalDataRemovalRun::class, $runId);
+        self::assertInstanceOf(HospitalDataRemovalRun::class, $run);
+
+        return $run;
     }
 
     private function rows(string $table, int $hospitalId): int

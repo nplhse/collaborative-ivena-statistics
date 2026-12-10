@@ -6,6 +6,7 @@ namespace App\Allocation\Infrastructure\HospitalDataRemoval;
 
 use App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Enum\HospitalDataRemovalStatus;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
@@ -22,9 +23,11 @@ use Symfony\Component\Uid\Uuid;
  * Removes the data of a hospital (#1539, ADR 052 section 9): every participant in descending priority, then the
  * hospital is marked as done. The hospital row stays.
  *
- * The steps are not one transaction; every participant can run again and finds nothing left. A participant that must
- * wait (a running import) makes the job retry; any other failure records the failed step in an audit entry and fails
- * the job, which the failure transport keeps for a retry. The finished removal records one audit entry
+ * The steps are not one transaction; every participant can run again and finds nothing left. The run records the
+ * state of each step (HospitalDataRemovalProgress), so the person who started it can follow it; a retry skips the
+ * finished steps. A participant that must wait (a running import) marks its step as waiting and makes the job retry;
+ * any other failure marks the step and the run as failed, records the failed step in an audit entry and fails the
+ * job, which the failure transport keeps for a retry. The finished removal records one audit entry
  * `hospital.data_removed` with the rows per step, without any removed value.
  *
  * @psalm-suppress UnusedClass Registered as a message handler.
@@ -50,6 +53,7 @@ final readonly class RemoveHospitalDataMessageHandler
         private ManagerRegistry $registry,
         private AuditContext $auditContext,
         private ClockInterface $clock,
+        private HospitalDataRemovalProgress $progress,
         #[AutowireIterator(HospitalDataRemovalParticipantInterface::TAG)]
         private iterable $participants,
     ) {
@@ -62,16 +66,34 @@ final readonly class RemoveHospitalDataMessageHandler
             return;
         }
 
+        // A retry skips the steps that finished before; their counts stay in the run.
+        $done = $this->progress->steps($message->runId);
         $steps = [];
         $step = null;
         try {
             foreach ($this->participants as $participant) {
                 $step = $participant->key();
+                if (HospitalDataRemovalStatus::Completed->value === ($done[$step]['status'] ?? null)) {
+                    $steps[$step] = $done[$step]['counts'] ?? [];
+
+                    continue;
+                }
+
+                $this->progress->step($message->runId, $step, HospitalDataRemovalStatus::Running);
                 $steps[$step] = $participant->removeForHospital($message->hospitalId);
+                $this->progress->step($message->runId, $step, HospitalDataRemovalStatus::Completed, $steps[$step]);
             }
         } catch (RecoverableMessageHandlingException $wait) {
+            if (null !== $step) {
+                $this->progress->step($message->runId, $step, HospitalDataRemovalStatus::Waiting);
+            }
+
             throw $wait;
         } catch (\Throwable $exception) {
+            if (null !== $step) {
+                $this->progress->step($message->runId, $step, HospitalDataRemovalStatus::Failed);
+            }
+            $this->progress->finish($message->runId, HospitalDataRemovalStatus::Failed);
             $this->record($message, ['outcome' => AuditEntry::OUTCOME_FAILED, 'failed_step' => $step]);
 
             throw $exception;
@@ -86,6 +108,7 @@ final readonly class RemoveHospitalDataMessageHandler
             $entityManager->flush();
         }
 
+        $this->progress->finish($message->runId, HospitalDataRemovalStatus::Completed);
         $this->record($message, ['outcome' => AuditEntry::OUTCOME_SUCCESS, 'steps' => $steps]);
     }
 

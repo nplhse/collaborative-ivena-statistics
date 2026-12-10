@@ -1621,6 +1621,10 @@
         <source>personal_data.download_texts</source>
         <target>Your texts as JSON</target>
       </trans-unit>
+      <trans-unit id="userPersonalDataTypeHdr" resname="personal_data.type.hospital_data_removals">
+        <source>personal_data.type.hospital_data_removals</source>
+        <target>{count, plural, one {# removal of hospital data you started} other {# removals of hospital data you started}}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

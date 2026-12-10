@@ -19,8 +19,11 @@ Starting it changes the hospital at once:
 - it no longer participates and has no responsible person;
 - uploads are refused, also for administrators (`hospital.data_removal_requested_at` is set).
 
-The data is removed by a worker (`RemoveHospitalDataMessage` on `async_priority_low`). While an import of the
-hospital is still running, the job waits and retries. When it has finished:
+The data is removed by a worker (`RemoveHospitalDataMessage` on `async_priority_low`). A run
+(`hospital_data_removal_run`) records who started it and the state of each step (pending, running, waiting,
+completed with the rows removed, failed), so that person and the administrators can follow it like an import (page:
+follow-up pull request of #1539). While an import of the hospital is still running, its step waits and the job
+retries; a retry skips the steps that finished. When it has finished:
 
 - `hospital.data_removed_at` is set and the request time is cleared, so the hospital could take part again later;
 - the audit entry `hospital.data_removed` records the rows per step, the routine version and the outcome

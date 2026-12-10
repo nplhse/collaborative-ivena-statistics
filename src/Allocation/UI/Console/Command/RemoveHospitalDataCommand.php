@@ -76,14 +76,14 @@ final readonly class RemoveHospitalDataCommand
         }
 
         try {
-            $this->remover->request($hospital, null);
+            $run = $this->remover->request($hospital, null);
         } catch (HospitalDataRemovalRefusedException $refusal) {
             $io->error($refusal->getMessage());
 
             return Command::FAILURE;
         }
 
-        $io->success('The removal was queued; a worker removes the data, the audit log records the result (hospital.data_removed).');
+        $io->success(\sprintf('The removal was queued as run #%d; a worker removes the data, the audit log records the result (hospital.data_removed).', (int) $run->getId()));
 
         return Command::SUCCESS;
     }
