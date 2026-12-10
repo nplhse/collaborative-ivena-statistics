@@ -15,67 +15,84 @@
 {% endblock %}
 
 {% block page_content %}
-    <twig:Alert type="info" :message="'encounter.validation.intro'|trans({}, 'encounter')" data-test="encounter-validation-intro" />
-
+    {% set d = 'encounter' %}
     <div class="row row-cards">
-        <div class="col-lg-4">
-            <div class="card" data-test="encounter-validation-new">
-                <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.validation.new_title'|trans({}, 'encounter') }}</h3>
+        <div class="col-lg-8">
+            <div class="d-flex flex-column gap-3">
+                <div data-test="encounter-validation-samples">
+                    <twig:DataTable
+                        :title="'encounter.validation.samples_title'|trans({}, 'encounter')"
+                        mobileLayout="cards"
+                        mobilePrimaryColumn="period"
+                        mobileBreakpoint="sm"
+                        :paginator="samples"
+                        paginationRoute="app_tools_encounter_validation"
+                        :columns="[
+                            {key: 'period', type: 'custom', label: 'encounter.validation.column.period', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                            {key: 'version', type: 'text', label: 'encounter.validation.column.version', labelDomain: 'encounter', property: 'matcherVersion'},
+                            {key: 'drawn', type: 'custom', label: 'encounter.validation.column.drawn', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                            {key: 'action', type: 'custom', label: '', align: 'end', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
+                        ]"
+                        :cellContext="{hospital_id: hospital.id}"
+                        rowTestId="encounter-validation-sample"
+                        :emptyTitle="'encounter.validation.no_samples'|trans({}, 'encounter')"
+                        emptyIcon="tabler:clipboard-check"
+                    />
                 </div>
-                <div class="card-body">
-                    {{ form_start(form) }}
-                    {{ form_errors(form) }}
-                    {{ form_row(form.from) }}
-                    {{ form_row(form.to, {help: 'encounter.validation.form.to_help'|trans({days: max_days}, 'encounter')}) }}
-                    {{ form_row(form.sample_size) }}
-                    {{ form_row(form.draw, {attr: {class: 'btn btn-primary'}}) }}
-                    {{ form_end(form) }}
-                </div>
+
+                {% for version, report in reports %}
+                    <div class="card" data-test="encounter-validation-combined" data-version="{{ version }}">
+                        <div class="card-header">
+                            <h3 class="card-title">{{ 'encounter.validation.combined_title'|trans({version: version}, d) }}</h3>
+                        </div>
+                        <div class="card-body border-bottom small text-secondary">{{ 'encounter.validation.combined_note'|trans({}, d) }}</div>
+                        {{ include('@EdVisit/validation/_report.html.twig', {report: report}) }}
+                    </div>
+                {% endfor %}
+
+                {% if plausibility_report.groups is not empty %}
+                    <div class="card" data-test="encounter-validation-plausibility">
+                        <div class="card-header">
+                            <h3 class="card-title">{{ 'encounter.validation.plausibility.title'|trans({}, d) }}</h3>
+                        </div>
+                        <div class="card-body border-bottom small text-secondary">{{ 'encounter.validation.plausibility.note'|trans({}, d) }}</div>
+                        {{ include('@EdVisit/validation/_plausibility_report.html.twig', {report: plausibility_report}) }}
+                    </div>
+                {% endif %}
             </div>
         </div>
 
-        <div class="col-lg-8">
-            <div data-test="encounter-validation-samples">
-                <twig:DataTable
-                    :title="'encounter.validation.samples_title'|trans({}, 'encounter')"
-                    mobileLayout="cards"
-                    mobilePrimaryColumn="period"
-                    mobileBreakpoint="sm"
-                    :paginator="samples"
-                    paginationRoute="app_tools_encounter_validation"
-                    :columns="[
-                        {key: 'period', type: 'custom', label: 'encounter.validation.column.period', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
-                        {key: 'version', type: 'text', label: 'encounter.validation.column.version', labelDomain: 'encounter', property: 'matcherVersion'},
-                        {key: 'drawn', type: 'custom', label: 'encounter.validation.column.drawn', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
-                        {key: 'action', type: 'custom', label: '', align: 'end', cellTemplate: '@EdVisit/validation/_sample_cell.html.twig'},
-                    ]"
-                    :cellContext="{hospital_id: hospital.id}"
-                    rowTestId="encounter-validation-sample"
-                    :emptyTitle="'encounter.validation.no_samples'|trans({}, 'encounter')"
-                    emptyIcon="tabler:clipboard-check"
-                />
+        <div class="col-lg-4">
+            <div class="d-flex flex-column gap-3">
+                {{ include('@Shared/tools/_status_card.html.twig', {
+                    segments: [
+                        {key: 'judged', value: status.judged, color: '#2fb344', label: 'encounter.validation.pool.judged'|trans({}, d)},
+                        {key: 'open', value: status.open, color: '#adb5bd', label: 'encounter.validation.pool.open'|trans({}, d)},
+                    ],
+                    total_label: 'encounter.validation.pool.cases'|trans({}, d),
+                    help: 'encounter.validation.status_help'|trans({}, d),
+                    empty_text: 'encounter.validation.pool.no_samples'|trans({}, d),
+                    test_id: 'encounter-validation-status',
+                }) }}
+
+                <div class="card" data-test="encounter-validation-new">
+                    <div class="card-header">
+                        <h3 class="card-title">{{ 'encounter.validation.new_title'|trans({}, d) }}</h3>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-secondary" data-test="encounter-validation-intro">{{ 'encounter.validation.intro'|trans({}, d) }}</p>
+                        {{ form_start(form) }}
+                        {{ form_errors(form) }}
+                        {{ form_row(form.from) }}
+                        {{ form_row(form.to, {help: 'encounter.validation.form.to_help'|trans({days: max_days}, d)}) }}
+                        {{ form_row(form.sample_size) }}
+                        {{ form_row(form.draw, {attr: {class: 'btn btn-primary'}}) }}
+                        {{ form_end(form) }}
+                    </div>
+                </div>
+
+                {{ include('@Shared/tools/_related_tools.html.twig', {tools: related_tools, test_id: 'encounter-validation-related-tools'}) }}
             </div>
         </div>
     </div>
-
-    {% for version, report in reports %}
-        <div class="card mt-3" data-test="encounter-validation-combined" data-version="{{ version }}">
-            <div class="card-header">
-                <h3 class="card-title">{{ 'encounter.validation.combined_title'|trans({version: version}, 'encounter') }}</h3>
-            </div>
-            <div class="card-body border-bottom small text-secondary">{{ 'encounter.validation.combined_note'|trans({}, 'encounter') }}</div>
-            {{ include('@EdVisit/validation/_report.html.twig', {report: report}) }}
-        </div>
-    {% endfor %}
-
-    {% if plausibility_report.groups is not empty %}
-        <div class="card mt-3" data-test="encounter-validation-plausibility">
-            <div class="card-header">
-                <h3 class="card-title">{{ 'encounter.validation.plausibility.title'|trans({}, 'encounter') }}</h3>
-            </div>
-            <div class="card-body border-bottom small text-secondary">{{ 'encounter.validation.plausibility.note'|trans({}, 'encounter') }}</div>
-            {{ include('@EdVisit/validation/_plausibility_report.html.twig', {report: plausibility_report}) }}
-        </div>
-    {% endif %}
 {% endblock %}

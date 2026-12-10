@@ -6,14 +6,18 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Validation;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Shared\Application\Navigation\Tool\ToolRegistry;
+use App\Shared\Application\Navigation\Tool\ToolTopic;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidationReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidatorInterface;
+use Cois\Plugin\EdVisit\Application\Contract\ValidationPoolReaderInterface;
 use Cois\Plugin\EdVisit\Application\Review\ReviewPeriod;
 use Cois\Plugin\EdVisit\Application\Validation\PlausibilityValidationReport;
 use Cois\Plugin\EdVisit\Application\Validation\ScoreBands;
 use Cois\Plugin\EdVisit\Application\Validation\ValidationReport;
 use Cois\Plugin\EdVisit\UI\Form\ValidationSampleType;
+use Cois\Plugin\EdVisit\UI\Navigation\EncounterToolProvider;
 use Cois\Plugin\EdVisit\UI\Review\ReviewContextResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -41,6 +45,8 @@ final class ListValidationSamplesController extends AbstractController
         private readonly ReviewContextResolver $contexts,
         private readonly ScoreBands $bands,
         private readonly PaginatorInterface $paginator,
+        private readonly ValidationPoolReaderInterface $pool,
+        private readonly ToolRegistry $tools,
         #[Autowire(param: 'app.encounter.validation.sample_size')]
         private readonly int $defaultSampleSize,
     ) {
@@ -74,8 +80,13 @@ final class ListValidationSamplesController extends AbstractController
             $reports[$version] = ValidationReport::build($this->bands, $items, null);
         }
 
+        // The same counts as the hospital's row in the data pool (#1402): cases of all samples, judged and open.
+        $counts = $this->pool->poolOf([$hospitalId])[$hospitalId] ?? ['items' => 0, 'judged' => 0];
+
         return $this->render('@EdVisit/validation/index.html.twig', [
             'hospital' => $hospital,
+            'status' => ['judged' => $counts['judged'], 'open' => $counts['items'] - $counts['judged']],
+            'related_tools' => $this->tools->relatedTools(EncounterToolProvider::VALIDATION, ToolTopic::Encounters),
             'samples' => $this->paginator->query($this->validation->samples($hospitalId))
                 ->perPage(max(1, \in_array($request->query->getInt('limit'), self::PAGE_SIZES, true) ? $request->query->getInt('limit') : self::PAGE_SIZES[0]))
                 ->paginate(max(1, $request->query->getInt('page', 1))),

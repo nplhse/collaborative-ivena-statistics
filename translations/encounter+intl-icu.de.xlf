@@ -1017,6 +1017,10 @@
         <source>encounter.validation.pool.status_help</source>
         <target>Fälle aller Stichproben der Krankenhäuser in der Tabelle.</target>
       </trans-unit>
+      <trans-unit id="Enc4EAC6689" resname="encounter.validation.status_help">
+        <source>encounter.validation.status_help</source>
+        <target>Fälle aller Stichproben dieses Krankenhauses; ein Fall gilt als beurteilt, sobald er ein Urteil hat.</target>
+      </trans-unit>
       <trans-unit id="EncFC78A281" resname="encounter.assignment.pool.newest_open_on">
         <source>encounter.assignment.pool.newest_open_on</source>
         <target>Neuester Konflikt {date}</target>
@@ -2257,10 +2261,6 @@
         <source>encounter.validation.plausibility.note</source>
         <target>Urteile über automatische Verknüpfungen und Vorschläge aller Stichproben, nach der Matcher-Version des Paars und dem Plausibilitäts-Snapshot, der es beim Ziehen bewertet hatte. Paare, die der Plausibilitätsbonus entschieden hat, bilden eine eigene Gruppe: Liegt ihr Anteil korrekt deutlich unter dem der übrigen Paare desselben Snapshots, verursacht der Bonus falsche Verknüpfungen. Paare aus Durchgang 1, Versionen vor 1.2.0 und Läufe ohne aktiven Snapshot haben keinen Snapshot. Stichproben können sich überschneiden, daher ohne Grundgesamtheit und ohne gewichtete Schätzung.</target>
       </trans-unit>
-      <trans-unit id="EncDBD8FF05" resname="encounter.validation.plausibility.version">
-        <source>encounter.validation.plausibility.version</source>
-        <target>Matcher</target>
-      </trans-unit>
       <trans-unit id="Enc38A9ECC9" resname="encounter.validation.plausibility.snapshot">
         <source>encounter.validation.plausibility.snapshot</source>
         <target>Snapshot</target>
@@ -2268,10 +2268,6 @@
       <trans-unit id="EncEFF9A1FF" resname="encounter.validation.plausibility.snapshot_id">
         <source>encounter.validation.plausibility.snapshot_id</source>
         <target>#{id}</target>
-      </trans-unit>
-      <trans-unit id="Enc5753563F" resname="encounter.validation.plausibility.group">
-        <source>encounter.validation.plausibility.group</source>
-        <target>Bonus</target>
       </trans-unit>
       <trans-unit id="EncC0601AD1" resname="encounter.validation.plausibility.group_none">
         <source>encounter.validation.plausibility.group_none</source>
@@ -2333,29 +2329,25 @@
         <source>encounter.validation.report.band</source>
         <target>Score-Band</target>
       </trans-unit>
-      <trans-unit id="Enc5D514C8F" resname="encounter.validation.report.sampled">
-        <source>encounter.validation.report.sampled</source>
-        <target>Gezogen</target>
-      </trans-unit>
-      <trans-unit id="Enc27D80B70" resname="encounter.validation.report.open">
-        <source>encounter.validation.report.open</source>
-        <target>Offen</target>
-      </trans-unit>
-      <trans-unit id="EncFCE3E6EC" resname="encounter.validation.report.positive">
-        <source>encounter.validation.report.positive</source>
-        <target>Richtig / verpasst</target>
-      </trans-unit>
-      <trans-unit id="Enc32F9B7C0" resname="encounter.validation.report.negative">
-        <source>encounter.validation.report.negative</source>
-        <target>Falsch / kein Gegenstück</target>
-      </trans-unit>
-      <trans-unit id="Enc368E4044" resname="encounter.validation.report.unclear">
-        <source>encounter.validation.report.unclear</source>
-        <target>Unklar</target>
-      </trans-unit>
       <trans-unit id="Enc12F08D1F" resname="encounter.validation.report.share">
         <source>encounter.validation.report.share</source>
         <target>Anteil (95 %)</target>
+      </trans-unit>
+      <trans-unit id="EncBF8C9AC6" resname="encounter.validation.report.judged">
+        <source>encounter.validation.report.judged</source>
+        <target>Beurteilt</target>
+      </trans-unit>
+      <trans-unit id="Enc8D5072FE" resname="encounter.validation.report.verdicts">
+        <source>encounter.validation.report.verdicts</source>
+        <target>Urteile</target>
+      </trans-unit>
+      <trans-unit id="EncFDAA2F65" resname="encounter.validation.plausibility.origin">
+        <source>encounter.validation.plausibility.origin</source>
+        <target>Matcher und Snapshot</target>
+      </trans-unit>
+      <trans-unit id="Enc71E6A89B" resname="encounter.validation.plausibility.matcher">
+        <source>encounter.validation.plausibility.matcher</source>
+        <target>Matcher {version}</target>
       </trans-unit>
       <trans-unit id="Enc609F2DD4" resname="encounter.validation.report.weighted_automatic">
         <source>encounter.validation.report.weighted_automatic</source>
@@ -2612,10 +2604,6 @@
       <trans-unit id="EncBFDC8A49" resname="encounter.validation.flash.link_refused">
         <source>encounter.validation.flash.link_refused</source>
         <target>Nichts gespeichert: Zuweisung #{allocation} ist anders verknüpft und das Review bietet keinen Tausch an. Bitte im Review dieser Zuweisung entscheiden.</target>
-      </trans-unit>
-      <trans-unit id="Enc5BE51047" resname="encounter.validation.report.negative_other">
-        <source>encounter.validation.report.negative_other</source>
-        <target>Davon anderer Besuch</target>
       </trans-unit>
       <trans-unit id="Enc68435AF6" resname="encounter.validation.item.options_hint_allocation">
         <source>encounter.validation.item.options_hint_allocation</source>

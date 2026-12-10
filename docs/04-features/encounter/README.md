@@ -910,7 +910,9 @@ chain A–V + B–W gives one link more and 6 + 7 − 9 = 4 points more.
 Implemented in #1057 (ADR 030, "Quality check"). Pages under `/tools/encounter-review/{hospital}/validation`,
 linked from the review overview and from the entry page `/tools/encounter-review?mode=validation`, which
 lists the samples and the judged and open cases of each reviewable hospital (#1402); access as the review
-(beta role + encounter grant `REVIEW`, or `ROLE_ADMIN`).
+(beta role + encounter grant `REVIEW`, or `ROLE_ADMIN`). The hospital page has two columns (#1402): left the
+samples (DataTable) and the two reports below; right the overall status (donut of judged and open cases of all
+samples, the same counts as the hospital's row in the data pool), the form for a new sample and the related tools.
 
 **Sample** (`MatchValidator::draw()`, populations from `ValidationSampleQuery`): for a period (whole days,
 at most 92, period rules as in the review) up to *n* cases per cell (default 20,
@@ -981,14 +983,17 @@ links, a matter of the thresholds), unclear, and the observed share correct (pai
 (unlinked cases) among the decisive verdicts with its Wilson 95 % interval. Per pair stratum an estimate
 weighted by the band populations, Σ N_b × share_b / Σ N_b, given only when every band with cases has a
 decisive verdict. The overview adds up the verdicts of all samples per matcher version, without population
-and weighting, because samples can overlap.
+and weighting, because samples can overlap. Its table groups the columns (#1402): stratum (with the score band),
+judged ("x of y judged" with a bar), the verdicts in one line (pairs: correct, wrong with another visit, wrong
+with no partner; unlinked cases: missed, no partner; unclear when there is one) and the share with its interval.
 
 **By plausibility snapshot** (#1156, `PlausibilityValidationReport`, pure; ADR 033): the overview also groups the
 verdicts on sampled pairs (automatic links, proposals) by the matcher version of the pair as sampled, its plausibility
 snapshot and whether the bonus was decisive. Groups: "not recorded" (drawn before #1156; nothing is guessed), "no
 snapshot" (pass 1, versions before `1.2.0`, runs without an active snapshot), a snapshot whose bonus did not decide
 the pair, and a snapshot whose bonus decided it (highlighted).
-Each group shows sampled, open, correct, wrong (of which another visit fits), unclear and the share correct with its
+Each group shows, in the same grouped columns as the overview (matcher version and snapshot with the bonus group
+below them, stratum, judged, verdicts), the share correct with its
 Wilson interval, without score bands, population or weighting (samples can overlap). A share correct of the
 bonus-decided pairs clearly below that of the other pairs of the same snapshot means the bonus causes wrong links;
 the drawn sample is stratified by score band, not by bonus, so with few decisive pairs the interval stays wide. The
