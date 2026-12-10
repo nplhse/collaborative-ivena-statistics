@@ -24,10 +24,14 @@ use App\Allocation\Infrastructure\Factory\InfectionFactory;
 use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Allocation\Infrastructure\HospitalDataRemoval\HospitalDataRemovalProgress;
 use App\Allocation\Infrastructure\HospitalDataRemoval\RemoveHospitalDataMessageHandler;
+use App\Import\Application\HospitalDataRemoval\HospitalImportDeleter;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
+use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
 use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
@@ -37,7 +41,9 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
@@ -177,6 +183,71 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         $this->expectException(HospitalDataRemovalRefusedException::class);
 
         self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
+    }
+
+    public function testAFailedStepIsRecordedAndTheHospitalStaysPending(): void
+    {
+        [$a, , , $admin] = $this->twoHospitals();
+        $run = $this->pendingRun($a, $admin);
+        $container = self::getContainer();
+        $failing = new class implements HospitalDataRemovalParticipantInterface {
+            public function key(): string
+            {
+                return 'imports';
+            }
+
+            public function countForHospital(int $hospitalId): array
+            {
+                return [];
+            }
+
+            public function removeForHospital(int $hospitalId): array
+            {
+                throw new \RuntimeException('Disk full.');
+            }
+        };
+        $handler = new RemoveHospitalDataMessageHandler(
+            $container->get(EntityManagerInterface::class),
+            $container->get(ManagerRegistry::class),
+            $container->get(AuditContext::class),
+            $container->get(ClockInterface::class),
+            $container->get(HospitalDataRemovalProgress::class),
+            [$failing],
+        );
+
+        try {
+            $handler(new RemoveHospitalDataMessage((int) $a->getId(), (int) $run->getId(), $admin->getId()));
+            self::fail('The failure must reach the job.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('Disk full.', $exception->getMessage());
+        }
+
+        $failed = $this->storedRun((int) $run->getId());
+        self::assertSame(HospitalDataRemovalStatus::Failed, $failed->getStatus());
+        self::assertSame('failed', $failed->getSteps()['imports']['status']);
+        self::assertSame($a->getId(), $failed->getHospital()->getId());
+        self::assertEquals(new \DateTimeImmutable('2026-12-10 12:00:00'), $failed->getRequestedAt());
+        self::assertTrue($this->reload((int) $a->getId())->isDataRemovalPending(), 'the hospital stays blocked until the removal succeeds');
+        $metadata = json_decode((string) $this->connection->fetchOne("SELECT metadata FROM audit_log WHERE intent = 'hospital.data_removed'"), true);
+        self::assertSame(['routine_version' => 1, 'outcome' => 'failed', 'failed_step' => 'imports'], $metadata['intent_metadata']);
+    }
+
+    public function testAMessageForAHospitalWithoutPendingRemovalChangesNothing(): void
+    {
+        [$a, , , $admin] = $this->twoHospitals();
+        $this->importWithAllocation($a);
+
+        self::getContainer()->get(RemoveHospitalDataMessageHandler::class)(new RemoveHospitalDataMessage((int) $a->getId(), 999, $admin->getId()));
+
+        self::assertSame(1, $this->rows('import', (int) $a->getId()));
+        self::assertNotNull($this->reload((int) $a->getId())->getOwner());
+    }
+
+    public function testAnImportThatIsGoneIsSkipped(): void
+    {
+        [$a] = $this->twoHospitals();
+
+        self::assertSame(0, self::getContainer()->get(HospitalImportDeleter::class)->delete((int) $a->getId(), [999999]));
     }
 
     /**

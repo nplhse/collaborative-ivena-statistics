@@ -59,6 +59,31 @@ final class RemoveHospitalDataCommandTest extends DatabaseKernelTestCase
         self::assertNotNull($stored->getDataRemovedAt(), 'the test transport runs the removal at once');
     }
 
+    public function testARunningRemovalIsReported(): void
+    {
+        $hospital = $this->hospital();
+        $hospital->requestDataRemoval(new \DateTimeImmutable('2026-12-10 12:00:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $tester = $this->tester();
+        $tester->execute(['hospital' => (string) $hospital->getId()]);
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('already running', $tester->getDisplay());
+    }
+
+    public function testWithoutInteractionApplyCountsAsTheConfirmation(): void
+    {
+        $hospital = $this->hospital();
+
+        $tester = $this->tester();
+        $tester->execute(['hospital' => (string) $hospital->getId(), '--apply' => true], ['interactive' => false]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('queued as run #', $tester->getDisplay());
+        self::assertNotNull($this->reload($hospital)->getDataRemovedAt());
+    }
+
     public function testAnUnknownHospitalFails(): void
     {
         $tester = $this->tester();
