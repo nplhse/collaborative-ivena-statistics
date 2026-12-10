@@ -5,17 +5,25 @@ declare(strict_types=1);
 namespace App\Tests\User\Functional\Controller;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
+use App\Shared\Application\AccountRemoval\RemovedAccount;
+use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\User\Application\AccountRemoval\AccountRemovalTrigger;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use App\User\Infrastructure\AccountRemoval\AccountRemover;
+use App\User\Infrastructure\Repository\UserRepository;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use OTPHP\TOTP;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -137,6 +145,42 @@ final class AccountDeletionTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#account-deletion-form', 'Too many attempts.');
+        self::assertFalse($this->reload($alice)->isDeleted());
+    }
+
+    public function testAFailedRemovalChangesNothingAndSaysSo(): void
+    {
+        $alice = $this->createUser();
+        $this->client->loginUser($alice);
+        // The replaced remover only lives as long as the kernel, so the client must not reboot it between requests.
+        $this->client->disableReboot();
+        $container = self::getContainer();
+        $container->set(AccountRemover::class, new AccountRemover(
+            $container->get(ManagerRegistry::class),
+            $container->get(EntityManagerInterface::class),
+            $container->get(UserRepository::class),
+            $container->get(AuditContext::class),
+            $container->get(UserPasswordHasherInterface::class),
+            $container->get(ClockInterface::class),
+            [new class implements AccountRemovalParticipantInterface {
+                public function key(): string
+                {
+                    return 'failing';
+                }
+
+                public function removeForAccount(RemovedAccount $account): array
+                {
+                    throw new \RuntimeException('Disk full.');
+                }
+            }],
+        ));
+        $this->client->request(Request::METHOD_GET, self::URL);
+
+        $this->submit(['currentPassword' => 'password', 'confirmUsername' => 'alice']);
+
+        self::assertResponseRedirects(self::URL);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'Your account could not be deleted. Nothing was changed.');
         self::assertFalse($this->reload($alice)->isDeleted());
     }
 

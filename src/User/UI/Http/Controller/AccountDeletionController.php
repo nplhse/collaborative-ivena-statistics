@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -46,47 +47,34 @@ final class AccountDeletionController extends AbstractController
     }
 
     #[Route('/settings/account/delete', name: 'app_settings_account_delete', methods: ['GET', 'POST'])]
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, #[CurrentUser] User $user): Response
     {
-        $user = $this->getUser();
-        if (!$user instanceof User) {
-            throw $this->createAccessDeniedException('Authenticated user required.');
-        }
-
-        $refusal = null;
-        try {
-            $this->accountRemover->assertRemovable($user);
-        } catch (AccountRemovalRefusedException $exception) {
-            $refusal = $exception->selfMessage();
-        }
-
         $form = $this->createForm(SettingsAccountDeletionType::class, null, [
             'username' => (string) $user->getUsername(),
             'two_factor' => $user->isTotpAuthenticationEnabled(),
         ]);
+        $refusal = null;
 
-        if (!$refusal instanceof TranslatableMessage) {
+        try {
+            // A refused account sees the reason and no form; a submitted form is not even read.
+            $this->accountRemover->assertRemovable($user);
             $form->handleRequest($request);
 
             if ($form->isSubmitted() && $form->isValid() && $this->confirmed($form, $user)) {
-                try {
-                    $this->accountRemover->remove($user, AccountRemovalTrigger::Self, $user);
-                } catch (AccountRemovalRefusedException $exception) {
-                    $refusal = $exception->selfMessage();
-                } catch (AccountRemovalFailedException) {
-                    $this->addFlash('danger', new TranslatableMessage('flash.settings.account_deletion.failed', domain: 'user'));
+                $this->accountRemover->remove($user, AccountRemovalTrigger::Self, $user);
 
-                    return $this->redirectToRoute('app_settings_account_delete');
-                }
+                // The account has no usable sign-in any more; end this session and its remember-me cookie as well.
+                $this->security->logout(false);
+                $this->addFlash('success', new TranslatableMessage('flash.settings.account_deletion.done', domain: 'user'));
 
-                if (!$refusal instanceof TranslatableMessage) {
-                    // The account has no usable sign-in any more; end this session and its remember-me cookie as well.
-                    $this->security->logout(false);
-                    $this->addFlash('success', new TranslatableMessage('flash.settings.account_deletion.done', domain: 'user'));
-
-                    return $this->redirectToRoute('app_default');
-                }
+                return $this->redirectToRoute('app_default');
             }
+        } catch (AccountRemovalRefusedException $exception) {
+            $refusal = $exception->selfMessage();
+        } catch (AccountRemovalFailedException) {
+            $this->addFlash('danger', new TranslatableMessage('flash.settings.account_deletion.failed', domain: 'user'));
+
+            return $this->redirectToRoute('app_settings_account_delete');
         }
 
         $status = $form->isSubmitted() && !$refusal instanceof TranslatableMessage
