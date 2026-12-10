@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Encounter\Infrastructure\Query;
 
+use App\Encounter\Application\Assignment\AssignmentCandidateDetail;
 use App\Encounter\Application\Assignment\AssignmentConflict;
 use App\Encounter\Application\Assignment\AssignmentConflictCandidate;
+use App\Encounter\Application\Assignment\AssignmentConflictDetail;
+use App\Encounter\Application\Assignment\ConflictAllocation;
 use App\Encounter\Application\Assignment\DeferredAssignment;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Display\EncounterLinkRegistry;
@@ -117,6 +120,90 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
+    public function conflict(int $hospitalId, int $pendingId): ?AssignmentConflictDetail
+    {
+        /** @var array{id: int|string, exchange_schema: string, record_id: string, kind: string, import_id: int|string, import_name: string, created_at: string, candidates: string, case_key: ?string, requested_at: ?string, allocation_id: int|string|null}|false $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT p.id, p.exchange_schema, p.record_id, p.kind, p.import_id, i.name AS import_name, p.created_at, p.candidates, p.case_key, p.requested_at, p.allocation_id
+             FROM encounter_pending_assignment p INNER JOIN import i ON i.id = p.import_id
+             WHERE p.id = ? AND p.hospital_id = ? AND p.status = \'open\' AND p.kind IN (?)',
+            [$pendingId, $hospitalId, self::CONFLICT_KINDS],
+            [2 => ArrayParameterType::STRING],
+        );
+        if (false === $row) {
+            return null;
+        }
+
+        /** @var list<array{encounter_id: int, reason: string}> $candidates */
+        $candidates = json_decode($row['candidates'], true, flags: \JSON_THROW_ON_ERROR);
+        $encounterIds = array_map(static fn (array $candidate): int => $candidate['encounter_id'], $candidates);
+        $encounters = $this->encounters($encounterIds);
+        $links = $this->links->forEncounters(array_keys($encounters));
+        $allocationIds = array_filter([null === $row['allocation_id'] ? null : (int) $row['allocation_id'], ...array_map(static fn (array $encounter): ?int => $encounter['allocation_id'], $encounters)]);
+        $allocations = $this->allocations(array_values(array_unique($allocationIds)));
+
+        return new AssignmentConflictDetail(
+            id: (int) $row['id'],
+            schema: $row['exchange_schema'],
+            recordId: $row['record_id'],
+            kind: AssignmentKind::from($row['kind']),
+            importId: (int) $row['import_id'],
+            importName: $row['import_name'],
+            createdAt: new \DateTimeImmutable($row['created_at']),
+            caseKey: $row['case_key'],
+            requestedAt: null === $row['requested_at'] ? null : new \DateTimeImmutable($row['requested_at']),
+            requestedAllocation: null === $row['allocation_id'] ? null : ($allocations[(int) $row['allocation_id']] ?? null),
+            candidates: array_map(static function (array $candidate) use ($encounters, $links, $allocations): AssignmentCandidateDetail {
+                $id = $candidate['encounter_id'];
+                $reason = CandidateReason::from($candidate['reason']);
+                if (!isset($encounters[$id])) {
+                    return new AssignmentCandidateDetail($id, $reason, null, null, null, null, null, null);
+                }
+
+                $encounter = $encounters[$id];
+                $allocationId = $encounter['allocation_id'];
+
+                return new AssignmentCandidateDetail(
+                    encounterId: $id,
+                    reason: $reason,
+                    link: $links[$id] ?? null,
+                    anchorAt: $encounter['anchor_at'],
+                    age: $encounter['age'],
+                    sex: $encounter['sex'],
+                    caseKey: $encounter['case_key'],
+                    allocation: null === $allocationId ? null : ($allocations[$allocationId] ?? null),
+                );
+            }, $candidates),
+        );
+    }
+
+    #[\Override]
+    public function nextOpenAfter(int $hospitalId, int $pendingId): ?int
+    {
+        /** @var list<int|string> $ids */
+        $ids = $this->connection->fetchFirstColumn(
+            'SELECT id FROM encounter_pending_assignment
+             WHERE hospital_id = ? AND status = \'open\' AND kind IN (?)
+             ORDER BY created_at DESC, id DESC',
+            [$hospitalId, self::CONFLICT_KINDS],
+            [1 => ArrayParameterType::STRING],
+        );
+        $ids = array_map(intval(...), $ids);
+        $others = array_values(array_filter($ids, static fn (int $id): bool => $id !== $pendingId));
+        if ([] === $others) {
+            return null;
+        }
+
+        $position = array_search($pendingId, $ids, true);
+        if (false === $position) {
+            return $others[0];
+        }
+
+        // The next one in list order, or the first one again after the last.
+        return $ids[$position + 1] ?? $others[0];
+    }
+
+    #[\Override]
     public function countDeferredOf(int $hospitalId): int
     {
         return (int) $this->connection->fetchOne(
@@ -185,6 +272,66 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
             link: $links[$candidate['encounter_id']] ?? null,
             anchorAt: $anchors[$candidate['encounter_id']] ?? null,
         ), $candidates), $decoded);
+    }
+
+    /**
+     * Core data of the encounters that still exist, by id (#1402).
+     *
+     * @param list<int> $encounterIds
+     *
+     * @return array<int, array{anchor_at: \DateTimeImmutable, age: int, sex: string, case_key: string, allocation_id: ?int}>
+     */
+    private function encounters(array $encounterIds): array
+    {
+        if ([] === $encounterIds) {
+            return [];
+        }
+
+        /** @var list<array{id: int|string, anchor_at: string, age: int|string, sex: string, case_key: string, allocation_id: int|string|null}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, anchor_at, age, sex, case_key, allocation_id FROM encounter WHERE id IN (?)',
+            [$encounterIds],
+            [ArrayParameterType::INTEGER],
+        );
+
+        $encounters = [];
+        foreach ($rows as $row) {
+            $encounters[(int) $row['id']] = [
+                'anchor_at' => new \DateTimeImmutable($row['anchor_at']),
+                'age' => (int) $row['age'],
+                'sex' => $row['sex'],
+                'case_key' => $row['case_key'],
+                'allocation_id' => null === $row['allocation_id'] ? null : (int) $row['allocation_id'],
+            ];
+        }
+
+        return $encounters;
+    }
+
+    /**
+     * @param list<int> $allocationIds
+     *
+     * @return array<int, ConflictAllocation> by id, of the allocations that still exist
+     */
+    private function allocations(array $allocationIds): array
+    {
+        if ([] === $allocationIds) {
+            return [];
+        }
+
+        /** @var list<array{id: int|string, public_id: string, arrival_at: string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, public_id, arrival_at FROM allocation WHERE id IN (?)',
+            [$allocationIds],
+            [ArrayParameterType::INTEGER],
+        );
+
+        $allocations = [];
+        foreach ($rows as $row) {
+            $allocations[(int) $row['id']] = new ConflictAllocation((int) $row['id'], $row['public_id'], new \DateTimeImmutable($row['arrival_at']));
+        }
+
+        return $allocations;
     }
 
     /**

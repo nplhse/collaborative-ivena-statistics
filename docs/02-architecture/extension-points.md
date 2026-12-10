@@ -438,7 +438,7 @@ otherwise exactly one pseudonym match), `no_candidate`, `ambiguous` (several pse
 `contradictory` (the allocation's encounter and the pseudonym's encounters differ), with every candidate and
 its `CandidateReason`. Nothing is guessed, and there is no time rule yet. `recordPending()` keeps an
 unassigned record with its request and candidates in `encounter_pending_assignment`, inside the import's
-transaction. Reviewers decide conflicts on the conflict page (#1307): the core then calls the handler's
+transaction. Reviewers decide conflicts on the detail page of each conflict (#1307, #1402): the core then calls the handler's
 `attach($recordId, $encounterId)`, which must update only an existing record of the schema that is still
 without encounter and return whether it did; the pending record is removed only after that. Automatic
 retries after encounter imports use the same method (`AssignmentRetrier`). Writes that decide the encounter
@@ -477,6 +477,28 @@ course at the top of the card instead: `courseForEncounter()` returns an `Encoun
 or none when it has a record but nothing to show) or null without a record. While a course provider has a record,
 the card offers no "Remove assignment", and `UnassignEncounterController` refuses the removal by the same rule
 (#1375).
+
+## Encounter pending record details
+
+**Tag:** `encounter.pending_record_details`
+
+**Interface:** `PendingRecordDetailsProviderInterface` (`src/Encounter/Contract/Display/`), with
+`PendingRecordDetails` and `PendingRecordField`
+
+**Registry:** `PendingRecordDetailsRegistry`, used by `ShowAssignmentConflictController`
+
+**Implementations:** in the `test` environment `InpatientStayPendingDetails` of the test bundle
+(`tests/Fixtures/Plugin/InpatientStay/`); no production schema attaches to encounters yet
+
+Lets an attaching schema show a pending record on the detail page of an assignment conflict (#1402). The record
+lives in the schema's own table and `encounter_pending_assignment` keeps only its id, so only the schema can read
+it back. `supports($schema)` picks the provider; `detailsFor($schema, $recordId)` returns the values compared
+row by row with the candidate encounters (`at`, `age`, `sex` as `M`, `F` or `X`; null when the schema does not
+have them) and further `PendingRecordField`s (label of a translation domain, formatted value), or null when the
+record is gone. The page asks after it checked `REVIEW` on the hospital, with one query per call. Without a
+provider the page compares only what the import asked for (case key, allocation, time) and says that there are no
+details for this kind of data. The candidates' other values come from the existing extension points: list columns
+(`encounter.list_column`) and record sections (`encounter.record_section`).
 
 ## Encounter key change figures
 

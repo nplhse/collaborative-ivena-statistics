@@ -18,11 +18,11 @@ final class AssignmentConflictColumns
     public static function open(): array
     {
         return [
-            self::custom('schema', 'encounter.assignment.column.schema'),
+            self::custom('conflict', 'encounter.assignment.column.record'),
             self::custom('kind', 'encounter.assignment.column.kind'),
             self::custom('import', 'encounter.assignment.column.import'),
             self::custom('candidates', 'encounter.assignment.column.candidates'),
-            self::custom('decision', 'encounter.assignment.column.decision'),
+            ['key' => 'open', 'type' => 'custom', 'label' => '', 'align' => 'end', 'cellTemplate' => self::CELL],
         ];
     }
 

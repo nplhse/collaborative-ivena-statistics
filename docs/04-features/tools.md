@@ -79,7 +79,8 @@ that part is the same in every tool.
 - **Decisions:** each tool has its own set of actions and labels (indication review: match and approve,
   reject, not matchable, ignore, reopen; match review: confirm, reject, change, leave open, plus swap proposals; assignment conflicts: assign,
   defer; validation: a verdict per sample item).
-  Since #1402 the three decision pages (indication review, match review, validation) share one layout: the case
+  Since #1402 the decision pages (indication review, match review, validation, and the detail page of an
+  assignment conflict) share one layout: the case
   on the left (two thirds), the candidates or alternatives on the right (one third, below the case on phones; choosing
   one shows its comparison or fills the target), and the decisions only in the shared
   [`ReviewActionBar`](../03-development/twig-components.md#reviewactionbar-and-reviewskiplink) below: approving on
