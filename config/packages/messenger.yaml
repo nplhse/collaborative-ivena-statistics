@@ -50,6 +50,7 @@ framework:
             App\Import\Application\Message\ImportClosuresMessage: async_priority_high
             App\Import\Application\Message\DeleteImportsMessage: async_priority_low
             App\Import\Application\Message\PurgePendingImportUploadsMessage: async_priority_low
+            App\Import\Application\Message\DeleteExpiredImportRawDataMessage: async_priority_low
             App\Import\Application\Message\CheckImportCyclesMessage: async_priority_low
             App\Statistics\Application\Message\RebuildAllocationStatsProjection: async_priority_low
             App\Statistics\Application\Message\RebuildClosureVolumeProjection: async_priority_low
@@ -77,6 +78,7 @@ framework:
             App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: async_priority_low
             App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: async_priority_low
             App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: async_priority_low
+            App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: async_priority_low
             App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: async_priority_low
             App\Encounter\Application\Message\CleanUpEncountersMessage: async_priority_low
             App\User\Application\Message\AggregateLoginFailuresMessage: async_priority_low
@@ -108,7 +110,9 @@ when@test:
                 App\Encounter\Application\Message\RetryEncounterAssignmentsMessage: sync
                 App\Encounter\Application\Message\RetryEncounterAssignmentMessage: sync
                 App\Import\Application\Message\DeleteImportsMessage: sync
+                App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage: sync
                 App\Import\Application\Message\CheckImportCyclesMessage: sync
+                App\Import\Application\Message\DeleteExpiredImportRawDataMessage: sync
                 App\Statistics\Application\Message\RebuildAllocationStatsProjection: sync
                 App\Statistics\Application\Message\RebuildClosureVolumeProjection: sync
                 App\Statistics\Application\Message\RefreshOverviewMaterializedViews: sync
@@ -132,6 +136,7 @@ when@test:
                 App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: sync
                 App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: sync
                 App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: sync
+                App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: sync
                 App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: sync
                 App\Encounter\Application\Message\CleanUpEncountersMessage: sync
                 App\User\Application\Message\AggregateLoginFailuresMessage: sync

@@ -118,15 +118,16 @@ final readonly class MonthlyReminderSender
             return ['monthly_reminder.error.already_sent_for_period'];
         }
 
-        $email = trim((string) $owner->getEmail());
+        // The dispatch keeps the owner's account id, not a copy of the address (ADR 052, section 10).
+        $recipientId = $owner->getId();
         $queuedAt = $this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE));
         $dispatch = $this->dispatchRepository->findForHospitalPeriodAndTrigger($hospitalId, $dispatchPeriod, $trigger->value);
         $isRetry = $dispatch instanceof MonthlyReminderDispatch;
 
         if ($dispatch instanceof MonthlyReminderDispatch) {
-            $dispatch->prepareForSend($email, $queuedAt);
+            $dispatch->prepareForSend($recipientId, $queuedAt);
         } else {
-            $dispatch = new MonthlyReminderDispatch($hospital, $dispatchPeriod, $trigger->value, $queuedAt, MonthlyReminderDispatchStatus::Queued, $email);
+            $dispatch = new MonthlyReminderDispatch($hospital, $dispatchPeriod, $trigger->value, $queuedAt, MonthlyReminderDispatchStatus::Queued, $recipientId);
         }
 
         // The notification carries this id, so failures of an earlier attempt never touch this one.

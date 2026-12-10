@@ -51,7 +51,7 @@ only shows what it would do and changes nothing unless `--apply` is given.
 - The preview shows the scope and, where the service can compute it without writing, the counts. It ends with a
   `Dry run: …` note that names `--apply`. A preview exits with `0`.
 - `--apply` never skips validation: invalid options and failed checks stop the command with or without it.
-- Commands that ask before something destructive (`app:backup:restore`, `app:dev:reset-operational-data`) still ask
+- Commands that ask before something destructive (`app:backup:restore`, `app:dev:reset-operational-data`, `app:hospital:remove-data`) still ask
   with `--apply`; with `--no-interaction`, `--apply` counts as the confirmation. `app:demo:hospital:create` asks
   interactively and writes without asking with `--apply`; with `--no-interaction` and without `--apply` it only shows
   the summary.
@@ -164,6 +164,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 
 | Command | Purpose |
 |---|---|
+| `app:hospital:remove-data <id>` | Remove all data of a hospital; the hospital row stays, no longer participates and loses its responsible person (#1539). Previews the rows per step; with `--apply` it asks for the hospital's name (with `--no-interaction`, `--apply` counts as the confirmation) and queues the removal. See [hospital-data-removal.md](../05-operations/hospital-data-removal.md). |
 | `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use), with `--apply`; without it the command only counts the rows. After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
 | `app:allocation:evaluate-free-text` | Count fill rate, lengths, keyword and personal-data patterns and EMS radio call signs in the IVENA free text `allocation.notes` (#1571). Prints counts only, never text; counts from 1 to 9 in breakdowns are shown as `< 10` (`--min-cell`). `--hospital=<id>`, `--from`/`--to`, `--by=total\|hospital\|month`, `--format=json`. Read only. Exit code `2` for invalid options. See [../04-features/allocation/free-text-evaluation.md](../04-features/allocation/free-text-evaluation.md). |
 
@@ -249,7 +250,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | `app:user:create` | Interactively create an enabled, email-verified user. Optionally grant `ROLE_ADMIN`. No default credentials. See [../05-operations/deployment.md](../05-operations/deployment.md). |
 | `app:user:promote-admin <user>` | Grant `ROLE_ADMIN` to an existing user identified by its **ID**. Asks for confirmation. |
 | `app:user:demote-admin <user>` | Remove `ROLE_ADMIN` from an existing user identified by its **ID**. Asks for confirmation. Refuses to demote the last remaining administrator. |
-| `app:user:delete <user>` | Delete an existing user identified by its **ID**. Asks for confirmation. Refuses when the user is the last administrator, still owns hospitals, or other records still reference the account. |
+| `app:user:delete <user>` | Delete an existing user identified by its **ID**, for registrations without history such as spam accounts. Asks for confirmation. Refuses when the user is the last administrator, still owns hospitals, or has history: it lists every table and column that refers to the account (`AccountHistoryQuery`, ADR 052). Accounts with history are removed with *Remove account* in the admin instead. |
 | `app:user:reset-two-factor <user>` | Switch off two-factor authentication (#1357, ADR 040) of a user identified by its **ID**, for an administrator who lost the authenticator app and the backup codes and has no other administrator to reset it. Asks for confirmation, writes an audit entry (`user.two_factor.reset_by_console`) and tells the user by mail. |
 
 ### Doctrine / ad-hoc SQL

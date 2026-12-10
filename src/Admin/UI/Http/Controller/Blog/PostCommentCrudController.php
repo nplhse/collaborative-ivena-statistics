@@ -14,6 +14,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -26,6 +27,7 @@ final class PostCommentCrudController extends AbstractCrudController
 {
     public function __construct(
         private readonly TranslatorInterface $translator,
+        private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
     ) {
     }
 
@@ -48,9 +50,17 @@ final class PostCommentCrudController extends AbstractCrudController
     #[\Override]
     public function configureActions(Actions $actions): Actions
     {
+        // Editing stays disabled; a redaction on request is its own action without audit copies (ADR 052, section 6).
+        $redact = Action::new('redact', new TranslatableMessage('admin.blog_comment.action.redact', domain: 'admin'), 'fas fa-eraser')
+            ->linkToUrl(fn (PostComment $comment): string => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setRoute(PostCommentRedactionController::ROUTE, ['id' => $comment->getId()])
+                ->generateUrl());
+
         return $actions
             ->disable(Action::NEW, Action::EDIT, Action::BATCH_DELETE)
-            ->add(Crud::PAGE_INDEX, Action::DETAIL);
+            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+            ->add(Crud::PAGE_DETAIL, $redact);
     }
 
     #[\Override]
@@ -70,5 +80,6 @@ final class PostCommentCrudController extends AbstractCrudController
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
         yield IdField::new('id')->onlyOnDetail();
         yield DateTimeField::new('createdAt', 'label.created')->setFormat('dd.MM.yy HH:mm')->hideOnForm();
+        yield DateTimeField::new('redactedAt', new TranslatableMessage('admin.blog_comment.redacted_at', domain: 'admin'))->setFormat('dd.MM.yy HH:mm')->onlyOnDetail();
     }
 }

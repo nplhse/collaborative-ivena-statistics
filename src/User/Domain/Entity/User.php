@@ -34,6 +34,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
 {
     public const int DISPLAY_NAME_MAX_LENGTH = 100;
 
+    /** Username of a removed account is this prefix and the id (ADR 052); registration refuses names with it. */
+    public const string REMOVED_USERNAME_PREFIX = 'deleted-';
+
+    /** Username of a removed account; nothing else matches, because usernames with the prefix are refused (ADR 052). */
+    public const string REMOVED_USERNAME_PATTERN = '/^deleted-\d+$/';
+
+    /** Domain of the e-mail address of a removed account; `.invalid` is reserved and never delivered (RFC 2606). */
+    public const string REMOVED_EMAIL_DOMAIN = 'deleted.invalid';
+
     /** Alphabet of the stand-in secret used when the stored one cannot be decrypted (`getTotpAuthenticationConfiguration()`). */
     private const string BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -52,6 +61,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[Assert\Regex(
         pattern: UserUsernameConstraints::DIGITS_ONLY_PATTERN,
         message: 'validation.username.digits_only',
+        match: false,
+    )]
+    #[Assert\Regex(
+        pattern: UserUsernameConstraints::RESERVED_PREFIX_PATTERN,
+        message: 'validation.username.reserved',
         match: false,
     )]
     private ?string $username = null;
@@ -136,6 +150,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
+
+    /** Time the account was removed (ADR 052); the row then holds no personal values. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
 
     /**
      * @var Collection<int, Hospital>
@@ -499,6 +517,57 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
         $this->updatedAt = $updatedAt;
 
         return $this;
+    }
+
+    public function getDeletedAt(): ?\DateTimeImmutable
+    {
+        return $this->deletedAt;
+    }
+
+    /**
+     * Whether a username, for example from a read model, is the one of a removed account (ADR 052, section 2).
+     */
+    public static function isRemovedUsername(?string $username): bool
+    {
+        return null !== $username && 1 === preg_match(self::REMOVED_USERNAME_PATTERN, $username);
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt instanceof \DateTimeImmutable;
+    }
+
+    /**
+     * Removes every personal value from the account row and marks it as removed (ADR 052, section 1). The id stays as
+     * the pseudonymous reference of the account's records. Sessions, remember-me cookies and login links stop working
+     * because they depend on the username, password and e-mail address.
+     *
+     * @param string $unusablePasswordHash hash of a random value nobody knows
+     */
+    public function pseudonymise(string $unusablePasswordHash, \DateTimeImmutable $at): void
+    {
+        if (null === $this->id) {
+            throw new \LogicException('Only a stored account can be removed.');
+        }
+
+        $this->username = self::REMOVED_USERNAME_PREFIX.$this->id;
+        $this->email = self::REMOVED_USERNAME_PREFIX.$this->id.'@'.self::REMOVED_EMAIL_DOMAIN;
+        $this->displayName = null;
+        $this->roles = [];
+        $this->password = $unusablePasswordHash;
+        $this->isVerified = false;
+        $this->credentialsExpired = false;
+        $this->isEnabled = false;
+        $this->loginLinkEnabled = false;
+        $this->totpSecretEncrypted = null;
+        $this->totpSecret = null;
+        $this->totpEnabledAt = null;
+        $this->backupCodeHashes = [];
+        $this->loginLockedUntil = null;
+        $this->receivesMonthlySubmissionReminder = false;
+        $this->locale = null;
+        $this->updatedAt = $at;
+        $this->deletedAt = $at;
     }
 
     /** @psalm-suppress PossiblyUnusedMethod Doctrine lifecycle callback */

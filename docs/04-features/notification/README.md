@@ -35,6 +35,7 @@ Personal notifications for users: a persistent in-app inbox, toasts for active s
 | `announcement.post` | Announcements | web, toast, email (all on by default, configurable) | every enabled user | an administrator sends a published blog post as an announcement, once per post ([details](../content/blog-pinned-and-announcements.md)) |
 | `hospital_assignment.decided` | Account | in-app, email | the requester | an administrator approves or rejects their hospital assignment request |
 | `hospital_assignment.ownership_transferred` | Account | in-app, email | the previous owner | an approved request transfers the ownership of their hospital; says whether they keep full access |
+| `hospital_data_removal.finished` | Account | in-app, email | the user who started the removal of a hospital's data | the removal finished or failed; links the page with its steps ([details](../../05-operations/hospital-data-removal.md)) |
 | `participation.activated` | Account | in-app, toast, email (mandatory: the welcome mail) | the activated user | an administrator activates participation |
 | `security.two_factor_reset` | Account | in-app, email (mandatory) | the user | an administrator or an operator resets two-factor authentication (#1357) |
 | `security.account_locked` | Account | in-app, email (mandatory) | the user | sign-ins to their account are locked after 20 wrong passwords within an hour (#1762) |
@@ -176,6 +177,11 @@ $this->notificationPublisher->publish(new NotificationRequest(
 The class is found automatically: `NotificationDefinitionPass` collects every class with the attribute at container compile time and fails the build when a definition is invalid (duplicate type, default channel outside the available channels, toast without in-app, deduplication TTL not longer than 24 hours, …).
 
 ## Rules for producers
+
+- Never store a copy of a person's name or address in `parameters`. Store the account's id as
+  `NotificationRequest::SUBJECT_USER_ID` (`subjectUserId`); `NotificationSubjectResolver` fills `username` when the
+  entry is read (inbox, toasts, e-mail), with the current name or "Deleted user" for a removed account (ADR 052,
+  section 10). Translations use `{username}` for that name.
 
 - **Deduplication key:** deterministic per business fact. Publishing the same key for the same recipient again within the TTL (default 7 days) creates nothing.
 - **No raw data:** parameters and metadata contain only stable identifiers, display names the recipient may see, counts and reason codes. Never exception messages, import rows or file contents.

@@ -1667,6 +1667,22 @@ Only aggregated results are published, and every group they show is based on at 
         <source>research.admin.email.highlight</source>
         <target>{title}</target>
       </trans-unit>
+      <trans-unit id="researchContactHint01" resname="data_request.contact_details_hint">
+        <source>data_request.contact_details_hint</source>
+        <target>Please do not enter phone numbers, private e-mail addresses or other contact details that are not needed. The texts stay when an account is removed.</target>
+      </trans-unit>
+      <trans-unit id="researchRedaction01" resname="data_request.redaction.title">
+        <source>data_request.redaction.title</source>
+        <target>Redact comment</target>
+      </trans-unit>
+      <trans-unit id="researchRedaction02" resname="data_request.redaction.action">
+        <source>data_request.redaction.action</source>
+        <target>Redact</target>
+      </trans-unit>
+      <trans-unit id="researchRedaction03" resname="data_request.flash.comment_redacted">
+        <source>data_request.flash.comment_redacted</source>
+        <target>The comment was redacted.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -3,8 +3,26 @@
 Every place where the platform stores personal data or a reference to an account, and what happens to it when an
 account is removed. The rule behind the table is [ADR 052](../../02-architecture/decisions/052-account-removal-by-pseudonymisation-in-place.md)
 (decision D6 on #553). The overview of stored data for users (#1576) and the pseudonymisation (#553, #1575) use this
-list; a test is planned to fail when a new personal field or a new reference to `user` is added without an entry
-here (#1576).
+list.
+
+## Overview for users (#1576)
+
+*Settings → Privacy* (`/settings/personal-data`) shows the signed-in person what is stored about the account, by
+category, with its purpose, the values worth showing, the number of records per kind (for example blog comments or
+imports) and what the account removal does with it. *Overview as JSON* (`/settings/personal-data/download`) exports
+the same; *Your texts as JSON* (`/settings/personal-data/texts`) is a separate file with a copy under GDPR Art. 15 of
+the texts the person wrote: blog comments, comments on data extract requests, feedback messages and the texts of
+hospital assignment requests. Password hash, two-factor secret and
+backup codes are never shown or exported, only whether two-factor authentication is on and how many backup codes are
+left.
+
+`PersonalDataCatalog` (`src/User/Application/PersonalData/`) assigns every column of `user` to a category and every
+foreign key to `user` to a kind of record (`TYPES`), and each kind to a category (account, sign-in, access, consents,
+settings, contributions, decisions, audit). `PersonalDataOverviewQuery` reads the values and counts the records per
+kind; a row that refers to the account through several columns of one kind (created and changed by) counts once.
+`PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` or a new foreign key to
+`user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Copies outside
+foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,
 including tables without an entity; all columns whose name or content can hold personal data) and the security,
@@ -53,6 +71,9 @@ Credentials that are not stored in the database end with these changes:
 
 ## Settings and personal state (deleted)
 
+These rows are also what a hard delete may take with an account; every other reference is history and blocks it
+(`AccountHistoryQuery::PERSONAL_STATE`, ADR 052 section 7).
+
 | Table | Content | Treatment |
 |-------|---------|-----------|
 | `reset_password_request` | pending password reset tokens | **D** |
@@ -82,6 +103,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | `import_batch_run` | `options.initiatedByUserId` (JSON, id only) |
 | `generation_run` (no entity; synthetic data, ADR 022, not used in production) | `initiated_by_id` |
 | `hospital` | `created_by_id`, `updated_by_id`; `owner_id` never points to a removed account: owners transfer the role first |
+| `hospital_data_removal_run` | `requested_by_id`: who started the removal of a hospital's data (#1539) |
 | `hospital_access_grant`, `encounter_access_grant` of other people | `created_by_id`, `updated_by_id` |
 | `hospital_assignment_request` | `decided_by_id`, `previous_owner_id`; own requests see below |
 | master data: `assignment`, `department`, `dispatch_area`, `district`, `indication_group`, `indication_normalized`, `indication_raw` (also `reviewed_by_id`, `first_matched_by_id`), `infection`, `occasion`, `secondary_transport`, `speciality`, `state` | `created_by_id`, `updated_by_id` |
@@ -95,14 +117,16 @@ These rows describe what the person did for a hospital, the project or the Board
 
 | Place | Content | Treatment |
 |-------|---------|-----------|
-| `audit_log.metadata.clientIp`, `.userAgent` of entries with `actor_id` = the account | request data (#1573) | **A** → keys removed (D6); after 90 days for everybody (D10, #1573) |
+| `audit_log.metadata.clientIp`, `.userAgent` of entries with `actor_id` = the account | request data (#1573) | **A** → keys removed (D6); after 90 days for everybody by the daily job `audit_connection_data_retention` (D10, #1573) |
 | `audit_log.changes` of entries about the account (`entity_class` = `User`, `entity_id` = id) | `username`, `email`, `displayName`, `locale` in clear text (password, TOTP secret and backup codes are already masked) | **A** → old and new values replaced by `null` |
+| `audit_log.metadata.impersonatorUsername`, `.targetUsername` (`SwitchUserSubscriber`) | the account's username in impersonation entries | **A** → `null` |
 | `audit_log.changes` of `MonthlyReminderDispatch` entries with the old address | `recipientEmail` | **A** → replaced by `null` |
 | `audit_log.changes` of `CookieConsent` entries of the account | `subjectId`, `preferences` | **A** → replaced by `null` |
 | `audit_log.actor_id` | who acted | **K**, the pseudonymous historical reference (D10, ADR 052 section 8) |
 | audit entry `user.account_removed` | proof of the removal: trigger, routine version, outcome | **K**, written by the removal without any cleared value (ADR 052, section 5) |
-| `monthly_reminder_dispatch.recipient_email` | copy of the owner's address | **A** → `''` where it equals the old address; replaced by the account id (ADR 052, section 10) |
-| `notification.parameters.username` of other people's notifications (registration, feedback received, hospital assignment requests, encounter key change) | the person's username | **A** → `null`; replaced by the account id, the name is read when displayed (ADR 052, section 10) |
+| `monthly_reminder_dispatch.recipient_id` | the owner the reminder went to (replaced `recipient_email`, ADR 052 section 10) | **K**, pseudonymous account id |
+| `notification.parameters.subjectUserId` of other people's notifications (registration, feedback received, hospital assignment requests, ownership transferred, encounter key change) | the account the notification is about | **K**; the name is read when shown and is "Deleted user" after the removal (ADR 052, section 10) |
+| `notification.parameters.username` of encounter key changes stored before ADR 052 section 10 | the person's username | **A** → `''`; these rows disappear with the notification retention |
 | `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay the `message` text stays, like comments |
 | `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**; decided: **K**, with comment |
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |

@@ -153,6 +153,45 @@ The command is idempotent per day, so it can be repeated. Older days are re-aggr
 `--from=YYYY-MM-DD --to=YYYY-MM-DD --apply` if needed
 ([Manual command](../04-features/kpi/kpi-aggregation.md#manual-command)).
 
+### Deploy: removed accounts (#553)
+
+The migration adds `user.deleted_at`; no existing account is marked. Nothing to run. Administrators remove accounts
+with *Remove account* on the user detail page; the removal cannot be undone
+([account-removal.md](../04-features/user/account-removal.md)).
+
+### Deploy: notifications and reminders reference accounts (#553)
+
+The migration replaces copied usernames in stored notifications by the account id where it is known (registrations,
+feedback, hospital assignment requests, ownership transfers) and `monthly_reminder_dispatch.recipient_email` by
+`recipient_id`, matched by address. Reminder dispatches whose address matches no account (changed since, or the account
+was deleted) keep no recipient. Nothing to run.
+
+### Deploy: removing a hospital's data (#1539)
+
+The migration adds `hospital.data_removal_requested_at` and `hospital.data_removed_at`; it changes no data. The
+removal runs on `async_priority_low`, which the workers already consume. Nothing to run. Operators start it with
+`app:hospital:remove-data` ([hospital-data-removal.md](hospital-data-removal.md)).
+
+### Deploy: comment redaction (#553)
+
+The migration adds the nullable column `redacted_at` to `post_comment` and `data_request_comment`; it changes no
+data. Nothing to run. Administrators redact personal details from a comment on request
+([account-removal.md](../04-features/user/account-removal.md#redacting-comments-on-request)).
+
+### After the deploy: IP addresses and user agents leave old audit entries (#1573)
+
+The new daily job `audit_connection_data_retention` (04:35, on `async_priority_low`) removes `clientIp` and
+`userAgent` from the metadata of every audit entry older than 90 days. Its first run clears the whole backlog in
+batches of 5,000 entries; this cannot be undone, so take the regular backup before the deploy if you still need
+those values. Nothing to run; the scheduler worker picks it up ([audit-log.md](audit-log.md#access-and-sensitive-data)).
+
+### Deploy: raw data retention of imports (#1574)
+
+The migration adds the nullable columns `import.raw_data_removed_at` and `import.reject_reason_counts`; it changes no
+data. The new daily job `import_raw_data_retention` is off (`app.import.raw_data_retention.auto_purge: false`) and only
+records `skip_reason: disabled`. Nothing to run now. Turn it on with v1.0 as described in
+[import-raw-data-retention.md](import-raw-data-retention.md#turning-it-on).
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed

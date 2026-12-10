@@ -17,7 +17,7 @@ final class UserUsernameConstraintsTest extends TestCase
     {
         $constraints = UserUsernameConstraints::forUsername();
 
-        self::assertCount(4, $constraints);
+        self::assertCount(5, $constraints);
         self::assertInstanceOf(NotBlank::class, $constraints[0]);
         self::assertInstanceOf(Length::class, $constraints[1]);
         self::assertSame(UserUsernameConstraints::MIN_LENGTH, $constraints[1]->min);
@@ -29,6 +29,10 @@ final class UserUsernameConstraintsTest extends TestCase
         self::assertSame(UserUsernameConstraints::DIGITS_ONLY_PATTERN, $constraints[3]->pattern);
         self::assertFalse($constraints[3]->match);
         self::assertSame('validation.username.digits_only', $constraints[3]->message);
+        self::assertInstanceOf(Regex::class, $constraints[4]);
+        self::assertSame(UserUsernameConstraints::RESERVED_PREFIX_PATTERN, $constraints[4]->pattern);
+        self::assertFalse($constraints[4]->match);
+        self::assertSame('validation.username.reserved', $constraints[4]->message);
     }
 
     /**

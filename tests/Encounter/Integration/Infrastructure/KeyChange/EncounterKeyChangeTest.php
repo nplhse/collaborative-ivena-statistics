@@ -199,7 +199,8 @@ final class EncounterKeyChangeTest extends KernelTestCase
         $rows = $this->connection()->fetchAllAssociative("SELECT parameters, action_route, required_role FROM notification WHERE recipient_id = ? AND type = 'admin.encounter_key_changed'", [$admin->getId()]);
         self::assertCount(1, $rows);
         self::assertSame(
-            ['hospitalName' => $this->hospital->getName(), 'username' => $this->owner->getUsername(), 'generation' => 2, 'option' => 'delete'],
+            // The actor's name is read when the notification is shown (ADR 052, section 10).
+            ['hospitalName' => $this->hospital->getName(), 'subjectUserId' => $this->owner->getId(), 'generation' => 2, 'option' => 'delete'],
             json_decode((string) $rows[0]['parameters'], true),
         );
         self::assertSame('app_encounter_key_change', $rows[0]['action_route']);

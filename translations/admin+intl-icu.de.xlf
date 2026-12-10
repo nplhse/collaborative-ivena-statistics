@@ -4045,6 +4045,98 @@
         <source>flash.admin.feedback.not_answered</source>
         <target>Das Feedback wurde nicht geändert: Es ist bereits beantwortet oder in der Quarantäne.</target>
       </trans-unit>
+      <trans-unit id="adminAccountRemoval01De" resname="admin.user.action.remove_account">
+        <source>admin.user.action.remove_account</source>
+        <target>Konto entfernen</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval02De" resname="account_removal.page.title">
+        <source>account_removal.page.title</source>
+        <target>Konto {username} entfernen</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval03De" resname="account_removal.page.irreversible">
+        <source>account_removal.page.irreversible</source>
+        <target>Das lässt sich nicht rückgängig machen. Das Konto wird sofort pseudonymisiert.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval04De" resname="account_removal.page.what_happens">
+        <source>account_removal.page.what_happens</source>
+        <target>Was passiert</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval05De" resname="account_removal.page.item.identity">
+        <source>account_removal.page.item.identity</source>
+        <target>Benutzername, E-Mail-Adresse, Anzeigename, Passwort und Zwei-Faktor-Authentifizierung werden entfernt; das Konto kann sich nicht mehr anmelden.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval06De" resname="account_removal.page.item.state">
+        <source>account_removal.page.item.state</source>
+        <target>Einstellungen, Benachrichtigungen, Krankenhaus- und Behandlungsdaten-Berechtigungen, Cookie-Auswahl, gespeicherte Explorer-Ansichten und offene Zuordnungsanfragen werden gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval07De" resname="account_removal.page.item.research">
+        <source>account_removal.page.item.research</source>
+        <target>Offene Datenanträge des Kontos werden zurückgezogen, Freigaben an das Konto enden.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval08De" resname="account_removal.page.item.references">
+        <source>account_removal.page.item.references</source>
+        <target>Importe, Entscheidungen, Beiträge, Kommentare und Audit-Einträge bleiben und zeigen „Gelöschter Benutzer“; nur Administratoren sehen die Konto-ID.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval09De" resname="account_removal.page.item.audit">
+        <source>account_removal.page.item.audit</source>
+        <target>IP-Adressen und User-Agents werden aus den Audit-Einträgen des Kontos entfernt; die Entfernung selbst wird im Audit-Log festgehalten.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval10De" resname="account_removal.page.confirm_label">
+        <source>account_removal.page.confirm_label</source>
+        <target>Zur Bestätigung den Benutzernamen {username} eingeben</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval11De" resname="account_removal.page.confirm_mismatch">
+        <source>account_removal.page.confirm_mismatch</source>
+        <target>Der Benutzername stimmt nicht überein.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval12De" resname="account_removal.page.submit">
+        <source>account_removal.page.submit</source>
+        <target>Konto endgültig entfernen</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval13De" resname="account_removal.page.cancel">
+        <source>account_removal.page.cancel</source>
+        <target>Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval14De" resname="flash.admin.user.account_removed">
+        <source>flash.admin.user.account_removed</source>
+        <target>Das Konto (ID {id}) wurde entfernt.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval15De" resname="flash.admin.user.account_removal_failed">
+        <source>flash.admin.user.account_removal_failed</source>
+        <target>Das Konto konnte nicht entfernt werden; nichts wurde geändert. Das Audit-Log nennt den fehlgeschlagenen Schritt.</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter01De" resname="admin.user.filter.removed">
+        <source>admin.user.filter.removed</source>
+        <target>Entferntes Konto</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter02De" resname="admin.user.filter.removed.no">
+        <source>admin.user.filter.removed.no</source>
+        <target>Nicht entfernt</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter03De" resname="admin.user.filter.removed.yes">
+        <source>admin.user.filter.removed.yes</source>
+        <target>Entfernt</target>
+      </trans-unit>
+      <trans-unit id="adminUserDeleteHistory01De" resname="flash.admin.user.delete.has_history">
+        <source>flash.admin.user.delete.has_history</source>
+        <target>Das Konto hat eine Historie (Importe, Krankenhausbeziehungen, Kommentare, Beiträge oder andere Einträge) und wird nicht gelöscht. Verwenden Sie stattdessen „Konto entfernen“.</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction01De" resname="blog_comment_redaction.title">
+        <source>blog_comment_redaction.title</source>
+        <target>Blogkommentar schwärzen</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction02De" resname="admin.blog_comment.action.redact">
+        <source>admin.blog_comment.action.redact</source>
+        <target>Schwärzen</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction03De" resname="admin.blog_comment.redacted_at">
+        <source>admin.blog_comment.redacted_at</source>
+        <target>Geschwärzt</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction04De" resname="flash.admin.blog_comment.redacted">
+        <source>flash.admin.blog_comment.redacted</source>
+        <target>Der Kommentar wurde geschwärzt.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

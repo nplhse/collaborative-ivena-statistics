@@ -39,7 +39,8 @@ final readonly class EncounterKeyChangedNotificationSubscriber
             deduplicationKey: \sprintf('%s:%d:%d', AdminEncounterKeyChangedNotification::TYPE, $event->hospitalId, $event->keyGeneration),
             parameters: [
                 'hospitalName' => $event->hospitalName,
-                'username' => $event->actorUsername,
+                // The actor's name is read when the notification is shown (ADR 052, section 10).
+                ...(null === $event->actorUserId ? ['username' => ''] : [NotificationRequest::SUBJECT_USER_ID => $event->actorUserId]),
                 'generation' => $event->keyGeneration,
                 'option' => $event->option->value,
             ],

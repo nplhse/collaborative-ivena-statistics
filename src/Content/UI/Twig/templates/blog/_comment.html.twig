@@ -2,7 +2,7 @@
     <div class="d-flex justify-content-between align-items-center mb-2">
         <div class="d-flex align-items-center gap-2 min-w-0">
             <twig:UserAvatar :user="comment.author" size="sm" />
-            {% if comment.author %}
+            {% if comment.author and not is_removed_user(comment.author.username) %}
                 {% set authorName = user_display_name(comment.author.displayName, comment.author.username) %}
                 <strong class="text-truncate" title="{{ comment.author.username }}">
                     {%- if is_granted('ROLE_PARTICIPANT') and comment.author.username -%}
@@ -22,6 +22,10 @@
         <span class="text-secondary">{{ comment.createdAt|date('d.m.Y H:i') }}</span>
     </div>
     <div class="mb-2">{{ comment.content|nl2br }}</div>
+    {% if comment.redactedAt %}
+        {# Redacted by an administrator on request (ADR 052, section 6). #}
+        <div class="small text-secondary fst-italic mb-2" data-testid="comment-redacted-note">{{ 'redaction.note'|trans({}, 'shared') }}</div>
+    {% endif %}
     {{ include('@Content/reaction/_placeholder.html.twig', {target_type: 'comment', target_id: comment.id}) }}
 
     {% if is_granted('ROLE_USER') %}

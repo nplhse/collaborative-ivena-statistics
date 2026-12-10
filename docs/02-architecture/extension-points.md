@@ -323,6 +323,65 @@ page and the administration show it as a flash message, a bulk deletion counts t
 (`encounter.key_change.import_refused`). Callers reset the entity manager after a refusal, because the
 rolled-back transaction closes it.
 
+## Account removal participants
+
+**Tag:** `app.account_removal_participant`
+
+**Interface:** `AccountRemovalParticipantInterface` (`src/Shared/Application/AccountRemoval/`)
+
+**Consumer:** `AccountRemover::remove()` (`src/User/Infrastructure/AccountRemoval/`), used by the admin action
+"Remove account" and the self-service removal in the account settings (#1575)
+
+**Implementations:** one `<Context>AccountRemovalParticipant` per context that stores personal data or personal
+state of an account (Allocation, Analytics, Content, Encounter, Engagement, Feedback, Import, Notification,
+Onboarding, Research, Shared, Statistics, User); what each removes or clears is listed in the
+[personal data inventory](../04-features/user/personal-data-inventory.md)
+
+Lets every context remove or clear its data of an account when the account is removed by pseudonymisation in place
+(ADR 052), without a dependency from `User` on that context. The participants run in one transaction before the
+account row is pseudonymised, in descending priority (`#[AsTaggedItem(priority: …)]`; Research runs last with
+`-100`, because a withdrawal removes export archives at once). They receive a `RemovedAccount` with the id and the old
+username and e-mail address, so they can find copies of them. `key()` names the step in the removal's audit entry
+(`user.account_removed`), `removeForAccount()` returns the rows per item. A participant that throws rolls the whole
+removal back; the failed step is recorded. A new personal field or reference to `user` needs an entry in the
+inventory and, where it holds personal data, a participant (raise `AccountRemover::ROUTINE_VERSION`).
+
+## Hospital data removal participants
+
+**Tag:** `app.hospital_data_removal_participant`
+
+**Interface:** `HospitalDataRemovalParticipantInterface` (`src/Shared/Application/HospitalDataRemoval/`)
+
+**Consumer:** `RemoveHospitalDataMessageHandler` and `HospitalDataRemover::preview()`
+(`src/Allocation/`), started by `app:hospital:remove-data` (#1539)
+
+**Implementations, in order:** Encounter (`200`: encounter imports, plugin data, encounters, key state, encounter
+grants), Import (`100`: every remaining import with its allocations, closures, projection rows, rejects and files),
+Allocation (`50`: leftover allocations, MCI cases and closures, hospital grants, assignment requests), Engagement,
+Notification, Statistics (projection and closure rows, then the overview views are refreshed), User (upload
+authority confirmations), KPI (`-100`: recomputes the affected days)
+
+Lets every context remove its data of one hospital when the hospital's data is removed (ADR 052, section 9), without
+a dependency from `Allocation` on that context. The hospital row itself stays. The participants run in a background
+job in descending priority (`#[AsTaggedItem(priority: …)]`); the steps are not one transaction, so every participant
+must find nothing left when it runs again. A participant that must wait (a running import) throws
+`RecoverableMessageHandlingException`; any other exception records the failed step in the audit entry
+`hospital.data_removed` and fails the job. `countForHospital()` feeds the preview, `removeForHospital()` returns the
+rows per item for the report. A participant that deletes audited entities clears their audit `changes`
+(`AuditPersonalValueEraser::clearChangesOfEntities()`). A new table with a hospital id needs a participant (raise
+`RemoveHospitalDataMessageHandler::ROUTINE_VERSION`) and an entry in
+[hospital-data-removal.md](../05-operations/hospital-data-removal.md).
+
+### Encounter plugins
+
+**Tag:** `encounter.hospital_data_remover`, **interface:** `EncounterHospitalDataRemoverInterface`
+(`src/Encounter/Contract/Plugin/`), **consumer:** the Encounter participant above, between the deletion of the
+encounter imports and that of the encounters.
+
+Every encounter plugin provides one for what it keeps about a hospital beyond its imports (ED visit: validation
+samples, matches, carry-overs, visits); a plugin without such data returns an empty array.
+`HospitalDataRemovalPluginTest` fails for an installed plugin without one.
+
 ## Import rerun participants
 
 **Tag:** `import.rerun_participant`

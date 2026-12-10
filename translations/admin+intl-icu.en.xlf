@@ -4045,6 +4045,98 @@
         <source>flash.admin.feedback.not_answered</source>
         <target>The feedback was not changed: it is answered already or in the quarantine.</target>
       </trans-unit>
+      <trans-unit id="adminAccountRemoval01" resname="admin.user.action.remove_account">
+        <source>admin.user.action.remove_account</source>
+        <target>Remove account</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval02" resname="account_removal.page.title">
+        <source>account_removal.page.title</source>
+        <target>Remove account {username}</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval03" resname="account_removal.page.irreversible">
+        <source>account_removal.page.irreversible</source>
+        <target>This cannot be undone. The account is pseudonymised at once.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval04" resname="account_removal.page.what_happens">
+        <source>account_removal.page.what_happens</source>
+        <target>What happens</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval05" resname="account_removal.page.item.identity">
+        <source>account_removal.page.item.identity</source>
+        <target>Username, e-mail address, display name, password and two-factor authentication are removed; the account can no longer sign in.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval06" resname="account_removal.page.item.state">
+        <source>account_removal.page.item.state</source>
+        <target>Settings, notifications, hospital and encounter grants, cookie choices, saved explorer views and pending hospital requests are deleted.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval07" resname="account_removal.page.item.research">
+        <source>account_removal.page.item.research</source>
+        <target>Open data extract requests of the account are withdrawn and releases to it end.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval08" resname="account_removal.page.item.references">
+        <source>account_removal.page.item.references</source>
+        <target>Imports, decisions, posts, comments and audit entries stay and show “Deleted user”; only administrators see the account id.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval09" resname="account_removal.page.item.audit">
+        <source>account_removal.page.item.audit</source>
+        <target>IP addresses and user agents leave the account's audit entries; the removal itself is recorded in the audit log.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval10" resname="account_removal.page.confirm_label">
+        <source>account_removal.page.confirm_label</source>
+        <target>Type the username {username} to confirm</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval11" resname="account_removal.page.confirm_mismatch">
+        <source>account_removal.page.confirm_mismatch</source>
+        <target>The username does not match.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval12" resname="account_removal.page.submit">
+        <source>account_removal.page.submit</source>
+        <target>Remove account permanently</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval13" resname="account_removal.page.cancel">
+        <source>account_removal.page.cancel</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval14" resname="flash.admin.user.account_removed">
+        <source>flash.admin.user.account_removed</source>
+        <target>The account (id {id}) was removed.</target>
+      </trans-unit>
+      <trans-unit id="adminAccountRemoval15" resname="flash.admin.user.account_removal_failed">
+        <source>flash.admin.user.account_removal_failed</source>
+        <target>The account could not be removed; nothing was changed. The audit log records the failed step.</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter01" resname="admin.user.filter.removed">
+        <source>admin.user.filter.removed</source>
+        <target>Removed account</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter02" resname="admin.user.filter.removed.no">
+        <source>admin.user.filter.removed.no</source>
+        <target>Not removed</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter03" resname="admin.user.filter.removed.yes">
+        <source>admin.user.filter.removed.yes</source>
+        <target>Removed</target>
+      </trans-unit>
+      <trans-unit id="adminUserDeleteHistory01" resname="flash.admin.user.delete.has_history">
+        <source>flash.admin.user.delete.has_history</source>
+        <target>The account has history (imports, hospital relations, comments, posts or other records) and is not deleted. Use “Remove account” instead.</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction01" resname="blog_comment_redaction.title">
+        <source>blog_comment_redaction.title</source>
+        <target>Redact blog comment</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction02" resname="admin.blog_comment.action.redact">
+        <source>admin.blog_comment.action.redact</source>
+        <target>Redact</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction03" resname="admin.blog_comment.redacted_at">
+        <source>admin.blog_comment.redacted_at</source>
+        <target>Redacted</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction04" resname="flash.admin.blog_comment.redacted">
+        <source>flash.admin.blog_comment.redacted</source>
+        <target>The comment was redacted.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

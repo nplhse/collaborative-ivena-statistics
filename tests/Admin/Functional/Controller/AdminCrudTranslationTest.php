@@ -235,7 +235,7 @@ final class AdminCrudTranslationTest extends WebTestCase
             '2026-10',
             MonthlyReminderTrigger::Admin->value,
             new \DateTimeImmutable('2026-11-01 08:00:00'),
-            recipientEmail: 'owner@example.test',
+            recipientId: 1,
         ));
     }
 

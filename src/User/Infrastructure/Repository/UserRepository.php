@@ -58,6 +58,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         $ids = $this->createQueryBuilder('u')
             ->select('u.id')
             ->where('u.isEnabled = true')
+            ->andWhere('u.deletedAt IS NULL')
             ->orderBy('u.id', 'ASC')
             ->getQuery()
             ->getSingleColumnResult();
@@ -75,6 +76,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         /** @var list<User> $candidates */
         $candidates = $this->createQueryBuilder('u')
             ->where('u.isEnabled = true')
+            ->andWhere('u.deletedAt IS NULL')
             ->andWhere('u.isVerified = true')
             ->andWhere('u.email IS NOT NULL')
             ->andWhere("u.email != ''")
@@ -137,10 +139,26 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         return $choices;
     }
 
+    /**
+     * Accounts that are not removed (ADR 052): the user metric of the start page and the dashboard (#2420).
+     */
+    public function countNotRemoved(): int
+    {
+        return (int) $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->andWhere('u.deletedAt IS NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Accounts created since the date that are not removed (ADR 052, #2420).
+     */
     public function countCreatedSince(\DateTimeInterface $from): int
     {
         return (int) $this->createQueryBuilder('u')
             ->select('COUNT(u.id)')
+            ->andWhere('u.deletedAt IS NULL')
             ->andWhere('u.createdAt >= :from')
             ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
             ->getQuery()

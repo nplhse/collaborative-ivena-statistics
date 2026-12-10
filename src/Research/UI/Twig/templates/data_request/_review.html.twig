@@ -90,7 +90,7 @@
                     <div class="form-label">{{ 'data_request.exclusion.list'|trans({}, 'research') }}</div>
                     <ul class="list-unstyled small mb-0">
                         {% for exclusion in dataRequest.exclusions %}
-                            <li class="mb-1"><strong>{{ exclusion.member.username }}</strong>: <span class="text-break">{{ exclusion.reason }}</span></li>
+                            <li class="mb-1"><strong>{{ is_removed_user(exclusion.member.username) ? 'data_request.deleted_account'|trans({}, 'research') : exclusion.member.username }}</strong>: <span class="text-break">{{ exclusion.reason }}</span></li>
                         {% endfor %}
                     </ul>
                 </div>

@@ -16,6 +16,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use App\User\Domain\Validator\UserPasswordConstraints;
 use App\User\Domain\Validator\UserUsernameConstraints;
+use App\User\Infrastructure\Query\AccountHistoryQuery;
 use App\User\Infrastructure\Registration\RegistrationIdentityGuard;
 use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
@@ -41,6 +42,7 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
         private RegistrationIdentityGuard $registrationIdentityGuard,
         private AuditContext $auditContext,
         private EventDispatcherInterface $eventDispatcher,
+        private AccountHistoryQuery $accountHistory,
     ) {
     }
 
@@ -164,6 +166,12 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
     }
 
     #[\Override]
+    public function history(User $user): array
+    {
+        return $this->accountHistory->references((int) $user->getId());
+    }
+
+    #[\Override]
     public function delete(User $user): void
     {
         if ($this->hasAdminRole($user) && 1 === $this->countAdministrators()) {
@@ -172,6 +180,12 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
 
         if (!$user->getHospitals()->isEmpty()) {
             throw UserNotDeletableException::ownsHospitals();
+        }
+
+        // Only accounts without history are deleted; all others are pseudonymised (ADR 052, section 7).
+        $references = $this->history($user);
+        if ([] !== $references) {
+            throw UserNotDeletableException::hasHistory($references);
         }
 
         $this->auditContext->beginIntent('user.cli.deleted', [

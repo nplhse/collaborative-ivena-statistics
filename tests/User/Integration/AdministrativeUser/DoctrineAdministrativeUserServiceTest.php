@@ -20,6 +20,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\AdministrativeUser\DoctrineAdministrativeUserService;
+use App\User\Infrastructure\Query\AccountHistoryQuery;
 use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -201,61 +202,43 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         $this->service()->delete($user);
     }
 
-    public function testDeleteThrowsWhenOtherRecordsReferenceTheUser(): void
+    /**
+     * ADR 052, section 7: an account with history is not deleted but removed by pseudonymisation; the refusal names
+     * every reference.
+     */
+    public function testDeleteRefusesAnAccountWithHistory(): void
     {
         $alice = UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test']);
         $bob = UserFactory::createOne(['username' => 'bob', 'email' => 'bob@example.test']);
-        // alice created the hospital bob owns: the foreign key from hospital.created_by blocks the deletion
         HospitalFactory::createOne(['owner' => $bob, 'createdBy' => $alice, 'name' => 'Referenced Hospital']);
+        $post = PostFactory::createOne(['title' => 'Written by alice', 'slug' => 'written-by-alice', 'createdBy' => $alice, 'updatedBy' => $bob]);
+        PostCommentFactory::createOne(['post' => $post, 'author' => $alice, 'createdBy' => $alice, 'updatedBy' => $alice, 'content' => 'Still here']);
 
         try {
             $this->service()->delete($alice);
-            self::fail('Expected UserNotDeletableException for a referenced user.');
+            self::fail('Expected UserNotDeletableException for an account with history.');
         } catch (UserNotDeletableException $exception) {
-            self::assertSame(UserNotDeletableException::REFERENCED, $exception->getMessage());
+            // The factories may also let alice create master data (state, category, tags); that is history as well.
+            foreach (['hospital.created_by_id', 'post.created_by_id', 'post_comment.author_id', 'post_comment.created_by_id', 'post_comment.updated_by_id'] as $reference) {
+                self::assertStringContainsString($reference.': 1', $exception->getMessage());
+            }
         }
 
         self::assertSame(1, self::getContainer()->get(UserRepository::class)->count(['username' => 'alice']));
     }
 
-    /**
-     * #1676: the comments of a deleted user stay; their author and blame columns become NULL.
-     */
-    public function testDeleteKeepsTheBlogCommentsOfTheUser(): void
+    /** A registration without history is deleted with its personal state (spam accounts, ADR 052). */
+    public function testDeleteRemovesAnAccountWithoutHistoryAndItsPersonalState(): void
     {
-        $alice = UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test']);
-        // Written by someone else: the posts of a deleted user are covered by the next test (#2104).
-        $post = PostFactory::createOne(['title' => 'Commented post', 'slug' => 'commented-post', 'createdBy' => UserFactory::createOne(['username' => 'editor'])]);
-        $comment = PostCommentFactory::createOne(['post' => $post, 'author' => $alice, 'createdBy' => $alice, 'updatedBy' => $alice, 'content' => 'Still here']);
-        $commentId = $comment->getId();
+        $spam = UserFactory::createOne(['username' => 'spam', 'email' => 'spam@example.test']);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->insert('data_table_preference', ['user_id' => $spam->getId(), 'table_key' => 'imports', 'configuration' => '{}', 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00']);
 
-        $this->service()->delete($alice);
+        self::assertSame([], $this->service()->history($spam));
+        $this->service()->delete($spam);
 
-        self::assertSame(0, self::getContainer()->get(UserRepository::class)->count(['username' => 'alice']));
-        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
-            'SELECT content, author_id, created_by_id, updated_by_id FROM post_comment WHERE id = :id',
-            ['id' => $commentId],
-        );
-        self::assertSame(['content' => 'Still here', 'author_id' => null, 'created_by_id' => null, 'updated_by_id' => null], $row);
-    }
-
-    /**
-     * #2104: the posts of a deleted user stay; their author and last editor become NULL.
-     */
-    public function testDeleteKeepsTheBlogPostsOfTheUser(): void
-    {
-        $alice = UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test']);
-        $post = PostFactory::createOne(['title' => 'Written by alice', 'slug' => 'written-by-alice', 'createdBy' => $alice, 'updatedBy' => $alice]);
-        $postId = $post->getId();
-
-        $this->service()->delete($alice);
-
-        self::assertSame(0, self::getContainer()->get(UserRepository::class)->count(['username' => 'alice']));
-        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
-            'SELECT title, created_by_id, updated_by_id FROM post WHERE id = :id',
-            ['id' => $postId],
-        );
-        self::assertSame(['title' => 'Written by alice', 'created_by_id' => null, 'updated_by_id' => null], $row);
+        self::assertSame(0, self::getContainer()->get(UserRepository::class)->count(['username' => 'spam']));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM data_table_preference'));
     }
 
     private function promotionAuditEntries(): int
@@ -285,6 +268,7 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
             new AlwaysAvailableRegistrationIdentityChecker($container->get(TranslatorInterface::class)),
             $container->get(AuditContext::class),
             $container->get(EventDispatcherInterface::class),
+            $container->get(AccountHistoryQuery::class),
         );
     }
 }

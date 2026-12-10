@@ -96,6 +96,37 @@ final class UserCrudControllerTest extends WebTestCase
         self::assertNull(self::getContainer()->get(UserRepository::class)->find($targetId));
     }
 
+    /** ADR 052, section 7: an account with history is removed, not deleted; the list offers no delete at all. */
+    public function testDeleteIsNotOfferedForAnAccountWithHistoryNorInTheList(): void
+    {
+        $client = $this->createAdminClient();
+        $target = UserFactory::createOne(['username' => 'importer']);
+        HospitalFactory::createOne(['owner' => null, 'createdBy' => $target, 'name' => 'Created Hospital']);
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/user/'.$target->getId());
+        self::assertCount(0, $crawler->filter('a.action-delete, button.action-delete'));
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/user');
+        self::assertCount(0, $crawler->filter('a.action-delete, button.action-delete'));
+    }
+
+    public function testDeletingAnAccountWithHistoryKeepsIt(): void
+    {
+        $client = $this->createAdminClient();
+        $target = UserFactory::createOne(['username' => 'importer']);
+        HospitalFactory::createOne(['owner' => null, 'createdBy' => $target, 'name' => 'Created Hospital']);
+        $targetId = $target->getId();
+        $token = $this->deleteTokenFromIndex($client);
+        $client->followRedirects();
+
+        $client->request(Request::METHOD_POST, '/admin/user/'.$targetId.'/delete', ['token' => $token]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'The account has history');
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertNotNull(self::getContainer()->get(UserRepository::class)->find($targetId));
+    }
+
     public function testDeletingUserWhoOwnsHospitalDoesNotRemoveUserOrHospital(): void
     {
         $client = $this->createAdminClient();

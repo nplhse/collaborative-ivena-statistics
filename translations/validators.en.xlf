@@ -777,6 +777,10 @@
         <source>validation.username.digits_only</source>
         <target>Please use at least one letter or symbol. Usernames made of digits only are not allowed.</target>
       </trans-unit>
+      <trans-unit id="usrv003" resname="validation.username.reserved">
+        <source>validation.username.reserved</source>
+        <target>Please choose another username. Usernames starting with “deleted-” are reserved.</target>
+      </trans-unit>
       <trans-unit id="pagev013" resname="page.validation.key_unique">
         <source>page.validation.key_unique</source>
         <target>This page key is already assigned to another page.</target>

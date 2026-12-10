@@ -17,7 +17,7 @@ Entity: [`AuditEntry`](../../src/Shared/Infrastructure/Audit/Entity/AuditEntry.p
 | `id` | identity | the only reliable order between entries with the same timestamp |
 | `occurred_at` | time of the write, from `ClockInterface` | `TIMESTAMP(0)`: seconds only, all entries of one flush share it |
 | `request_id` | correlation id of the request, command run or message (see [Correlation](#correlation)) | up to 128 characters |
-| `actor_id` | user who caused the change | `NULL` for anonymous, CLI and system activity, and after the user was deleted (`ON DELETE SET NULL`) |
+| `actor_id` | user who caused the change | `NULL` for anonymous, CLI and system activity, and after a hard delete of the user (`ON DELETE SET NULL`); a removed account keeps its id as the pseudonymous reference (ADR 052) |
 | `origin` | `http`, `cli` or `messenger` | where the code ran, not who triggered it |
 | `action` | `create`, `update`, `delete`, `export`, `download`, `impersonate`, `impersonate_exit` | |
 | `entity_class` | FQCN of the affected entity, or the pseudo class `data_export` | |
@@ -25,7 +25,7 @@ Entity: [`AuditEntry`](../../src/Shared/Infrastructure/Audit/Entity/AuditEntry.p
 | `changes` | JSON `{field: {old, new}}` | empty for `delete` and for the explicit loggers, except the failed reminder delivery, which records the change of its guarded update |
 | `metadata` | JSON, see below | `NULL` when nothing applies |
 | `intent` | copy of `metadata.intent` | for filtering; `NULL` without intent |
-| `outcome` | `success`, `blocked` or `failed` | only where the entry states it: exports (`blocked`, `success`) and the intents `import.run.failed` and `hospital.reminder_failed`; otherwise `NULL` |
+| `outcome` | `success`, `blocked` or `failed` | only where the entry states it: exports (`blocked`, `success`), the intents `import.run.failed` and `hospital.reminder_failed`, and `user.account_removed` and `hospital.data_removed` (`success` or `failed` from `intent_metadata.outcome`); otherwise `NULL` |
 | `request_id_kind` | `generated` or `legacy` | `legacy` for all entries written before ADR 025, whose HTTP request id may have come from a client |
 | `session_ref` | random reference of the authenticated session | `NULL` without a logged-in session and for all entries written before ADR 025 |
 
@@ -41,8 +41,8 @@ same rules (v0.3-beta).
 | Key | Written by | Content |
 |-----|------------|---------|
 | `intent` | Doctrine subscriber, download logger | name of the business action, for example `user.settings.password_changed`, `import.run.failed` |
-| `intent_metadata` | Doctrine subscriber | free-form context of the intent, for example `hospital_id` or `section`; `import_id` and `reason` (an `ImportRunReasonCode`, in older runs an exception message) for `import.run.failed`; `hospital_id`, `owner_id`, `reporting_period`, `trigger`, `owner_locale` for `hospital.reminder_sent`; `hospital_id`, `reporting_period` (the reporting month, as for `hospital.reminder_sent`) and `reason` (a `NotificationDeliveryFailureReason`) for `hospital.reminder_failed` |
-| `clientIp`, `userAgent` | all producers in HTTP requests except exports | personal data; client IP depends on `SYMFONY_TRUSTED_PROXIES` |
+| `intent_metadata` | Doctrine subscriber | free-form context of the intent, for example `hospital_id` or `section`; `import_id` and `reason` (an `ImportRunReasonCode`, in older runs an exception message) for `import.run.failed`; `hospital_id`, `owner_id`, `reporting_period`, `trigger`, `owner_locale` for `hospital.reminder_sent`; `hospital_id`, `reporting_period` (the reporting month, as for `hospital.reminder_sent`) and `reason` (a `NotificationDeliveryFailureReason`) for `hospital.reminder_failed`; `trigger` (`self` or `admin`), `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `user.account_removed`; `reason` (`personal_data`, `contact_details`, `third_party`, `other`) and `erased_entries` for `comment.redacted`; `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `hospital.data_removed` |
+| `clientIp`, `userAgent` | all producers in HTTP requests except exports | personal data; client IP depends on `SYMFONY_TRUSTED_PROXIES`; removed after 90 days |
 | `upstreamRequestId` | all producers | well-formed `X-Request-Id` the client or a proxy sent; for tracing only |
 | `exporterKey`, `hospitalIds`, `filters`, `rowCount`, `blocked`, `success` | export logger | the only recorded outcome besides the `import.run.*` intents |
 | `import_id` | download logger | |
@@ -56,6 +56,9 @@ same rules (v0.3-beta).
 | [`ExportAuditLogger`](../../src/Shared/Application/Export/ExportAuditLogger.php) | `export` | each data export, also blocked ones |
 | [`ImportSourceDownloadAuditLogger`](../../src/Import/Application/Service/ImportSourceDownloadAuditLogger.php) | `download` | successful download of an import source file |
 | [`SwitchUserSubscriber`](../../src/User/Infrastructure/Security/SwitchUserSubscriber.php) | `impersonate`, `impersonate_exit` | an admin starts or ends impersonation |
+| [`AccountRemover`](../../src/User/Infrastructure/AccountRemoval/AccountRemover.php) | `update` of the `User`, intent `user.account_removed` | an account is removed (ADR 052); also for a failed attempt, written after the rollback; a self-removal stores no IP address or user agent |
+| [`HospitalDataRemover`](../../src/Allocation/Application/HospitalDataRemoval/HospitalDataRemover.php), [`RemoveHospitalDataMessageHandler`](../../src/Allocation/Infrastructure/HospitalDataRemoval/RemoveHospitalDataMessageHandler.php) | `update` of the `Hospital`, intents `hospital.data_removal_requested` (the field changes of the request) and `hospital.data_removed` (empty `changes`) | the removal of a hospital's data is requested and finished or failed (#1539, [hospital-data-removal.md](hospital-data-removal.md)) |
+| [`AuditedTextRedactor`](../../src/Shared/Infrastructure/Audit/AuditedTextRedactor.php) | `update` of a `PostComment` or `DataRequestComment`, intent `comment.redacted`, empty `changes` | an administrator redacts a comment (ADR 052, section 6); the entry holds neither the removed nor the new text |
 | [`MonthlyReminderFailureAuditLogger`](../../src/Engagement/Infrastructure/Audit/MonthlyReminderFailureAuditLogger.php) | `update` of the `MonthlyReminderDispatch`, intent `hospital.reminder_failed` | a monthly reminder delivery failed for good and failed its dispatch (#1173); no actor, the failure is system activity |
 
 Rules of the Doctrine subscriber:
@@ -210,7 +213,19 @@ Each request and intent counts once. Every event links to its request (`/admin/a
   `user.settings.profile_updated` when the user saves it in the account settings). Exception messages in
   `intent_metadata.reason` may contain technical details.
 - Session cookies, session ids and authentication tokens are not stored.
-- Entries are not deleted automatically.
+- Entries are not deleted automatically. IP address and user agent (`metadata.clientIp`, `metadata.userAgent`) are
+  removed from every entry older than 90 days by the daily job `audit_connection_data_retention` (04:35, #1573,
+  decision D10); action, entity, time, actor, outcome and field changes stay. When an account is removed (ADR 052), its entries stay, but the personal
+  values leave them: IP address and user agent of the entries it caused, `username`, `email`, `displayName` and
+  `locale` in the `changes` of the entries about it, its username in impersonation metadata, the consent values of its
+  cookie consents and the copied address in reminder dispatches. The removal suppresses the field-level audit of its
+  own writes, so the old values are not stored again ([AuditPersonalValueEraser](../../src/Shared/Infrastructure/Audit/AuditPersonalValueEraser.php)).
+- When an administrator redacts a blog or research comment (ADR 052, section 6), the text field (`content` or `body`)
+  is set to `null` in every earlier entry of that comment, including the one that created it; the change itself is
+  written with the field-level audit suppressed, and one `comment.redacted` entry records actor, time and reason
+  category instead.
+- When a hospital's data is removed (#1539), the entries about the deleted grants, assignment requests, reminders,
+  upload authorities and imports keep action, entity, time, actor and outcome, but their `changes` are emptied.
 
 ## Known gaps
 

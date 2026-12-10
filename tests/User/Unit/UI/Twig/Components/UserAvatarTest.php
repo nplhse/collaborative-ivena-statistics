@@ -172,6 +172,9 @@ final class UserAvatarTest extends TestCase
             static fn (mixed $attribute): bool => 'IS_AUTHENTICATED_REMEMBERED' === $attribute && $signedIn,
         );
 
-        return new UserAvatar(new UserDisplayNameExtension($security));
+        $translator = $this->createStub(\Symfony\Contracts\Translation\TranslatorInterface::class);
+        $translator->method('trans')->willReturnArgument(0);
+
+        return new UserAvatar(new UserDisplayNameExtension($security, $translator));
     }
 }

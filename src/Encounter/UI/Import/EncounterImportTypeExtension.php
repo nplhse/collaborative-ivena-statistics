@@ -118,10 +118,14 @@ final readonly class EncounterImportTypeExtension implements ImportTypeExtension
             return [];
         }
 
-        return array_map(
+        // No uploads while the hospital's data is being removed (#1539).
+        return array_values(array_map(
             static fn (Hospital $hospital): int => (int) $hospital->getId(),
-            $this->uploadHospitals->forUser($user, $this->hasRole($user, UserRole::ADMIN)),
-        );
+            array_filter(
+                $this->uploadHospitals->forUser($user, $this->hasRole($user, UserRole::ADMIN)),
+                static fn (Hospital $hospital): bool => !$hospital->isDataRemovalPending(),
+            ),
+        ));
     }
 
     #[\Override]

@@ -17,15 +17,15 @@ final class MonthlyReminderDispatchTest extends TestCase
         $hospital = new Hospital();
         $queuedAt = new \DateTimeImmutable('2026-07-01 08:00:00', new \DateTimeZone('Europe/Berlin'));
 
-        $dispatch = new MonthlyReminderDispatch($hospital, '2026-06', MonthlyReminderTrigger::Admin->value, $queuedAt, MonthlyReminderDispatchStatus::Queued, 'owner@example.test');
+        $dispatch = new MonthlyReminderDispatch($hospital, '2026-06', MonthlyReminderTrigger::Admin->value, $queuedAt, MonthlyReminderDispatchStatus::Queued, 7);
 
         self::assertSame($hospital, $dispatch->getHospital());
-        self::assertSame(['2026-06', 'admin', $queuedAt, MonthlyReminderDispatchStatus::Queued, 'owner@example.test'], [
+        self::assertSame(['2026-06', 'admin', $queuedAt, MonthlyReminderDispatchStatus::Queued, 7], [
             $dispatch->getReportingPeriod(),
             $dispatch->getTrigger(),
             $dispatch->getSentAt(),
             $dispatch->getStatus(),
-            $dispatch->getRecipientEmail(),
+            $dispatch->getRecipientId(),
         ]);
         self::assertSame([null, null, null], [$dispatch->getFailureReason(), $dispatch->getDeliveredAt(), $dispatch->getAttemptId()]);
     }
@@ -45,11 +45,11 @@ final class MonthlyReminderDispatchTest extends TestCase
         $dispatch->markFailed('SMTP rate limit');
         $requeuedAt = new \DateTimeImmutable('2026-07-02 09:00:00', new \DateTimeZone('Europe/Berlin'));
 
-        $dispatch->prepareForSend('new-owner@example.test', $requeuedAt);
+        $dispatch->prepareForSend(42, $requeuedAt);
 
-        self::assertSame([MonthlyReminderDispatchStatus::Queued, 'new-owner@example.test', $requeuedAt, null, null], [
+        self::assertSame([MonthlyReminderDispatchStatus::Queued, 42, $requeuedAt, null, null], [
             $dispatch->getStatus(),
-            $dispatch->getRecipientEmail(),
+            $dispatch->getRecipientId(),
             $dispatch->getSentAt(),
             $dispatch->getFailureReason(),
             $dispatch->getDeliveredAt(),
@@ -85,7 +85,7 @@ final class MonthlyReminderDispatchTest extends TestCase
             MonthlyReminderTrigger::Scheduler->value,
             new \DateTimeImmutable('2026-07-01 08:00:00', new \DateTimeZone('Europe/Berlin')),
             MonthlyReminderDispatchStatus::Queued,
-            'owner@example.test',
+            7,
         );
     }
 }

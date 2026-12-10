@@ -6,8 +6,10 @@ namespace App\Notification\Infrastructure\Inbox;
 
 use App\Notification\Application\Contract\NotificationToastClaimerInterface;
 use App\Notification\Application\Inbox\ClaimedToast;
+use App\Notification\Application\Inbox\InboxEntry;
 use App\Notification\Domain\Enum\NotificationPriority;
 use App\Notification\Infrastructure\Query\InboxEntryRowMapper;
+use App\Notification\Infrastructure\Query\NotificationSubjectResolver;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -26,6 +28,7 @@ final readonly class DbalNotificationToastClaimer implements NotificationToastCl
 {
     public function __construct(
         private Connection $connection,
+        private NotificationSubjectResolver $subjects,
     ) {
     }
 
@@ -68,13 +71,16 @@ final readonly class DbalNotificationToastClaimer implements NotificationToastCl
         // RETURNING does not keep the order of the CTE.
         usort($rows, static fn (array $a, array $b): int => [(string) $a['created_at'], (int) $a['id']] <=> [(string) $b['created_at'], (int) $b['id']]);
 
+        $entries = $this->subjects->resolve(array_map(InboxEntryRowMapper::map(...), $rows));
+
         return array_map(
-            static fn (array $row): ClaimedToast => new ClaimedToast(
-                InboxEntryRowMapper::map($row),
+            static fn (array $row, InboxEntry $entry): ClaimedToast => new ClaimedToast(
+                $entry,
                 NotificationPriority::from((string) $row['priority']),
                 (string) $row['type'],
             ),
             $rows,
+            $entries,
         );
     }
 }

@@ -52,6 +52,10 @@ class PostComment
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
+    /** Set when an administrator redacted the text (ADR 052, section 6); the comment then shows a note. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $redactedAt = null;
+
     /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -148,6 +152,21 @@ class PostComment
         $this->updatedAt = $updatedAt;
 
         return $this;
+    }
+
+    /**
+     * Replaces the text by its redacted version (ADR 052, section 6). Use `CommentRedaction`, which keeps the removed
+     * text out of the audit log.
+     */
+    public function redact(string $content, \DateTimeImmutable $redactedAt): void
+    {
+        $this->content = $content;
+        $this->redactedAt = $redactedAt;
+    }
+
+    public function getRedactedAt(): ?\DateTimeImmutable
+    {
+        return $this->redactedAt;
     }
 
     #[ORM\PreUpdate]

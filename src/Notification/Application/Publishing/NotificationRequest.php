@@ -13,6 +13,12 @@ namespace App\Notification\Application\Publishing;
 final readonly class NotificationRequest
 {
     /**
+     * Parameter with the id of the account a notification is about (ADR 052, section 10). The name is filled in as
+     * `username` when the notification is read, so it is never stored as a copy.
+     */
+    public const string SUBJECT_USER_ID = 'subjectUserId';
+
+    /**
      * @param list<int>                  $recipientUserIds
      * @param string                     $deduplicationKey deterministic per business fact, e.g. "import.run_finished:{runId}"
      * @param array<string, scalar|null> $parameters       translation parameters

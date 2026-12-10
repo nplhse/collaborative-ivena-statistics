@@ -195,6 +195,19 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
 
     public function getQueryBuilderForHospitalsWithPermission(User $user, HospitalPermission $permission): QueryBuilder
     {
+        $qb = $this->queryBuilderForHospitalsWithPermission($user, $permission);
+
+        // No uploads while the hospital's data is being removed (#1539), not even by administrators. Added last, so
+        // the permission conditions keep their place in the query.
+        if (HospitalPermission::Import === $permission) {
+            $qb->andWhere('h.dataRemovalRequestedAt IS NULL');
+        }
+
+        return $qb;
+    }
+
+    private function queryBuilderForHospitalsWithPermission(User $user, HospitalPermission $permission): QueryBuilder
+    {
         $qb = $this->createQueryBuilder('h')
             ->orderBy('h.name', \SortDirection::Ascending);
 
