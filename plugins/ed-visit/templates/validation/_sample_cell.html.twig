@@ -1,0 +1,9 @@
+{# Cells of the validation sample list (#1402). `row` is a MatchValidationSample; `context` carries hospital_id. #}
+{% if column.key == 'period' %}
+    <a href="{{ path('app_tools_encounter_validation_sample', {id: context.hospital_id, sampleId: row.id}) }}" target="_top">{{ row.periodFrom|date('d.m.Y') }} – {{ row.periodTo|date('d.m.Y') }}</a>
+{% elseif column.key == 'drawn' %}
+    {% import '@Shared/_macros/users.html.twig' as users %}
+    <span class="text-secondary">{{ row.createdAt|date('d.m.Y H:i') }}{% if row.createdBy %} · {{ users.link(row.createdBy, {avatar: 'inline'}) }}{% endif %}</span>
+{% elseif column.key == 'action' %}
+    <a class="btn btn-sm" href="{{ path('app_tools_encounter_validation_sample', {id: context.hospital_id, sampleId: row.id}) }}" target="_top">{{ 'encounter.validation.open_sample'|trans({}, 'encounter') }}</a>
+{% endif %}

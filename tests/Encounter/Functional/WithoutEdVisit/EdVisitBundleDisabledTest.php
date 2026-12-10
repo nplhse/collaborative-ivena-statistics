@@ -179,7 +179,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId());
 
         self::assertResponseIsSuccessful();
-        $candidates = $crawler->filter('[data-test="encounter-assignment-conflict"] [data-test="encounter-assignment-candidate"]');
+        $candidates = $crawler->filter('[data-testid="encounter-assignment-conflict"] [data-test="encounter-assignment-candidate"]');
         self::assertCount(2, $candidates);
         self::assertCount(0, $candidates->filter('a'));
         self::assertStringContainsString('9:15', $candidates->first()->text());

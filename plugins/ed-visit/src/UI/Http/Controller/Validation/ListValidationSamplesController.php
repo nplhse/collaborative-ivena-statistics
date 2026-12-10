@@ -23,6 +23,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\UX\Pagination\PaginatorInterface;
 
 /**
  * Match validation of one hospital (#1057): its samples, a form to draw a new one, and the verdicts of all
@@ -31,11 +32,15 @@ use Symfony\Component\Translation\TranslatableMessage;
 #[IsGranted('ROLE_ENCOUNTER_BETA')]
 final class ListValidationSamplesController extends AbstractController
 {
+    /** Page sizes of the sample list (DataTable footer, #1402). */
+    private const array PAGE_SIZES = [25, 50, 100];
+
     public function __construct(
         private readonly MatchValidationReaderInterface $validation,
         private readonly MatchValidatorInterface $validator,
         private readonly ReviewContextResolver $contexts,
         private readonly ScoreBands $bands,
+        private readonly PaginatorInterface $paginator,
         #[Autowire(param: 'app.encounter.validation.sample_size')]
         private readonly int $defaultSampleSize,
     ) {
@@ -71,7 +76,9 @@ final class ListValidationSamplesController extends AbstractController
 
         return $this->render('@EdVisit/validation/index.html.twig', [
             'hospital' => $hospital,
-            'samples' => $this->validation->samples($hospitalId),
+            'samples' => $this->paginator->query($this->validation->samples($hospitalId))
+                ->perPage(max(1, \in_array($request->query->getInt('limit'), self::PAGE_SIZES, true) ? $request->query->getInt('limit') : self::PAGE_SIZES[0]))
+                ->paginate(max(1, $request->query->getInt('page', 1))),
             'reports' => $reports,
             'plausibility_report' => PlausibilityValidationReport::build($this->validation->pairItemsByPlausibility($hospitalId)),
             'form' => $form,
