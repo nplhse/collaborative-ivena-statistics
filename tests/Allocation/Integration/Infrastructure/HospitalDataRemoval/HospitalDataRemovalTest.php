@@ -90,6 +90,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         HospitalAccessGrantFactory::createOne(['hospital' => $a, 'createdBy' => $admin]);
         $this->connection->insert('terms_acceptance', ['user_id' => $owner->getId(), 'hospital_id' => $aId, 'kind' => 'upload_authority', 'terms_version' => '1', 'accepted_at' => '2026-11-01 10:00:00', 'locale' => 'en', 'content_hash' => str_repeat('a', 64)]);
         $this->connection->insert('notification', ['recipient_id' => $owner->getId(), 'type' => 'import.completed', 'category' => 'import', 'priority' => 'normal', 'translation_domain' => 'import', 'title_key' => 't', 'message_key' => 'm', 'parameters' => '{}', 'action_parameters' => '{}', 'access_scope' => 'hospital', 'scope_reference_id' => $aId, 'metadata' => '{}', 'in_app_visible' => true, 'created_at' => '2026-12-01 10:00:00']);
+        $this->connection->insert('kpi_daily', ['date' => '2026-11-05', 'imports_count' => 1, 'successful_imports_count' => 1, 'records_total' => 1, 'records_processed' => 1, 'records_rejected' => 0, 'failed_imports_count' => 0, 'created_at' => '2026-11-05 10:00:00', 'updated_at' => '2026-11-05 10:00:00', 'hospital_id' => $aId]);
         $remover = self::getContainer()->get(HospitalDataRemover::class);
 
         self::assertSame(['imports' => 2, 'allocations' => 2], array_intersect_key($remover->preview($a)['imports'] ?? [], ['imports' => 1, 'allocations' => 1]));
@@ -128,6 +129,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertSame(1, $metadata['intent_metadata']['steps']['allocation']['access_grants']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['user']['upload_authorities']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['notifications']['notifications']);
+        self::assertSame(['recomputed_days' => 1], $metadata['intent_metadata']['steps']['kpi']);
     }
 
     public function testUploadsAreRefusedWhileTheRemovalRuns(): void

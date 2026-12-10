@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Allocation\UI\Console\Command;
 
 use App\Allocation\Application\Contracts\HospitalLookupInterface;
-use App\Allocation\Application\HospitalDataRemoval\HospitalDataRemovalRefusedException;
 use App\Allocation\Application\HospitalDataRemoval\HospitalDataRemover;
 use App\Allocation\Domain\Entity\Hospital;
 use Symfony\Component\Console\Attribute\Argument;
@@ -75,13 +74,8 @@ final readonly class RemoveHospitalDataCommand
             return Command::FAILURE;
         }
 
-        try {
-            $run = $this->remover->request($hospital, null);
-        } catch (HospitalDataRemovalRefusedException $refusal) {
-            $io->error($refusal->getMessage());
-
-            return Command::FAILURE;
-        }
+        // A running removal was refused above; the remover checks it again.
+        $run = $this->remover->request($hospital, null);
 
         $io->success(\sprintf('The removal was queued as run #%d; a worker removes the data, the audit log records the result (hospital.data_removed).', (int) $run->getId()));
 
