@@ -1129,6 +1129,38 @@
         <source>admin.feedback_quarantine_summary.email.action</source>
         <target>Open quarantine</target>
       </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished01" resname="hospital_data_removal.finished.title">
+        <source>hospital_data_removal.finished.title</source>
+        <target>{outcome, select, completed {The data of {hospitalName} was removed} other {The removal of the data of {hospitalName} failed}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished02" resname="hospital_data_removal.finished.message">
+        <source>hospital_data_removal.finished.message</source>
+        <target>{outcome, select, completed {All steps of the removal you started are finished.} other {A step of the removal you started failed. The administrators can start it again.}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished03" resname="hospital_data_removal.finished.label">
+        <source>hospital_data_removal.finished.label</source>
+        <target>Removals of hospital data I started</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished04" resname="hospital_data_removal.finished.email.heading">
+        <source>hospital_data_removal.finished.email.heading</source>
+        <target>{outcome, select, completed {Hospital data removed} other {Removal of hospital data failed}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished05" resname="hospital_data_removal.finished.email.message">
+        <source>hospital_data_removal.finished.email.message</source>
+        <target>{outcome, select, completed {All steps of the removal you started are finished for this hospital:} other {A step of the removal you started failed for this hospital:}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished06" resname="hospital_data_removal.finished.email.highlight_label">
+        <source>hospital_data_removal.finished.email.highlight_label</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished07" resname="hospital_data_removal.finished.email.highlight">
+        <source>hospital_data_removal.finished.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished08" resname="hospital_data_removal.finished.email.action">
+        <source>hospital_data_removal.finished.email.action</source>
+        <target>Show the removal</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

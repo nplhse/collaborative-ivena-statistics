@@ -1,0 +1,29 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'hospital_data_removal.run.title'|trans({}, 'allocation') }} - {{ run.hospital.name }} - {{ parent() }}{% endblock %}
+
+{% block page_content %}
+    <twig:Card>
+        <div class="d-flex align-items-start gap-3 mb-3">
+            <span class="avatar avatar-lg bg-red-lt text-red flex-shrink-0">
+                <twig:ux:icon name="tabler:trash" style="height: 1.75em;" aria-hidden="true" />
+            </span>
+            <div>
+                <h2 class="fw-bold mb-1">{{ 'hospital_data_removal.run.title'|trans({}, 'allocation') }}</h2>
+                <div class="list-inline list-inline-dots text-secondary">
+                    <span class="list-inline-item">
+                        <twig:ux:icon name="tabler:building-hospital" width="1em" height="1em" aria-hidden="true" />
+                        {{ run.hospital.name }}
+                    </span>
+                    <span class="list-inline-item">{{ 'hospital_data_removal.run.requested_at'|trans({date: run.requestedAt|format_datetime('medium', 'short')}, 'allocation') }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div data-controller="hospital-data-removal-progress"
+             data-hospital-data-removal-progress-url-value="{{ path('app_hospital_data_removal_run_progress', {id: run.id}) }}"
+             data-action="turbo:frame-load->hospital-data-removal-progress#loaded">
+            {{ include('@Allocation/hospitals/data_removal/_progress.html.twig') }}
+        </div>
+    </twig:Card>
+{% endblock %}

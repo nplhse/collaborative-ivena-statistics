@@ -48,6 +48,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Removal of a hospital's data (#1539, ADR 052 section 9). Two hospitals "A" and "B" in the same dispatch area, each
@@ -214,6 +215,7 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
             $container->get(AuditContext::class),
             $container->get(ClockInterface::class),
             $container->get(HospitalDataRemovalProgress::class),
+            $container->get(EventDispatcherInterface::class),
             [$failing],
         );
 
@@ -232,6 +234,11 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertTrue($this->reload((int) $a->getId())->isDataRemovalPending(), 'the hospital stays blocked until the removal succeeds');
         $metadata = json_decode((string) $this->connection->fetchOne("SELECT metadata FROM audit_log WHERE intent = 'hospital.data_removed'"), true);
         self::assertSame(['routine_version' => 1, 'outcome' => 'failed', 'failed_step' => 'imports'], $metadata['intent_metadata']);
+        self::assertSame(
+            [['recipient_id' => $admin->getId(), 'parameters' => '{"hospitalName":"'.$a->getName().'","outcome":"failed"}']],
+            $this->connection->fetchAllAssociative("SELECT recipient_id, parameters FROM notification WHERE type = 'hospital_data_removal.finished'"),
+            'the person who started it is told that it failed',
+        );
     }
 
     public function testAMessageForAHospitalWithoutPendingRemovalChangesNothing(): void

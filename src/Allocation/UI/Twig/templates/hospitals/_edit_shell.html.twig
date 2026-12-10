@@ -10,6 +10,11 @@
                             {label: 'hospital.edit.participation'|trans({}, 'allocation'), url: path('app_hospitals_edit_participation', {id: hospital.id}), active: activeSection == 'participation', group: editTitle},
                             {label: 'label.hospital.address_information'|trans({}, 'messages'), url: path('app_hospitals_edit_address', {id: hospital.id}), active: activeSection == 'address', group: editTitle},
                         ] %}
+                        {% if is_granted(constant('App\\Allocation\\Application\\Security\\HospitalDataRemovalAttribute::REMOVE'), hospital) %}
+                            {% set editNavItems = editNavItems|merge([
+                                {label: 'hospital_data_removal.nav'|trans({}, 'allocation'), url: path('app_hospitals_edit_data_removal', {id: hospital.id}), active: activeSection == 'data_removal', group: editTitle},
+                            ]) %}
+                        {% endif %}
                         {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_ACCESS_GRANTS'), hospital) %}
                             {% set accessTitle = 'label.hospital.manage_access'|trans({}, 'messages') %}
                             {% set editNavItems = editNavItems|merge([

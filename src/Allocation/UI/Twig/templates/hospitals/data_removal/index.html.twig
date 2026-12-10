@@ -1,0 +1,98 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'hospital_data_removal.title'|trans({}, 'allocation') }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+    {{ include('@Allocation/hospitals/_hospital_edit_page_header.html.twig') }}
+{% endblock %}
+
+{% block page_body %}
+    {% embed '@Allocation/hospitals/_edit_shell.html.twig' with {
+        hospital: hospital,
+        activeSection: 'data_removal',
+        preview: preview,
+        lastRun: lastRun,
+        form: form,
+    } %}
+        {% block edit_card_title %}{{ 'hospital_data_removal.title'|trans({}, 'allocation') }}{% endblock %}
+        {% block edit_content %}
+            <p data-test="hospital-data-removal-purpose">{{ 'hospital_data_removal.purpose'|trans({}, 'allocation') }}</p>
+
+            {% if hospital.dataRemovalPending %}
+                <div class="alert alert-warning mb-0" role="alert" data-test="hospital-data-removal-pending">
+                    {{ 'hospital_data_removal.pending'|trans({}, 'allocation') }}
+                    {% if lastRun and is_granted(constant('App\\Allocation\\Application\\Security\\HospitalDataRemovalAttribute::VIEW_RUN'), lastRun) %}
+                        <a href="{{ path('app_hospital_data_removal_run', {id: lastRun.id}) }}" class="alert-link">{{ 'hospital_data_removal.action.show_progress'|trans({}, 'allocation') }}</a>
+                    {% endif %}
+                </div>
+            {% else %}
+                {% if hospital.dataRemovedAt %}
+                    <div class="alert alert-info" role="status" data-test="hospital-data-removal-last">
+                        {{ 'hospital_data_removal.removed_at'|trans({date: hospital.dataRemovedAt|format_datetime('medium', 'short')}, 'allocation') }}
+                        {% if lastRun and is_granted(constant('App\\Allocation\\Application\\Security\\HospitalDataRemovalAttribute::VIEW_RUN'), lastRun) %}
+                            <a href="{{ path('app_hospital_data_removal_run', {id: lastRun.id}) }}" class="alert-link">{{ 'hospital_data_removal.action.show_report'|trans({}, 'allocation') }}</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <h4>{{ 'hospital_data_removal.preview.title'|trans({}, 'allocation') }}</h4>
+                {% if preview is empty %}
+                    <p class="text-secondary" data-test="hospital-data-removal-preview-empty">{{ 'hospital_data_removal.preview.empty'|trans({}, 'allocation') }}</p>
+                {% else %}
+                    <div class="row row-cards mb-3" data-test="hospital-data-removal-preview">
+                        {% for key, counts in preview %}
+                            <div class="col-sm-6 col-lg-4" data-step-key="{{ key }}">
+                                <div class="fw-medium">{{ ('hospital_data_removal.step.' ~ key)|trans({}, 'allocation') }}</div>
+                                {{ include('@Allocation/hospitals/data_removal/_counts.html.twig', {counts: counts}) }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <h4>{{ 'hospital_data_removal.keeps.title'|trans({}, 'allocation') }}</h4>
+                <ul data-test="hospital-data-removal-keeps">
+                    <li>{{ 'hospital_data_removal.keeps.hospital'|trans({}, 'allocation') }}</li>
+                    <li>{{ 'hospital_data_removal.keeps.audit'|trans({}, 'allocation') }}</li>
+                    <li>{{ 'hospital_data_removal.keeps.outside'|trans({}, 'allocation') }}</li>
+                </ul>
+
+                <div data-controller="hospital-data-removal"
+                     data-hospital-data-removal-hospital-name-value="{{ hospital.name }}">
+                {{ form_start(form, {attr: {
+                    id: 'hospital-data-removal-form',
+                    'data-test': 'hospital-data-removal-form',
+                    'data-hospital-data-removal-target': 'form',
+                }}) }}
+                    <div class="alert alert-danger mb-0" role="alert" data-test="hospital-data-removal-safety">
+                        <h4 class="alert-title text-danger d-flex align-items-center gap-2">
+                            <twig:ux:icon name="tabler:alert-triangle" class="icon" aria-hidden="true" />
+                            {{ 'hospital_data_removal.safety.title'|trans({}, 'allocation') }}
+                        </h4>
+                        <p>{{ 'hospital_data_removal.safety.text'|trans({}, 'allocation') }}</p>
+                        {{ form_row(form.confirmName, {attr: {
+                            'data-hospital-data-removal-target': 'name',
+                            'data-action': 'input->hospital-data-removal#update',
+                        }}) }}
+                        <button class="btn btn-danger" type="button" data-bs-toggle="modal" data-bs-target="#hospital-data-removal-modal" data-hospital-data-removal-target="submit">{{ 'hospital_data_removal.action.submit'|trans({}, 'allocation') }}</button>
+                    </div>
+                {{ form_end(form) }}
+
+                <twig:Modal id="hospital-data-removal-modal" :title="'hospital_data_removal.modal.title'|trans({}, 'allocation')" size="sm" :scrollable="false"
+                            data-action="show.bs.modal->hospital-data-removal#prepare"
+                            data-test="hospital-data-removal-modal">
+                    <div class="modal-body">
+                        <p class="mb-0">{{ 'hospital_data_removal.modal.text'|trans({hospitalName: hospital.name}, 'allocation') }}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">{{ 'action.cancel'|trans({}, 'messages') }}</button>
+                        <button type="submit" form="hospital-data-removal-form" class="btn btn-danger">{{ 'hospital_data_removal.action.submit'|trans({}, 'allocation') }}</button>
+                    </div>
+                </twig:Modal>
+                </div>
+            {% endif %}
+        {% endblock %}
+        {% block edit_footer %}
+            <a class="btn btn-link" href="{{ path('app_explore_hospital_show', {publicId: hospital.publicId}) }}">{{ 'label.hospital.back_to_profile'|trans({}, 'messages') }}</a>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

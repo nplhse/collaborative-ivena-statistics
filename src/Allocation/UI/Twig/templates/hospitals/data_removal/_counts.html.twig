@@ -1,0 +1,8 @@
+{# Rows per item of one step: a translated label where there is one, the item key otherwise (plugin items). #}
+<ul class="list-unstyled small text-secondary mb-0">
+    {% for item, count in counts %}
+        {% set labelKey = 'hospital_data_removal.item.' ~ item %}
+        {% set label = labelKey|trans({}, 'allocation') %}
+        <li>{{ label == labelKey ? item|replace({_: ' '}) : label }}: {{ count|format_number }}</li>
+    {% endfor %}
+</ul>
