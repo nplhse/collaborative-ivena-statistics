@@ -87,4 +87,4 @@ that part is the same in every tool.
   instead of a "Cancel". The page header carries only context links and "Reopen", in its "More" menu below `xl`.
 - **Feedback (#1402):** the pages use `<twig:Alert>` for notices, also for the swap proposal on the allocation page of
   the match review (info, without icon), and `<twig:EmptyState>` for empty lists (no snapshot and no problem area in
-  the plausibility table; the assignment conflicts follow with their DataTable).
+  the plausibility table); the DataTable lists, such as the assignment conflicts, use the DataTable's own empty state.
