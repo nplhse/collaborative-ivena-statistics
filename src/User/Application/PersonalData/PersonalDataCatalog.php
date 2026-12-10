@@ -81,6 +81,7 @@ final class PersonalDataCatalog
         'saved_view_changes' => 'contributions',
 
         'hospital_changes' => 'decisions',
+        'hospital_data_removals' => 'decisions',
         'access_grants_given' => 'decisions',
         'assignment_decisions' => 'decisions',
         'feedback_handling' => 'decisions',
@@ -137,6 +138,7 @@ final class PersonalDataCatalog
         'saved_explorer_view.updated_by_id' => 'saved_view_changes',
         'hospital.created_by_id' => 'hospital_changes',
         'hospital.updated_by_id' => 'hospital_changes',
+        'hospital_data_removal_run.requested_by_id' => 'hospital_data_removals',
         'hospital_access_grant.created_by_id' => 'access_grants_given',
         'hospital_access_grant.updated_by_id' => 'access_grants_given',
         'encounter_access_grant.created_by_id' => 'access_grants_given',

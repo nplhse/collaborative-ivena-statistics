@@ -1,0 +1,72 @@
+# Removing a hospital's data
+
+A hospital that leaves the project can ask for its data to be deleted. The removal deletes all data of the hospital;
+the hospital row itself stays, because its existence is public ([ADR 052](../02-architecture/decisions/052-account-removal-by-pseudonymisation-in-place.md),
+section 9, #1539). It cannot be undone.
+
+## Starting it
+
+```bash
+php bin/console app:hospital:remove-data <hospital-id>            # preview: rows per step
+php bin/console app:hospital:remove-data <hospital-id> --apply    # asks for the hospital's name, then queues it
+```
+
+The administrators and the hospital's responsible person will also start it from the hospital page (danger zone,
+follow-up pull request of #1539).
+
+Starting it changes the hospital at once:
+
+- it no longer participates and has no responsible person;
+- uploads are refused, also for administrators (`hospital.data_removal_requested_at` is set).
+
+The data is removed by a worker (`RemoveHospitalDataMessage` on `async_priority_low`). A run
+(`hospital_data_removal_run`) records who started it and the state of each step (pending, running, waiting,
+completed with the rows removed, failed), so that person and the administrators can follow it like an import (page:
+follow-up pull request of #1539). While an import of the hospital is still running, its step waits and the job
+retries; a retry skips the steps that finished. When it has finished:
+
+- `hospital.data_removed_at` is set and the request time is cleared, so the hospital could take part again later;
+- the audit entry `hospital.data_removed` records the rows per step, the routine version and the outcome
+  ([audit-log.md](audit-log.md)).
+
+A failed step is recorded with the outcome `failed` and the step name. The message then stays in the failure
+transport ([messenger-monitoring.md](messenger-monitoring.md)). Every step can run again, so retrying the message
+finishes the removal.
+
+## What is removed
+
+The participants run in this order ([extension points](../02-architecture/extension-points.md#hospital-data-removal-participants)):
+
+| Step | Removes |
+|------|---------|
+| `encounters` | encounter imports (attaching schemas first, as the key change), plugin data (ED visit: validation samples, matches, carry-overs, visits), encounters, pending assignments, decisions, key state, encounter grants |
+| `imports` | every other import with its allocations, MCI cases, closures, projection rows, rejects, source and reject files, batch run items |
+| `allocation` | allocations, MCI cases and closures without an import, hospital access grants, hospital assignment requests |
+| `engagement` | upload reminder dispatches |
+| `notifications` | notifications scoped to the hospital, naming its id or referring to it (`hospital:<id>`) |
+| `statistics` | the hospital's projection rows and closure analysis and volume rows; then the overview materialized views are refreshed (or deferred) and the closure volume cache is cleared |
+| `user` | confirmations of the upload authority for the hospital |
+| `kpi` | recomputes the daily KPIs of every day the hospital had KPIs, platform totals included |
+
+The audit entries stay. Those about the deleted grants, requests, reminders, upload authorities and imports lose
+their `changes`; action, entity, time, actor and outcome stay.
+
+## Beyond the database
+
+| Place | Assessment |
+|-------|------------|
+| Import source files and rejected rows (`var/imports`, `var/imports/rejects`), encounter upload files | deleted with each import (`ImportFileStorage`) |
+| Pending uploads (`PendingImportUploadStore`) | stored per user, not per hospital; expire on their own (`PurgePendingImportUploadsMessage`) |
+| Research exports (`var/research/exports`) | aggregates; the hospital column is checked against the minimum and not written. Archives expire after 7 days. Exports that were already released and downloaded are outside the platform |
+| Caches | projection results and list counts are keyed by table write versions and recompute after the deletion; the hospital data status cache is invalidated per hospital; the closure volume cache is cleared. Without Redis this is `cache.app` on disk, with Redis the same pools there |
+| Messenger messages (`messenger_messages`, failure transport) | import, encounter and rebuild messages that still refer to a deleted import find no import and end without writing. Uploads are refused while the removal runs, so no new import messages for the hospital appear |
+| Monitoring (`job_run.hospital_id`) | operational record of scheduled jobs with the id only; stays |
+| Sentry (ADR 034) | `send_default_pii: false`; events can name the hospital in a context. They cannot be removed from the platform; delete them in Sentry if needed, otherwise they expire with the Sentry retention |
+| Backups (ADR 038) | stay until the backup retention ends (planned: up to 90 days). A restore re-runs no removal; restore only with the removal in mind |
+| Saved explorer views of users that filter on the hospital | stay; they show no data for it any more |
+
+## Effect on statistics
+
+The hospital's allocations, closures and KPIs leave every statistic: populations, numerators and denominators no
+longer contain them, for every period. Comparison groups are recomputed from the remaining hospitals; a group that
+falls below the minimum of three hospitals is hidden by the existing rules. Released data extracts are not changed.

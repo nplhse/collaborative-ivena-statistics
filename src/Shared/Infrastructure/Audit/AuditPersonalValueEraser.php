@@ -64,6 +64,26 @@ final readonly class AuditPersonalValueEraser
     }
 
     /**
+     * Empties `changes` of the entries about these entities, which were deleted (hospital data removal, ADR 052
+     * section 9). Action, entity, time, actor and outcome stay.
+     *
+     * @param class-string     $entityClass
+     * @param list<int|string> $entityIds
+     */
+    public function clearChangesOfEntities(string $entityClass, array $entityIds): void
+    {
+        foreach (array_chunk(array_map(strval(...), $entityIds), 1000) as $chunk) {
+            $this->connection->executeStatement(
+                \sprintf(
+                    "UPDATE audit_log SET changes = '[]' WHERE entity_class = ? AND entity_id IN (%s) AND changes::text NOT IN ('[]', '{}')",
+                    implode(', ', array_fill(0, \count($chunk), '?')),
+                ),
+                [$entityClass, ...$chunk],
+            );
+        }
+    }
+
+    /**
      * Sets `old` and `new` of a field to `null` in the entries of an entity class where either equals the value.
      *
      * @param class-string $entityClass

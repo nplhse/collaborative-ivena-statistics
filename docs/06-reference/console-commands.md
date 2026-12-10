@@ -51,7 +51,7 @@ only shows what it would do and changes nothing unless `--apply` is given.
 - The preview shows the scope and, where the service can compute it without writing, the counts. It ends with a
   `Dry run: …` note that names `--apply`. A preview exits with `0`.
 - `--apply` never skips validation: invalid options and failed checks stop the command with or without it.
-- Commands that ask before something destructive (`app:backup:restore`, `app:dev:reset-operational-data`) still ask
+- Commands that ask before something destructive (`app:backup:restore`, `app:dev:reset-operational-data`, `app:hospital:remove-data`) still ask
   with `--apply`; with `--no-interaction`, `--apply` counts as the confirmation. `app:demo:hospital:create` asks
   interactively and writes without asking with `--apply`; with `--no-interaction` and without `--apply` it only shows
   the summary.
@@ -164,6 +164,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 
 | Command | Purpose |
 |---|---|
+| `app:hospital:remove-data <id>` | Remove all data of a hospital; the hospital row stays, no longer participates and loses its responsible person (#1539). Previews the rows per step; with `--apply` it asks for the hospital's name (with `--no-interaction`, `--apply` counts as the confirmation) and queues the removal. See [hospital-data-removal.md](../05-operations/hospital-data-removal.md). |
 | `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use), with `--apply`; without it the command only counts the rows. After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
 
 ### Geographic data
