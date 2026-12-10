@@ -131,6 +131,22 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     }
 
     /**
+     * Progress of the list (#1402): open conflicts plus the records decided in the decision log. Two open
+     * conflicts: 0 of 2; one assigned: 1 of 2 (50 %); the other left unassigned for now: 2 of 2 (100 %).
+     */
+    public function testTheListShowsHowManyConflictsAreDecided(): void
+    {
+        $this->pendingStay('BC', 'stay|4');
+        $this->assertProgress($this->listPage(), 0, 2, '0%');
+
+        $this->client->submit($this->assignForm($this->conflictPage(), 'B'));
+        $this->assertProgress($this->listPage(), 1, 2, '50%');
+
+        $this->client->submit($this->deferForm($this->conflictPage()));
+        $this->assertProgress($this->listPage(), 2, 2, '100%');
+    }
+
+    /**
      * The detail page (#1402): the stay compared with the chosen case B, the stay's own fields from the test bundle
      * (extension point `encounter.pending_record_details`), the candidates on the right, the decisions in the bar.
      */
@@ -324,6 +340,17 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertSame(0, $this->decisionCount(), 'The old form decides nothing.');
         self::assertSame($this->encounters['B'], $this->stayEncounter(), 'The targeted retry attached the stay to B, its only candidate now.');
         self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'), 'The conflict cannot stay open.');
+    }
+
+    private function assertProgress(Crawler $crawler, int $decided, int $conflicts, string $share): void
+    {
+        $progress = $crawler->filter('[data-test="encounter-assignment-progress"]');
+        self::assertSame([(string) $decided, (string) $conflicts], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertStringContainsString(\sprintf('%d of %d conflicts decided', $decided, $conflicts), $progress->text());
+        self::assertSame($share, trim($progress->filter('[data-test="encounter-assignment-progress-share"]')->text()));
+        // What counts as decided shows on mouseover only, not as text on the card.
+        self::assertStringStartsWith('Decided: assigned to a case', (string) $progress->filter('[data-test="encounter-assignment-progress-help"]')->attr('title'));
+        self::assertStringNotContainsString('Decided:', $progress->text());
     }
 
     private function listPage(): Crawler

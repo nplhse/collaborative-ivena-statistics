@@ -1,8 +1,18 @@
-{# Summary of one validation sample for the narrow column (#1057): per stratum a data grid with one entry per score band. Expects `report` (ValidationReport). #}
+{# Summary of one validation sample for the narrow column (#1057): per stratum a data grid with one entry per score band, each with a stacked bar of its outcomes (#1402). Expects `report` (ValidationReport). #}
 {% macro entry(row, title) %}
     <div class="datagrid-item" data-test="report-{{ row.stratum.value }}{{ row.band ? '-' ~ row.band }}">
         <div class="datagrid-title">{{ title }}</div>
         <div class="datagrid-content">
+            {# The row's cases by outcome as one stacked bar, in the colours of the donut above (#1402). #}
+            {% set colors = constant('Cois\\Plugin\\EdVisit\\Application\\Validation\\ValidationReportRow::OUTCOME_COLORS') %}
+            {# An empty track for an entry without cases keeps the entries of a block aligned. #}
+            <div class="progress progress-sm mb-2" data-test="report-bar">
+                {% if row.sampled > 0 %}
+                    {% for key, value in row.breakdown()|filter(v => v > 0) %}
+                        <div class="progress-bar" style="width: {{ (value / row.sampled * 100)|round(1) }}%; background-color: {{ colors[key] }}" title="{{ ('encounter.validation.outcome.' ~ key)|trans({}, 'encounter') }}: {{ value }}" data-key="{{ key }}" data-value="{{ value }}"></div>
+                    {% endfor %}
+                {% endif %}
+            </div>
             {% if row.share %}
                 <span class="h3 mb-0" data-test="report-share-value">{{ row.share.share|format_percent_number({fraction_digit: 0}) }}</span>
                 <span class="text-secondary small">{{ row.share.lower|format_percent_number({fraction_digit: 0}) }}–{{ row.share.upper|format_percent_number({fraction_digit: 0}) }}</span>

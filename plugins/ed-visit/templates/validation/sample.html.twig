@@ -28,6 +28,14 @@
 {% endblock %}
 
 {% block page_content %}
+    {{ include('@Shared/tools/_progress.html.twig', {
+        done: judged_count,
+        total: item_count,
+        label: 'encounter.validation.progress'|trans({judged: judged_count, cases: item_count}, 'encounter'),
+        help: 'encounter.validation.progress_help'|trans({}, 'encounter'),
+        test_id: 'encounter-validation-progress',
+    }) }}
+
     <div class="row row-cards">
         {# Cases on the left, the summary on the right; on small screens the summary follows the cases. #}
         <div class="col-lg-8">
@@ -53,6 +61,21 @@
             </div>
         </div>
         <div class="col-lg-4">
+            {# The sample's cases by outcome on top, as the overall status of the other tool pages (#1402). #}
+            {% set colors = constant('Cois\\Plugin\\EdVisit\\Application\\Validation\\ValidationReportRow::OUTCOME_COLORS') %}
+            {% set segments = [] %}
+            {% for key, value in report.breakdown() %}
+                {% set segments = segments|merge([{key: key, value: value, color: colors[key], label: ('encounter.validation.outcome.' ~ key)|trans({}, 'encounter')}]) %}
+            {% endfor %}
+            <div class="mb-3">
+                {{ include('@Shared/tools/_status_card.html.twig', {
+                    segments: segments,
+                    total_label: 'encounter.validation.pool.cases'|trans({}, 'encounter'),
+                    help: null,
+                    empty_text: 'encounter.validation.no_items'|trans({}, 'encounter'),
+                    test_id: 'encounter-validation-outcomes',
+                }) }}
+            </div>
             <div class="card" data-test="encounter-validation-sample-report">
                 <div class="card-header">
                     <h3 class="card-title">{{ 'encounter.validation.report_title'|trans({}, 'encounter') }}</h3>

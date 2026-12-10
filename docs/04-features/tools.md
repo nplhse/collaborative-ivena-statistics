@@ -104,5 +104,9 @@ that part is the same in every tool.
   the period decided, that is linked automatically or by confirmation, or without link and open proposal after a
   person rejected a pair (`MatchReviewReaderInterface::progress()`). Indication review: raw indications reviewed,
   that is matched, not matchable or ignored; unreviewed ones and proposals waiting for approval are open
-  (`IndicationRawOccurrenceQuery::reviewProgress()`). The validation shows its progress per sample ("x of y
-  judged").
+  (`IndicationRawOccurrenceQuery::reviewProgress()`). Validation: cases of the sample judged, any verdict including
+  unclear, above the sample's cases. Assignment conflicts: conflicts of the hospital decided, that is records with a
+  decision in `encounter_assignment_decision` (assigned or left unassigned for now) that are not open again; the total
+  adds the open conflicts, and conflicts the import resolved by itself do not count
+  (`AssignmentConflictReaderInterface::progressOf()`). All four use the same card; what counts as done is not
+  written on it but shows on mouseover (and keyboard focus) of an info icon next to the label.

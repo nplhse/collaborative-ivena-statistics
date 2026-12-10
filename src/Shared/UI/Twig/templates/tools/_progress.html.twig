@@ -1,16 +1,21 @@
 {#
     Progress of a tool's worklist (#1402): "x of y done" with a bar and the share, above the list.
-    Expects `done`, `total`, `label` (the translated "x of y …" text) and `test_id`; `help` is optional.
+    Expects `done`, `total`, `label` (the translated "x of y …" text) and `test_id`; the optional `help` (what counts
+    as done) shows on mouseover and keyboard focus of an info icon next to the label, not as text on the card.
 #}
 <div class="card mb-3" data-test="{{ test_id }}" data-done="{{ done }}" data-total="{{ total }}">
     <div class="card-body py-2 d-flex flex-wrap align-items-center gap-3">
-        <span class="fw-medium text-nowrap">{{ label }}</span>
+        <span class="fw-medium text-nowrap">
+            {{ label }}
+            {% if help|default(null) %}
+                <span class="text-secondary ms-1" title="{{ help }}" aria-label="{{ help }}" role="img" tabindex="0" data-test="{{ test_id }}-help"><twig:ux:icon name="tabler:info-circle" class="icon" /></span>
+            {% endif %}
+        </span>
         {% if total > 0 %}
             <div class="progress progress-sm" style="flex: 1 1 8rem; width: auto; min-width: 8rem" role="img" aria-label="{{ (done / total)|format_percent_number({fraction_digit: 0}) }}">
                 <div class="progress-bar bg-green" style="width: {{ (done / total * 100)|round(1) }}%"></div>
             </div>
             <span class="text-secondary text-nowrap" data-test="{{ test_id }}-share">{{ (done / total)|format_percent_number({fraction_digit: 0}) }}</span>
         {% endif %}
-        {% if help|default(null) %}<span class="text-secondary small w-100">{{ help }}</span>{% endif %}
     </div>
 </div>

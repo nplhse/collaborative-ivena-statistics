@@ -204,6 +204,23 @@ final readonly class AssignmentConflictQuery implements AssignmentConflictReader
     }
 
     #[\Override]
+    public function progressOf(int $hospitalId): array
+    {
+        $decided = (int) $this->connection->fetchOne(
+            "SELECT COUNT(DISTINCT (d.exchange_schema, d.record_id))
+               FROM encounter_assignment_decision d
+              WHERE d.hospital_id = ?
+                AND NOT EXISTS (
+                    SELECT 1 FROM encounter_pending_assignment p
+                     WHERE p.exchange_schema = d.exchange_schema AND p.record_id = d.record_id AND p.status = 'open'
+                )",
+            [$hospitalId],
+        );
+
+        return ['conflicts' => $this->countOf($hospitalId) + $decided, 'decided' => $decided];
+    }
+
+    #[\Override]
     public function countDeferredOf(int $hospitalId): int
     {
         return (int) $this->connection->fetchOne(

@@ -1105,6 +1105,50 @@
         <source>encounter.review.progress_help</source>
         <target>Entschieden: automatisch oder per Bestätigung verknüpft, oder eine Person hat ein Paar abgelehnt und kein Vorschlag ist offen.</target>
       </trans-unit>
+      <trans-unit id="Enc6F6A3FCC" resname="encounter.assignment.progress">
+        <source>encounter.assignment.progress</source>
+        <target>{decided} von {conflicts, plural, one {# Konflikt} other {# Konflikten}} entschieden</target>
+      </trans-unit>
+      <trans-unit id="Enc1118615B" resname="encounter.assignment.progress_help">
+        <source>encounter.assignment.progress_help</source>
+        <target>Entschieden: einem Fall zugeordnet oder vorerst nicht zugeordnet. Konflikte, die der Import selbst aufgelöst hat, zählen nicht.</target>
+      </trans-unit>
+      <trans-unit id="EncE2CD5F1A" resname="encounter.validation.progress">
+        <source>encounter.validation.progress</source>
+        <target>{judged} von {cases, plural, one {# Fall} other {# Fällen}} beurteilt</target>
+      </trans-unit>
+      <trans-unit id="Enc506696F7" resname="encounter.validation.progress_help">
+        <source>encounter.validation.progress_help</source>
+        <target>Beurteilt: jedes Urteil, auch unklar. Übersprungene Fälle bleiben offen.</target>
+      </trans-unit>
+      <trans-unit id="Enc5328F4E1" resname="encounter.validation.outcome.correct">
+        <source>encounter.validation.outcome.correct</source>
+        <target>Richtig</target>
+      </trans-unit>
+      <trans-unit id="Enc7B3B400A" resname="encounter.validation.outcome.wrong_other">
+        <source>encounter.validation.outcome.wrong_other</source>
+        <target>Falsch, anderer Besuch</target>
+      </trans-unit>
+      <trans-unit id="Enc843EEC27" resname="encounter.validation.outcome.wrong_no_partner">
+        <source>encounter.validation.outcome.wrong_no_partner</source>
+        <target>Falsch, kein Partner</target>
+      </trans-unit>
+      <trans-unit id="Enc7ED47019" resname="encounter.validation.outcome.missed">
+        <source>encounter.validation.outcome.missed</source>
+        <target>Verpasst</target>
+      </trans-unit>
+      <trans-unit id="Enc684A7C6C" resname="encounter.validation.outcome.no_counterpart">
+        <source>encounter.validation.outcome.no_counterpart</source>
+        <target>Ohne Gegenstück</target>
+      </trans-unit>
+      <trans-unit id="Enc681DD58B" resname="encounter.validation.outcome.unclear">
+        <source>encounter.validation.outcome.unclear</source>
+        <target>Unklar</target>
+      </trans-unit>
+      <trans-unit id="Enc283E8013" resname="encounter.validation.outcome.open">
+        <source>encounter.validation.outcome.open</source>
+        <target>Offen</target>
+      </trans-unit>
       <trans-unit id="Enc2E9A78BB" resname="encounter.review.no_hospitals">
         <source>encounter.review.no_hospitals</source>
         <target>Sie dürfen für kein Krankenhaus Verknüpfungen prüfen. Die verantwortliche Person des Krankenhauses kann den Behandlungsdaten-Zugriff „Verknüpfungen prüfen“ vergeben.</target>

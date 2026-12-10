@@ -122,6 +122,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSame(['0 of 1 judged', '1 in period'], $this->reportCells($crawler, 'report-unlinked_visit', ['progress', 'population']));
         // The cases of the new sample, in a DataTable (#1402).
         self::assertCount(4, $crawler->filter('[data-test="encounter-validation-items"] [data-testid="encounter-validation-item"]'));
+        // Progress above the cases, as in the other worklists (#1402): 0 of 4 judged.
+        $this->assertSampleProgress($crawler, 0, 4, '0%');
         // Drawing changes no link.
         self::assertSame($before, $this->matchRows($this->hospital));
         // The data pool of the validation counts the sample: 1 sample, 4 cases, 0 judged, 4 open, drawn today.
@@ -180,6 +182,18 @@ final class MatchValidationControllerTest extends WebTestCase
         $crawler = $this->verdict($crawler, 'no_partner');
         self::assertStringEndsWith($this->validationUrl().'/'.$this->sample()->getId(), $this->client->getRequest()->getUri());
         self::assertSelectorTextContains('.alert-info', 'Every case of the sample has a verdict');
+        $this->assertSampleProgress($crawler, 4, 4, '100%');
+        // The donut on the right counts every case once by outcome (#1402): the automatic link correct, the proposal
+        // wrong without partner, both unlinked cases without counterpart.
+        self::assertSame(
+            ['correct' => '1', 'wrong_other' => '0', 'wrong_no_partner' => '1', 'missed' => '0', 'no_counterpart' => '2', 'unclear' => '0', 'open' => '0'],
+            array_combine(
+                ['correct', 'wrong_other', 'wrong_no_partner', 'missed', 'no_counterpart', 'unclear', 'open'],
+                array_map(static fn (string $key): string => trim($crawler->filter('[data-test="encounter-validation-outcomes-'.$key.'"] .fw-medium')->text()), ['correct', 'wrong_other', 'wrong_no_partner', 'missed', 'no_counterpart', 'unclear', 'open']),
+            ),
+        );
+        // Each entry of the report has a stacked bar of its outcomes; the proposal's one case is wrong without partner.
+        self::assertSame(['wrong_no_partner'], $crawler->filter('[data-test="report-proposal-0.70–0.90"] [data-test="report-bar"] .progress-bar')->each(static fn (Crawler $bar): string => (string) $bar->attr('data-key')));
 
         // Verdicts and share per entry; "wrong" is split into another visit and no partner.
         self::assertSame(['1 correct · 0 wrong, other visit · 0 wrong, no partner', '100%'], $this->reportCells($crawler, 'report-automatic-0.90–0.99', ['counts', 'share-value']));
@@ -756,5 +770,13 @@ final class MatchValidationControllerTest extends WebTestCase
         return array_values($this->client->getCrawler()->filter('[data-testid="encounter-pool-row"]')->each(
             static fn (Crawler $row): array => array_values($row->filter('td .data-table-cell__value')->each(static fn (Crawler $cell): string => trim($cell->text()))),
         ));
+    }
+
+    private function assertSampleProgress(Crawler $crawler, int $judged, int $cases, string $share): void
+    {
+        $progress = $crawler->filter('[data-test="encounter-validation-progress"]');
+        self::assertSame([(string) $judged, (string) $cases], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertStringContainsString(\sprintf('%d of %d cases judged', $judged, $cases), $progress->text());
+        self::assertSame($share, trim($progress->filter('[data-test="encounter-validation-progress-share"]')->text()));
     }
 }

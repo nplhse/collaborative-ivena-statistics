@@ -283,6 +283,12 @@ page compares only what the import asked for. The decisions:
   records are listed read only in the tab "Left unassigned for now" of the list, with reviewer and time; there
   is no action to reopen them.
 
+Above its tabs the list shows the progress of the hospital (#1402): "x of y conflicts decided". Decided are the
+records with a decision in `encounter_assignment_decision` that are not open again (an assigned record's pending row
+is gone, a deferred one has status `deferred`); the total adds the open conflicts. Conflicts the import resolved by
+itself have no decision and do not count (`AssignmentConflictReaderInterface::progressOf()`; example in
+`AssignmentConflictDecisionControllerTest`: 0 of 2, 1 of 2 after an assignment, 2 of 2 after deferring).
+
 Both actions re-check the conflict before deciding: under the encounter hospital lock they reload the
 record and run the assignment again. If the kind or the candidate set (compared as an unordered set)
 differs from what the reviewer saw, nothing is decided and the page shows the current state with a
@@ -933,8 +939,12 @@ samples (DataTable) and the two reports below; right the overall status (donut o
 samples, the same counts as the hospital's row in the data pool) and the related tools. Drawing a sample is the
 page's primary action and has its own page (`/tools/encounter-review/{hospital}/validation/new`, route
 `app_tools_encounter_validation_new`; a `from`/`to` query carries over as the default period); after drawing, the
-new sample opens. The sample page lists its cases in a DataTable (position, stratum with band and score, case,
-verdict) next to its summary.
+new sample opens. The sample page shows its progress above the cases ("x of y cases judged", any verdict including
+unclear; skipped cases stay open) and lists its cases in a DataTable (position, stratum with band and score, case,
+verdict). On the right a donut counts every case of the sample once by outcome (correct, wrong with another visit,
+wrong without partner, missed, without counterpart, unclear, open; `ValidationReport::breakdown()`), and in the
+summary below each stratum and band has a stacked bar of the same outcomes in the same colours, above its share and
+interval.
 
 **Sample** (`MatchValidator::draw()`, populations from `ValidationSampleQuery`): for a period (whole days,
 at most 92, period rules as in the review) up to *n* cases per cell (default 20,
