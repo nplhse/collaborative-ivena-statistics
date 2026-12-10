@@ -255,9 +255,11 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertSame($caseFile, $link->attr('href'));
         self::assertSame('_blank', $link->attr('target'));
         self::assertStringContainsString('View allocation', $link->text());
-        // #2359: the case file is a related view and sits in the "More" menu; "Leave open" stays in the action row.
+        // #2359: the case file is a related view and sits in the "More" menu; "Leave open" sits left in the
+        // decision bar (#1402).
         self::assertCount(1, $crawler->filter('[data-testid="page-header-more-secondary"] [data-test="encounter-review-case-file"]'));
-        self::assertCount(1, $crawler->filter('.page-header__tools [data-test="encounter-review-leave-open"]'));
+        self::assertCount(1, $crawler->filter('[data-test="encounter-review-actions"] [data-test="encounter-review-leave-open"]'));
+        self::assertCount(0, $crawler->filter('.page-header__tools [data-test="encounter-review-leave-open"]'));
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->allocationUrl($lonely));
         self::assertResponseIsSuccessful();

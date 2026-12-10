@@ -279,8 +279,18 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Indication: Review Raw (444)', $crawler->filter('h2.page-title')->text());
+        // The right column lists the proposed target first, marked and selected (#1402).
+        $candidate = $crawler->filter('[data-test="indication-review-candidates"] [data-test="indication-review-candidate"]')->first();
+        self::assertStringContainsString('Review Norm (444)', $candidate->text());
+        self::assertStringContainsString('Proposed target', $candidate->text());
+        self::assertNotNull($candidate->filter('input')->attr('checked'));
         $buttons = $crawler->filter('#indication-review-actions button')->each(static fn (Crawler $button): string => trim($button->text()));
         self::assertSame([], array_values(array_diff($shown, $buttons)), 'shown');
+        // Ignore in grey, the rejecting decisions in red, approving in green on the right (#1402).
+        self::assertSame(
+            ['btn-outline-secondary', 'btn-outline-danger', 'btn-outline-danger', 'btn-success'],
+            $crawler->filter('#indication-review-actions button')->each(static fn (Crawler $button): string => (string) preg_replace('/^btn (\S+).*$/', '$1', (string) $button->attr('class'))),
+        );
         self::assertSame([], array_values(array_intersect($hidden, $buttons)), 'hidden');
     }
 
@@ -325,6 +335,9 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $client->loginUser($reviewer);
 
         $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        // Reopening sits in the page header's "More" menu; "skip" sits left in the decision bar (#1402).
+        self::assertCount(1, $crawler->filter('#indication-review-actions [data-test="indication-review-skip"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="page-header-more-secondary"] button[name="indication_raw_review[reopen]"]'));
         $client->submit($crawler->selectButton('Reopen for review')->form());
 
         /** @var IndicationRawRepository $repo */
