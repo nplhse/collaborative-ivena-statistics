@@ -28,6 +28,14 @@ interface AdministrativeUserService
     public function demoteFromAdmin(User $user): void;
 
     /**
+     * Rows of other tables that refer to the account, per `table.column` (ADR 052, section 7). An account with history
+     * is not deleted but removed by pseudonymisation.
+     *
+     * @return array<string, int>
+     */
+    public function history(User $user): array;
+
+    /**
      * @throws UserNotDeletableException
      */
     public function delete(User $user): void;

@@ -53,6 +53,9 @@ Credentials that are not stored in the database end with these changes:
 
 ## Settings and personal state (deleted)
 
+These rows are also what a hard delete may take with an account; every other reference is history and blocks it
+(`AccountHistoryQuery::PERSONAL_STATE`, ADR 052 section 7).
+
 | Table | Content | Treatment |
 |-------|---------|-----------|
 | `reset_password_request` | pending password reset tokens | **D** |
