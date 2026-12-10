@@ -2425,10 +2425,6 @@
         <source>encounter.validation.item.gone</source>
         <target>The allocation or visit no longer exists</target>
       </trans-unit>
-      <trans-unit id="Enc18BBE95D" resname="encounter.validation.item.difference">
-        <source>encounter.validation.item.difference</source>
-        <target>Difference</target>
-      </trans-unit>
       <trans-unit id="Enc48903BA3" resname="encounter.validation.item.question_automatic">
         <source>encounter.validation.item.question_automatic</source>
         <target>Do allocation and visit belong together?</target>
@@ -2569,10 +2565,6 @@
         <source>encounter.validation.item.decide.wrong_no_partner</source>
         <target>Wrong – no matching visit</target>
       </trans-unit>
-      <trans-unit id="Enc76AEA171" resname="encounter.validation.item.decide.wrong_other">
-        <source>encounter.validation.item.decide.wrong_other</source>
-        <target>Wrong – another visit fits</target>
-      </trans-unit>
       <trans-unit id="Enc2BF6ECDA" resname="encounter.validation.item.decide.unclear">
         <source>encounter.validation.item.decide.unclear</source>
         <target>Unclear</target>
@@ -2597,18 +2589,6 @@
         <source>encounter.validation.item.decision_note_skip</source>
         <target>“Unclear”: you looked and cannot decide; it counts as judged and is left out of the share. “Skip”: decide later; nothing is recorded, the case stays open and the next open case follows.</target>
       </trans-unit>
-      <trans-unit id="Enc5C08555C" resname="encounter.validation.item.alternatives">
-        <source>encounter.validation.item.alternatives</source>
-        <target>Alternatives ({count})</target>
-      </trans-unit>
-      <trans-unit id="Enc8092B828" resname="encounter.validation.item.alternatives_none">
-        <source>encounter.validation.item.alternatives_none</source>
-        <target>No other candidates in the time window</target>
-      </trans-unit>
-      <trans-unit id="EncCCE458CF" resname="encounter.validation.item.alternatives_hint">
-        <source>encounter.validation.item.alternatives_hint</source>
-        <target>Other candidate visits of the review window, by points. Open a row for the full comparison.</target>
-      </trans-unit>
       <trans-unit id="Enc878D7DAB" resname="encounter.validation.flash.recorded_confirmed">
         <source>encounter.validation.flash.recorded_confirmed</source>
         <target>Verdict saved; the link was confirmed.</target>
@@ -2629,17 +2609,21 @@
         <source>encounter.validation.report.negative_other</source>
         <target>Of which other visit</target>
       </trans-unit>
-      <trans-unit id="EncF523307D" resname="encounter.validation.item.verdict_title">
-        <source>encounter.validation.item.verdict_title</source>
-        <target>Verdict</target>
-      </trans-unit>
       <trans-unit id="Enc68435AF6" resname="encounter.validation.item.options_hint_allocation">
         <source>encounter.validation.item.options_hint_allocation</source>
-        <target>If one of the visits below is this allocation’s patient, choose “Link this visit” there.</target>
+        <target>If one of these visits is this allocation’s patient, select it and choose “Link this visit” below.</target>
       </trans-unit>
       <trans-unit id="EncD9B0B0A5" resname="encounter.validation.item.options_hint_visit">
         <source>encounter.validation.item.options_hint_visit</source>
-        <target>If one of the allocations below belongs to this visit, choose “Link this allocation” there.</target>
+        <target>If one of these allocations belongs to this visit, select it and choose “Link this allocation” below.</target>
+      </trans-unit>
+      <trans-unit id="Enc428D35DB" resname="encounter.validation.item.sampled_choice">
+        <source>encounter.validation.item.sampled_choice</source>
+        <target>Sampled pair</target>
+      </trans-unit>
+      <trans-unit id="EncAA0C1B01" resname="encounter.validation.item.options_hint_pair">
+        <source>encounter.validation.item.options_hint_pair</source>
+        <target>The sampled visit comes first. If another visit fits better, select it and link it instead below.</target>
       </trans-unit>
       <trans-unit id="Enc9DDB4F7A" resname="encounter.data_prep.guide.title">
         <source>encounter.data_prep.guide.title</source>

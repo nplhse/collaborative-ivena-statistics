@@ -78,6 +78,13 @@ that part is the same in every tool.
 - **Decisions:** each tool has its own set of actions and labels (indication review: match and approve,
   reject, not matchable, ignore, reopen; match review: confirm, reject, change, leave open, plus swap proposals; assignment conflicts: assign,
   defer; validation: a verdict per sample item).
+  Since #1402 the three decision pages (indication review, match review, validation) share one layout: the case
+  on the left (two thirds), the candidates or alternatives on the right (one third, below the case on phones; choosing
+  one shows its comparison or fills the target), and the decisions only in the shared
+  [`ReviewActionBar`](../03-development/twig-components.md#reviewactionbar-and-reviewskiplink) below: approving on
+  the right in green, rejecting left of it in red, deciding nothing leftmost in grey, with notes on what they do
+  underneath, and "Leave open" (match review) or "Skip" (indication review, validation) on the left of the bar
+  instead of a "Cancel". The page header carries only context links and "Reopen", in its "More" menu below `xl`.
 - **Score (#1402):** the ED match review and the validation show the agreement of a pair and its points the same
   way (`@EdVisit/review/_score.html.twig`): agreement with two decimals, then the points with their sign
   ("0.89 · +7 points"); the comparison shows it as its large headline, with the points on their own line. The list of the match review adds the

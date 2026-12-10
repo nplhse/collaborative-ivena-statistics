@@ -128,14 +128,24 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="encounter-validation-question"] .card-title', 'Do allocation and visit belong together?');
         self::assertCount(1, $crawler->filter('[data-test="encounter-validation-candidate"]'));
         self::assertSame((string) $linkedVisit, $crawler->filter('[data-test="encounter-validation-candidate"]')->attr('data-encounter'));
-        self::assertSelectorTextContains('[data-test="encounter-validation-alternatives"]', 'Alternatives (0)');
-        self::assertSelectorTextContains('[data-test="encounter-validation-alternatives"]', 'No other candidates in the time window');
+        // The right column lists the candidates: here only the sampled visit, selected.
+        self::assertSelectorTextContains('[data-test="encounter-validation-candidates"] .card-title', 'Candidate visits (1)');
+        self::assertSame(['sampled'], $crawler->filter('[data-test="encounter-validation-choice"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('data-key')));
         self::assertSelectorTextContains('[data-test="encounter-validation-decision-note"]', 'Changing the verdict later undoes no link');
-        // The decisions sit in the narrow right column, from "correct" down to "wrong".
+        // The decisions sit in the bar below the case, from neutral to the main decision; without another
+        // candidate there is nothing to link.
         self::assertSame(
-            ['encounter-validation-verdict-correct', 'encounter-validation-verdict-unclear', 'encounter-validation-wrong-other', 'encounter-validation-verdict-wrong', 'encounter-validation-skip'],
-            $crawler->filter('.col-lg-4 [data-test="encounter-validation-decision"] .btn')->each(static fn (Crawler $button): string => (string) $button->attr('data-test')),
+            ['encounter-validation-verdict-unclear', 'encounter-validation-verdict-wrong', 'encounter-validation-verdict-correct'],
+            $crawler->filter('[data-test="encounter-validation-decision"] button.btn')->each(static fn (Crawler $button): string => (string) $button->attr('data-test')),
         );
+        // Approving in green on the right, rejecting in red, deciding nothing in grey on the left.
+        self::assertSame(
+            ['btn-outline-secondary', 'btn-outline-danger', 'btn-success'],
+            $crawler->filter('[data-test="encounter-validation-decision"] button.btn')->each(static fn (Crawler $button): string => (string) preg_replace('/^btn (\S+).*$/', '$1', (string) $button->attr('class'))),
+        );
+        // "Skip" sits left in the bar, not in the page header (#1402).
+        self::assertCount(1, $crawler->filter('[data-test="encounter-validation-decision"] .review-action-bar__row > [data-test="encounter-validation-skip"]'));
+        self::assertCount(0, $crawler->filter('.page-header__tools [data-test="encounter-validation-skip"]'));
         // "Correct" confirms the automatic link.
         $crawler = $this->verdict($crawler, 'correct');
         self::assertSelectorTextContains('.alert-success', 'the link was confirmed');
@@ -152,13 +162,13 @@ final class MatchValidationControllerTest extends WebTestCase
 
         // Case 3, an allocation without link: no candidate in the review window, only "no partner" and "unclear".
         self::assertSelectorTextContains('h2, .page-title', 'Allocation without link');
-        self::assertSelectorTextContains('[data-test="encounter-validation-options"]', 'No visit in the review window');
+        self::assertSelectorTextContains('[data-test="encounter-validation-candidates"]', 'No visit in the review window');
         self::assertCount(0, $crawler->filter('[data-test="encounter-validation-verdict-correct"]'));
         $crawler = $this->verdict($crawler, 'no_partner');
 
         // Case 4, the EMS visit: no allocation in reach.
         self::assertSelectorTextContains('[data-test="encounter-validation-visit"]', 'Visit #'.$emsVisit);
-        self::assertSelectorTextContains('[data-test="encounter-validation-options"]', 'No allocation in reach');
+        self::assertSelectorTextContains('[data-test="encounter-validation-candidates"]', 'No allocation in reach');
         $crawler = $this->verdict($crawler, 'no_partner');
         self::assertStringEndsWith($this->validationUrl().'/'.$this->sample()->getId(), $this->client->getRequest()->getUri());
         self::assertSelectorTextContains('.alert-info', 'Every case of the sample has a verdict');
@@ -258,21 +268,27 @@ final class MatchValidationControllerTest extends WebTestCase
         $this->client->loginUser($this->reviewer);
         $crawler = $this->client->request(Request::METHOD_GET, $this->itemUrl($sample, $item));
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-test="encounter-validation-alternatives"] summary', 'Alternatives (1)');
-        $option = $crawler->filter('[data-test="encounter-validation-alternatives"] [data-test="encounter-validation-option"]');
+        // The sampled visit first, then the alternative.
+        self::assertSelectorTextContains('[data-test="encounter-validation-candidates"] .card-title', 'Candidate visits (2)');
+        self::assertSame(['sampled', 'o'.$other], $crawler->filter('[data-test="encounter-validation-choice"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('data-key')));
+        $choice = $crawler->filter(sprintf('[data-test="encounter-validation-choice"][data-key="o%d"]', $other));
+        self::assertSame('3', $choice->filter('[data-test="option-score"]')->attr('data-points'));
+        self::assertStringEndsWith('· +3 points', trim($choice->filter('[data-test="option-score"]')->text()));
+        self::assertCount(0, $choice->filter('[data-test="mark-time"]'), 'Marks: sex, age and route only; time is the difference.');
+        self::assertSame(['for', 'for', 'for'], $choice->filter('[data-test^="mark-"]')->each(static fn (Crawler $mark): string => (string) $mark->attr('data-direction')));
+        self::assertSame('1', $choice->filter('input')->attr('data-can-link'));
+        // Its panel on the left holds the full comparison.
+        $option = $crawler->filter('[data-test="encounter-validation-option"]');
         self::assertCount(1, $option);
         self::assertSame((string) $other, $option->attr('data-partner'));
         self::assertSame('confirm', $option->attr('data-plan'));
-        self::assertSame('3', $option->filter('[data-test="option-score"]')->attr('data-points'));
-        self::assertStringEndsWith('· +3 points', trim($option->filter('[data-test="option-score"]')->text()));
-        self::assertCount(0, $option->filter('[data-test="mark-time"]'), 'Marks: sex, age and route only; time is the difference.');
-        self::assertSame(['for', 'for', 'for'], $option->filter('[data-test^="mark-"]')->each(static fn (Crawler $mark): string => (string) $mark->attr('data-direction')));
-        // The expanded row holds the full comparison.
         self::assertCount(1, $option->filter('[data-test="encounter-review-features"]'));
 
-        // "Link instead": verdict wrong, A–W rejected, A–V confirmed, in one step. A–V is stored with its
-        // agreement among A's candidates: 8 / (16 + 512 + 8) = 0.0149.
-        $this->client->submit($crawler->selectButton('Link instead')->form());
+        // "Link instead" with the alternative chosen: verdict wrong, A–W rejected, A–V confirmed, in one step. A–V is
+        // stored with its agreement among A's candidates: 8 / (16 + 512 + 8) = 0.0149.
+        $form = $crawler->selectButton('Link instead')->form();
+        $form->setValues(['partner' => (string) $other]);
+        $this->client->submit($form);
         self::assertResponseRedirects();
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-success', 'the chosen partner was linked');
@@ -338,7 +354,7 @@ final class MatchValidationControllerTest extends WebTestCase
         $option = $crawler->filter('[data-test="encounter-validation-option"]');
         self::assertCount(1, $option);
         self::assertSame(['swap', (string) $v], [$option->attr('data-plan'), $option->attr('data-partner')]);
-        self::assertStringContainsString('Linked to allocation #'.$b->getId(), $option->filter('[data-test="option-linked"]')->text());
+        self::assertStringContainsString('Linked to allocation #'.$b->getId(), $crawler->filter(sprintf('[data-test="encounter-validation-choice"][data-key="o%d"] [data-test="option-linked"]', $v))->text());
         self::assertCount(1, $option->filter('[data-test="encounter-validation-swap"]'));
 
         $this->client->submit($crawler->selectButton('Link with swap')->form());
@@ -375,7 +391,8 @@ final class MatchValidationControllerTest extends WebTestCase
         $crawler = $this->client->request(Request::METHOD_GET, $this->itemUrl($sample, $item));
         $option = $crawler->filter('[data-test="encounter-validation-option"]');
         self::assertSame('refused', $option->attr('data-plan'));
-        self::assertCount(0, $option->filter('[data-test="encounter-validation-link"]'));
+        self::assertSame('0', $crawler->filter(sprintf('[data-test="encounter-validation-choice"][data-key="o%d"] input', $v))->attr('data-can-link'));
+        self::assertNotNull($crawler->filter('[data-test="encounter-validation-link"]')->attr('disabled'), 'The only candidate cannot be linked here.');
         self::assertStringEndsWith(sprintf('/allocations/%d?from=2026-10-01&to=2026-10-31', (int) $b->getId()), (string) $option->filter('[data-test="encounter-validation-refused"]')->attr('href'));
 
         $token = (string) $crawler->filter('#encounter-validation-form input[name="_token"]')->attr('value');
@@ -391,6 +408,12 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
         $this->client->request(Request::METHOD_POST, $this->itemUrl($sample, $item), ['_token' => $token, 'verdict' => 'missed']);
         self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+
+        // A verdict other than "link" ignores the chosen candidate: "unclear" links nothing (#1402).
+        $this->client->request(Request::METHOD_POST, $this->itemUrl($sample, $item), ['_token' => $token, 'verdict' => 'unclear', 'partner' => (string) $v]);
+        self::assertResponseRedirects();
+        self::assertSame(ValidationVerdict::Unclear, $this->reload($item)->getVerdict());
+        self::assertSame($before, $this->matchRows($this->hospital));
     }
 
     /**
@@ -422,13 +445,15 @@ final class MatchValidationControllerTest extends WebTestCase
             $plans[(int) $option->attr('data-partner')] = $option->attr('data-plan');
         });
         self::assertSame([(int) $a->getId() => 'refused', (int) $c->getId() => 'confirm'], $plans);
-        self::assertStringContainsString('Linked to visit #'.$w, $crawler->filter(sprintf('[data-test="encounter-validation-option"][data-partner="%d"]', (int) $a->getId()))->text());
+        self::assertStringContainsString('Linked to visit #'.$w, $crawler->filter(sprintf('[data-test="encounter-validation-choice"][data-key="o%d"] [data-test="option-linked"]', (int) $a->getId()))->text());
         // Each offered allocation links to its own case file (#1177).
         foreach ([$a, $c] as $allocation) {
             self::assertSame('/explore/allocation/'.$allocation->getPublicIdString(), $crawler->filter(sprintf('[data-test="encounter-validation-option"][data-partner="%d"] [data-test="encounter-review-case-file"]', (int) $allocation->getId()))->attr('href'));
         }
 
-        $this->client->submit($crawler->filter(sprintf('[data-test="encounter-validation-option"][data-partner="%d"]', (int) $c->getId()))->selectButton('Link this allocation')->form());
+        // Choosing C turns the bar to "link this allocation" (in the browser); the request sends it as the partner.
+        $token = (string) $crawler->filter('#encounter-validation-form input[name="_token"]')->attr('value');
+        $this->client->request(Request::METHOD_POST, $this->itemUrl($sample, $item), ['_token' => $token, 'verdict' => 'link', 'partner' => (string) $c->getId()]);
         self::assertResponseRedirects();
         self::assertContains(sprintf('%d-%d confirmed', $c->getId(), $v), array_map(static fn (string $row): string => substr($row, 0, strrpos($row, ' ') ?: null), $this->matchRows($this->hospital)));
         self::assertSame(ValidationVerdict::Missed, $this->reload($item)->getVerdict());
@@ -521,10 +546,10 @@ final class MatchValidationControllerTest extends WebTestCase
         $this->client->loginUser($this->reviewer);
         $crawler = $this->client->request(Request::METHOD_GET, $this->itemUrl($sample, $first));
         self::assertResponseIsSuccessful();
-        // Unclear, no partner, then skip.
+        // Unclear, no partner; skip in the page header.
         self::assertSame(
-            ['encounter-validation-verdict-unclear', 'encounter-validation-verdict-no_partner', 'encounter-validation-skip'],
-            $crawler->filter('[data-test="encounter-validation-decision"] .btn')->each(static fn (Crawler $button): string => (string) $button->attr('data-test')),
+            ['encounter-validation-verdict-unclear', 'encounter-validation-verdict-no_partner'],
+            $crawler->filter('[data-test="encounter-validation-decision"] button.btn')->each(static fn (Crawler $button): string => (string) $button->attr('data-test')),
         );
         self::assertSelectorTextContains('[data-test="encounter-validation-skip-note"]', 'nothing is recorded');
 
