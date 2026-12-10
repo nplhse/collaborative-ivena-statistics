@@ -20,7 +20,20 @@ For beta deployments, set a DSN, `SENTRY_ENVIRONMENT=beta`, and `SENTRY_TRACES_S
 
 - **Bundle:** [`config/packages/sentry.yaml`](../../config/packages/sentry.yaml) — errors, HTTP/console/Doctrine/cache tracing, and structured logs. Automatic Twig tracing is off: it added one span per template and block (150–200 per page) and made up most of the span volume. Rendering is measured by one `view.render` span per top-level render instead (see [Request spans](#request-spans)). Cache calls are traced but not sent one by one: [`SentryCacheSpanSummary`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryCacheSpanSummary.php) replaces the cache spans (200–430 per request, mostly PropertyInfo lookups) by `cache.calls`, `cache.hits`, `cache.misses`, `cache.writes` and `cache.duration_ms` in the transaction's trace data. The duration adds up outermost cache calls only and includes computing missed values; spans created inside a cache call move up to the nearest remaining parent. Job runs keep their own span rules. The cache spans still count towards the SDK limit of 1,000 spans per transaction.
 - **Monolog:** [`config/packages/monolog.yaml`](../../config/packages/monolog.yaml) — `sentry_logs_import` (`import` channel, info and above), `sentry_logs_closure_rebuild` (`closure_rebuild` channel, info and above) and `sentry_logs_main` (other channels, warning and above).
-- **Sampling:** [`SentryTracesSampler`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryTracesSampler.php) — once a `traces_sampler` is set, Sentry ignores `traces_sample_rate`, so the sampler applies the global rate itself, returns `1.0` for the ops of every job-run profile (for example `closure.rebuild`) and `0.0` for `GET app_health` (uptime checks) and `GET app_notification_poll` (notification polling), even when an incoming trace header says the parent was sampled.
+- **Sampling:** [`SentryTracesSampler`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryTracesSampler.php) — once a `traces_sampler` is set, Sentry ignores `traces_sample_rate`, so the sampler applies the global rate itself, returns `1.0` for the ops of every job-run profile (for example `closure.rebuild`) and `0.0` for the request routes in its `UNSAMPLED_ROUTES` list, whatever the HTTP method and even when an incoming trace header says the parent was sampled (#974). Only traces are affected: errors on these routes are still reported.
+
+  | Route | Why it is not traced |
+  |-------|----------------------|
+  | `app_health` | Uptime checks |
+  | `app_notification_poll` | Notification polling (ADR 016) |
+  | `app_page_show` | CMS pages |
+  | `app_blog_index`, `app_blog_category`, `app_blog_tag`, `app_blog_show`, `app_blog_rss` | Public blog (comments, `app_blog_comment_create`, stay traced) |
+  | `app_locale_switch` | Language switch |
+  | `app_robots_txt`, `app_xml_sitemap`, `app_sitemap` | Robots file and sitemaps |
+  | `app_media_file` | Media files of the CMS |
+  | `app_default` for guests | Public start page; the dashboard on the same route stays traced for signed-in users |
+
+  A new public route that should not be traced goes into this list (and the table above).
 - **Scrubbing:** [`SentryEventScrubber`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryEventScrubber.php) and [`SentryLogScrubber`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryLogScrubber.php) filter events, breadcrumbs, and log attributes before send.
 - **Request context:** [`SentryRequestContextSubscriber`](../../src/Shared/Infrastructure/Monitoring/Http/SentryRequestContextSubscriber.php) sets `origin`, `request_id` (the audit log request id, also in the `X-Request-Id` response header) and, when a client or proxy sent a well-formed `X-Request-Id`, `upstream_request_id` early in the request, so even errors in the firewall carry them. Once the controller is resolved (after routing and authentication) it adds `route`, `bounded_context` and the numeric user id. Error reports always carry the id. Performance transactions carry it only with the performance consent (`SentryTraceUserPolicy`, applied in `SentryBeforeSendCallback`); otherwise the user is removed from the transaction and it can be matched to a person only through `request_id` and the audit log ([usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)).
 - **Live Components:** all of them share the route `ux_live_component`. [`SentryLiveComponentSubscriber`](../../src/Shared/Infrastructure/Monitoring/Http/SentryLiveComponentSubscriber.php) names the transaction `<METHOD> ux_live_component <Component>::<action>` (for example `POST ux_live_component AnalysisExplorerShell::render`) and sets the tags `live_component` and `live_action`; the default action, a plain re-render, is called `render`. Only components and actions that the Live Component bundle has accepted get a name, so the number of transaction names stays bounded.
@@ -71,9 +84,10 @@ Estimate for **1,000 requests per day**, most of them anonymous visits to public
 | `0.5` | ≈ 15,000 | ≈ 275,000 |
 | `0.2` | ≈ 6,000 | ≈ 110,000 |
 
-Scale linearly with your own request count and share of logged-in use. Health checks and notification polling are
-never sampled; errors and logs count against separate quotas. Knobs, from coarse to fine: the sample rate, the
-`UNSAMPLED_TRANSACTIONS` list in `SentryTracesSampler`, and the tracing switches in `config/packages/sentry.yaml`.
+Scale linearly with your own request count and share of logged-in use. Since #974 public pages, health checks and
+notification polling are never sampled, so in practice only the logged-in share counts (about 10 % of the figures
+above); errors and logs count against separate quotas. Knobs, from coarse to fine: the sample rate, the
+`UNSAMPLED_ROUTES` list in `SentryTracesSampler`, and the tracing switches in `config/packages/sentry.yaml`.
 
 ## CSP violation reports
 
@@ -118,9 +132,12 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.cycle_overdue` | yes (hospital id and day counts, #770) |
 | `reject.row_rejected` | no (local only) |
 | `reject.row_type_unknown` | no (local only) |
+| `closure.import.summary` | yes (one per closure import run: `total`, `ok`, `rejected`) |
 | `closure.reject.*` | no (local only, #1577) |
 
-Per-row reject logs stay in `var/log/import.*.log` or, in production, on stderr (JSON).
+Per-row reject logs stay in `var/log/import.*.log` or, in production, on stderr (JSON). Sentry receives one summary
+per run instead (`import.summary`, `closure.import.summary`); the rejected rows themselves are in the reject file of the
+import.
 
 ## Background job runs
 
