@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Allocation\Integration\Infrastructure\HospitalDataRemoval;
+
+use App\Allocation\Application\HospitalDataRemoval\HospitalDataRemovalRefusedException;
+use App\Allocation\Application\HospitalDataRemoval\HospitalDataRemover;
+use App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage;
+use App\Allocation\Application\Service\HospitalPermissionAccess;
+use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
+use App\Allocation\Infrastructure\Factory\DepartmentFactory;
+use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
+use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
+use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\InfectionFactory;
+use App\Allocation\Infrastructure\Factory\OccasionFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
+use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Allocation\Infrastructure\HospitalDataRemoval\RemoveHospitalDataMessageHandler;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
+use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
+use App\Statistics\Application\Message\RebuildAllocationStatsProjection;
+use App\Statistics\Application\MessageHandler\RebuildAllocationStatsProjectionHandler;
+use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstaller;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\User\Domain\Entity\User;
+use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
+
+/**
+ * Removal of a hospital's data (#1539, ADR 052 section 9). Two hospitals "A" and "B" in the same dispatch area, each
+ * with one allocation import of one allocation; A also has a responsible person, an access grant, a confirmed upload
+ * authority, an upload reminder, a notification and a KPI row. Only A's data goes; the hospital row of A stays.
+ */
+#[Group('materialized-view')]
+final class HospitalDataRemovalTest extends DatabaseKernelTestCase
+{
+    use ClockSensitiveTrait;
+
+    private Connection $connection;
+
+    /** @var list<string> */
+    private array $writtenFiles = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::mockTime(new \DateTimeImmutable('2026-12-10 12:00:00'));
+        $this->connection = self::getContainer()->get(Connection::class);
+        self::getContainer()->get(OverviewMaterializedViewsInstaller::class)->ensureInstalled();
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->writtenFiles);
+        parent::tearDown();
+    }
+
+    public function testOnlyTheHospitalsDataGoesAndTheRemovalIsRecorded(): void
+    {
+        [$a, $b, $owner, $admin] = $this->twoHospitals();
+        $aId = (int) $a->getId();
+        $bId = (int) $b->getId();
+        $sourceFile = $this->importWithAllocation($a);
+        $this->importWithAllocation($b);
+        HospitalAccessGrantFactory::createOne(['hospital' => $a, 'createdBy' => $admin]);
+        $this->connection->insert('terms_acceptance', ['user_id' => $owner->getId(), 'hospital_id' => $aId, 'kind' => 'upload_authority', 'terms_version' => '1', 'accepted_at' => '2026-11-01 10:00:00', 'locale' => 'en', 'content_hash' => str_repeat('a', 64)]);
+        $this->connection->insert('notification', ['recipient_id' => $owner->getId(), 'type' => 'import.completed', 'category' => 'import', 'priority' => 'normal', 'translation_domain' => 'import', 'title_key' => 't', 'message_key' => 'm', 'parameters' => '{}', 'action_parameters' => '{}', 'access_scope' => 'hospital', 'scope_reference_id' => $aId, 'metadata' => '{}', 'in_app_visible' => true, 'created_at' => '2026-12-01 10:00:00']);
+        $remover = self::getContainer()->get(HospitalDataRemover::class);
+
+        self::assertSame(['imports' => 1, 'allocations' => 1], array_intersect_key($remover->preview($a)['imports'] ?? [], ['imports' => 1, 'allocations' => 1]));
+
+        $remover->request($a, $admin);
+
+        foreach (['import', 'allocation', 'allocation_stats_projection', 'hospital_access_grant', 'terms_acceptance', 'kpi_daily'] as $table) {
+            self::assertSame(0, $this->rows($table, $aId), $table.' of A');
+        }
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM notification WHERE scope_reference_id = :id', ['id' => $aId]));
+        self::assertFileDoesNotExist($sourceFile);
+        foreach (['import', 'allocation', 'allocation_stats_projection'] as $table) {
+            self::assertSame(1, $this->rows($table, $bId), $table.' of B stays');
+        }
+
+        $hospital = $this->reload($aId);
+        self::assertFalse($hospital->isParticipating());
+        self::assertNull($hospital->getOwner());
+        self::assertFalse($hospital->isDataRemovalPending());
+        self::assertEquals(new \DateTimeImmutable('2026-12-10 12:00:00'), $hospital->getDataRemovedAt());
+
+        $entry = $this->connection->fetchAssociative("SELECT actor_id, outcome, metadata FROM audit_log WHERE intent = 'hospital.data_removed' AND entity_id = :id", ['id' => (string) $aId]);
+        self::assertIsArray($entry);
+        self::assertSame($admin->getId(), $entry['actor_id']);
+        self::assertSame(AuditEntry::OUTCOME_SUCCESS, $entry['outcome']);
+        $metadata = json_decode((string) $entry['metadata'], true);
+        self::assertSame(1, $metadata['intent_metadata']['steps']['imports']['imports']);
+        self::assertSame(1, $metadata['intent_metadata']['steps']['allocation']['access_grants']);
+        self::assertSame(1, $metadata['intent_metadata']['steps']['user']['upload_authorities']);
+        self::assertSame(1, $metadata['intent_metadata']['steps']['notifications']['notifications']);
+    }
+
+    public function testUploadsAreRefusedWhileTheRemovalRuns(): void
+    {
+        [$a, $b, , $admin] = $this->twoHospitals();
+        $a->requestDataRemoval(new \DateTimeImmutable('2026-12-10 12:00:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $uploadable = self::getContainer()->get(HospitalPermissionAccess::class)->resolveHospitalIdsWithPermission($admin, HospitalPermission::Import);
+
+        self::assertNotContains($a->getId(), $uploadable);
+        self::assertContains($b->getId(), $uploadable);
+    }
+
+    public function testARunningImportMakesTheJobWaitAndKeepsEverything(): void
+    {
+        [$a, , , $admin] = $this->twoHospitals();
+        $this->importWithAllocation($a, ImportStatus::RUNNING);
+        $a->requestDataRemoval(new \DateTimeImmutable('2026-12-10 12:00:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        try {
+            self::getContainer()->get(RemoveHospitalDataMessageHandler::class)(new RemoveHospitalDataMessage((int) $a->getId(), $admin->getId()));
+            self::fail('A running import must make the job wait.');
+        } catch (RecoverableMessageHandlingException) {
+        }
+
+        self::assertSame(1, $this->rows('import', (int) $a->getId()));
+        self::assertTrue($this->reload((int) $a->getId())->isDataRemovalPending());
+        self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE intent = 'hospital.data_removed'"));
+    }
+
+    public function testASecondRequestWhileItRunsIsRefused(): void
+    {
+        [$a, , , $admin] = $this->twoHospitals();
+        $a->requestDataRemoval(new \DateTimeImmutable('2026-12-10 12:00:00'));
+
+        $this->expectException(HospitalDataRemovalRefusedException::class);
+
+        self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
+    }
+
+    /**
+     * @return array{Hospital, Hospital, User, User}
+     */
+    private function twoHospitals(): array
+    {
+        $admin = UserFactory::new()->asAdmin()->create(['username' => 'admin']);
+        $owner = UserFactory::createOne(['username' => 'owner']);
+        $state = StateFactory::createOne(['createdBy' => $admin]);
+        $area = DispatchAreaFactory::createOne(['state' => $state, 'createdBy' => $admin]);
+        foreach ([SpecialityFactory::class, DepartmentFactory::class, AssignmentFactory::class, OccasionFactory::class, InfectionFactory::class, IndicationRawFactory::class, IndicationNormalizedFactory::class] as $factory) {
+            $factory::createOne(['createdBy' => $admin]);
+        }
+        $a = HospitalFactory::createOne(['name' => 'Hospital A', 'owner' => $owner, 'state' => $state, 'dispatchArea' => $area, 'createdBy' => $admin, 'isParticipating' => true]);
+        $b = HospitalFactory::createOne(['name' => 'Hospital B', 'owner' => $admin, 'state' => $state, 'dispatchArea' => $area, 'createdBy' => $admin, 'isParticipating' => true]);
+
+        return [$a, $b, $owner, $admin];
+    }
+
+    /**
+     * @return string the absolute path of the import's source file
+     */
+    private function importWithAllocation(Hospital $hospital, ImportStatus $status = ImportStatus::COMPLETED): string
+    {
+        $projectDir = (string) self::getContainer()->getParameter('kernel.project_dir');
+        $absolutePath = Path::join((string) self::getContainer()->getParameter('app.imports_base_dir'), '_tests', getenv('TEST_TOKEN') ?: '0', bin2hex(random_bytes(6)).'.csv');
+        new Filesystem()->dumpFile($absolutePath, "header1;header2\nvalue1;value2\n");
+        $this->writtenFiles[] = $absolutePath;
+
+        $import = ImportFactory::createOne([
+            'hospital' => $hospital,
+            'type' => ImportType::ALLOCATION,
+            'status' => $status,
+            'filePath' => ltrim(Path::makeRelative($absolutePath, $projectDir), '/'),
+            'fileExtension' => 'csv',
+            'fileMimeType' => 'text/csv',
+            'fileSize' => (int) filesize($absolutePath),
+            'rowCount' => 1,
+            'rowsPassed' => 1,
+            'rowsRejected' => 0,
+            'runCount' => 1,
+            'runTime' => 50,
+        ]);
+        AllocationFactory::createOne(['import' => $import, 'hospital' => $hospital, 'dispatchArea' => $hospital->getDispatchArea(), 'state' => $hospital->getState(), 'indicationRaw' => IndicationRawFactory::random(), 'indicationNormalized' => IndicationNormalizedFactory::random()]);
+        self::getContainer()->get(RebuildAllocationStatsProjectionHandler::class)(new RebuildAllocationStatsProjection((int) $import->getId()));
+
+        return $absolutePath;
+    }
+
+    private function rows(string $table, int $hospitalId): int
+    {
+        return (int) $this->connection->fetchOne(\sprintf('SELECT COUNT(*) FROM %s WHERE hospital_id = :id', $table), ['id' => $hospitalId]);
+    }
+
+    private function reload(int $hospitalId): Hospital
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $hospital = $entityManager->find(Hospital::class, $hospitalId);
+        self::assertInstanceOf(Hospital::class, $hospital);
+
+        return $hospital;
+    }
+}

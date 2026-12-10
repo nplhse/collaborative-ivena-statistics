@@ -166,6 +166,12 @@ feedback, hospital assignment requests, ownership transfers) and `monthly_remind
 `recipient_id`, matched by address. Reminder dispatches whose address matches no account (changed since, or the account
 was deleted) keep no recipient. Nothing to run.
 
+### Deploy: removing a hospital's data (#1539)
+
+The migration adds `hospital.data_removal_requested_at` and `hospital.data_removed_at`; it changes no data. The
+removal runs on `async_priority_low`, which the workers already consume. Nothing to run. Operators start it with
+`app:hospital:remove-data` ([hospital-data-removal.md](hospital-data-removal.md)).
+
 ### Deploy: comment redaction (#553)
 
 The migration adds the nullable column `redacted_at` to `post_comment` and `data_request_comment`; it changes no

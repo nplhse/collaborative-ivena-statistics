@@ -52,6 +52,9 @@ class AuditEntry
     /** Removal of an account (ADR 052); `intent_metadata.outcome` is `success` or `failed`. */
     public const string INTENT_USER_ACCOUNT_REMOVED = 'user.account_removed';
 
+    /** Removal of a hospital's data (#1539, ADR 052 section 9); `intent_metadata.outcome` is `success` or `failed`. */
+    public const string INTENT_HOSPITAL_DATA_REMOVED = 'hospital.data_removed';
+
     /** A comment's text redacted by an administrator (ADR 052, section 6); holds no removed or new text. */
     public const string INTENT_COMMENT_REDACTED = 'comment.redacted';
 
@@ -136,7 +139,7 @@ class AuditEntry
             };
         }
 
-        if (self::INTENT_USER_ACCOUNT_REMOVED === self::intentFrom($metadata)) {
+        if (\in_array(self::intentFrom($metadata), [self::INTENT_USER_ACCOUNT_REMOVED, self::INTENT_HOSPITAL_DATA_REMOVED], true)) {
             $intentMetadata = $metadata['intent_metadata'] ?? null;
             $outcome = \is_array($intentMetadata) ? ($intentMetadata['outcome'] ?? null) : null;
 

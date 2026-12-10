@@ -198,6 +198,11 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
         $qb = $this->createQueryBuilder('h')
             ->orderBy('h.name', \SortDirection::Ascending);
 
+        // No uploads while the hospital's data is being removed (#1539), not even by administrators.
+        if (HospitalPermission::Import === $permission) {
+            $qb->andWhere('h.dataRemovalRequestedAt IS NULL');
+        }
+
         if (\in_array(UserRole::ADMIN, $user->getRoles(), true)) {
             return $qb;
         }
