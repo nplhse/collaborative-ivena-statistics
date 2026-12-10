@@ -1091,7 +1091,7 @@
       </trans-unit>
       <trans-unit id="userAccountDeletion03De" resname="account_deletion.section.action">
         <source>account_deletion.section.action</source>
-        <target>Konto löschen …</target>
+        <target>Konto löschen</target>
       </trans-unit>
       <trans-unit id="userAccountDeletion06De" resname="account_deletion.removed.title">
         <source>account_deletion.removed.title</source>
