@@ -22,6 +22,9 @@ final class UserUsernameConstraints
      */
     public const string DIGITS_ONLY_PATTERN = '/^\d+$/';
 
+    /** Reserved for removed accounts (`deleted-<id>`, ADR 052), so nobody can pose as one. */
+    public const string RESERVED_PREFIX_PATTERN = '/^deleted-/i';
+
     /**
      * @return list<NotBlank|Length|Regex>
      */
@@ -37,6 +40,11 @@ final class UserUsernameConstraints
             new Regex(
                 pattern: self::DIGITS_ONLY_PATTERN,
                 message: 'validation.username.digits_only',
+                match: false,
+            ),
+            new Regex(
+                pattern: self::RESERVED_PREFIX_PATTERN,
+                message: 'validation.username.reserved',
                 match: false,
             ),
         ];

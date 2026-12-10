@@ -46,6 +46,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\NullFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\ComparisonType;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -118,6 +119,11 @@ final class UserCrudController extends AbstractCrudController
     {
         $queryBuilder = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
 
+        // Removed accounts (ADR 052) are listed only with the filter "Removed account".
+        if (!\array_key_exists('deletedAt', $searchDto->getAppliedFilters() ?? [])) {
+            $queryBuilder->andWhere(\sprintf('%s.deletedAt IS NULL', $queryBuilder->getRootAliases()[0]));
+        }
+
         /** @var list<OrderBy> $orderByParts */
         $orderByParts = $queryBuilder->getDQLPart('orderBy');
         $queryBuilder->resetDQLPart('orderBy');
@@ -146,6 +152,10 @@ final class UserCrudController extends AbstractCrudController
             ->add(DateTimeFilter::new('createdAt', new TranslatableMessage('admin.user.field.created_at', domain: 'admin')))
             // From version 1.0 users sign in with their email only (#1355, #1356): find accounts to follow up.
             ->add(BooleanFilter::new('isVerified', new TranslatableMessage('admin.user.field.is_verified', domain: 'admin')))
+            ->add(NullFilter::new('deletedAt', new TranslatableMessage('admin.user.filter.removed', domain: 'admin'))->setChoiceLabels(
+                new TranslatableMessage('admin.user.filter.removed.no', domain: 'admin'),
+                new TranslatableMessage('admin.user.filter.removed.yes', domain: 'admin'),
+            ))
             ->add(IdSetFilter::new(
                 'participantPermissions',
                 new TranslatableMessage('admin.user.filter.participant_permissions', domain: 'admin'),
@@ -167,9 +177,23 @@ final class UserCrudController extends AbstractCrudController
             ->add(Crud::PAGE_DETAIL, $this->createRemoveAccountAction())
             ->add(Crud::PAGE_EDIT, Action::INDEX)
             ->add(Crud::PAGE_EDIT, Action::DELETE)
+            // A removed account (ADR 052) is not edited again: that could bring personal values back.
+            ->update(Crud::PAGE_INDEX, Action::EDIT, static fn (Action $action): Action => $action->displayIf(static fn (User $user): bool => !$user->isDeleted()))
+            ->update(Crud::PAGE_DETAIL, Action::EDIT, static fn (Action $action): Action => $action->displayIf(static fn (User $user): bool => !$user->isDeleted()))
             ->update(Crud::PAGE_INDEX, Action::DELETE, $this->withUserDeleteVisibility(...))
             ->update(Crud::PAGE_DETAIL, Action::DELETE, $this->withUserDeleteVisibility(...))
             ->update(Crud::PAGE_EDIT, Action::DELETE, $this->withUserDeleteVisibility(...));
+    }
+
+    #[\Override]
+    public function edit(AdminContext $context): KeyValueStore|Response
+    {
+        $entityInstance = $context->getEntity()->getInstance();
+        if ($entityInstance instanceof User && $entityInstance->isDeleted()) {
+            throw $this->createAccessDeniedException('A removed account is not edited (ADR 052).');
+        }
+
+        return parent::edit($context);
     }
 
     #[\Override]

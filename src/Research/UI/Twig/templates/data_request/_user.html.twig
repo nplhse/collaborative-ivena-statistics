@@ -1,5 +1,6 @@
-{# A user with inline avatar and a link to the profile; `person` may be null for a deleted account. #}
-{% if person %}
+{# A user with inline avatar and a link to the profile; `person` is null after a hard delete and removed after an account
+   removal (ADR 052); both show as a deleted account. #}
+{% if person and not is_removed_user(person.username) %}
     {% set shown = user_display_name(person.displayName, person.username) %}
     <span class="d-inline-flex align-items-center gap-1">
         <twig:UserAvatar :user="person" size="inline" />

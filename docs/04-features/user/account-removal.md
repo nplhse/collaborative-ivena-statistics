@@ -31,10 +31,27 @@ the failed step. Removing an account that is already removed changes nothing and
 
 The removal cannot be undone.
 
+## How a removed account appears
+
+| Where | Shown |
+|-------|-------|
+| Frontend: names, avatars, profile links (`user_display_name()`, `users.link`, `users.label`, `UserAvatar`) | "Deleted user" / "Gelöschter Benutzer", neutral avatar, no link, no username or id |
+| Profile `/explore/user/deleted-<id>` | 404 |
+| User directory, grant selectors, notification and reminder recipients, Board members | left out (`deleted_at IS NULL`; the account is also disabled and has no roles) |
+| Admin user list | hidden; the filter *Removed account* lists them as `deleted-<id>` |
+| Admin user detail | shown with its id; *Edit* is not offered and `/edit` answers 403 |
+| Audit timeline | "Deleted user #<id>" |
+
+`User::isRemovedUsername()` (Twig: `is_removed_user()`) recognises a removed account by its username `deleted-<id>`.
+Registration and the admin refuse usernames that start with `deleted-` (`validation.username.reserved`), so the
+pattern only matches removed accounts.
+
+Forms with free text that others read (data extract requests and their comments, hospital assignment requests) ask
+not to enter phone numbers, private e-mail addresses or other contact details that are not needed (ADR 052,
+section 6).
+
 ## Not yet in this step
 
-- Lists, selectors and profile pages that still show removed accounts, and the label "Deleted user" for references
-  (#553, next step).
 - Hard delete only for accounts without history (#553).
 - Notifications and reminder dispatches that reference the account instead of copying its username and address
   (#553, ADR 052 section 10).

@@ -26,6 +26,9 @@ final readonly class ProfileUserLookup
 
     public function find(string $username): ?User
     {
-        return $this->users->findOneByUsernameInsensitive($username);
+        $user = $this->users->findOneByUsernameInsensitive($username);
+
+        // A removed account has no profile (ADR 052): the page answers 404 like for an unknown name.
+        return $user instanceof User && !$user->isDeleted() ? $user : null;
     }
 }

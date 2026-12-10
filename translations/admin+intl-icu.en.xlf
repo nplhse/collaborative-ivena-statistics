@@ -4105,6 +4105,18 @@
         <source>flash.admin.user.account_removal_failed</source>
         <target>The account could not be removed; nothing was changed. The audit log records the failed step.</target>
       </trans-unit>
+      <trans-unit id="adminUserRemovedFilter01" resname="admin.user.filter.removed">
+        <source>admin.user.filter.removed</source>
+        <target>Removed account</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter02" resname="admin.user.filter.removed.no">
+        <source>admin.user.filter.removed.no</source>
+        <target>Not removed</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter03" resname="admin.user.filter.removed.yes">
+        <source>admin.user.filter.removed.yes</source>
+        <target>Removed</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

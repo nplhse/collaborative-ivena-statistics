@@ -37,6 +37,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     /** Username of a removed account is this prefix and the id (ADR 052); registration refuses names with it. */
     public const string REMOVED_USERNAME_PREFIX = 'deleted-';
 
+    /** Username of a removed account; nothing else matches, because usernames with the prefix are refused (ADR 052). */
+    public const string REMOVED_USERNAME_PATTERN = '/^deleted-\d+$/';
+
     /** Domain of the e-mail address of a removed account; `.invalid` is reserved and never delivered (RFC 2606). */
     public const string REMOVED_EMAIL_DOMAIN = 'deleted.invalid';
 
@@ -58,6 +61,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[Assert\Regex(
         pattern: UserUsernameConstraints::DIGITS_ONLY_PATTERN,
         message: 'validation.username.digits_only',
+        match: false,
+    )]
+    #[Assert\Regex(
+        pattern: UserUsernameConstraints::RESERVED_PREFIX_PATTERN,
+        message: 'validation.username.reserved',
         match: false,
     )]
     private ?string $username = null;
@@ -514,6 +522,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public function getDeletedAt(): ?\DateTimeImmutable
     {
         return $this->deletedAt;
+    }
+
+    /**
+     * Whether a username, for example from a read model, is the one of a removed account (ADR 052, section 2).
+     */
+    public static function isRemovedUsername(?string $username): bool
+    {
+        return null !== $username && 1 === preg_match(self::REMOVED_USERNAME_PATTERN, $username);
     }
 
     public function isDeleted(): bool

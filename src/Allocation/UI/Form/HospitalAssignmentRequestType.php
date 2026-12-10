@@ -69,6 +69,7 @@ final class HospitalAssignmentRequestType extends AbstractType
             ->add('comment', TextareaType::class, [
                 'required' => false,
                 'label' => 'hospital_assignment_request.field.comment',
+                'help' => 'hospital_assignment_request.field.comment_help',
                 'attr' => ['rows' => 3],
             ])
             ->add('uploadAuthority', CheckboxType::class, [

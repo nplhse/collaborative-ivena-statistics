@@ -25,7 +25,9 @@ final readonly class ListExploreUsersQuery
         $qb = $this->entityManager->createQueryBuilder()
             ->select('u')
             ->from(User::class, 'u')
-            ->andWhere('u.isEnabled = true');
+            ->andWhere('u.isEnabled = true')
+            // Removed accounts (ADR 052) are disabled anyway; the explicit condition keeps them out if that changes.
+            ->andWhere('u.deletedAt IS NULL');
 
         $search = null !== $query->search ? trim($query->search) : null;
         if (null !== $search && '' !== $search) {

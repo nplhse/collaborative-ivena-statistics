@@ -164,6 +164,18 @@ final class RegistrationControllerTest extends WebTestCase
         UserFactory::assert()->count(1, ['username' => 'alice']);
     }
 
+    /** Names of removed accounts are reserved (ADR 052), also in other spelling. */
+    public function testRegistrationRefusesTheNameOfARemovedAccount(): void
+    {
+        $client = $this->client();
+
+        $this->submitRegistration($client, 'Deleted-12', 'alice@example.test');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Usernames starting with “deleted-” are reserved.');
+        UserFactory::assert()->notExists(['email' => 'alice@example.test']);
+    }
+
     /** One invalid username for the wiring; the rules: UserUsernameConstraintsTest. */
     public function testRegistrationRejectsAnInvalidUsername(): void
     {
