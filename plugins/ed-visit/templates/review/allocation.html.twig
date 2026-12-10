@@ -40,11 +40,11 @@
     }}) }}
 
     {% for swap in swaps %}
-        <div class="alert alert-info" role="status">
-            <h4 class="alert-heading">{{ 'encounter.review.swap.title'|trans({}, 'encounter') }}</h4>
+        {% set swap_form_id = 'encounter-review-swap-form-' ~ loop.index %}
+        <twig:Alert type="info" icon="none" :title="'encounter.review.swap.title'|trans({}, 'encounter')" data-test="encounter-review-swap-alert">
             <p class="mb-2">{{ 'encounter.review.swap.intro'|trans({}, 'encounter') }}</p>
-            {{ include('@EdVisit/review/_swap.html.twig', {swap: swap, hospital_id: hospital.id, query: context.query(), form: true, form_id: 'encounter-review-swap-form-' ~ loop.index}) }}
-        </div>
+            {{ include('@EdVisit/review/_swap.html.twig', {swap: swap, hospital_id: hospital.id, query: context.query(), form: true, form_id: swap_form_id}) }}
+        </twig:Alert>
     {% endfor %}
 
     {{ form_errors(form) }}
@@ -104,11 +104,11 @@
                                         <span class="flex-fill">
                                             <span class="d-flex flex-wrap justify-content-between gap-1 align-items-center">
                                                 <strong>{{ 'encounter.review.visit'|trans({id: candidate.encounter_id}, 'encounter') }}</strong>
-                                                <span class="fw-medium">{{ candidate.agreement|format_number({fraction_digit: 2}) }}</span>
+                                                {{ include('@EdVisit/review/_score.html.twig', {agreement: candidate.agreement, points: candidate.points, test_id: 'encounter-review-score'}) }}
                                             </span>
                                             <span class="d-block text-secondary small" data-test="encounter-review-agreement">
                                                 {{ candidate.anchor_at|date('H:i') }} · {{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'encounter') }}
-                                                · {{ 'encounter.review.agreement_short'|trans({agreement: candidate.agreement|format_number({fraction_digit: 2}), points: candidate.points}, 'encounter') }}{% if stored and stored.score is not null and stored.pass %} ({{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'encounter') }}){% endif %}
+                                                {% if stored and stored.score is not null and stored.pass %} · {{ 'encounter.review.stored_score'|trans({score: stored.score|format_number({fraction_digit: 2}), pass: stored.pass}, 'encounter') }}{% endif %}
                                             </span>
                                             <span class="d-flex flex-wrap gap-1 mt-1">
                                                 {% if stored %}{{ include('@EdVisit/review/_status.html.twig', {pair: stored|merge({open_conflict: stored.conflict and candidate.rival_allocations is not empty, decided_at: null})}) }}{% endif %}

@@ -91,5 +91,10 @@ that part is the same in every tool.
   green for "matched" and grey otherwise, on the review page, in the worklist and in the Explore list; the
   plausibility snapshot status is yellow (draft), green (active) or grey (retired). PZC codes and diagram rules in
   the plausibility table are labels, not statuses, and keep their plain badges.
-- **Feedback:** most pages use `<twig:Alert>`; the allocation page of the match review writes its alerts
-  by hand.
+- **Score (#1402):** the ED match review and the validation show the agreement of a pair and its points the same
+  way (`@EdVisit/review/_score.html.twig`): agreement with two decimals, then the points with their sign
+  ("0.89 · +7 points"); the comparison shows it as its large headline, with the points on their own line. The list of the match review adds the
+  matcher pass below it.
+- **Feedback (#1402):** the pages use `<twig:Alert>` for notices, also for the swap proposal on the allocation page of
+  the match review (info, without icon), and `<twig:EmptyState>` for empty lists (no snapshot and no problem area in
+  the plausibility table); the DataTable lists, such as the assignment conflicts, use the DataTable's own empty state.

@@ -1,0 +1,14 @@
+{#
+    Agreement and points of a pair, the same way on every review and validation page (#1402): the agreement with two
+    decimals first, then the points with their sign. `size: 'lg'` is the headline of the comparison.
+    Expects `agreement` (float|null) and `points` (int|null); optional `size` ('sm' default, 'lg') and `test_id`.
+#}
+{% set agreement_text = agreement is null ? '–' : agreement|format_number({fraction_digit: 2}) %}
+{% set points_text = points is null ? null : 'encounter.review.score.points'|trans({points: '%+d'|format(points), count: points|abs}, 'encounter') %}
+{% if size|default('sm') == 'lg' %}
+    <div class="h2 mb-0"{% if test_id|default(null) %} data-test="{{ test_id }}"{% endif %}>{{ agreement_text }}</div>
+    <div class="text-secondary small">{{ 'encounter.review.column.agreement'|trans({}, 'encounter') }}</div>
+    {% if points_text %}<div class="text-secondary small" data-points="{{ points }}">{{ points_text }}</div>{% endif %}
+{% else %}
+    <span class="text-nowrap"{% if test_id|default(null) %} data-test="{{ test_id }}"{% endif %} data-points="{{ points }}"><span class="fw-medium">{{ agreement_text }}</span>{% if points_text %} <span class="text-secondary small">· {{ points_text }}</span>{% endif %}</span>
+{% endif %}
