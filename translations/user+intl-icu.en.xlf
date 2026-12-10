@@ -1197,6 +1197,430 @@
         <source>account_deletion.modal.text</source>
         <target>Your account is removed at once and you are signed out. Nobody can restore it. This cannot be undone.</target>
       </trans-unit>
+      <trans-unit id="userPersonalData01" resname="personal_data.title">
+        <source>personal_data.title</source>
+        <target>Privacy</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData02" resname="personal_data.section">
+        <source>personal_data.section</source>
+        <target>See which personal data the platform stores about you and download it.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData03" resname="personal_data.intro">
+        <source>personal_data.intro</source>
+        <target>What the platform stores about your account, why, and what happens to it when you delete your account.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData04" resname="personal_data.download">
+        <source>personal_data.download</source>
+        <target>Overview as JSON</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData05" resname="personal_data.none">
+        <source>personal_data.none</source>
+        <target>none</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData06" resname="personal_data.yes">
+        <source>personal_data.yes</source>
+        <target>yes</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData07" resname="personal_data.no">
+        <source>personal_data.no</source>
+        <target>no</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData09" resname="personal_data.on_removal">
+        <source>personal_data.on_removal</source>
+        <target>When you delete your account:</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData10" resname="personal_data.outro">
+        <source>personal_data.outro</source>
+        <target>Passwords, two-factor secrets and backup codes are stored only in protected form and are never shown or exported. Logs and backups keep data for up to 90 days.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData11" resname="personal_data.treatment.replaced">
+        <source>personal_data.treatment.replaced</source>
+        <target>Replaced by a placeholder</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData12" resname="personal_data.treatment.removed">
+        <source>personal_data.treatment.removed</source>
+        <target>Deleted with the account</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData13" resname="personal_data.treatment.kept">
+        <source>personal_data.treatment.kept</source>
+        <target>Kept without your name</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData14" resname="personal_data.category.account.title">
+        <source>personal_data.category.account.title</source>
+        <target>Account and profile</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData15" resname="personal_data.category.account.purpose">
+        <source>personal_data.category.account.purpose</source>
+        <target>To identify you, sign you in, write to you and show your name to other signed-in users.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData16" resname="personal_data.category.account.removal">
+        <source>personal_data.category.account.removal</source>
+        <target>Username and e-mail address are replaced by a placeholder, display name and language are cleared. The account number stays so that your records below keep their reference.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData17" resname="personal_data.category.sign_in.title">
+        <source>personal_data.category.sign_in.title</source>
+        <target>Sign-in and security</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData18" resname="personal_data.category.sign_in.purpose">
+        <source>personal_data.category.sign_in.purpose</source>
+        <target>To sign you in safely: password, login link, two-factor authentication and password reset requests.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData19" resname="personal_data.category.sign_in.removal">
+        <source>personal_data.category.sign_in.removal</source>
+        <target>Deleted. All sessions and links end.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData20" resname="personal_data.category.access.title">
+        <source>personal_data.category.access.title</source>
+        <target>Roles and hospital access</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData21" resname="personal_data.category.access.purpose">
+        <source>personal_data.category.access.purpose</source>
+        <target>To decide what you may see and do, and for which hospitals.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData22" resname="personal_data.category.access.removal">
+        <source>personal_data.category.access.removal</source>
+        <target>Roles and access end. Open hospital assignment requests are deleted, decided ones stay. As the responsible person of a hospital you first hand over the role.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData23" resname="personal_data.category.consents.title">
+        <source>personal_data.category.consents.title</source>
+        <target>Consents</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData24" resname="personal_data.category.consents.purpose">
+        <source>personal_data.category.consents.purpose</source>
+        <target>To prove what you agreed to: terms of use, upload authority for a hospital and cookie choices.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData25" resname="personal_data.category.consents.removal">
+        <source>personal_data.category.consents.removal</source>
+        <target>Deleted, except the confirmation of the upload authority, which stays without your name as proof for the hospital's uploads.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData26" resname="personal_data.category.settings.title">
+        <source>personal_data.category.settings.title</source>
+        <target>Settings and personal state</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData27" resname="personal_data.category.settings.purpose">
+        <source>personal_data.category.settings.purpose</source>
+        <target>To keep the platform as you set it up: notifications, table settings, saved views and favourites, onboarding progress, reactions and help votes.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData28" resname="personal_data.category.settings.removal">
+        <source>personal_data.category.settings.removal</source>
+        <target>Deleted.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData29" resname="personal_data.category.contributions.title">
+        <source>personal_data.category.contributions.title</source>
+        <target>Your contributions</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData30" resname="personal_data.category.contributions.purpose">
+        <source>personal_data.category.contributions.purpose</source>
+        <target>What you created for the project: imports, posts, comments, media, feedback and data extract requests.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData31" resname="personal_data.category.contributions.removal">
+        <source>personal_data.category.contributions.removal</source>
+        <target>Kept, because they belong to the hospital or to the discussion; they show "Deleted user" instead of your name. Open data extract requests are withdrawn.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData32" resname="personal_data.category.decisions.title">
+        <source>personal_data.category.decisions.title</source>
+        <target>Decisions and data maintenance</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData33" resname="personal_data.category.decisions.purpose">
+        <source>personal_data.category.decisions.purpose</source>
+        <target>Who decided or changed something: access grants, reviews, matchings, master data and Board decisions.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData34" resname="personal_data.category.decisions.removal">
+        <source>personal_data.category.decisions.removal</source>
+        <target>Kept, so that decisions stay traceable; they show "Deleted user" instead of your name.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData35" resname="personal_data.category.audit.title">
+        <source>personal_data.category.audit.title</source>
+        <target>Audit log</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData36" resname="personal_data.category.audit.purpose">
+        <source>personal_data.category.audit.purpose</source>
+        <target>Changes you made, for traceability and scientific integrity. Only administrators can read it.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData37" resname="personal_data.category.audit.removal">
+        <source>personal_data.category.audit.removal</source>
+        <target>Kept with your account number only; your name, e-mail address, IP address and browser are removed from it.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData38" resname="personal_data.value.account_number">
+        <source>personal_data.value.account_number</source>
+        <target>Account number</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData39" resname="personal_data.value.username">
+        <source>personal_data.value.username</source>
+        <target>Username</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData40" resname="personal_data.value.email">
+        <source>personal_data.value.email</source>
+        <target>E-mail address</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData41" resname="personal_data.value.display_name">
+        <source>personal_data.value.display_name</source>
+        <target>Display name</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData42" resname="personal_data.value.locale">
+        <source>personal_data.value.locale</source>
+        <target>Language</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData43" resname="personal_data.value.verified">
+        <source>personal_data.value.verified</source>
+        <target>E-mail address verified</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData44" resname="personal_data.value.registered_at">
+        <source>personal_data.value.registered_at</source>
+        <target>Registered</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData45" resname="personal_data.value.login_link">
+        <source>personal_data.value.login_link</source>
+        <target>Login link switched on</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData46" resname="personal_data.value.two_factor">
+        <source>personal_data.value.two_factor</source>
+        <target>Two-factor authentication</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData47" resname="personal_data.value.two_factor_since">
+        <source>personal_data.value.two_factor_since</source>
+        <target>Two-factor authentication since</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData48" resname="personal_data.value.backup_codes_left">
+        <source>personal_data.value.backup_codes_left</source>
+        <target>Backup codes left</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData49" resname="personal_data.value.roles">
+        <source>personal_data.value.roles</source>
+        <target>Roles</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData50" resname="personal_data.value.responsible_for">
+        <source>personal_data.value.responsible_for</source>
+        <target>Responsible person for</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData51" resname="personal_data.value.hospital_access">
+        <source>personal_data.value.hospital_access</source>
+        <target>Hospital access</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData52" resname="personal_data.value.encounter_access">
+        <source>personal_data.value.encounter_access</source>
+        <target>Access to data preparation</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData53" resname="personal_data.value.terms">
+        <source>personal_data.value.terms</source>
+        <target>Accepted</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData54" resname="personal_data.value.monthly_reminder">
+        <source>personal_data.value.monthly_reminder</source>
+        <target>Monthly upload reminder</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData55" resname="personal_data.terms.terms">
+        <source>personal_data.terms.terms</source>
+        <target>Terms of use, version {version}, on {date}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData56" resname="personal_data.terms.upload_authority">
+        <source>personal_data.terms.upload_authority</source>
+        <target>Upload authority for {hospital}, version {version}, on {date}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData57" resname="personal_data.locale.en">
+        <source>personal_data.locale.en</source>
+        <target>English</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData58" resname="personal_data.locale.de">
+        <source>personal_data.locale.de</source>
+        <target>German</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData59" resname="personal_data.role.ROLE_USER">
+        <source>personal_data.role.ROLE_USER</source>
+        <target>User</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData60" resname="personal_data.role.ROLE_PARTICIPANT">
+        <source>personal_data.role.ROLE_PARTICIPANT</source>
+        <target>Participant</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData61" resname="personal_data.role.ROLE_BOARD_MEMBER">
+        <source>personal_data.role.ROLE_BOARD_MEMBER</source>
+        <target>Board member</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData62" resname="personal_data.role.ROLE_ADMIN">
+        <source>personal_data.role.ROLE_ADMIN</source>
+        <target>Administrator</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData63" resname="personal_data.role.ROLE_REVIEW_INDICATIONS">
+        <source>personal_data.role.ROLE_REVIEW_INDICATIONS</source>
+        <target>Indication review</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData64" resname="personal_data.role.ROLE_ENCOUNTER_BETA">
+        <source>personal_data.role.ROLE_ENCOUNTER_BETA</source>
+        <target>Data preparation (beta)</target>
+      </trans-unit>
+      <trans-unit id="userPersonalData65" resname="personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER">
+        <source>personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER</source>
+        <target>Encounter catalogue review</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataLocaleAuto" resname="personal_data.locale.automatic">
+        <source>personal_data.locale.automatic</source>
+        <target>automatic (from your browser)</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType01" resname="personal_data.records_none">
+        <source>personal_data.records_none</source>
+        <target>No records of the platform refer to your account here.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType02" resname="personal_data.records_intro">
+        <source>personal_data.records_intro</source>
+        <target>Records of the platform that refer to your account:</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType03" resname="personal_data.download_note">
+        <source>personal_data.download_note</source>
+        <target>Overview as JSON holds this page. Your texts as JSON is a copy of the texts you wrote: blog comments, comments on data extract requests, feedback and hospital assignment requests.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType04" resname="personal_data.type.password_resets">
+        <source>personal_data.type.password_resets</source>
+        <target>{count, plural, one {# pending password reset} other {# pending password resets}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType05" resname="personal_data.type.responsible_hospitals">
+        <source>personal_data.type.responsible_hospitals</source>
+        <target>{count, plural, one {# hospital you are responsible for} other {# hospitals you are responsible for}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType06" resname="personal_data.type.hospital_access">
+        <source>personal_data.type.hospital_access</source>
+        <target>{count, plural, one {# hospital access} other {# hospital accesses}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType07" resname="personal_data.type.encounter_access">
+        <source>personal_data.type.encounter_access</source>
+        <target>{count, plural, one {# access to data preparation} other {# accesses to data preparation}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType08" resname="personal_data.type.assignment_requests">
+        <source>personal_data.type.assignment_requests</source>
+        <target>{count, plural, one {# hospital assignment request} other {# hospital assignment requests}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType09" resname="personal_data.type.terms">
+        <source>personal_data.type.terms</source>
+        <target>{count, plural, one {# accepted version of terms} other {# accepted versions of terms}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType10" resname="personal_data.type.cookie_consents">
+        <source>personal_data.type.cookie_consents</source>
+        <target>{count, plural, one {# cookie choice} other {# cookie choices}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType11" resname="personal_data.type.notifications">
+        <source>personal_data.type.notifications</source>
+        <target>{count, plural, one {# notification entry} other {# notification entries}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType12" resname="personal_data.type.notification_settings">
+        <source>personal_data.type.notification_settings</source>
+        <target>{count, plural, one {# notification setting} other {# notification settings}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType13" resname="personal_data.type.table_settings">
+        <source>personal_data.type.table_settings</source>
+        <target>{count, plural, one {# table setting} other {# table settings}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType14" resname="personal_data.type.saved_views">
+        <source>personal_data.type.saved_views</source>
+        <target>{count, plural, one {# saved view} other {# saved views}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType15" resname="personal_data.type.favourites">
+        <source>personal_data.type.favourites</source>
+        <target>{count, plural, one {# favourite} other {# favourites}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType16" resname="personal_data.type.onboarding">
+        <source>personal_data.type.onboarding</source>
+        <target>{count, plural, one {# onboarding step} other {# onboarding steps}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType17" resname="personal_data.type.activity">
+        <source>personal_data.type.activity</source>
+        <target>{count, plural, one {# activity entry} other {# activity entries}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType18" resname="personal_data.type.reactions">
+        <source>personal_data.type.reactions</source>
+        <target>{count, plural, one {# reaction} other {# reactions}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType19" resname="personal_data.type.help_votes">
+        <source>personal_data.type.help_votes</source>
+        <target>{count, plural, one {# help vote} other {# help votes}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType20" resname="personal_data.type.imports">
+        <source>personal_data.type.imports</source>
+        <target>{count, plural, one {# import} other {# imports}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType21" resname="personal_data.type.import_runs">
+        <source>personal_data.type.import_runs</source>
+        <target>{count, plural, one {# import run you started} other {# import runs you started}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType22" resname="personal_data.type.posts">
+        <source>personal_data.type.posts</source>
+        <target>{count, plural, one {# blog post} other {# blog posts}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType23" resname="personal_data.type.blog_comments">
+        <source>personal_data.type.blog_comments</source>
+        <target>{count, plural, one {# blog comment} other {# blog comments}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType24" resname="personal_data.type.media">
+        <source>personal_data.type.media</source>
+        <target>{count, plural, one {# media file} other {# media files}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType25" resname="personal_data.type.feedback">
+        <source>personal_data.type.feedback</source>
+        <target>{count, plural, one {# feedback message} other {# feedback messages}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType26" resname="personal_data.type.data_requests">
+        <source>personal_data.type.data_requests</source>
+        <target>{count, plural, one {# data extract request or version} other {# data extract requests and versions}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType27" resname="personal_data.type.data_request_comments">
+        <source>personal_data.type.data_request_comments</source>
+        <target>{count, plural, one {# comment on a data extract request} other {# comments on data extract requests}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType28" resname="personal_data.type.export_downloads">
+        <source>personal_data.type.export_downloads</source>
+        <target>{count, plural, one {# download of a data extract} other {# downloads of data extracts}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType29" resname="personal_data.type.saved_view_changes">
+        <source>personal_data.type.saved_view_changes</source>
+        <target>{count, plural, one {# saved view of others you changed} other {# saved views of others you changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType30" resname="personal_data.type.hospital_changes">
+        <source>personal_data.type.hospital_changes</source>
+        <target>{count, plural, one {# hospital you created or changed} other {# hospitals you created or changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType31" resname="personal_data.type.access_grants_given">
+        <source>personal_data.type.access_grants_given</source>
+        <target>{count, plural, one {# access you granted or changed} other {# accesses you granted or changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType32" resname="personal_data.type.assignment_decisions">
+        <source>personal_data.type.assignment_decisions</source>
+        <target>{count, plural, one {# assignment request you decided or handed over} other {# assignment requests you decided or handed over}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType33" resname="personal_data.type.feedback_handling">
+        <source>personal_data.type.feedback_handling</source>
+        <target>{count, plural, one {# feedback you classified or answered} other {# feedback messages you classified or answered}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType34" resname="personal_data.type.board_decisions">
+        <source>personal_data.type.board_decisions</source>
+        <target>{count, plural, one {# Board step on a data extract request} other {# Board steps on data extract requests}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType35" resname="personal_data.type.encounter_decisions">
+        <source>personal_data.type.encounter_decisions</source>
+        <target>{count, plural, one {# decision in data preparation} other {# decisions in data preparation}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType36" resname="personal_data.type.indication_reviews">
+        <source>personal_data.type.indication_reviews</source>
+        <target>{count, plural, one {# indication review} other {# indication reviews}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType37" resname="personal_data.type.master_data">
+        <source>personal_data.type.master_data</source>
+        <target>{count, plural, one {# master data entry you created or changed} other {# master data entries you created or changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType38" resname="personal_data.type.blog_settings">
+        <source>personal_data.type.blog_settings</source>
+        <target>{count, plural, one {# blog category or tag} other {# blog categories and tags}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType39" resname="personal_data.type.generation_runs">
+        <source>personal_data.type.generation_runs</source>
+        <target>{count, plural, one {# synthetic data run} other {# synthetic data runs}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType40" resname="personal_data.type.audit_entries">
+        <source>personal_data.type.audit_entries</source>
+        <target>{count, plural, one {# audit entry} other {# audit entries}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataTexts" resname="personal_data.download_texts">
+        <source>personal_data.download_texts</source>
+        <target>Your texts as JSON</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

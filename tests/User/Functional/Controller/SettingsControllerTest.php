@@ -44,10 +44,11 @@ final class SettingsControllerTest extends WebTestCase
             ->assertNotSeeElement('[data-testid="settings-back-to-overview"]')
             ->assertNotSeeElement('select[name="settings_locale[locale]"]')
             // #1508: password, sign-in link and two-factor authentication sit below "Sign-in & security".
-            ->assertElementCount('[data-testid="settings-overview"] a.settings-tile', 4)
+            ->assertElementCount('[data-testid="settings-overview"] a.settings-tile', 5)
             ->assertElementAttributeContains('[data-testid="settings-tile-account"]', 'href', '/settings/account')
             ->assertElementAttributeContains('[data-testid="settings-tile-email"]', 'href', '/settings/email')
             ->assertElementAttributeContains('[data-testid="settings-tile-security"]', 'href', '/settings/security')
+            ->assertElementAttributeContains('[data-testid="settings-tile-personal_data"]', 'href', '/settings/personal-data')
             ->assertElementAttributeContains('[data-testid="settings-tile-notifications"]', 'href', '/settings/notifications')
             // The sub-items of "Sign-in & security" open only on its own pages; here a chevron hints at them.
             ->assertNotSeeElement('[data-testid^="settings-subsection-"]')

@@ -3,8 +3,26 @@
 Every place where the platform stores personal data or a reference to an account, and what happens to it when an
 account is removed. The rule behind the table is [ADR 052](../../02-architecture/decisions/052-account-removal-by-pseudonymisation-in-place.md)
 (decision D6 on #553). The overview of stored data for users (#1576) and the pseudonymisation (#553, #1575) use this
-list; a test is planned to fail when a new personal field or a new reference to `user` is added without an entry
-here (#1576).
+list.
+
+## Overview for users (#1576)
+
+*Settings → Privacy* (`/settings/personal-data`) shows the signed-in person what is stored about the account, by
+category, with its purpose, the values worth showing, the number of records per kind (for example blog comments or
+imports) and what the account removal does with it. *Overview as JSON* (`/settings/personal-data/download`) exports
+the same; *Your texts as JSON* (`/settings/personal-data/texts`) is a separate file with a copy under GDPR Art. 15 of
+the texts the person wrote: blog comments, comments on data extract requests, feedback messages and the texts of
+hospital assignment requests. Password hash, two-factor secret and
+backup codes are never shown or exported, only whether two-factor authentication is on and how many backup codes are
+left.
+
+`PersonalDataCatalog` (`src/User/Application/PersonalData/`) assigns every column of `user` to a category and every
+foreign key to `user` to a kind of record (`TYPES`), and each kind to a category (account, sign-in, access, consents,
+settings, contributions, decisions, audit). `PersonalDataOverviewQuery` reads the values and counts the records per
+kind; a row that refers to the account through several columns of one kind (created and changed by) counts once.
+`PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` or a new foreign key to
+`user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Copies outside
+foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,
 including tables without an entity; all columns whose name or content can hold personal data) and the security,
