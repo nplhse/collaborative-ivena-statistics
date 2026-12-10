@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Retention;
 
+use App\Import\Application\Retention\RawDataRetentionPeriod;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
@@ -20,8 +21,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Removes the raw data of imports after the retention period (#1574): the source file, the reject file and the
  * rejected rows. The import with its counts, its allocations and the statistics stay.
  *
- * - An import's raw data goes once its upload (`import.created_at`) is more than `months` months ago, and only
- *   while `auto_purge` is on; it is off until v1.0.
+ * - An import's raw data goes once its upload (`import.created_at`) is longer ago than `retention_period`, and
+ *   only while `auto_purge` is on; it is off until v1.0.
  * - Before the rejected rows go, their classified reasons are stored with the import as counts, so the import
  *   quality page stays the same. Rows and counts change in one transaction; files are deleted after it.
  * - Imports with a pending or running run are left for the next pass; a pass takes at most `BATCH` imports.
@@ -48,14 +49,14 @@ final readonly class ImportRawDataRetention
         private ClockInterface $clock,
         #[Autowire(param: 'app.import.raw_data_retention.auto_purge')]
         private bool $autoPurge,
-        #[Autowire(param: 'app.import.raw_data_retention.months')]
-        private int $months,
+        #[Autowire(param: 'app.import.raw_data_retention.retention_period')]
+        private string $retentionPeriod,
     ) {
     }
 
-    public function months(): int
+    public function period(): RawDataRetentionPeriod
     {
-        return $this->months;
+        return RawDataRetentionPeriod::fromString($this->retentionPeriod);
     }
 
     public function run(bool $dryRun = false): ImportRawDataRetentionResult
@@ -64,7 +65,7 @@ final readonly class ImportRawDataRetention
             return ImportRawDataRetentionResult::skipped(self::SKIP_DISABLED);
         }
 
-        $cutoff = $this->clock->now()->modify(\sprintf('-%d months', $this->months));
+        $cutoff = $this->period()->cutoff($this->clock->now());
 
         /** @var list<int|string> $ids */
         $ids = $this->connection->fetchFirstColumn(
@@ -105,7 +106,7 @@ final readonly class ImportRawDataRetention
             }
 
             $this->auditContext->beginIntent(self::INTENT, [
-                'months' => $this->months,
+                'retention_period' => $this->period()->toString(),
                 'imports' => \count($imports),
                 'files' => array_sum(array_map(\count(...), $files)),
                 'reject_rows_deleted' => $rejectRows,

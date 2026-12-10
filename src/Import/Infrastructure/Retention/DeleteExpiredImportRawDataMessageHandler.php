@@ -33,6 +33,6 @@ final readonly class DeleteExpiredImportRawDataMessageHandler
             return;
         }
 
-        $this->jobRun->addMetrics($result->metrics() + ['retention_months' => $this->retention->months()]);
+        $this->jobRun->addMetrics($result->metrics() + ['retention_period' => $this->retention->period()->toString()]);
     }
 }

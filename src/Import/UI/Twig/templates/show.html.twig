@@ -137,7 +137,7 @@
                     </div>
                     {% if import.rawDataRemovedAt %}
                         <div class="alert alert-info mt-3 mb-0" role="status" data-testid="import-raw-data-removed">
-                            {{ 'import.raw_data.removed'|trans({date: import.rawDataRemovedAt|format_date('medium'), months: raw_data_retention_months}, 'import') }}
+                            {{ 'import.raw_data.removed'|trans({date: import.rawDataRemovedAt|format_date('medium'), amount: raw_data_retention.amount, unit: raw_data_retention.unit}, 'import') }}
                         </div>
                     {% elseif is_granted(constant('App\\Import\\Infrastructure\\Security\\Voter\\ImportVoter::DOWNLOAD_SOURCE'), import) %}
                         <div class="mt-3">

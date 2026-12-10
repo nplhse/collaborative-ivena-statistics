@@ -12,7 +12,7 @@ whose raw data is due and removes:
 - the source file (`import.file_path`) and the reject file (`import.reject_file_path`);
 - the rejected rows (`import_reject`).
 
-An import is due once its upload (`import.created_at`) lies more than `months` months back. Imports with a pending or running run wait for the next day; a
+An import is due once its upload (`import.created_at`) lies further back than `retention_period`. Imports with a pending or running run wait for the next day; a
 pass takes at most 200 imports, so a long backlog is cleared over several days.
 
 What stays:
@@ -29,7 +29,7 @@ import detail page says when and why. Encounter upload files have their own 30-d
 this job too.
 
 The pass records audit intent `import.raw_data.retention_deleted` with the number of imports, files and rejected
-rows; the run log shows `imports`, `files_deleted`, `reject_rows_deleted` and `retention_months`, or the skip reason.
+rows; the run log shows `imports`, `files_deleted`, `reject_rows_deleted` and `retention_period`, or the skip reason.
 
 ## Settings
 
@@ -38,14 +38,14 @@ Both live in `config/packages/app.yaml` under `app.import.raw_data_retention`:
 | Setting | Default | Meaning |
 |---|---|---|
 | `auto_purge` | `false` | Lets the job delete. Off until v1.0; while off, the job only records `skip_reason: disabled` |
-| `months` | `12` | Months raw data is kept after the upload |
+| `retention_period` | `12M` | How long raw data is kept after the upload: a number and `D` (days), `W` (weeks), `M` (months) or `Y` (years), for example `90D` or `1Y`. Another value fails when the cache is built |
 
 Without due imports the job records `skip_reason: nothing_due`.
 
 ## Turning it on
 
 1. With v1.0, set `app.import.raw_data_retention.auto_purge: true` and deploy; `false` turns the job off again.
-   The first run removes the raw data of every import uploaded more than `months` months before.
+   The first run removes the raw data of every import uploaded longer ago than `retention_period`.
 2. Make sure the regular backup ran: removed files and rows cannot be restored from the application.
 3. From then on the run at 04:45 removes what is due; follow it under the scheduler job runs
    (`import_raw_data_retention`).

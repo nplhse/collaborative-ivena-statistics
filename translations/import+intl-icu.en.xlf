@@ -783,7 +783,7 @@
       </trans-unit>
       <trans-unit id="importRawDataRemoved01" resname="import.raw_data.removed">
         <source>import.raw_data.removed</source>
-        <target>Source file and rejected rows removed on {date} (kept for {months} months).</target>
+        <target>Source file and rejected rows removed on {date} (kept for {unit, select, D {{amount, plural, one {# day} other {# days}}} W {{amount, plural, one {# week} other {# weeks}}} Y {{amount, plural, one {# year} other {# years}}} other {{amount, plural, one {# month} other {# months}}}}).</target>
       </trans-unit>
     </body>
   </file>

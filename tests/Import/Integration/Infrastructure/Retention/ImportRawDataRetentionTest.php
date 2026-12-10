@@ -99,8 +99,8 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         );
         self::assertSame($reasonsBefore, $this->qualityQuery()->reasonCountsOfImport($old)->toArray(), 'the reject reasons stay as counts');
         self::assertSame(
-            ['months' => 12, 'imports' => 2, 'files' => 4, 'reject_rows_deleted' => 3],
-            array_intersect_key($this->intentMetadata(), ['months' => true, 'imports' => true, 'files' => true, 'reject_rows_deleted' => true]),
+            ['retention_period' => '12M', 'imports' => 2, 'files' => 4, 'reject_rows_deleted' => 3],
+            array_intersect_key($this->intentMetadata(), ['retention_period' => true, 'imports' => true, 'files' => true, 'reject_rows_deleted' => true]),
         );
         self::assertSame('nothing_due', $this->retention()->run()->skipReason, 'a second pass finds nothing');
     }
@@ -143,7 +143,7 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
             $container->get(AuditContext::class),
             $container->get(ClockInterface::class),
             $autoPurge,
-            12,
+            '12M',
         );
     }
 
