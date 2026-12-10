@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Allocation\Integration\UI\Console;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Factory\UserFactory;
@@ -27,6 +28,7 @@ final class RemoveHospitalDataCommandTest extends DatabaseKernelTestCase
         $tester->execute(['hospital' => (string) $hospital->getId()]);
 
         $tester->assertCommandIsSuccessful();
+        self::assertMatchesRegularExpression('/allocation\s+access_grants\s+1/', $tester->getDisplay());
         self::assertStringContainsString('Dry run', $tester->getDisplay());
         self::assertFalse($this->reload($hospital)->isDataRemovalPending());
         self::assertNull($this->reload($hospital)->getDataRemovedAt());
@@ -95,8 +97,10 @@ final class RemoveHospitalDataCommandTest extends DatabaseKernelTestCase
     private function hospital(): Hospital
     {
         $admin = UserFactory::new()->asAdmin()->create();
+        $hospital = HospitalFactory::createOne(['name' => 'St. Example', 'owner' => $admin, 'createdBy' => $admin]);
+        HospitalAccessGrantFactory::createOne(['hospital' => $hospital, 'createdBy' => $admin]);
 
-        return HospitalFactory::createOne(['name' => 'St. Example', 'owner' => $admin, 'createdBy' => $admin]);
+        return $hospital;
     }
 
     private function tester(): CommandTester
