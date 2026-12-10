@@ -22,6 +22,10 @@
         <span class="text-secondary">{{ comment.createdAt|date('d.m.Y H:i') }}</span>
     </div>
     <div class="mb-2">{{ comment.content|nl2br }}</div>
+    {% if comment.redactedAt %}
+        {# Redacted by an administrator on request (ADR 052, section 6). #}
+        <div class="small text-secondary fst-italic mb-2" data-testid="comment-redacted-note">{{ 'redaction.note'|trans({}, 'shared') }}</div>
+    {% endif %}
     {{ include('@Content/reaction/_placeholder.html.twig', {target_type: 'comment', target_id: comment.id}) }}
 
     {% if is_granted('ROLE_USER') %}

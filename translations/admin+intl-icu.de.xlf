@@ -4121,6 +4121,22 @@
         <source>flash.admin.user.delete.has_history</source>
         <target>Das Konto hat eine Historie (Importe, Krankenhausbeziehungen, Kommentare, Beiträge oder andere Einträge) und wird nicht gelöscht. Verwenden Sie stattdessen „Konto entfernen“.</target>
       </trans-unit>
+      <trans-unit id="adminRedaction01De" resname="blog_comment_redaction.title">
+        <source>blog_comment_redaction.title</source>
+        <target>Blogkommentar schwärzen</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction02De" resname="admin.blog_comment.action.redact">
+        <source>admin.blog_comment.action.redact</source>
+        <target>Schwärzen</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction03De" resname="admin.blog_comment.redacted_at">
+        <source>admin.blog_comment.redacted_at</source>
+        <target>Geschwärzt</target>
+      </trans-unit>
+      <trans-unit id="adminRedaction04De" resname="flash.admin.blog_comment.redacted">
+        <source>flash.admin.blog_comment.redacted</source>
+        <target>Der Kommentar wurde geschwärzt.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

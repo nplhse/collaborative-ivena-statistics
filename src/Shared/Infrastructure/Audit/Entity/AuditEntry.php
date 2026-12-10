@@ -52,6 +52,9 @@ class AuditEntry
     /** Removal of an account (ADR 052); `intent_metadata.outcome` is `success` or `failed`. */
     public const string INTENT_USER_ACCOUNT_REMOVED = 'user.account_removed';
 
+    /** A comment's text redacted by an administrator (ADR 052, section 6); holds no removed or new text. */
+    public const string INTENT_COMMENT_REDACTED = 'comment.redacted';
+
     public const string ACTION_EXPORT = 'export';
 
     #[ORM\Id]

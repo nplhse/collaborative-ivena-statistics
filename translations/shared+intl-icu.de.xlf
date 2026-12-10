@@ -773,6 +773,74 @@
         <source>label.lazy_frame.failed</source>
         <target>Dieser Bereich konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.</target>
       </trans-unit>
+      <trans-unit id="sharedRedaction01De" resname="redaction.field.text">
+        <source>redaction.field.text</source>
+        <target>Text nach der Schwärzung</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction02De" resname="redaction.field.text_help">
+        <source>redaction.field.text_help</source>
+        <target>Entfernen Sie nur die in der Anfrage genannten personenbezogenen Angaben und lassen Sie den übrigen Text stehen.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction03De" resname="redaction.field.reason">
+        <source>redaction.field.reason</source>
+        <target>Grund</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction04De" resname="redaction.field.reason_placeholder">
+        <source>redaction.field.reason_placeholder</source>
+        <target>Grund auswählen</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction05De" resname="redaction.reason.personal_data">
+        <source>redaction.reason.personal_data</source>
+        <target>Personenbezogene Daten der verfassenden Person</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction06De" resname="redaction.reason.contact_details">
+        <source>redaction.reason.contact_details</source>
+        <target>Kontaktdaten</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction07De" resname="redaction.reason.third_party">
+        <source>redaction.reason.third_party</source>
+        <target>Personenbezogene Daten einer anderen Person</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction08De" resname="redaction.reason.other">
+        <source>redaction.reason.other</source>
+        <target>Sonstiges</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction09De" resname="redaction.page.purpose">
+        <source>redaction.page.purpose</source>
+        <target>Nutzen Sie das nur bei einer begründeten Anfrage, personenbezogene Angaben aus einem Kommentar zu entfernen. Die übrige Diskussion bleibt unverändert.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction10De" resname="redaction.page.item.audit">
+        <source>redaction.page.item.audit</source>
+        <target>Der entfernte Text bleibt nicht im Audit-Log, auch nicht im Eintrag, mit dem der Kommentar angelegt wurde.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction11De" resname="redaction.page.item.note">
+        <source>redaction.page.item.note</source>
+        <target>Der Kommentar zeigt einen Hinweis, dass er von einem Administrator geschwärzt wurde.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction12De" resname="redaction.page.item.reason">
+        <source>redaction.page.item.reason</source>
+        <target>Das Audit-Log hält Sie, den Zeitpunkt und den Grund fest, aber nicht den Text.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction13De" resname="redaction.page.already">
+        <source>redaction.page.already</source>
+        <target>Dieser Kommentar wurde bereits am {date} geschwärzt.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction14De" resname="redaction.page.submit">
+        <source>redaction.page.submit</source>
+        <target>Kommentar schwärzen</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction15De" resname="redaction.page.cancel">
+        <source>redaction.page.cancel</source>
+        <target>Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction16De" resname="redaction.error.text">
+        <source>redaction.error.text</source>
+        <target>Ein Kommentar braucht zwischen 1 und 5000 Zeichen.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction17De" resname="redaction.note">
+        <source>redaction.note</source>
+        <target>Von einem Administrator geschwärzt.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

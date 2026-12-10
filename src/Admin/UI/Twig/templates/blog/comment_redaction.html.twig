@@ -1,0 +1,28 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ 'blog_comment_redaction.title'|trans({}, 'admin') }}{% endblock %}
+
+{% block main %}
+    <div class="card mb-4" data-testid="comment-redaction">
+        <div class="card-body">
+            <p>{{ 'redaction.page.purpose'|trans({}, 'shared') }}</p>
+            <ul class="mb-4">
+                {% for item in ['audit', 'note', 'reason'] %}
+                    <li>{{ ('redaction.page.item.' ~ item)|trans({}, 'shared') }}</li>
+                {% endfor %}
+            </ul>
+            {% if comment.redactedAt %}
+                <div class="alert alert-info" role="alert">{{ 'redaction.page.already'|trans({date: comment.redactedAt|date('d.m.Y H:i')}, 'shared') }}</div>
+            {% endif %}
+
+            {{ form_start(redactionForm, {attr: {novalidate: 'novalidate', 'data-testid': 'comment-redaction-form'}}) }}
+                {{ form_row(redactionForm.text) }}
+                {{ form_row(redactionForm.reason) }}
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">{{ 'redaction.page.submit'|trans({}, 'shared') }}</button>
+                    <a class="btn btn-secondary" href="{{ detail_url }}">{{ 'redaction.page.cancel'|trans({}, 'shared') }}</a>
+                </div>
+            {{ form_end(redactionForm) }}
+        </div>
+    </div>
+{% endblock %}

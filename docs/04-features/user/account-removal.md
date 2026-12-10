@@ -55,6 +55,22 @@ Forms with free text that others read (data extract requests and their comments,
 not to enter phone numbers, private e-mail addresses or other contact details that are not needed (ADR 052,
 section 6).
 
+## Redacting comments on request
+
+Comments stay when an account is removed. On a justified request an administrator redacts personal details from a
+single comment (ADR 052, section 6):
+
+| Comment | Where |
+|---------|-------|
+| Blog comment | Admin → Blog → Comments → comment detail → *Redact* (`/admin/blog-comments/redaction/{id}`) |
+| Comment on a data extract request | request page → *Redact* on the comment, administrators only (`/requests/data/{publicId}/comments/{id}/redact`) |
+
+The administrator edits the text and picks a reason category; there is no free-text reason. `AuditedTextRedactor`
+writes the change with the field-level audit suppressed, sets the text to `null` in the earlier audit entries of the
+comment and records one `comment.redacted` entry ([audit-log.md](../../05-operations/audit-log.md)). For blog comments
+the excerpt in the author's "comment created" activity follows the redacted text. The comment shows "Redacted by an
+administrator."; the admin detail page shows the time.
+
 ## Hard delete only without history
 
 The hard delete (admin *Delete* on the user detail and edit page, `app:user:delete`) is for registrations without

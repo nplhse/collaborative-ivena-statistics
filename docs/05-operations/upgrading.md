@@ -166,6 +166,12 @@ feedback, hospital assignment requests, ownership transfers) and `monthly_remind
 `recipient_id`, matched by address. Reminder dispatches whose address matches no account (changed since, or the account
 was deleted) keep no recipient. Nothing to run.
 
+### Deploy: comment redaction (#553)
+
+The migration adds the nullable column `redacted_at` to `post_comment` and `data_request_comment`; it changes no
+data. Nothing to run. Administrators redact personal details from a comment on request
+([account-removal.md](../04-features/user/account-removal.md#redacting-comments-on-request)).
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed
