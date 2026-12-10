@@ -773,6 +773,70 @@
         <source>label.lazy_frame.failed</source>
         <target>This section could not be loaded. Reload the page to try again.</target>
       </trans-unit>
+      <trans-unit id="sharedRedaction01" resname="redaction.field.text">
+        <source>redaction.field.text</source>
+        <target>Text after the redaction</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction02" resname="redaction.field.text_help">
+        <source>redaction.field.text_help</source>
+        <target>Remove only the personal details named in the request and keep the rest of the text.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction03" resname="redaction.field.reason">
+        <source>redaction.field.reason</source>
+        <target>Reason</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction04" resname="redaction.field.reason_placeholder">
+        <source>redaction.field.reason_placeholder</source>
+        <target>Choose a reason</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction05" resname="redaction.reason.personal_data">
+        <source>redaction.reason.personal_data</source>
+        <target>Personal data of the author</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction06" resname="redaction.reason.contact_details">
+        <source>redaction.reason.contact_details</source>
+        <target>Contact details</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction07" resname="redaction.reason.third_party">
+        <source>redaction.reason.third_party</source>
+        <target>Personal data of another person</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction08" resname="redaction.reason.other">
+        <source>redaction.reason.other</source>
+        <target>Other</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction09" resname="redaction.page.purpose">
+        <source>redaction.page.purpose</source>
+        <target>Use this only for a justified request to remove personal details from a comment. The rest of the discussion stays as it is.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction10" resname="redaction.page.item.audit">
+        <source>redaction.page.item.audit</source>
+        <target>The removed text is not kept in the audit log, also not in the entry that created the comment.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction11" resname="redaction.page.item.note">
+        <source>redaction.page.item.note</source>
+        <target>The comment shows a note that an administrator redacted it.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction12" resname="redaction.page.item.reason">
+        <source>redaction.page.item.reason</source>
+        <target>The audit log records you, the time and the reason, but not the text.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction13" resname="redaction.page.already">
+        <source>redaction.page.already</source>
+        <target>This comment was already redacted on {date}.</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction14" resname="redaction.page.submit">
+        <source>redaction.page.submit</source>
+        <target>Redact comment</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction15" resname="redaction.page.cancel">
+        <source>redaction.page.cancel</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="sharedRedaction17" resname="redaction.note">
+        <source>redaction.note</source>
+        <target>Redacted by an administrator.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

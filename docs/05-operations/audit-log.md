@@ -41,7 +41,7 @@ same rules (v0.3-beta).
 | Key | Written by | Content |
 |-----|------------|---------|
 | `intent` | Doctrine subscriber, download logger | name of the business action, for example `user.settings.password_changed`, `import.run.failed` |
-| `intent_metadata` | Doctrine subscriber | free-form context of the intent, for example `hospital_id` or `section`; `import_id` and `reason` (an `ImportRunReasonCode`, in older runs an exception message) for `import.run.failed`; `hospital_id`, `owner_id`, `reporting_period`, `trigger`, `owner_locale` for `hospital.reminder_sent`; `hospital_id`, `reporting_period` (the reporting month, as for `hospital.reminder_sent`) and `reason` (a `NotificationDeliveryFailureReason`) for `hospital.reminder_failed`; `trigger` (`self` or `admin`), `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `user.account_removed` |
+| `intent_metadata` | Doctrine subscriber | free-form context of the intent, for example `hospital_id` or `section`; `import_id` and `reason` (an `ImportRunReasonCode`, in older runs an exception message) for `import.run.failed`; `hospital_id`, `owner_id`, `reporting_period`, `trigger`, `owner_locale` for `hospital.reminder_sent`; `hospital_id`, `reporting_period` (the reporting month, as for `hospital.reminder_sent`) and `reason` (a `NotificationDeliveryFailureReason`) for `hospital.reminder_failed`; `trigger` (`self` or `admin`), `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `user.account_removed`; `reason` (`personal_data`, `contact_details`, `third_party`, `other`) and `erased_entries` for `comment.redacted` |
 | `clientIp`, `userAgent` | all producers in HTTP requests except exports | personal data; client IP depends on `SYMFONY_TRUSTED_PROXIES` |
 | `upstreamRequestId` | all producers | well-formed `X-Request-Id` the client or a proxy sent; for tracing only |
 | `exporterKey`, `hospitalIds`, `filters`, `rowCount`, `blocked`, `success` | export logger | the only recorded outcome besides the `import.run.*` intents |
@@ -57,6 +57,7 @@ same rules (v0.3-beta).
 | [`ImportSourceDownloadAuditLogger`](../../src/Import/Application/Service/ImportSourceDownloadAuditLogger.php) | `download` | successful download of an import source file |
 | [`SwitchUserSubscriber`](../../src/User/Infrastructure/Security/SwitchUserSubscriber.php) | `impersonate`, `impersonate_exit` | an admin starts or ends impersonation |
 | [`AccountRemover`](../../src/User/Infrastructure/AccountRemoval/AccountRemover.php) | `update` of the `User`, intent `user.account_removed` | an account is removed (ADR 052); also for a failed attempt, written after the rollback; a self-removal stores no IP address or user agent |
+| [`AuditedTextRedactor`](../../src/Shared/Infrastructure/Audit/AuditedTextRedactor.php) | `update` of a `PostComment` or `DataRequestComment`, intent `comment.redacted`, empty `changes` | an administrator redacts a comment (ADR 052, section 6); the entry holds neither the removed nor the new text |
 | [`MonthlyReminderFailureAuditLogger`](../../src/Engagement/Infrastructure/Audit/MonthlyReminderFailureAuditLogger.php) | `update` of the `MonthlyReminderDispatch`, intent `hospital.reminder_failed` | a monthly reminder delivery failed for good and failed its dispatch (#1173); no actor, the failure is system activity |
 
 Rules of the Doctrine subscriber:
@@ -216,6 +217,10 @@ Each request and intent counts once. Every event links to its request (`/admin/a
   `locale` in the `changes` of the entries about it, its username in impersonation metadata, the consent values of its
   cookie consents and the copied address in reminder dispatches. The removal suppresses the field-level audit of its
   own writes, so the old values are not stored again ([AuditPersonalValueEraser](../../src/Shared/Infrastructure/Audit/AuditPersonalValueEraser.php)).
+- When an administrator redacts a blog or research comment (ADR 052, section 6), the text field (`content` or `body`)
+  is set to `null` in every earlier entry of that comment, including the one that created it; the change itself is
+  written with the field-level audit suppressed, and one `comment.redacted` entry records actor, time and reason
+  category instead.
 
 ## Known gaps
 
