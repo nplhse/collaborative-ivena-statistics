@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Encounter\Application\Contract;
 
 use App\Encounter\Application\Assignment\AssignmentConflict;
+use App\Encounter\Application\Assignment\AssignmentConflictDetail;
 use App\Encounter\Application\Assignment\DeferredAssignment;
 
 /**
@@ -37,6 +38,18 @@ interface AssignmentConflictReaderInterface
      * @return list<AssignmentConflict>
      */
     public function conflictsOf(int $hospitalId, int $limit): array;
+
+    /**
+     * One open conflict of the hospital with its request and its candidates' core data, for the detail page (#1402);
+     * null when it is no longer an open conflict of this hospital.
+     */
+    public function conflict(int $hospitalId, int $pendingId): ?AssignmentConflictDetail;
+
+    /**
+     * The open conflict after the given one in the order of the list (newest first), wrapping around; null when no
+     * other conflict is open.
+     */
+    public function nextOpenAfter(int $hospitalId, int $pendingId): ?int;
 
     public function countDeferredOf(int $hospitalId): int;
 

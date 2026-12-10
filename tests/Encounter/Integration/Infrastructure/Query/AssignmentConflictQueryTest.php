@@ -8,8 +8,10 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Encounter\Application\Assignment\AssignmentCandidateDetail;
 use App\Encounter\Application\Assignment\AssignmentConflict;
 use App\Encounter\Application\Assignment\AssignmentConflictCandidate;
+use App\Encounter\Application\Assignment\AssignmentConflictDetail;
 use App\Encounter\Application\Assignment\DeferredAssignment;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Contract\Assignment\AssignmentKind;
@@ -155,6 +157,51 @@ final class AssignmentConflictQueryTest extends KernelTestCase
             new AssignmentConflictCandidate($this->a, CandidateReason::Allocation, $this->link($this->a), new \DateTimeImmutable('2026-10-12 08:15:00')),
             new AssignmentConflictCandidate(self::GONE, CandidateReason::CaseKey, null, null),
         ], $conflicts[0]->candidates);
+    }
+
+    /**
+     * The detail page reads one open conflict with what its import asked for and the candidates' core data (#1402).
+     */
+    public function testOneConflictCarriesTheRequestAndTheCandidatesCoreData(): void
+    {
+        $this->connection()->executeStatement(
+            'UPDATE encounter_pending_assignment SET case_key = ?, requested_at = ? WHERE id = ?',
+            [hash('sha256', 'case|A'), '2026-10-12 08:30:00', $this->pending['r2']],
+        );
+
+        $conflict = $this->reader()->conflict((int) $this->alpha->getId(), $this->pending['r2']);
+
+        self::assertInstanceOf(AssignmentConflictDetail::class, $conflict);
+        self::assertSame(['r2', AssignmentKind::Contradictory, 'stays'], [$conflict->recordId, $conflict->kind, $conflict->importName]);
+        self::assertSame(hash('sha256', 'case|A'), $conflict->caseKey);
+        self::assertEquals(new \DateTimeImmutable('2026-10-12 08:30:00'), $conflict->requestedAt);
+        self::assertNull($conflict->requestedAllocation);
+        self::assertEquals([
+            new AssignmentCandidateDetail($this->a, CandidateReason::Allocation, $this->link($this->a), new \DateTimeImmutable('2026-10-12 08:15:00'), 54, 'F', hash('sha256', 'case|A'), null),
+            new AssignmentCandidateDetail(self::GONE, CandidateReason::CaseKey, null, null, null, null, null, null),
+        ], $conflict->candidates);
+        self::assertFalse($conflict->candidates[1]->exists());
+        self::assertSame([$this->a, self::GONE], $conflict->state()->encounterIds);
+    }
+
+    public function testOnlyAnOpenConflictOfTheHospitalIsRead(): void
+    {
+        $alpha = (int) $this->alpha->getId();
+
+        self::assertNull($this->reader()->conflict($alpha, $this->pending['r3']), 'no candidate');
+        self::assertNull($this->reader()->conflict($alpha, $this->pending['r4']), 'deferred');
+        self::assertNull($this->reader()->conflict($alpha, $this->pending['b1']), 'of Beta');
+    }
+
+    public function testTheNextOpenConflictFollowsTheListOrderAndWrapsAround(): void
+    {
+        $alpha = (int) $this->alpha->getId();
+
+        // List order: r2 (11:00), r1 (10:00).
+        self::assertSame($this->pending['r1'], $this->reader()->nextOpenAfter($alpha, $this->pending['r2']));
+        self::assertSame($this->pending['r2'], $this->reader()->nextOpenAfter($alpha, $this->pending['r1']), 'after the last one, the first');
+        self::assertSame($this->pending['r2'], $this->reader()->nextOpenAfter($alpha, $this->pending['r4']), 'from a conflict no longer open, the first');
+        self::assertNull($this->reader()->nextOpenAfter((int) $this->beta->getId(), $this->pending['b1']), 'no other open conflict');
     }
 
     public function testOnlyDeferredRecordsAreCountedAsDeferred(): void

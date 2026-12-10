@@ -629,10 +629,6 @@
         <source>encounter.assignment.limited</source>
         <target>Showing the newest {shown} of {total} conflicts.</target>
       </trans-unit>
-      <trans-unit id="EncDA22EF705" resname="encounter.assignment.column.schema">
-        <source>encounter.assignment.column.schema</source>
-        <target>Kind of data</target>
-      </trans-unit>
       <trans-unit id="Enc6A2FC137D" resname="encounter.assignment.column.kind">
         <source>encounter.assignment.column.kind</source>
         <target>Conflict</target>
@@ -665,10 +661,6 @@
         <source>encounter.assignment.candidate_gone</source>
         <target>Encounter no longer exists</target>
       </trans-unit>
-      <trans-unit id="Enc89173035F" resname="encounter.assignment.column.decision">
-        <source>encounter.assignment.column.decision</source>
-        <target>Decision</target>
-      </trans-unit>
       <trans-unit id="Enc1510E02F7" resname="encounter.assignment.column.record">
         <source>encounter.assignment.column.record</source>
         <target>Record</target>
@@ -681,17 +673,13 @@
         <source>encounter.assignment.record</source>
         <target>Record {id}</target>
       </trans-unit>
-      <trans-unit id="Enc67569008A" resname="encounter.assignment.action.assign">
-        <source>encounter.assignment.action.assign</source>
-        <target>Assign</target>
-      </trans-unit>
-      <trans-unit id="Enc929C241B2" resname="encounter.assignment.action.assign_label">
-        <source>encounter.assignment.action.assign_label</source>
-        <target>Assign the record to this encounter</target>
-      </trans-unit>
       <trans-unit id="EncD30443915" resname="encounter.assignment.action.defer">
         <source>encounter.assignment.action.defer</source>
         <target>Leave unassigned for now</target>
+      </trans-unit>
+      <trans-unit id="Enc89D4D8DB" resname="encounter.assignment.action.open">
+        <source>encounter.assignment.action.open</source>
+        <target>Review</target>
       </trans-unit>
       <trans-unit id="EncF621A1E1B" resname="encounter.assignment.deferred.title">
         <source>encounter.assignment.deferred.title</source>
@@ -716,6 +704,122 @@
       <trans-unit id="EncAD7256450" resname="encounter.assignment.decided_by_unknown">
         <source>encounter.assignment.decided_by_unknown</source>
         <target>deleted user</target>
+      </trans-unit>
+      <trans-unit id="Enc24EF76B2" resname="encounter.assignment.detail.title">
+        <source>encounter.assignment.detail.title</source>
+        <target>Assign {record}</target>
+      </trans-unit>
+      <trans-unit id="EncE1A3EB19" resname="encounter.assignment.detail.question">
+        <source>encounter.assignment.detail.question</source>
+        <target>Does the record belong to this case?</target>
+      </trans-unit>
+      <trans-unit id="EncB5FE5C55" resname="encounter.assignment.detail.feature">
+        <source>encounter.assignment.detail.feature</source>
+        <target>Feature</target>
+      </trans-unit>
+      <trans-unit id="EncA2F9A20F" resname="encounter.assignment.detail.record">
+        <source>encounter.assignment.detail.record</source>
+        <target>Record</target>
+      </trans-unit>
+      <trans-unit id="EncCE5C26B1" resname="encounter.assignment.detail.case">
+        <source>encounter.assignment.detail.case</source>
+        <target>Case #{id}</target>
+      </trans-unit>
+      <trans-unit id="Enc7DE3126F" resname="encounter.assignment.detail.match">
+        <source>encounter.assignment.detail.match</source>
+        <target>Match</target>
+      </trans-unit>
+      <trans-unit id="Enc4CF5DAA9" resname="encounter.assignment.detail.same">
+        <source>encounter.assignment.detail.same</source>
+        <target>same</target>
+      </trans-unit>
+      <trans-unit id="Enc728E9F69" resname="encounter.assignment.detail.different">
+        <source>encounter.assignment.detail.different</source>
+        <target>different</target>
+      </trans-unit>
+      <trans-unit id="EncD0AEF710" resname="encounter.assignment.detail.missing">
+        <source>encounter.assignment.detail.missing</source>
+        <target>not comparable</target>
+      </trans-unit>
+      <trans-unit id="EncF5AEAF92" resname="encounter.assignment.detail.minutes">
+        <source>encounter.assignment.detail.minutes</source>
+        <target>{minutes, plural, one {# minute} other {# minutes}} apart</target>
+      </trans-unit>
+      <trans-unit id="Enc372BDC2D" resname="encounter.assignment.detail.hours">
+        <source>encounter.assignment.detail.hours</source>
+        <target>{hours, plural, one {# hour} other {# hours}} apart</target>
+      </trans-unit>
+      <trans-unit id="EncA6291DB7" resname="encounter.assignment.detail.open_case">
+        <source>encounter.assignment.detail.open_case</source>
+        <target>Open case</target>
+      </trans-unit>
+      <trans-unit id="Enc7CE56457" resname="encounter.assignment.detail.allocation">
+        <source>encounter.assignment.detail.allocation</source>
+        <target>Allocation #{id}</target>
+      </trans-unit>
+      <trans-unit id="Enc1C0B52A8" resname="encounter.assignment.detail.not_linked">
+        <source>encounter.assignment.detail.not_linked</source>
+        <target>not linked</target>
+      </trans-unit>
+      <trans-unit id="EncBB822CCD" resname="encounter.assignment.detail.row.time">
+        <source>encounter.assignment.detail.row.time</source>
+        <target>Time</target>
+      </trans-unit>
+      <trans-unit id="Enc91947398" resname="encounter.assignment.detail.row.case_key">
+        <source>encounter.assignment.detail.row.case_key</source>
+        <target>Case key</target>
+      </trans-unit>
+      <trans-unit id="Enc4644E6FA" resname="encounter.assignment.detail.row.allocation">
+        <source>encounter.assignment.detail.row.allocation</source>
+        <target>IVENA allocation</target>
+      </trans-unit>
+      <trans-unit id="Enc4146ECEA" resname="encounter.assignment.detail.row.age">
+        <source>encounter.assignment.detail.row.age</source>
+        <target>Age</target>
+      </trans-unit>
+      <trans-unit id="Enc69EC080B" resname="encounter.assignment.detail.row.sex">
+        <source>encounter.assignment.detail.row.sex</source>
+        <target>Sex</target>
+      </trans-unit>
+      <trans-unit id="Enc6625CDCC" resname="encounter.assignment.detail.case_values">
+        <source>encounter.assignment.detail.case_values</source>
+        <target>Further values of the case</target>
+      </trans-unit>
+      <trans-unit id="EncFE6F2A48" resname="encounter.assignment.detail.record_fields">
+        <source>encounter.assignment.detail.record_fields</source>
+        <target>Further fields of the record</target>
+      </trans-unit>
+      <trans-unit id="Enc272E1918" resname="encounter.assignment.detail.no_details">
+        <source>encounter.assignment.detail.no_details</source>
+        <target>No details for this kind of data.</target>
+      </trans-unit>
+      <trans-unit id="Enc4084529E" resname="encounter.assignment.detail.no_fields">
+        <source>encounter.assignment.detail.no_fields</source>
+        <target>No further fields.</target>
+      </trans-unit>
+      <trans-unit id="Enc3188EAEC" resname="encounter.assignment.detail.candidates">
+        <source>encounter.assignment.detail.candidates</source>
+        <target>{count, plural, one {# candidate case} other {# candidate cases}}</target>
+      </trans-unit>
+      <trans-unit id="Enc97DD5F22" resname="encounter.assignment.detail.candidates_hint">
+        <source>encounter.assignment.detail.candidates_hint</source>
+        <target>Choose a case to compare it on the left.</target>
+      </trans-unit>
+      <trans-unit id="EncB396CEF0" resname="encounter.assignment.detail.skip">
+        <source>encounter.assignment.detail.skip</source>
+        <target>Skip</target>
+      </trans-unit>
+      <trans-unit id="Enc558A1BC9" resname="encounter.assignment.detail.assign">
+        <source>encounter.assignment.detail.assign</source>
+        <target>Assign to this case</target>
+      </trans-unit>
+      <trans-unit id="Enc8901734D" resname="encounter.assignment.detail.note_assign">
+        <source>encounter.assignment.detail.note_assign</source>
+        <target>"Assign to this case" attaches the record to the chosen case; the next open conflict follows.</target>
+      </trans-unit>
+      <trans-unit id="Enc5C0C9B7F" resname="encounter.assignment.detail.note_defer">
+        <source>encounter.assignment.detail.note_defer</source>
+        <target>"Leave unassigned for now" keeps the record without a case: it is assigned automatically once a single case fits, or comes back as a conflict when later data change its candidates. "Skip" saves nothing.</target>
       </trans-unit>
       <trans-unit id="Enc5354840D8" resname="encounter.assignment.flash.assign">
         <source>encounter.assignment.flash.assign</source>
