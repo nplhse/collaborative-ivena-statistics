@@ -382,6 +382,11 @@ class Hospital implements \Stringable
         return $this->dataRemovalRequestedAt instanceof \DateTimeImmutable;
     }
 
+    public function getDataRemovalRequestedAt(): ?\DateTimeImmutable
+    {
+        return $this->dataRemovalRequestedAt;
+    }
+
     public function getDataRemovedAt(): ?\DateTimeImmutable
     {
         return $this->dataRemovedAt;

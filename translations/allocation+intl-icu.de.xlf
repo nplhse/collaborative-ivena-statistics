@@ -3141,6 +3141,10 @@
         <source>hospital_assignment_request.field.comment_help</source>
         <target>Bitte tragen Sie keine Telefonnummern, privaten E-Mail-Adressen oder andere nicht benötigten Kontaktdaten ein.</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval01De" resname="hospital_data_removal.refused.already_running">
+        <source>hospital_data_removal.refused.already_running</source>
+        <target>Die Löschung der Daten dieses Krankenhauses läuft bereits.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

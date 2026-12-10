@@ -17,4 +17,9 @@ enum HospitalDataRemovalStatus: string
     case Waiting = 'waiting';
     case Completed = 'completed';
     case Failed = 'failed';
+
+    public function isFinal(): bool
+    {
+        return self::Completed === $this || self::Failed === $this;
+    }
 }
