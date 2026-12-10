@@ -861,8 +861,8 @@ the candidate with the most points. The Stimulus controller `encounter-match-rev
 and enables only the decisions that apply to the chosen visit; the server checks again. The score is labelled
 "agreement" ("Übereinstimmung") and explained as a ranking, not a probability (ADR 030).
 
-**Case file link** (#1177): the page header has a button "View allocation" ("Zuweisung ansehen") before
-"Leave open"; it opens the allocation case file in Explore (`app_explore_allocation_show`), with the
+**Case file link** (#1177): the page header has a button "View allocation" ("Zuweisung ansehen"; in the "More"
+menu below `xl`, #2359); it opens the allocation case file in Explore (`app_explore_allocation_show`), with the
 [hospital course card](#case-card-hospital-course) and the full IVENA data, in a new tab, so the review
 keeps its choice and position. It is shown only with `ROLE_PARTICIPANT` and access to the hospital, which the case file requires
 (`AllocationVoter`, ADR 044) and the review does not; the case file applies its own rules to the card. The link
@@ -934,13 +934,18 @@ Drawing changes no link: automatic links stay effective while they are validated
 visible on the item. Tables `encounter_validation_sample` and `encounter_validation_item`; samples go with
 their hospital, items with their sample, allocation or visit (`ON DELETE CASCADE`).
 
-**Verdicts** (item page: one item, one question, one decision; comparisons as in the review):
+**Verdicts** (item page: one item, one question, one decision; laid out like the review's allocation page,
+#1402): the case and the comparison on the left, the candidates on the right as a choice (agreement and points,
+time and difference, sex/age/route marks, badges for a swap, a refusal or a link elsewhere), the verdicts in the
+decision bar below with their notes. Choosing a candidate shows its comparison on the left and turns the bar's link
+button to it; it sends `verdict=link` with the candidate as `partner`, and any other verdict ignores a chosen
+candidate.
 
-| Stratum | Page | Decisions |
+| Stratum | Candidates | Decisions (bar, left to right) |
 |---|---|---|
-| Automatic link, proposal | the allocation compared with the sampled visit; below, collapsed, "Alternatives (n)": the other candidate visits of the review window by points (time difference, sex/age/route marks, points and agreement, a link elsewhere), each expandable to the full comparison | correct · wrong, no matching visit · wrong, another visit fits ("link instead" on an alternative) · unclear |
-| Allocation without link | every candidate visit of the review window as an option | "link this visit" (partner missed) · no partner · unclear |
-| Visit without link | every allocation whose review window contains the visit as an option, compared as in that allocation's review | "link this allocation" (partner missed) · no partner · unclear |
+| Automatic link, proposal | the sampled visit first ("sampled pair", selected), then the other candidate visits of the review window by points | unclear · wrong, no matching visit · correct; with an alternative chosen "link instead" (wrong, another visit fits) instead of "correct" |
+| Allocation without link | every candidate visit of the review window | unclear · no partner · "link this visit" (partner missed) |
+| Visit without link | every allocation whose review window contains the visit, compared as in that allocation's review | unclear · no partner · "link this allocation" (partner missed) |
 
 A verdict and its link decisions are written in one transaction under one audit intent
 (`encounter.validation.verdict_recorded`; the review decider joins it and lists its decisions as
@@ -954,15 +959,15 @@ A verdict and its link decisions are written in one transaction under one audit 
   pair; for a pair the sampled pair is rejected first, so for an automatic link this acts like a review
   "change". A link is never moved silently: if the chosen visit is linked to another allocation, or the
   allocation is linked to another visit, only the review's swap proposal that makes the pair applies
-  ("link with swap"); otherwise the row points to that allocation's review and a request is refused with
-  nothing written.
+  ("link with swap"); otherwise the candidate cannot be linked here and points to that allocation's review,
+  and a request is refused with nothing written.
 - A pair item judged "wrong, another visit fits" keeps that visit (`replacement_encounter_id`, set null if
   the visit is deleted); the item's sampled state stays as drawn.
 - Changing a verdict later undoes no link (links are manual decisions now; change them in the review); the
   replacement follows the latest verdict.
 
-Every item page also offers "skip" in the page header, like "Leave open" in the review (#1402): a link to the
-next item without verdict after this one (wrapping
+Every item page also offers "skip" on the left of the decision bar, like "Leave open" in the review (#1402): a
+link to the next item without verdict after this one (wrapping
 around; the sample page when no other item is open) that records nothing and leaves the item open.
 "Unclear" is a verdict (the reviewer looked and cannot decide; it counts as judged and is left out of the
 share); "skip" is not.

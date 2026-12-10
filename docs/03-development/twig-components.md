@@ -874,24 +874,27 @@ Statistics reports and the Analysis Explorer split "no source data" from "this s
 Shared controls of the review pages (#1402): the indication review, the ED match review and the ED match
 validation. The decisions themselves (labels, styles, form buttons) stay with each tool.
 
-`ReviewActionBar` is the card below a review page: "Cancel" (`cancelUrl`, label `cancelLabel` or
-`action.cancel`) on the left and the default block on the right, with a gap that also applies when the row wraps.
+`ReviewActionBar` is the card below a review page: on the left "Skip" (`skipUrl`, the tool's label `skipLabel`
+such as "Skip" or "Leave open", optional `skipTestId`), which saves nothing and opens the next open item; on the
+right the default block with the decisions, with a gap that also applies when the row wraps. There is no "Cancel":
+the breadcrumbs lead back to the list, and the page header carries no skip button.
+Put the decisions in a fixed order and style on every review page: on the far right the approving decision as
+`btn-success`, left of it the rejecting ones as `btn-outline-danger`, and leftmost the one that decides nothing
+("unclear", "ignore") as `btn-outline-secondary`. The style does not change with the stored decision. The optional
+`help` block holds short notes on what the decisions do; it renders below the buttons in small grey text and is
+left out when empty. On phones the buttons stack at full width with the main decision on top and "Skip" below them.
 Extra attributes (`id`, `data-test`) merge onto the root `.card`.
 
-`ReviewSkipLink` goes into the `actions` block of the `PageHeader`: a button link (`href`) with the tool's label
-(`label`, for example "Leave open" or "Skip") followed by the skip icon. It saves nothing and opens the next open
-item.
+`ReviewSkipLink` is the skip link the bar renders (a button link with the label followed by the skip icon); pages
+do not use it directly.
 
 ```twig
-<twig:PageHeader :title="title">
-    <twig:block name="actions">
-        <twig:ReviewSkipLink :href="skip_url" :label="'encounter.review.action.leave_open'|trans({}, 'encounter')" data-test="encounter-review-leave-open" />
-    </twig:block>
-</twig:PageHeader>
-
-<twig:ReviewActionBar :cancelUrl="list_url" data-test="encounter-review-actions">
+<twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.review.action.leave_open'|trans({}, 'encounter')" skipTestId="encounter-review-leave-open" data-test="encounter-review-actions">
     {{ form_widget(form.reject, {…}) }}
     {{ form_widget(form.confirm, {…}) }}
+    <twig:block name="help">
+        <p class="mb-0">{{ 'encounter.validation.item.decision_note_pair'|trans({}, 'encounter') }}</p>
+    </twig:block>
 </twig:ReviewActionBar>
 ```
 

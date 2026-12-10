@@ -22,9 +22,6 @@
         <twig:block name="secondaryActions">
             {{ include('@EdVisit/review/_case_file_link.html.twig', {allocation: allocation}) }}
         </twig:block>
-        <twig:block name="actions">
-            <twig:ReviewSkipLink :href="skip_url" :label="'encounter.review.action.leave_open'|trans({}, 'encounter')" data-test="encounter-review-leave-open" />
-        </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
@@ -85,7 +82,7 @@
             </div>
         </div>
 
-        <div class="col-lg-4 order-first order-lg-last">
+        <div class="col-lg-4">
             <div class="card h-100" data-test="encounter-review-candidates-card">
                 <div class="card-header">
                     <h3 class="card-title">{{ 'encounter.review.candidate_choice'|trans({count: candidates|length}, 'encounter') }}</h3>
@@ -132,7 +129,7 @@
         </div>
     </div>
 
-    <twig:ReviewActionBar :cancelUrl="list_url" data-test="encounter-review-actions">
+    <twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.review.action.leave_open'|trans({}, 'encounter')" skipTestId="encounter-review-leave-open" data-test="encounter-review-actions">
         {{ form_widget(form.reject, {
             label: '<span class="d-inline-flex align-items-center gap-1">' ~ ux_icon('tabler:ban', {class: 'w-3 h-3'}) ~ ('encounter.review.action.reject'|trans({}, 'encounter')|e) ~ '</span>',
             label_html: true,

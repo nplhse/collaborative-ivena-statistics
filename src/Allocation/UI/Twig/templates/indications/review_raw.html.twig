@@ -28,7 +28,7 @@
                 <span class="badge bg-secondary-lt">{{ ('indication.review.status.' ~ raw.reviewStatus.value)|trans({}, 'allocation') }}</span>
             </p>
         </twig:block>
-        <twig:block name="actions">
+        <twig:block name="secondaryActions">
             {# Inside a component block _self is the component's template; import this page's macros by name. #}
             {% import '@Allocation/indications/review_raw.html.twig' as review %}
             {% if can_edit_match and raw.reviewStatus.value in ['ignored', 'not_matchable'] %}
@@ -39,7 +39,6 @@
                     attr: {class: 'btn', form: 'indication-raw-review-form'},
                 }) }}
             {% endif %}
-            <twig:ReviewSkipLink :href="path('app_tools_indication_review_skip', {publicId: raw.publicId, segment: context.segment.value, search: context.search})" :label="'btn.indication.skip'|trans({}, 'allocation')" />
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -62,65 +61,20 @@
     {% set listId = form.target.vars.id ~ '-datalist' %}
     {% set hiddenSelector = '#' ~ form.target.vars.id %}
 
+    {# The candidates: the proposed target first, then the suggestions that are not that target. #}
+    {% set candidates = [] %}
+    {% if raw.target %}
+        {% set candidates = candidates|merge([{id: raw.target.id, label: raw.target.name ~ ' (' ~ raw.target.code ~ ')', proposed: true}]) %}
+    {% endif %}
+    {% for suggestion in suggestions %}
+        {% if not raw.target or suggestion.id != raw.target.id %}
+            {% set candidates = candidates|merge([{id: suggestion.id, label: suggestion.label, proposed: false}]) %}
+        {% endif %}
+    {% endfor %}
+
     <div class="row row-cards">
-        <div class="col-lg-5">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">{{ 'title.indication.review_context'|trans({}, 'allocation') }}</h3>
-                </div>
-                <div class="card-body">
-                    <dl class="row">
-                        <dt class="col-5">{{ 'label.created_at'|trans({}, 'messages') }}</dt>
-                        <dd class="col-7">{{ raw.createdAt|date('d.m.Y H:i') }}</dd>
-                        <dt class="col-5">{{ 'label.indication.occurrences'|trans({}, 'messages') }}</dt>
-                        <dd class="col-7">{{ occurrence_count }}</dd>
-                        {% import '@Shared/_macros/users.html.twig' as users %}
-                        {% for activity in other_user_activities %}
-                            <dt class="col-5">{{ activity.label|trans }}</dt>
-                            <dd class="col-7">{{ users.link(activity.user, {avatar: 'inline'}) }}, {{ activity.at|date('d.m.Y H:i') }}</dd>
-                        {% endfor %}
-                        {% if raw.target %}
-                            <dt class="col-5">{{ 'label.indication.proposed_target'|trans({}, 'messages') }}</dt>
-                            <dd class="col-7">{{ raw.target.name }} ({{ raw.target.code }})</dd>
-                        {% endif %}
-                    </dl>
-
-                    {% if suggestions is not empty %}
-                        <h4 class="subheader">{{ 'title.indication.suggestions'|trans({}, 'allocation') }}</h4>
-                        <ul class="list-unstyled">
-                            {% for suggestion in suggestions %}
-                                <li class="mb-1">
-                                    {% if show_assignment %}
-                                        <button type="button" class="btn btn-sm btn-ghost-secondary suggestion-pick" data-label="{{ suggestion.label }}" data-id="{{ suggestion.id }}">
-                                            {{ suggestion.label }}
-                                        </button>
-                                    {% else %}
-                                        <span class="text-secondary">{{ suggestion.label }}</span>
-                                    {% endif %}
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-
-                    {% if sample_allocations is not empty %}
-                        <h4 class="subheader mt-3">{{ 'title.indication.sample_allocations'|trans({}, 'allocation') }}</h4>
-                        <ul class="list-unstyled">
-                            {% for allocation in sample_allocations %}
-                                <li>
-                                    <a href="{{ path('app_explore_allocation_show', {publicId: allocation.public_id}) }}" target="_top">
-                                        #{{ allocation.id }} — {{ allocation.created_at|date('d.m.Y') }}
-                                        {% if allocation.hospital_name %} ({{ allocation.hospital_name }}){% endif %}
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-7">
-            <div class="card">
+        <div class="col-lg-8">
+            <div class="card h-100">
                 <div class="card-header">
                     <h3 class="card-title">{{ 'title.indication.review_decision'|trans({}, 'allocation') }}</h3>
                 </div>
@@ -129,8 +83,10 @@
                         <twig:Alert type="warning" :message="'help.indication.review.awaiting_other_reviewer'|trans({}, 'allocation')" />
                     {% endif %}
 
-                    {{ form_row(form.code) }}
-                    {{ form_row(form.name) }}
+                    <div class="row">
+                        <div class="col-sm-4">{{ form_row(form.code) }}</div>
+                        <div class="col-sm-8">{{ form_row(form.name) }}</div>
+                    </div>
 
                     {% if show_assignment %}
                         {{ form_row(form.target_label, {
@@ -174,76 +130,136 @@
                         </div>
                     {% endif %}
                 </div>
+                <div class="card-body border-top">
+                    <h4 class="subheader">{{ 'title.indication.review_context'|trans({}, 'allocation') }}</h4>
+                    <dl class="row mb-0">
+                        <dt class="col-5 col-md-3">{{ 'label.created_at'|trans({}, 'messages') }}</dt>
+                        <dd class="col-7 col-md-9">{{ raw.createdAt|date('d.m.Y H:i') }}</dd>
+                        <dt class="col-5 col-md-3">{{ 'label.indication.occurrences'|trans({}, 'messages') }}</dt>
+                        <dd class="col-7 col-md-9">{{ occurrence_count }}</dd>
+                        {% import '@Shared/_macros/users.html.twig' as users %}
+                        {% for activity in other_user_activities %}
+                            <dt class="col-5 col-md-3">{{ activity.label|trans }}</dt>
+                            <dd class="col-7 col-md-9">{{ users.link(activity.user, {avatar: 'inline'}) }}, {{ activity.at|date('d.m.Y H:i') }}</dd>
+                        {% endfor %}
+                        {% if sample_allocations is not empty %}
+                            <dt class="col-5 col-md-3">{{ 'title.indication.sample_allocations'|trans({}, 'allocation') }}</dt>
+                            <dd class="col-7 col-md-9 mb-0">
+                                {% for allocation in sample_allocations %}
+                                    <a href="{{ path('app_explore_allocation_show', {publicId: allocation.public_id}) }}" target="_top" class="d-block">
+                                        #{{ allocation.id }} — {{ allocation.created_at|date('d.m.Y') }}
+                                        {% if allocation.hospital_name %} ({{ allocation.hospital_name }}){% endif %}
+                                    </a>
+                                {% endfor %}
+                            </dd>
+                        {% endif %}
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card h-100" data-test="indication-review-candidates">
+                <div class="card-header">
+                    <h3 class="card-title">{{ 'title.indication.suggestions'|trans({}, 'allocation') }} ({{ candidates|length }})</h3>
+                </div>
+                <div class="card-body">
+                    {% if candidates is empty %}
+                        <p class="text-secondary mb-0">{{ 'help.indication.review.no_suggestions'|trans({}, 'allocation') }}</p>
+                    {% else %}
+                        {% if show_assignment %}
+                            <p class="small text-secondary">{{ 'help.indication.review.suggestions_pick'|trans({}, 'allocation') }}</p>
+                        {% endif %}
+                        <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column gap-2">
+                            {% for candidate in candidates %}
+                                <label class="form-selectgroup-item w-100" data-test="indication-review-candidate">
+                                    <input type="radio" class="form-selectgroup-input{{ show_assignment ? ' suggestion-pick' }}" name="indication-review-candidate" value="{{ candidate.id }}"
+                                        data-label="{{ candidate.label }}" data-id="{{ candidate.id }}"
+                                        {{ candidate.proposed or (initial_label ?? '') == candidate.label ? 'checked' }} {{ not show_assignment ? 'disabled' }}>
+                                    <span class="form-selectgroup-label d-flex align-items-start gap-2 text-start p-3">
+                                        {% if show_assignment %}<span class="me-1"><span class="form-selectgroup-check"></span></span>{% endif %}
+                                        <span class="flex-fill">
+                                            <strong>{{ candidate.label }}</strong>
+                                            {% if candidate.proposed %}
+                                                <span class="d-flex flex-wrap gap-1 mt-1"><twig:Badge variant="yellow">{{ 'label.indication.proposed_target'|trans({}, 'messages') }}</twig:Badge></span>
+                                            {% endif %}
+                                        </span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
 
-    <twig:ReviewActionBar :cancelUrl="path('app_tools_indication_review', {segment: context.segment.value})" id="indication-review-actions">
-        {# Inside a component block _self is the component's template; import this page's macros by name. #}
+    <twig:ReviewActionBar :skipUrl="path('app_tools_indication_review_skip', {publicId: raw.publicId, segment: context.segment.value, search: context.search})" :skipLabel="'btn.indication.skip'|trans({}, 'allocation')" skipTestId="indication-review-skip" id="indication-review-actions">
+        {# Inside a component block _self is the component's template; import this page's macros by name. Order: neutral, negative, main decision. #}
         {% import '@Allocation/indications/review_raw.html.twig' as review %}
-        {% if show_close_without_match or show_reject or show_match_and_approve or show_propose or show_accept %}
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                {% if show_close_without_match %}
-                    <div class="btn-group{% if show_reject %} me-2{% endif %}" role="group" aria-label="{{ 'help.indication.review.close_without_match'|trans({}, 'allocation') }}">
-                        {{ form_widget(form.notMatchable, {
-                            label: review.button_label('tabler:link-off', 'btn.indication.not_matchable'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
-                            label_html: true,
-                            translation_domain: false,
-                            attr: {class: 'btn btn-outline-warning'},
-                        }) }}
-                        {{ form_widget(form.ignore, {
-                            label: review.button_label('tabler:eye-off', 'btn.indication.ignore'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
-                            label_html: true,
-                            translation_domain: false,
-                            attr: {class: 'btn'},
-                        }) }}
-                    </div>
-                {% endif %}
-
-                {% if show_reject %}
-                    {{ form_widget(form.reject, {
-                        label: review.button_label('tabler:ban', 'btn.indication.reject_match'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
-                        label_html: true,
-                        translation_domain: false,
-                        attr: {class: 'btn btn-danger'},
-                    }) }}
-                {% endif %}
-            </div>
+        {% if show_close_without_match %}
+            {{ form_widget(form.ignore, {
+                label: review.button_label('tabler:eye-off', 'btn.indication.ignore'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-outline-secondary'},
+            }) }}
+            {{ form_widget(form.notMatchable, {
+                label: review.button_label('tabler:link-off', 'btn.indication.not_matchable'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-outline-danger'},
+            }) }}
         {% endif %}
-
-        {% if show_match_and_approve or show_propose or show_accept or show_admin_approve %}
-            <div class="{% if show_close_without_match or show_reject %}ms-3{% endif %}">
-                {% if show_match_and_approve %}
-                    {{ form_widget(form.matchAndApprove, {
-                        label: review.button_label_after('btn.indication.match_and_approve'|trans({}, 'allocation'), 'tabler:bolt'),
-                        label_html: true,
-                        translation_domain: false,
-                        attr: {class: 'btn btn-success'},
-                    }) }}
-                {% elseif show_propose %}
-                    {{ form_widget(form.propose, {
-                        label: review.button_label_after('btn.indication.propose_match'|trans({}, 'allocation'), 'tabler:send'),
-                        label_html: true,
-                        translation_domain: false,
-                        attr: {class: 'btn btn-primary'},
-                    }) }}
-                {% elseif show_admin_approve %}
-                    {{ form_widget(form.approve, {
-                        label: review.button_label_after('btn.indication.approve_match'|trans({}, 'allocation'), 'tabler:circle-check'),
-                        label_html: true,
-                        translation_domain: false,
-                        attr: {class: 'btn btn-success'},
-                    }) }}
-                {% elseif show_accept %}
-                    {{ form_widget(form.approve, {
-                        label: review.button_label_after('btn.indication.accept_match'|trans({}, 'allocation'), 'tabler:circle-check'),
-                        label_html: true,
-                        translation_domain: false,
-                        attr: {class: 'btn btn-success'},
-                    }) }}
-                {% endif %}
-            </div>
+        {% if show_reject %}
+            {{ form_widget(form.reject, {
+                label: review.button_label('tabler:ban', 'btn.indication.reject_match'|trans({}, 'allocation'), 'w-3 h-3 me-1'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-outline-danger'},
+            }) }}
         {% endif %}
+        {% if show_match_and_approve %}
+            {{ form_widget(form.matchAndApprove, {
+                label: review.button_label_after('btn.indication.match_and_approve'|trans({}, 'allocation'), 'tabler:bolt'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-success'},
+            }) }}
+        {% elseif show_propose %}
+            {{ form_widget(form.propose, {
+                label: review.button_label_after('btn.indication.propose_match'|trans({}, 'allocation'), 'tabler:send'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-success'},
+            }) }}
+        {% elseif show_admin_approve %}
+            {{ form_widget(form.approve, {
+                label: review.button_label_after('btn.indication.approve_match'|trans({}, 'allocation'), 'tabler:circle-check'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-success'},
+            }) }}
+        {% elseif show_accept %}
+            {{ form_widget(form.approve, {
+                label: review.button_label_after('btn.indication.accept_match'|trans({}, 'allocation'), 'tabler:circle-check'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-success'},
+            }) }}
+        {% endif %}
+        <twig:block name="help">
+            {% if show_match_and_approve %}
+                <p class="mb-1">{{ 'help.indication.review.admin_fast_path'|trans({}, 'allocation') }}</p>
+            {% elseif show_propose %}
+                <p class="mb-1">{{ 'help.indication.review.submit_for_approval'|trans({}, 'allocation') }}</p>
+            {% elseif show_accept or show_admin_approve %}
+                <p class="mb-1">{{ 'help.indication.review.approval_actions'|trans({}, 'allocation') }}</p>
+            {% endif %}
+            {% if show_close_without_match %}
+                <p class="mb-0">{{ 'help.indication.review.close_without_match'|trans({}, 'allocation') }}</p>
+            {% endif %}
+        </twig:block>
     </twig:ReviewActionBar>
 
     <div class="d-none">
@@ -274,7 +290,7 @@
 
     <script nonce="{{ csp_nonce('script') }}">
         document.querySelectorAll('.suggestion-pick').forEach((button) => {
-            button.addEventListener('click', () => {
+            button.addEventListener('change', () => {
                 const labelInput = document.querySelector('[name="{{ form.target_label.vars.full_name }}"]');
                 const hiddenInput = document.querySelector('[name="{{ form.target.vars.full_name }}"]');
                 if (labelInput) labelInput.value = button.dataset.label;

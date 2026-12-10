@@ -1,10 +1,16 @@
 <div{{ attributes.defaults({class: 'card mt-3'}) }}>
     <div class="card-body">
-        <div class="d-flex flex-wrap align-items-center w-100 gap-2">
-            <a href="{{ cancelUrl }}" class="btn btn-link px-0">{{ cancelLabel ?? 'action.cancel'|trans({}, 'messages') }}</a>
-            <div class="d-flex flex-wrap align-items-center justify-content-end flex-grow-1 gap-2">
+        <div class="d-flex flex-wrap align-items-sm-center w-100 gap-2 review-action-bar__row">
+            {% set skip = {href: skipUrl, label: skipLabel, class: 'btn btn-ghost-secondary review-action-bar__skip'}|merge(skipTestId ? {'data-test': skipTestId} : {}) %}
+            {{ component('ReviewSkipLink', skip) }}
+            <div class="d-flex flex-wrap align-items-sm-center justify-content-end flex-grow-1 gap-2 review-action-bar__buttons">
                 {% block content %}{% endblock %}
             </div>
         </div>
+        {# Optional notes on what the decisions do, below the buttons. #}
+        {% set helpHtml %}{% block help %}{% endblock %}{% endset %}
+        {% if helpHtml|trim is not empty %}
+            <div class="text-secondary small mt-3 review-action-bar__help">{{ helpHtml|raw }}</div>
+        {% endif %}
     </div>
 </div>
