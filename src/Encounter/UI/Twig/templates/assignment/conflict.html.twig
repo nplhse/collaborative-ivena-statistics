@@ -1,0 +1,231 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% set d = 'encounter' %}
+{% set record_label = 'encounter.assignment.record'|trans({id: conflict.recordId}, d) %}
+{% set form_id = 'encounter-assignment-form' %}
+{% set record_at = record and record.at ? record.at : conflict.requestedAt %}
+
+{# One comparison row: what the record and the case have, and whether they agree (`same`, `different` or `missing`);
+   `info` shows `note` neutrally instead (the time distance, which has no fixed threshold). #}
+{% macro row(key, label, left, right, verdict, note = null) %}
+    <tr data-test="conflict-row-{{ key }}" data-verdict="{{ verdict }}">
+        <td class="fw-medium py-2">{{ label }}</td>
+        <td class="py-2">{{ left ?? '–' }}</td>
+        <td class="py-2">{{ right ?? '–' }}</td>
+        <td class="text-end text-nowrap py-2">
+            {% if verdict == 'same' %}
+                <twig:Badge variant="green">{{ 'encounter.assignment.detail.same'|trans({}, 'encounter') }}</twig:Badge>
+            {% elseif verdict == 'different' %}
+                <twig:Badge variant="red">{{ 'encounter.assignment.detail.different'|trans({}, 'encounter') }}</twig:Badge>
+            {% elseif verdict == 'info' %}
+                <twig:Badge variant="secondary" data-test="conflict-distance">{{ note }}</twig:Badge>
+            {% else %}
+                <twig:Badge variant="secondary">{{ 'encounter.assignment.detail.missing'|trans({}, 'encounter') }}</twig:Badge>
+            {% endif %}
+        </td>
+    </tr>
+{% endmacro %}
+
+{% macro compare(a, b) %}{{ a is null or b is null ? 'missing' : (a == b ? 'same' : 'different') }}{% endmacro %}
+
+{% macro allocation(allocation) %}
+    {%- if allocation -%}
+        <a href="{{ path('app_explore_allocation_show', {publicId: allocation.publicId}) }}" target="_blank" rel="noopener">{{ 'encounter.assignment.detail.allocation'|trans({id: allocation.id}, 'encounter') }}</a>
+        <span class="d-block text-secondary small">{{ allocation.arrivalAt|date('d.m.Y H:i') }}</span>
+    {%- endif -%}
+{% endmacro %}
+
+{% block title %}{{ record_label }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+    <twig:PageHeader :title="'encounter.assignment.detail.title'|trans({record: record_label}, 'encounter')" :pretitle="hospital.name">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.assignment.title', {}, 'encounter'), path: path('app_tools_encounter_assignments') },
+                { label: hospital.name, path: path('app_tools_encounter_assignments_hospital', {id: hospital.id}) },
+                { label: record_label }
+            ]" />
+        </twig:block>
+        <twig:block name="context">
+            <twig:Badge :variant="conflict.kind.value == 'contradictory' ? 'orange' : 'yellow'" data-test="encounter-assignment-kind">{{ ('encounter.assignment.kind.' ~ conflict.kind.value)|trans({}, 'encounter') }}</twig:Badge>
+            <span class="text-secondary ms-2">{{ schema_label|trans }} · <a href="{{ path('app_import_show', {id: conflict.importId}) }}">{{ conflict.importName }}</a></span>
+        </twig:block>
+    </twig:PageHeader>
+{% endblock %}
+
+{% block page_content %}
+    {% import _self as page %}
+    <form id="{{ form_id }}" method="post" class="d-none">
+        <input type="hidden" name="_token" value="{{ csrf_token('encounter_assignment_' ~ conflict.id) }}">
+        <input type="hidden" name="kind" value="{{ conflict.state.kind.value }}">
+        <input type="hidden" name="candidates" value="{{ conflict.state.encounterIdList }}">
+        <input type="hidden" name="from" value="detail">
+    </form>
+    {% set first = conflict.candidates|filter(c => c.exists)|first %}
+
+    <div data-controller="review-choice">
+        <div class="row row-cards">
+            <div class="col-lg-8">
+                <div class="card h-100" data-test="encounter-assignment-comparison">
+                    <div class="card-header">
+                        <h3 class="card-title">{{ 'encounter.assignment.detail.question'|trans({}, d) }}</h3>
+                    </div>
+
+                    {% for candidate in conflict.candidates|filter(c => c.exists) %}
+                        {% set minutes = record_at ? ((candidate.anchorAt.timestamp - record_at.timestamp) / 60)|abs|round : null %}
+                        {% set distance = minutes is null ? null : (minutes < 120 ? 'encounter.assignment.detail.minutes'|trans({minutes: minutes}, d) : 'encounter.assignment.detail.hours'|trans({hours: (minutes / 60)|round}, d)) %}
+                        <div class="{{ candidate != first ? 'd-none' }}" data-review-choice-target="panel" data-key="e{{ candidate.encounterId }}" data-test="encounter-assignment-panel" data-encounter="{{ candidate.encounterId }}">
+                            <div class="card-body">
+                                <div class="row g-3 align-items-stretch mb-3">
+                                    <div class="col-md-5">
+                                        <div class="border rounded p-3 h-100">
+                                            <div class="subheader">{{ schema_label|trans }}</div>
+                                            <div class="h3 mb-0">{{ record_at ? record_at|date('d.m.Y H:i') : '–' }}</div>
+                                            <div class="text-secondary small">{{ record_label }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 d-flex flex-column align-items-center justify-content-center text-center">
+                                        <twig:Badge variant="azure">{{ ('encounter.assignment.reason.' ~ candidate.reason.value)|trans({}, d) }}</twig:Badge>
+                                        {% if distance %}<div class="text-secondary small mt-1" data-test="encounter-assignment-minutes">{{ distance }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-5">
+                                        <div class="border rounded p-3 h-100">
+                                            <div class="subheader">{{ 'encounter.assignment.detail.case'|trans({id: candidate.encounterId}, d) }}</div>
+                                            <div class="h3 mb-0">{{ candidate.anchorAt|date('d.m.Y H:i') }}</div>
+                                            {% if candidate.link %}<a class="small" href="{{ candidate.link }}" target="_blank" rel="noopener">{{ 'encounter.assignment.detail.open_case'|trans({}, d) }}</a>{% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-vcenter mb-0" data-test="encounter-assignment-features">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 24%">{{ 'encounter.assignment.detail.feature'|trans({}, d) }}</th>
+                                                <th>{{ 'encounter.assignment.detail.record'|trans({}, d) }}</th>
+                                                <th>{{ 'encounter.assignment.detail.case'|trans({id: candidate.encounterId}, d) }}</th>
+                                                <th class="text-end">{{ 'encounter.assignment.detail.match'|trans({}, d) }}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {{ page.row('time', 'encounter.assignment.detail.row.time'|trans({}, d),
+                                                record_at ? record_at|date('d.m.Y H:i') : null,
+                                                candidate.anchorAt|date('d.m.Y H:i'),
+                                                record_at ? 'info' : 'missing', distance) }}
+                                            {{ page.row('case_key', 'encounter.assignment.detail.row.case_key'|trans({}, d),
+                                                conflict.caseKey ? conflict.caseKey[:8] ~ '…' : null,
+                                                candidate.caseKey ? candidate.caseKey[:8] ~ '…' : null,
+                                                page.compare(conflict.caseKey, candidate.caseKey)|trim) }}
+                                            {{ page.row('allocation', 'encounter.assignment.detail.row.allocation'|trans({}, d),
+                                                page.allocation(conflict.requestedAllocation)|trim ?: null,
+                                                page.allocation(candidate.allocation)|trim ?: 'encounter.assignment.detail.not_linked'|trans({}, d),
+                                                conflict.requestedAllocation is null ? 'missing' : page.compare(conflict.requestedAllocation.id, candidate.allocation ? candidate.allocation.id : null)|trim) }}
+                                            {{ page.row('age', 'encounter.assignment.detail.row.age'|trans({}, d),
+                                                record ? record.age : null,
+                                                candidate.age,
+                                                page.compare(record ? record.age : null, candidate.age)|trim) }}
+                                            {{ page.row('sex', 'encounter.assignment.detail.row.sex'|trans({}, d),
+                                                record and record.sex ? ('encounter.review.value.sex_' ~ record.sex)|trans({}, d) : null,
+                                                candidate.sex ? ('encounter.review.value.sex_' ~ candidate.sex)|trans({}, d) : null,
+                                                page.compare(record ? record.sex : null, candidate.sex)|trim) }}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {% set case_cells = list_columns|filter((column, key) => cells[key][candidate.encounterId] is defined) %}
+                            {% if case_cells is not empty %}
+                                <div class="card-body border-top" data-test="encounter-assignment-case-values">
+                                    <h4 class="subheader">{{ 'encounter.assignment.detail.case_values'|trans({}, d) }}</h4>
+                                    <dl class="row mb-0">
+                                        {% for key, column in case_cells %}
+                                            {% set cell = cells[key][candidate.encounterId] %}
+                                            <dt class="col-5">{{ column.label|trans({}, column.domain) }}</dt>
+                                            <dd class="col-7">{{ include(cell.template, cell.context, with_context: false) }}</dd>
+                                        {% endfor %}
+                                    </dl>
+                                </div>
+                            {% endif %}
+                            {% for section in sections[candidate.encounterId] ?? [] %}
+                                <div class="card-body border-top" data-record-section="{{ section.key }}">
+                                    {{ include(section.template, section.context) }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="card-body border-top" data-test="encounter-assignment-record">
+                        <h4 class="subheader">{{ 'encounter.assignment.detail.record_fields'|trans({}, d) }}</h4>
+                        {% if record is null %}
+                            <p class="text-secondary mb-0" data-test="encounter-assignment-no-details">{{ 'encounter.assignment.detail.no_details'|trans({}, d) }}</p>
+                        {% else %}
+                            <dl class="row mb-0">
+                                {% for field in record.fields %}
+                                    <dt class="col-5">{{ field.label|trans({}, field.domain) }}</dt>
+                                    <dd class="col-7">{{ field.value ?? '–' }}</dd>
+                                {% else %}
+                                    <dd class="col-12 text-secondary">{{ 'encounter.assignment.detail.no_fields'|trans({}, d) }}</dd>
+                                {% endfor %}
+                            </dl>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card h-100" data-test="encounter-assignment-candidates">
+                    <div class="card-header">
+                        <h3 class="card-title">{{ 'encounter.assignment.detail.candidates'|trans({count: conflict.candidates|length}, d) }}</h3>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-secondary">{{ 'encounter.assignment.detail.candidates_hint'|trans({}, d) }}</p>
+                        <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column gap-2">
+                            {% for candidate in conflict.candidates %}
+                                <label class="form-selectgroup-item w-100" data-test="encounter-assignment-candidate" data-encounter="{{ candidate.encounterId }}">
+                                    <input type="radio" class="form-selectgroup-input" form="{{ form_id }}" name="encounter" value="{{ candidate.encounterId }}"
+                                        {{ candidate == first ? 'checked' }} {{ not candidate.exists ? 'disabled' }}
+                                        data-action="review-choice#select" data-review-choice-target="choice"
+                                        data-key="e{{ candidate.encounterId }}" data-can-choose="{{ candidate.exists ? '1' : '0' }}">
+                                    <span class="form-selectgroup-label d-flex align-items-start gap-2 text-start p-3">
+                                        <span class="me-1"><span class="form-selectgroup-check"></span></span>
+                                        <span class="flex-fill">
+                                            <strong>{{ 'encounter.assignment.detail.case'|trans({id: candidate.encounterId}, d) }}</strong>
+                                            {% if candidate.exists %}
+                                                <span class="d-block text-secondary small">
+                                                    {{ candidate.anchorAt|date('d.m.Y H:i') }}
+                                                    · {{ candidate.age }} · {{ ('encounter.review.value.sex_' ~ candidate.sex)|trans({}, d) }}
+                                                </span>
+                                            {% else %}
+                                                <span class="d-block text-secondary small">{{ 'encounter.assignment.candidate_gone'|trans({}, d) }}</span>
+                                            {% endif %}
+                                            <span class="d-flex flex-wrap gap-1 mt-1">
+                                                <twig:Badge variant="azure">{{ ('encounter.assignment.reason.' ~ candidate.reason.value)|trans({}, d) }}</twig:Badge>
+                                                {% if candidate.allocation %}
+                                                    <twig:Badge variant="secondary" data-test="encounter-assignment-linked">{{ 'encounter.assignment.detail.allocation'|trans({id: candidate.allocation.id}, d) }}</twig:Badge>
+                                                {% endif %}
+                                            </span>
+                                        </span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <twig:ReviewActionBar :skipUrl="skip_url" :skipLabel="'encounter.assignment.detail.skip'|trans({}, 'encounter')" skipTestId="encounter-assignment-skip" data-test="encounter-assignment-actions">
+            <button type="submit" class="btn btn-outline-secondary" form="{{ form_id }}" formaction="{{ path('app_tools_encounter_assignments_decide', {id: hospital.id, pendingId: conflict.id, action: 'defer'}) }}" data-test="encounter-assignment-defer">
+                <twig:ux:icon name="tabler:clock" class="w-3 h-3 me-1" />{{ 'encounter.assignment.action.defer'|trans({}, 'encounter') }}
+            </button>
+            <button type="submit" class="btn btn-success" form="{{ form_id }}" formaction="{{ path('app_tools_encounter_assignments_decide', {id: hospital.id, pendingId: conflict.id, action: 'assign'}) }}" data-review-choice-target="needsChoice" data-test="encounter-assignment-assign" {{ first ? '' : 'disabled' }}>
+                {{ 'encounter.assignment.detail.assign'|trans({}, 'encounter') }}<twig:ux:icon name="tabler:circle-check" class="w-3 h-3 ms-1" />
+            </button>
+            <twig:block name="help">
+                <p class="mb-1">{{ 'encounter.assignment.detail.note_assign'|trans({}, 'encounter') }}</p>
+                <p class="mb-0">{{ 'encounter.assignment.detail.note_defer'|trans({}, 'encounter') }}</p>
+            </twig:block>
+        </twig:ReviewActionBar>
+    </div>
+{% endblock %}

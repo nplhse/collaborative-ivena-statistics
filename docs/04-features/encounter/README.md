@@ -257,14 +257,30 @@ keep unassigned records in `encounter_pending_assignment`
 ([extension point](../../02-architecture/extension-points.md#encounter-assignments)).
 
 **Assignment conflicts** (ADR 037, #1307): users with the `REVIEW` grant decide each open conflict
-(ambiguous or contradictory) on `/tools/encounter-assignments/{id}`:
+(ambiguous or contradictory) on its detail page `/tools/encounter-assignments/{id}/conflicts/{pendingId}`
+(`app_tools_encounter_assignments_conflict`, #1402); the list `/tools/encounter-assignments/{id}` links each
+conflict there. The detail page has the layout of the other decision pages:
+
+- left: the record (kind of data, import, what the import asked for) compared with the candidate chosen on the
+  right: time (the distance, without a threshold), case key, IVENA allocation (with a link to its case file), age
+  and sex ("same", "different" or "not comparable" when one side lacks the value), below that the case's list
+  column values and record sections, and the record's further fields;
+- right: the candidates with time, age, sex, reason and a linked allocation; a candidate that is gone cannot be
+  chosen;
+- the decision bar: "Skip" (the next open conflict, nothing saved), "Leave unassigned for now" and "Assign to this
+  case". After a decision the next open conflict opens (the list when none is left); when the state changed, the
+  same conflict shows its current state again.
+
+The record's own values come from the schema (extension point `encounter.pending_record_details`,
+[extension-points.md](../../02-architecture/extension-points.md#encounter-pending-record-details)); without it the
+page compares only what the import asked for. The decisions:
 
 - **Assign to a candidate:** the record is attached to the chosen encounter (through the schema's handler,
   which only attaches a record that is still without encounter) and from then on appears like an
   automatically assigned one, for example in the case file.
 - **Leave unassigned for now:** the conflict is closed without assignment; the record keeps status
   `deferred` with the conflict the reviewer saw and stays eligible for automatic assignment. Deferred
-  records are listed read only in a collapsed section below the conflicts, with reviewer and time; there
+  records are listed read only in the tab "Left unassigned for now" of the list, with reviewer and time; there
   is no action to reopen them.
 
 Both actions re-check the conflict before deciding: under the encounter hospital lock they reload the
@@ -1365,7 +1381,7 @@ naming rules: [tools.md](../tools.md).
 | ED match review | `app_tools_encounter_review` | `/tools/encounter-review` (data pool per hospital), `/tools/encounter-review/{id}/…` |
 | ED match validation | `app_tools_encounter_review` with `mode=validation` | the same entry with the validation counts per hospital, linking to `/tools/encounter-review/{id}/validation` |
 | Encounter data preparation | `app_tools_data_prep` | `/tools/data-prep`, `/tools/data-prep/key`, `/tools/data-prep/local-map`, `/tools/data-prep/download` |
-| Assignment conflicts (#1274, #1307) | `app_tools_encounter_assignments` | `/tools/encounter-assignments` (data pool: open conflicts, records left unassigned for now and newest open conflict of each hospital with grant `REVIEW`; administrators: every hospital with conflicts; #1402), `/tools/encounter-assignments/{id}` (DataTable with two tabs: open ambiguous and contradictory records of attaching schemas with their candidates and the two decisions, and, read only, the records left unassigned for now; each the newest 200, #1402), `POST /tools/encounter-assignments/{id}/conflicts/{pendingId}/assign\|defer` (`app_tools_encounter_assignments_decide`) |
+| Assignment conflicts (#1274, #1307) | `app_tools_encounter_assignments` | `/tools/encounter-assignments` (data pool: open conflicts, records left unassigned for now and newest open conflict of each hospital with grant `REVIEW`; administrators: every hospital with conflicts; #1402), `/tools/encounter-assignments/{id}` (DataTable with two tabs: open ambiguous and contradictory records of attaching schemas with their candidates, each linking to its detail page `/tools/encounter-assignments/{id}/conflicts/{pendingId}` with the two decisions, and, read only, the records left unassigned for now; each the newest 200, #1402), `POST /tools/encounter-assignments/{id}/conflicts/{pendingId}/assign\|defer` (`app_tools_encounter_assignments_decide`) |
 | PZC × MTS plausibility table (also needs `ROLE_ENCOUNTER_CATALOG_REVIEWER`, [above](#plausibility-table)) | `app_tools_encounter_plausibility*` | `/tools/encounter-plausibility`, `…/areas/new`, `…/areas/{code}/edit`, `…/areas/{code}/delete`, `…/snapshots/{id}`, `…/snapshots/{id}/{activate,retire,delete}` |
 
 There is no encounter entry in the main navigation anymore: descriptive figures are in Statistics
