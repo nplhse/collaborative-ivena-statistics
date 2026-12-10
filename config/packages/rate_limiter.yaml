@@ -43,6 +43,11 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '15 minutes'
+        # Confirmations of the self-service account removal (#1575), per account: password, code and username.
+        account_deletion_attempt:
+            policy: fixed_window
+            limit: 5
+            interval: '15 minutes'
         # Codes entered at sign-in (/2fa/check), per account (#1691, TwoFactorFailureThrottlingListener). Every code
         # takes a token; only an accepted code resets it, a password login or login link does not. They also count
         # towards login_throttling (IP + username) in security.yaml, which a password login resets.

@@ -35,4 +35,12 @@ final class AccountRemovalRefusedException extends \RuntimeException
     {
         return new TranslatableMessage('account_removal.refused.'.$this->reason, domain: 'user');
     }
+
+    /**
+     * The same reason addressed to the person who removes their own account (#1575).
+     */
+    public function selfMessage(): TranslatableMessage
+    {
+        return new TranslatableMessage('account_deletion.refused.'.$this->reason, domain: 'user');
+    }
 }
