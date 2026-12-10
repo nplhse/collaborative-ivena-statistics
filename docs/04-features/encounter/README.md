@@ -263,7 +263,8 @@ conflict there. The detail page has the layout of the other decision pages:
 
 - left: the record (kind of data, import, what the import asked for) compared with the candidate chosen on the
   right: time (the distance, without a threshold), case key, IVENA allocation (with a link to its case file), age
-  and sex ("same", "different" or "not comparable" when one side lacks the value), below that the case's list
+  and sex ("same", "different" or "not comparable" when one side lacks the value; on phones each row stacks like the
+  match comparison, #2426), below that the case's list
   column values and record sections, and the record's further fields;
 - right: the candidates with time, age, sex, reason and a linked allocation; a candidate that is gone cannot be
   chosen;
@@ -868,7 +869,8 @@ shown above. The candidate column lists every candidate visit of the **review wi
 that window, the stored score of the pass that found the pair, and its status or link to another allocation.
 The comparison column sets the chosen candidate against the allocation: expected IVENA arrival and ED admission (or the
 marked substitute, first assessment contact) side by side with the agreement between them, then per feature
-both compared values and the contribution (for, against, neutral or missing) and the total points, and other
+both compared values and the contribution (for, against, neutral or missing) and the total points (on phones each
+feature takes its own line above its two values and points, class `comparison-table`, #2426), and other
 allocations proposed for the same visit. The total is coloured by what it would mean for a sole candidate
 (`MatchPlanner::agreementAlone()`): "fits well" (green) reaches the auto-accept threshold (8 points and more
 by default), "fits partly" (yellow) the proposal threshold (4–7), "hardly fits" (red) neither. It rates the

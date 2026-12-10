@@ -3547,3 +3547,54 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     flex: 1 0 auto;
     max-width: 100%;
 }
+
+/*
+ * Comparison tables of the decision pages (#2426): feature, two values, points or match. On phones the feature takes
+ * its own line and the two values and the last column share the line below, so the last column stays in view
+ * instead of scrolling sideways out of the table.
+ */
+@media (max-width: 767.98px) {
+    /* One grid for the whole table; every row takes its columns from it (subgrid), so values line up across rows. */
+    .comparison-table {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .comparison-table > thead,
+    .comparison-table > tbody,
+    .comparison-table > tfoot {
+        display: contents;
+    }
+
+    .comparison-table > colgroup {
+        display: none;
+    }
+
+    .comparison-table tr {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: 1 / -1;
+        border-bottom: var(--tblr-border-width) solid var(--tblr-border-color);
+    }
+
+    .comparison-table tr > * {
+        border-bottom: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* The feature name: a full line of its own; its column heading is not needed. */
+    .comparison-table > tbody > tr > :first-child {
+        grid-column: 1 / -1;
+        padding-bottom: 0 !important;
+    }
+
+    .comparison-table > thead > tr > :first-child {
+        display: none;
+    }
+
+    /* The total: its label over the two value columns, the badge in the last one. */
+    .comparison-table > tfoot > tr > :first-child {
+        grid-column: 1 / 3;
+    }
+}
