@@ -44,10 +44,9 @@ final class PersonalDataCatalogTest extends DatabaseKernelTestCase
         self::assertSame($references, $listed, 'Add the reference to PersonalDataCatalog::REFERENCES and the personal data inventory.');
     }
 
-    public function testEveryListedCategoryIsShown(): void
+    public function testEveryKindAndCategoryIsShown(): void
     {
-        $used = array_unique([...array_values(PersonalDataCatalog::ACCOUNT_COLUMNS), ...array_values(PersonalDataCatalog::REFERENCES)]);
-
-        self::assertSame([], array_values(array_diff($used, array_keys(PersonalDataCatalog::CATEGORIES))));
+        self::assertSame([], array_values(array_diff(array_unique(array_values(PersonalDataCatalog::REFERENCES)), array_keys(PersonalDataCatalog::TYPES))));
+        self::assertSame([], array_values(array_diff([...array_values(PersonalDataCatalog::ACCOUNT_COLUMNS), ...array_values(PersonalDataCatalog::TYPES)], array_keys(PersonalDataCatalog::CATEGORIES))));
     }
 }

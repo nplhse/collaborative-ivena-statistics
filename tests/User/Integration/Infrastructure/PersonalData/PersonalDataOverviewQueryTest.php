@@ -68,12 +68,41 @@ final class PersonalDataOverviewQueryTest extends DatabaseKernelTestCase
         self::assertSame(['ROLE_PARTICIPANT', 'ROLE_USER'], $categories['access']->values['roles']);
         self::assertSame(['Hospital A'], $categories['access']->values['hospital_access']);
         self::assertSame([], $categories['access']->values['responsible_for']);
-        self::assertSame(1, $categories['access']->records, 'the one hospital access grant');
+        self::assertSame(['hospital_access' => 1], $categories['access']->records, 'the one hospital access grant');
 
         self::assertSame([['kind' => 'terms', 'version' => '2', 'accepted_at' => '2026-11-03 10:00:00', 'hospital' => null]], $categories['consents']->values['terms']);
-        self::assertSame(1, $categories['consents']->records);
-        self::assertSame(2, $categories['settings']->records, 'the two table settings');
+        self::assertSame(['terms' => 1], $categories['consents']->records);
+        self::assertSame(['table_settings' => 2], $categories['settings']->records, 'the two table settings');
         self::assertSame(PersonalDataTreatment::Kept, $categories['contributions']->treatment);
+    }
+
+    public function testARowReferringThroughSeveralColumnsCountsOnce(): void
+    {
+        $alice = UserFactory::createOne();
+        HospitalFactory::createOne(['owner' => $alice, 'createdBy' => $alice, 'updatedBy' => $alice]);
+
+        $categories = self::getContainer()->get(PersonalDataOverviewQuery::class)->forAccount((int) $alice->getId());
+
+        self::assertSame(['responsible_hospitals' => 1], $categories[2]->records);
+        // The factory also creates master data (state, dispatch area) with a random creator, so only this kind is checked.
+        self::assertSame(1, $categories[6]->records['hospital_changes'] ?? null, 'created and changed by alice: one hospital');
+    }
+
+    public function testOwnTextsHoldOnlyWhatThePersonWrote(): void
+    {
+        $alice = UserFactory::createOne();
+        $other = UserFactory::createOne();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([[$alice, 'Mine.', '2026-11-05 10:00:00'], [$other, 'Not mine.', '2026-11-06 10:00:00']] as [$user, $message, $at]) {
+            $connection->insert('feedback', ['category' => 'other', 'message' => $message, 'status' => 'new', 'created_at' => $at, 'submitted_by_id' => $user->getId(), 'page_url' => '/', 'classification' => 'pending']);
+        }
+
+        $texts = self::getContainer()->get(PersonalDataOverviewQuery::class)->ownTexts((int) $alice->getId());
+
+        self::assertSame([['text' => 'Mine.', 'written_at' => '2026-11-05 10:00:00']], $texts['feedback']);
+        self::assertSame([], $texts['blog_comments']);
+        self::assertSame([], $texts['data_request_comments']);
+        self::assertSame([], $texts['assignment_requests']);
     }
 
     public function testNoSecretIsAValue(): void

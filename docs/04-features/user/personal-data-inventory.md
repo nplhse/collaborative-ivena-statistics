@@ -7,17 +7,21 @@ list.
 
 ## Overview for users (#1576)
 
-*Settings → Your data* (`/settings/personal-data`) shows the signed-in person what is stored about the account, by
-category, with its purpose and what the account removal does with it; *Download as JSON*
-(`/settings/personal-data/download`) exports the same. Password hash, two-factor secret and backup codes are never
-shown or exported, only whether two-factor authentication is on and how many backup codes are left.
+*Settings → Privacy* (`/settings/personal-data`) shows the signed-in person what is stored about the account, by
+category, with its purpose, the values worth showing, the number of records per kind (for example blog comments or
+imports) and what the account removal does with it. *Download as JSON* (`/settings/personal-data/download`) exports
+the same and, as a copy under GDPR Art. 15, the texts the person wrote: blog comments, comments on data extract
+requests, feedback messages and the texts of hospital assignment requests. Password hash, two-factor secret and
+backup codes are never shown or exported, only whether two-factor authentication is on and how many backup codes are
+left.
 
-`PersonalDataCatalog` (`src/User/Application/PersonalData/`) assigns every column of `user` and every foreign key to
-`user` to one of the categories (account, sign-in, access, consents, settings, contributions, decisions, audit);
-`PersonalDataOverviewQuery` reads the values and counts the records per category. `PersonalDataCatalogTest` compares
-the catalog with the database: **a new column of `user` or a new foreign key to `user` fails it** until it is listed in
-the catalog and in this inventory, and so does one that is gone. Copies outside foreign keys (JSON, hashes) are listed
-in the tables below and are not counted on the page.
+`PersonalDataCatalog` (`src/User/Application/PersonalData/`) assigns every column of `user` to a category and every
+foreign key to `user` to a kind of record (`TYPES`), and each kind to a category (account, sign-in, access, consents,
+settings, contributions, decisions, audit). `PersonalDataOverviewQuery` reads the values and counts the records per
+kind; a row that refers to the account through several columns of one kind (created and changed by) counts once.
+`PersonalDataCatalogTest` compares the catalog with the database: **a new column of `user` or a new foreign key to
+`user` fails it** until it is listed in the catalog and in this inventory, and so does one that is gone. Copies outside
+foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,
 including tables without an entity; all columns whose name or content can hold personal data) and the security,

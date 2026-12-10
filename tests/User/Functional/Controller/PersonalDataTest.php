@@ -66,12 +66,13 @@ final class PersonalDataTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/json');
         self::assertStringStartsWith('attachment; filename=personal-data-', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
         $content = (string) $this->client->getResponse()->getContent();
-        /** @var array{generated_at: string, categories: list<array{category: string, on_account_removal: string, values: array<string, mixed>, records: int}>} $data */
+        /** @var array{generated_at: string, categories: list<array{category: string, on_account_removal: string, values: array<string, mixed>, records: array<string, int>}>, own_texts: array<string, list<array<string, mixed>>>} $data */
         $data = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame('account', $data['categories'][0]['category']);
         self::assertSame('replaced', $data['categories'][0]['on_account_removal']);
         self::assertSame('alice@example.test', $data['categories'][0]['values']['email']);
         self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $data['categories'][0]['values']['registered_at']);
+        self::assertSame(['blog_comments', 'data_request_comments', 'feedback', 'hospital_assignment_requests'], array_keys($data['own_texts']));
         self::assertStringNotContainsString($this->passwordHash(), $content);
     }
 

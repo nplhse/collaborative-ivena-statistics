@@ -79,11 +79,23 @@
                                                 {% endfor %}
                                             </dl>
                                         {% endif %}
-                                        <p class="small mb-1" data-testid="personal-data-records">{{ 'personal_data.records'|trans({count: category.records}, 'user') }}</p>
+                                        <div class="small mb-1" data-testid="personal-data-records">
+                                            {% if category.records is empty %}
+                                                {{ 'personal_data.records_none'|trans({}, 'user') }}
+                                            {% else %}
+                                                {{ 'personal_data.records_intro'|trans({}, 'user') }}
+                                                <ul class="mb-0">
+                                                    {% for type, count in category.records %}
+                                                        <li data-testid="personal-data-records-{{ type }}">{{ ('personal_data.type.' ~ type)|trans({count: count}, 'user') }}</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            {% endif %}
+                                        </div>
                                         <p class="small mb-0"><strong>{{ 'personal_data.on_removal'|trans({}, 'user') }}</strong> {{ ('personal_data.category.' ~ category.key ~ '.removal')|trans({}, 'user') }}</p>
                                     </div>
                                 {% endfor %}
                                 <div class="card-body">
+                                    <p class="small text-secondary">{{ 'personal_data.download_note'|trans({}, 'user') }}</p>
                                     <p class="small text-secondary mb-0">
                                         {{ 'personal_data.outro'|trans({}, 'user') }}
                                         <a href="{{ path('app_settings_account_delete') }}">{{ 'account_deletion.title'|trans({}, 'user') }}</a>

@@ -1199,7 +1199,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData01" resname="personal_data.title">
         <source>personal_data.title</source>
-        <target>Your data</target>
+        <target>Privacy</target>
       </trans-unit>
       <trans-unit id="userPersonalData02" resname="personal_data.section">
         <source>personal_data.section</source>
@@ -1224,10 +1224,6 @@
       <trans-unit id="userPersonalData07" resname="personal_data.no">
         <source>personal_data.no</source>
         <target>no</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData08" resname="personal_data.records">
-        <source>personal_data.records</source>
-        <target>{count, plural, =0 {No records of the platform refer to your account here.} one {# record of the platform refers to your account here.} other {# records of the platform refer to your account here.}}</target>
       </trans-unit>
       <trans-unit id="userPersonalData09" resname="personal_data.on_removal">
         <source>personal_data.on_removal</source>
@@ -1460,6 +1456,166 @@
       <trans-unit id="userPersonalDataLocaleAuto" resname="personal_data.locale.automatic">
         <source>personal_data.locale.automatic</source>
         <target>automatic (from your browser)</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType01" resname="personal_data.records_none">
+        <source>personal_data.records_none</source>
+        <target>No records of the platform refer to your account here.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType02" resname="personal_data.records_intro">
+        <source>personal_data.records_intro</source>
+        <target>Records of the platform that refer to your account:</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType03" resname="personal_data.download_note">
+        <source>personal_data.download_note</source>
+        <target>The download also contains a copy of the texts you wrote: blog comments, comments on data extract requests, feedback and hospital assignment requests.</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType04" resname="personal_data.type.password_resets">
+        <source>personal_data.type.password_resets</source>
+        <target>{count, plural, one {# pending password reset} other {# pending password resets}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType05" resname="personal_data.type.responsible_hospitals">
+        <source>personal_data.type.responsible_hospitals</source>
+        <target>{count, plural, one {# hospital you are responsible for} other {# hospitals you are responsible for}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType06" resname="personal_data.type.hospital_access">
+        <source>personal_data.type.hospital_access</source>
+        <target>{count, plural, one {# hospital access} other {# hospital accesses}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType07" resname="personal_data.type.encounter_access">
+        <source>personal_data.type.encounter_access</source>
+        <target>{count, plural, one {# access to data preparation} other {# accesses to data preparation}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType08" resname="personal_data.type.assignment_requests">
+        <source>personal_data.type.assignment_requests</source>
+        <target>{count, plural, one {# hospital assignment request} other {# hospital assignment requests}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType09" resname="personal_data.type.terms">
+        <source>personal_data.type.terms</source>
+        <target>{count, plural, one {# accepted version of terms} other {# accepted versions of terms}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType10" resname="personal_data.type.cookie_consents">
+        <source>personal_data.type.cookie_consents</source>
+        <target>{count, plural, one {# cookie choice} other {# cookie choices}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType11" resname="personal_data.type.notifications">
+        <source>personal_data.type.notifications</source>
+        <target>{count, plural, one {# notification entry} other {# notification entries}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType12" resname="personal_data.type.notification_settings">
+        <source>personal_data.type.notification_settings</source>
+        <target>{count, plural, one {# notification setting} other {# notification settings}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType13" resname="personal_data.type.table_settings">
+        <source>personal_data.type.table_settings</source>
+        <target>{count, plural, one {# table setting} other {# table settings}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType14" resname="personal_data.type.saved_views">
+        <source>personal_data.type.saved_views</source>
+        <target>{count, plural, one {# saved view} other {# saved views}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType15" resname="personal_data.type.favourites">
+        <source>personal_data.type.favourites</source>
+        <target>{count, plural, one {# favourite} other {# favourites}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType16" resname="personal_data.type.onboarding">
+        <source>personal_data.type.onboarding</source>
+        <target>{count, plural, one {# onboarding step} other {# onboarding steps}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType17" resname="personal_data.type.activity">
+        <source>personal_data.type.activity</source>
+        <target>{count, plural, one {# activity entry} other {# activity entries}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType18" resname="personal_data.type.reactions">
+        <source>personal_data.type.reactions</source>
+        <target>{count, plural, one {# reaction} other {# reactions}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType19" resname="personal_data.type.help_votes">
+        <source>personal_data.type.help_votes</source>
+        <target>{count, plural, one {# help vote} other {# help votes}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType20" resname="personal_data.type.imports">
+        <source>personal_data.type.imports</source>
+        <target>{count, plural, one {# import} other {# imports}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType21" resname="personal_data.type.import_runs">
+        <source>personal_data.type.import_runs</source>
+        <target>{count, plural, one {# import run you started} other {# import runs you started}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType22" resname="personal_data.type.posts">
+        <source>personal_data.type.posts</source>
+        <target>{count, plural, one {# blog post} other {# blog posts}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType23" resname="personal_data.type.blog_comments">
+        <source>personal_data.type.blog_comments</source>
+        <target>{count, plural, one {# blog comment} other {# blog comments}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType24" resname="personal_data.type.media">
+        <source>personal_data.type.media</source>
+        <target>{count, plural, one {# media file} other {# media files}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType25" resname="personal_data.type.feedback">
+        <source>personal_data.type.feedback</source>
+        <target>{count, plural, one {# feedback message} other {# feedback messages}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType26" resname="personal_data.type.data_requests">
+        <source>personal_data.type.data_requests</source>
+        <target>{count, plural, one {# data extract request or version} other {# data extract requests and versions}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType27" resname="personal_data.type.data_request_comments">
+        <source>personal_data.type.data_request_comments</source>
+        <target>{count, plural, one {# comment on a data extract request} other {# comments on data extract requests}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType28" resname="personal_data.type.export_downloads">
+        <source>personal_data.type.export_downloads</source>
+        <target>{count, plural, one {# download of a data extract} other {# downloads of data extracts}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType29" resname="personal_data.type.saved_view_changes">
+        <source>personal_data.type.saved_view_changes</source>
+        <target>{count, plural, one {# saved view of others you changed} other {# saved views of others you changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType30" resname="personal_data.type.hospital_changes">
+        <source>personal_data.type.hospital_changes</source>
+        <target>{count, plural, one {# hospital you created or changed} other {# hospitals you created or changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType31" resname="personal_data.type.access_grants_given">
+        <source>personal_data.type.access_grants_given</source>
+        <target>{count, plural, one {# access you granted or changed} other {# accesses you granted or changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType32" resname="personal_data.type.assignment_decisions">
+        <source>personal_data.type.assignment_decisions</source>
+        <target>{count, plural, one {# assignment request you decided or handed over} other {# assignment requests you decided or handed over}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType33" resname="personal_data.type.feedback_handling">
+        <source>personal_data.type.feedback_handling</source>
+        <target>{count, plural, one {# feedback you classified or answered} other {# feedback messages you classified or answered}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType34" resname="personal_data.type.board_decisions">
+        <source>personal_data.type.board_decisions</source>
+        <target>{count, plural, one {# Board step on a data extract request} other {# Board steps on data extract requests}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType35" resname="personal_data.type.encounter_decisions">
+        <source>personal_data.type.encounter_decisions</source>
+        <target>{count, plural, one {# decision in data preparation} other {# decisions in data preparation}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType36" resname="personal_data.type.indication_reviews">
+        <source>personal_data.type.indication_reviews</source>
+        <target>{count, plural, one {# indication review} other {# indication reviews}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType37" resname="personal_data.type.master_data">
+        <source>personal_data.type.master_data</source>
+        <target>{count, plural, one {# master data entry you created or changed} other {# master data entries you created or changed}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType38" resname="personal_data.type.blog_settings">
+        <source>personal_data.type.blog_settings</source>
+        <target>{count, plural, one {# blog category or tag} other {# blog categories and tags}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType39" resname="personal_data.type.generation_runs">
+        <source>personal_data.type.generation_runs</source>
+        <target>{count, plural, one {# synthetic data run} other {# synthetic data runs}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType40" resname="personal_data.type.audit_entries">
+        <source>personal_data.type.audit_entries</source>
+        <target>{count, plural, one {# audit entry} other {# audit entries}}</target>
       </trans-unit>
     </body>
   </file>

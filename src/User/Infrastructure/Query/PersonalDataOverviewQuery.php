@@ -30,7 +30,14 @@ final readonly class PersonalDataOverviewQuery
 
         $categories = [];
         foreach (PersonalDataCatalog::CATEGORIES as $key => $treatment) {
-            $categories[] = new PersonalDataCategory($key, $treatment, $values[$key] ?? [], $records[$key] ?? 0);
+            $categoryRecords = [];
+            foreach (PersonalDataCatalog::TYPES as $type => $category) {
+                if ($category === $key && ($records[$type] ?? 0) > 0) {
+                    $categoryRecords[$type] = $records[$type];
+                }
+            }
+
+            $categories[] = new PersonalDataCategory($key, $treatment, $values[$key] ?? [], $categoryRecords);
         }
 
         return $categories;
@@ -116,34 +123,82 @@ final readonly class PersonalDataOverviewQuery
     }
 
     /**
-     * Rows per category that refer to the account, over every foreign key in PersonalDataCatalog::REFERENCES.
+     * Rows per kind of record that refer to the account, over every foreign key in PersonalDataCatalog::REFERENCES. A
+     * row that refers to the account through several columns of the same kind (created and changed by) counts once.
      *
      * @return array<string, int>
      */
     private function records(int $userId): array
     {
-        $parts = [];
-        foreach (PersonalDataCatalog::REFERENCES as $reference => $category) {
+        $columns = [];
+        foreach (PersonalDataCatalog::REFERENCES as $reference => $type) {
             [$table, $column] = explode('.', $reference, 2) + [1 => ''];
-            $parts[] = \sprintf(
-                'SELECT %s AS category, COUNT(*) AS records FROM %s WHERE %s = :id',
-                $this->connection->quote($category),
-                $this->connection->quoteSingleIdentifier($table),
-                $this->connection->quoteSingleIdentifier($column),
-            );
+            $columns[$type][$table][] = $column;
         }
 
-        /** @var list<array{category: string, records: int|string}> $rows */
+        $parts = [];
+        foreach ($columns as $type => $tables) {
+            foreach ($tables as $table => $tableColumns) {
+                $parts[] = \sprintf(
+                    'SELECT %s AS type, COUNT(*) AS records FROM %s WHERE %s',
+                    $this->connection->quote($type),
+                    $this->connection->quoteSingleIdentifier($table),
+                    implode(' OR ', array_map(fn (string $column): string => $this->connection->quoteSingleIdentifier($column).' = :id', $tableColumns)),
+                );
+            }
+        }
+
+        /** @var list<array{type: string, records: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT category, SUM(records) AS records FROM ('.implode(' UNION ALL ', $parts).') r GROUP BY category',
+            'SELECT type, SUM(records) AS records FROM ('.implode(' UNION ALL ', $parts).') r GROUP BY type',
             ['id' => $userId],
         );
 
         $records = [];
         foreach ($rows as $row) {
-            $records[$row['category']] = (int) $row['records'];
+            $records[$row['type']] = (int) $row['records'];
         }
 
         return $records;
+    }
+
+    /**
+     * Texts the person wrote, for the JSON copy (#1576, GDPR Art. 15): blog comments, comments on data extract requests,
+     * feedback messages and the texts of hospital assignment requests. Texts of other people are not included.
+     *
+     * @return array{blog_comments: list<array{text: string, written_at: string, post_title: string|null, post_slug: string|null, redacted: bool}>, data_request_comments: list<array{text: string, written_at: string, request: string, redacted: bool}>, feedback: list<array{text: string, written_at: string}>, assignment_requests: list<array{hospital: string|null, reason: string|null, explanation: string|null, comment: string|null, status: string, written_at: string}>}
+     */
+    public function ownTexts(int $userId): array
+    {
+        /** @var list<array{text: string, written_at: string, post_title: string|null, post_slug: string|null, redacted: bool}> $blogComments */
+        $blogComments = $this->connection->fetchAllAssociative(
+            'SELECT c.content AS text, c.created_at AS written_at, p.title AS post_title, p.slug AS post_slug, c.redacted_at IS NOT NULL AS redacted
+             FROM post_comment c LEFT JOIN post p ON p.id = c.post_id WHERE c.author_id = :id ORDER BY c.created_at, c.id',
+            ['id' => $userId],
+        );
+        /** @var list<array{text: string, written_at: string, request: string, redacted: bool}> $requestComments */
+        $requestComments = $this->connection->fetchAllAssociative(
+            'SELECT c.body AS text, c.created_at AS written_at, r.public_id::text AS request, c.redacted_at IS NOT NULL AS redacted
+             FROM data_request_comment c JOIN data_request r ON r.id = c.request_id WHERE c.author_id = :id ORDER BY c.created_at, c.id',
+            ['id' => $userId],
+        );
+        /** @var list<array{text: string, written_at: string}> $feedback */
+        $feedback = $this->connection->fetchAllAssociative(
+            'SELECT message AS text, created_at AS written_at FROM feedback WHERE submitted_by_id = :id ORDER BY created_at, id',
+            ['id' => $userId],
+        );
+        /** @var list<array{hospital: string|null, reason: string|null, explanation: string|null, comment: string|null, status: string, written_at: string}> $assignmentRequests */
+        $assignmentRequests = $this->connection->fetchAllAssociative(
+            'SELECT COALESCE(h.name, a.requested_hospital_name) AS hospital, a.reason, a.explanation, a.comment, a.status, a.created_at AS written_at
+             FROM hospital_assignment_request a LEFT JOIN hospital h ON h.id = a.hospital_id WHERE a.requester_id = :id ORDER BY a.created_at, a.id',
+            ['id' => $userId],
+        );
+
+        return [
+            'blog_comments' => $blogComments,
+            'data_request_comments' => $requestComments,
+            'feedback' => $feedback,
+            'assignment_requests' => $assignmentRequests,
+        ];
     }
 }
