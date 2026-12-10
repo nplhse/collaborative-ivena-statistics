@@ -1335,7 +1335,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData36" resname="personal_data.category.audit.purpose">
         <source>personal_data.category.audit.purpose</source>
-        <target>Changes you made, for traceability and scientific integrity. Only administrators can read it.</target>
+        <target>Changes you made, for traceability and scientific integrity. IP address and browser are removed from each entry after 90 days. Only administrators can read it.</target>
       </trans-unit>
       <trans-unit id="userPersonalData37" resname="personal_data.category.audit.removal">
         <source>personal_data.category.audit.removal</source>

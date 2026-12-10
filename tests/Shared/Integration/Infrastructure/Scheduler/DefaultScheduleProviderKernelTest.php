@@ -19,6 +19,7 @@ use App\Notification\Application\Message\CleanUpNotificationsMessage;
 use App\Notification\Application\Message\ReconcileNotificationsMessage;
 use App\Research\Application\Message\CleanUpDataExportsMessage;
 use App\Research\Application\Message\EvaluateDataRequestDeadlinesMessage;
+use App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage;
 use App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage;
 use App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage;
 use App\Shared\Infrastructure\Scheduler\DefaultScheduleProvider;
@@ -54,6 +55,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 CleanUpDataExportsMessage::class,
                 SampleMessengerQueuesMessage::class,
                 CleanUpMonitoringMessage::class,
+                EraseExpiredAuditConnectionDataMessage::class,
                 DeleteExpiredEncounterSourceFilesMessage::class,
                 CleanUpEncountersMessage::class,
                 SendFeedbackQuarantineSummaryMessage::class,

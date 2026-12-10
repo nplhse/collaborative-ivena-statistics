@@ -178,6 +178,13 @@ The migration adds the nullable column `redacted_at` to `post_comment` and `data
 data. Nothing to run. Administrators redact personal details from a comment on request
 ([account-removal.md](../04-features/user/account-removal.md#redacting-comments-on-request)).
 
+### After the deploy: IP addresses and user agents leave old audit entries (#1573)
+
+The new daily job `audit_connection_data_retention` (04:35, on `async_priority_low`) removes `clientIp` and
+`userAgent` from the metadata of every audit entry older than 90 days. Its first run clears the whole backlog in
+batches of 5,000 entries; this cannot be undone, so take the regular backup before the deploy if you still need
+those values. Nothing to run; the scheduler worker picks it up ([audit-log.md](audit-log.md#access-and-sensitive-data)).
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed
