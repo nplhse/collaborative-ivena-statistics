@@ -445,6 +445,10 @@
         <source>admin.hospital.action.send_reminder.confirm</source>
         <target>Send the data import reminder for {hospital} to {owner} now?</target>
       </trans-unit>
+      <trans-unit id="flash.entityNotFound" resname="flash.admin.entity_not_found">
+        <source>flash.admin.entity_not_found</source>
+        <target>This entry no longer exists. It may have been deleted.</target>
+      </trans-unit>
       <trans-unit id="admMr03" resname="flash.admin.hospital.reminder.sent">
         <source>flash.admin.hospital.reminder.sent</source>
         <target>Import reminder queued for delivery to the hospital owner.</target>
