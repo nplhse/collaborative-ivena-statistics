@@ -1,3 +1,1 @@
-<span class="badge bg-{{ row.reviewStatus.value == 'needs_review' ? 'warning' : (row.reviewStatus.value == 'matched' ? 'success' : 'secondary') }}-lt">
-    {{ ('indication.review.status.' ~ row.reviewStatus.value)|trans({}, 'allocation') }}
-</span>
+{{ include('@Allocation/indications/_review_status_badge.html.twig', {status: row.reviewStatus}) }}
