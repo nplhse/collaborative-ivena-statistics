@@ -18,6 +18,17 @@ use Cois\Plugin\EdVisit\Domain\Enum\ValidationStratum;
  */
 final readonly class ValidationReportRow
 {
+    /** Chart colours of the outcomes ({@see self::breakdown()}), shared by the donut and the bars of the sample page. */
+    public const array OUTCOME_COLORS = [
+        'correct' => '#2fb344',
+        'wrong_other' => '#f76707',
+        'wrong_no_partner' => '#d63939',
+        'missed' => '#f59f00',
+        'no_counterpart' => '#0ca678',
+        'unclear' => '#4299e1',
+        'open' => '#adb5bd',
+    ];
+
     public function __construct(
         public ValidationStratum $stratum,
         public ?string $band,
@@ -43,5 +54,27 @@ final readonly class ValidationReportRow
     public function open(): int
     {
         return $this->sampled - $this->judged;
+    }
+
+    /**
+     * The sampled cases by outcome, for the chart of the sample page (#1402). Every case counts once: pairs as
+     * correct, wrong with another visit, wrong without partner, unclear or open; unlinked cases as missed, without
+     * counterpart, unclear or open.
+     *
+     * @return array{correct: int, wrong_other: int, wrong_no_partner: int, missed: int, no_counterpart: int, unclear: int, open: int}
+     */
+    public function breakdown(): array
+    {
+        $pair = $this->stratum->isPair();
+
+        return [
+            'correct' => $pair ? $this->positive : 0,
+            'wrong_other' => $pair ? $this->negativeOther : 0,
+            'wrong_no_partner' => $pair ? $this->negativeNoPartner() : 0,
+            'missed' => $pair ? 0 : $this->positive,
+            'no_counterpart' => $pair ? 0 : $this->negative,
+            'unclear' => $this->unclear,
+            'open' => $this->open(),
+        ];
     }
 }

@@ -421,6 +421,22 @@
         <source>indication.review.status.unreviewed</source>
         <target>Unreviewed</target>
       </trans-unit>
+      <trans-unit id="Ind4F8F2DE9" resname="indication.review.progress">
+        <source>indication.review.progress</source>
+        <target>{reviewed} of {total, plural, one {# raw indication} other {# raw indications}} reviewed</target>
+      </trans-unit>
+      <trans-unit id="IndC6BAB233" resname="indication.review.progress_help">
+        <source>indication.review.progress_help</source>
+        <target>Reviewed: matched, not matchable or ignored. Proposals waiting for approval are still open.</target>
+      </trans-unit>
+      <trans-unit id="Ind18933ABC" resname="indication.review.quality_warnings">
+        <source>indication.review.quality_warnings</source>
+        <target>{count, plural, one {# quality check reports a problem} other {# quality checks report problems}}</target>
+      </trans-unit>
+      <trans-unit id="Ind0E625632" resname="indication.review.quality_warnings_details">
+        <source>indication.review.quality_warnings_details</source>
+        <target>Show details</target>
+      </trans-unit>
       <trans-unit id="IndStNrv" resname="indication.review.status.needs_review">
         <source>indication.review.status.needs_review</source>
         <target>Awaiting approval</target>

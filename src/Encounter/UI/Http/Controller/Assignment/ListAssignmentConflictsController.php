@@ -83,6 +83,7 @@ final class ListAssignmentConflictsController extends AbstractController
             'shown' => \count($records),
             'total' => self::SEGMENT_OPEN === $segment ? $total : $deferredTotal,
             'schema_labels' => $labels,
+            'progress' => $this->conflicts->progressOf($hospitalId),
         ]);
     }
 

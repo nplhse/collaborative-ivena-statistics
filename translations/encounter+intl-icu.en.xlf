@@ -1097,6 +1097,58 @@
         <source>encounter.review.title</source>
         <target>ED match review</target>
       </trans-unit>
+      <trans-unit id="EncADD9EB66" resname="encounter.review.progress">
+        <source>encounter.review.progress</source>
+        <target>{decided} of {allocations, plural, one {# allocation} other {# allocations}} decided</target>
+      </trans-unit>
+      <trans-unit id="Enc2839C4A4" resname="encounter.review.progress_help">
+        <source>encounter.review.progress_help</source>
+        <target>Decided: linked automatically or by confirmation, or a person rejected a pair and no proposal is open.</target>
+      </trans-unit>
+      <trans-unit id="Enc6F6A3FCC" resname="encounter.assignment.progress">
+        <source>encounter.assignment.progress</source>
+        <target>{decided} of {conflicts, plural, one {# conflict} other {# conflicts}} decided</target>
+      </trans-unit>
+      <trans-unit id="Enc1118615B" resname="encounter.assignment.progress_help">
+        <source>encounter.assignment.progress_help</source>
+        <target>Decided: assigned to a case or left unassigned for now. Conflicts the import resolved by itself do not count.</target>
+      </trans-unit>
+      <trans-unit id="EncE2CD5F1A" resname="encounter.validation.progress">
+        <source>encounter.validation.progress</source>
+        <target>{judged} of {cases, plural, one {# case} other {# cases}} judged</target>
+      </trans-unit>
+      <trans-unit id="Enc506696F7" resname="encounter.validation.progress_help">
+        <source>encounter.validation.progress_help</source>
+        <target>Judged: any verdict, including unclear. Skipped cases stay open.</target>
+      </trans-unit>
+      <trans-unit id="Enc5328F4E1" resname="encounter.validation.outcome.correct">
+        <source>encounter.validation.outcome.correct</source>
+        <target>Correct</target>
+      </trans-unit>
+      <trans-unit id="Enc7B3B400A" resname="encounter.validation.outcome.wrong_other">
+        <source>encounter.validation.outcome.wrong_other</source>
+        <target>Wrong, other visit</target>
+      </trans-unit>
+      <trans-unit id="Enc843EEC27" resname="encounter.validation.outcome.wrong_no_partner">
+        <source>encounter.validation.outcome.wrong_no_partner</source>
+        <target>Wrong, no partner</target>
+      </trans-unit>
+      <trans-unit id="Enc7ED47019" resname="encounter.validation.outcome.missed">
+        <source>encounter.validation.outcome.missed</source>
+        <target>Missed</target>
+      </trans-unit>
+      <trans-unit id="Enc684A7C6C" resname="encounter.validation.outcome.no_counterpart">
+        <source>encounter.validation.outcome.no_counterpart</source>
+        <target>No counterpart</target>
+      </trans-unit>
+      <trans-unit id="Enc681DD58B" resname="encounter.validation.outcome.unclear">
+        <source>encounter.validation.outcome.unclear</source>
+        <target>Unclear</target>
+      </trans-unit>
+      <trans-unit id="Enc283E8013" resname="encounter.validation.outcome.open">
+        <source>encounter.validation.outcome.open</source>
+        <target>Open</target>
+      </trans-unit>
       <trans-unit id="Enc2E9A78BB" resname="encounter.review.no_hospitals">
         <source>encounter.review.no_hospitals</source>
         <target>You may not review links for any hospital. The hospital owner can grant the encounter access "Review matches".</target>

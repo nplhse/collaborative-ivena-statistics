@@ -11,6 +11,7 @@ use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -57,6 +58,52 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertCount(1, $primary);
         self::assertSame('/tools/indication-review/start/reviewing', $primary->attr('href'));
         self::assertCount(1, $crawler->filter('.page-header__tools a.btn:not(.btn-primary)[href="/tools/indication-review/start/matching"]'));
+    }
+
+    /**
+     * Progress above the worklist (#1402): of 5 raw indications, matched, not matchable and ignored are reviewed
+     * (3); unreviewed and waiting for approval are open: 3 of 5, 60 %.
+     */
+    public function testTheWorklistShowsHowManyRawIndicationsAreReviewed(): void
+    {
+        $client = self::createClient();
+        foreach ([IndicationRawReviewStatus::Unreviewed, IndicationRawReviewStatus::NeedsReview, IndicationRawReviewStatus::Matched, IndicationRawReviewStatus::NotMatchable, IndicationRawReviewStatus::Ignored] as $i => $status) {
+            IndicationRawFactory::createOne(['code' => 900 + $i, 'name' => 'Progress '.$i, 'reviewStatus' => $status]);
+        }
+        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review');
+
+        self::assertResponseIsSuccessful();
+        $progress = $crawler->filter('[data-test="indication-review-progress"]');
+        self::assertSame(['3', '5'], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertStringContainsString('3 of 5 raw indications reviewed', $progress->text());
+        self::assertSame('60%', trim($progress->filter('[data-test="indication-review-progress-share"]')->text()));
+    }
+
+    /**
+     * Failing mapping checks show as one compact line above the worklist, with the details folded away (#1402):
+     * one raw indication marked matched without target and without reviewer trips one FAIL and one WARN check;
+     * with a FAIL among them the line is red.
+     */
+    public function testFailingQualityChecksShowAsOneCompactLine(): void
+    {
+        $client = self::createClient();
+        IndicationRawFactory::createOne(['code' => 950, 'name' => 'Broken', 'reviewStatus' => IndicationRawReviewStatus::Matched, 'target' => null]);
+        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="catalog-quality-warnings"]'));
+        $warnings = $crawler->filter('.alert-danger[data-testid="indication-review-quality-warnings"]');
+        self::assertCount(1, $warnings);
+        self::assertStringContainsString('2 quality checks report problems', $warnings->filter('details > summary')->text());
+        $items = $warnings->filter('[data-testid="indication-review-quality-warning"]');
+        self::assertCount(2, $items);
+        $texts = $items->each(static fn (Crawler $item): string => (string) preg_replace('/\s+/', ' ', $item->text()));
+        self::assertStringStartsWith('FAIL Matched without target (1)', $texts[0]);
+        self::assertStringStartsWith('WARN Matched without reviewed_by (legacy) (1)', $texts[1]);
     }
 
     public function testWorklistRendersSegmentTabsAndTheSearch(): void

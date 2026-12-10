@@ -18,6 +18,13 @@
 
 {% block page_content %}
     {% set open = segment == 'open' %}
+    {{ include('@Shared/tools/_progress.html.twig', {
+        done: progress.decided,
+        total: progress.conflicts,
+        label: 'encounter.assignment.progress'|trans({decided: progress.decided, conflicts: progress.conflicts}, d),
+        help: 'encounter.assignment.progress_help'|trans({}, d),
+        test_id: 'encounter-assignment-progress',
+    }) }}
     <p class="text-secondary">{{ (open ? 'encounter.assignment.conflicts_intro' : 'encounter.assignment.deferred.intro')|trans({}, d) }}</p>
     {% if total > shown %}
         <p class="text-secondary" data-test="encounter-assignment-limited">{{ (open ? 'encounter.assignment.limited' : 'encounter.assignment.deferred.limited')|trans({shown: shown, total: total}, d) }}</p>

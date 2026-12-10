@@ -54,6 +54,15 @@ interface AssignmentConflictReaderInterface
     public function countDeferredOf(int $hospitalId): int;
 
     /**
+     * Progress of the hospital's conflicts (#1402). Decided are records with a decision in the decision log
+     * (assigned or deferred) that are not open again; the total adds the open conflicts. Conflicts the import
+     * resolved by itself have no decision and do not count.
+     *
+     * @return array{conflicts: int, decided: int}
+     */
+    public function progressOf(int $hospitalId): array;
+
+    /**
      * Records left unassigned for now, latest decision first.
      *
      * @return list<DeferredAssignment>

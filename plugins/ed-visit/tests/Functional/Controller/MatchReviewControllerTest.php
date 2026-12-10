@@ -179,6 +179,34 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="encounter-review-visits"] tbody', 'Self-presenter');
     }
 
+    /**
+     * Progress above the worklist (#1402). 10:00 → visit 10:05: automatic link (decided). 12:00 → visit 12:20 at
+     * age 71: a proposal (open). 14:00: no visit, no proposal (open). 1 of 3 decided; after the proposal is
+     * rejected, 12:00 has no link and no open proposal but a rejected pair: 2 of 3.
+     */
+    public function testTheWorklistShowsHowManyAllocationsAreDecided(): void
+    {
+        $this->allocationAt($this->hospital, $this->ivena, '10:00');
+        $proposed = $this->allocationAt($this->hospital, $this->ivena, '12:00');
+        $this->allocationAt($this->hospital, $this->ivena, '14:00');
+        $this->visitAt($this->hospital, $this->ed, '10:05');
+        $visit = $this->visitAt($this->hospital, $this->ed, '12:20', age: 71);
+        $this->matchDay($this->hospital);
+        $this->client->loginUser($this->reviewer);
+
+        $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'?from=2026-10-01&to=2026-10-31');
+        $progress = $crawler->filter('[data-test="encounter-review-progress"]');
+        self::assertSame(['1', '3'], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertStringContainsString('1 of 3 allocations decided', $progress->text());
+        self::assertSame('33%', trim($progress->filter('[data-test="encounter-review-progress-share"]')->text()));
+
+        $this->decide($proposed, $visit, 'reject');
+        $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'?from=2026-10-01&to=2026-10-31');
+        $progress = $crawler->filter('[data-test="encounter-review-progress"]');
+        self::assertSame(['2', '3'], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertSame('67%', trim($progress->filter('[data-test="encounter-review-progress-share"]')->text()));
+    }
+
     public function testAllocationPageExplainsEveryCandidate(): void
     {
         // Visit A at 10:05 (9 points) and visit B with only a first assessment contact at 10:30, age 72, by

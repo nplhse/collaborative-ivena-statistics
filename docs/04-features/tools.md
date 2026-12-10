@@ -99,3 +99,14 @@ that part is the same in every tool.
 - **Feedback (#1402):** the pages use `<twig:Alert>` for notices, also for the swap proposal on the allocation page of
   the match review (info, without icon), and `<twig:EmptyState>` for empty lists (no snapshot and no problem area in
   the plausibility table); the DataTable lists, such as the assignment conflicts, use the DataTable's own empty state.
+- **Progress (#1402):** the worklists of the match review and the indication review show above their table how much
+  is done (`@Shared/tools/_progress.html.twig`: "x of y …" with a bar and the share). Match review: allocations of
+  the period decided, that is linked automatically or by confirmation, or without link and open proposal after a
+  person rejected a pair (`MatchReviewReaderInterface::progress()`). Indication review: raw indications reviewed,
+  that is matched, not matchable or ignored; unreviewed ones and proposals waiting for approval are open
+  (`IndicationRawOccurrenceQuery::reviewProgress()`). Validation: cases of the sample judged, any verdict including
+  unclear, above the sample's cases. Assignment conflicts: conflicts of the hospital decided, that is records with a
+  decision in `encounter_assignment_decision` (assigned or left unassigned for now) that are not open again; the total
+  adds the open conflicts, and conflicts the import resolved by itself do not count
+  (`AssignmentConflictReaderInterface::progressOf()`). All four use the same card; what counts as done is not
+  written on it but shows on mouseover (and keyboard focus) of an info icon next to the label.

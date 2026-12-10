@@ -106,6 +106,23 @@ final readonly class ValidationReport
         return new self($rows, $weighted);
     }
 
+    /**
+     * The outcomes of all rows added up ({@see ValidationReportRow::breakdown()}), for the donut of the sample page.
+     *
+     * @return array{correct: int, wrong_other: int, wrong_no_partner: int, missed: int, no_counterpart: int, unclear: int, open: int}
+     */
+    public function breakdown(): array
+    {
+        $sum = ['correct' => 0, 'wrong_other' => 0, 'wrong_no_partner' => 0, 'missed' => 0, 'no_counterpart' => 0, 'unclear' => 0, 'open' => 0];
+        foreach ($this->rows as $row) {
+            foreach ($row->breakdown() as $key => $count) {
+                $sum[$key] += $count;
+            }
+        }
+
+        return $sum;
+    }
+
     public static function cellKey(ValidationStratum $stratum, ?string $band): string
     {
         return null === $band ? $stratum->value : $stratum->value.'|'.$band;

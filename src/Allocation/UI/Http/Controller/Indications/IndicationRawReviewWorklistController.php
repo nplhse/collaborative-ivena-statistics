@@ -72,6 +72,7 @@ final class IndicationRawReviewWorklistController extends AbstractController
             'occurrence_counts' => $occurrenceCounts,
             'query' => $query,
             'segment_tabs' => $segmentTabs,
+            'progress' => $this->occurrenceQuery->reviewProgress(),
             'can_edit_match' => $canEditMatch,
             'can_review' => $this->isGranted(IndicationRawReviewVoter::REVIEW),
             'qualityWarnings' => $canEditMatch ? $this->mappingQualityWarningFactory->create() : [],
