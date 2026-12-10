@@ -2425,10 +2425,6 @@
         <source>encounter.validation.item.gone</source>
         <target>Die Zuweisung oder der Besuch existiert nicht mehr</target>
       </trans-unit>
-      <trans-unit id="Enc18BBE95D" resname="encounter.validation.item.difference">
-        <source>encounter.validation.item.difference</source>
-        <target>Differenz</target>
-      </trans-unit>
       <trans-unit id="Enc48903BA3" resname="encounter.validation.item.question_automatic">
         <source>encounter.validation.item.question_automatic</source>
         <target>Gehören Zuweisung und Besuch zusammen?</target>
@@ -2569,10 +2565,6 @@
         <source>encounter.validation.item.decide.wrong_no_partner</source>
         <target>Falsch – kein passender Besuch</target>
       </trans-unit>
-      <trans-unit id="Enc76AEA171" resname="encounter.validation.item.decide.wrong_other">
-        <source>encounter.validation.item.decide.wrong_other</source>
-        <target>Falsch – anderer Besuch passt</target>
-      </trans-unit>
       <trans-unit id="Enc2BF6ECDA" resname="encounter.validation.item.decide.unclear">
         <source>encounter.validation.item.decide.unclear</source>
         <target>Unklar</target>
@@ -2597,18 +2589,6 @@
         <source>encounter.validation.item.decision_note_skip</source>
         <target>„Unklar“: angesehen, aber nicht entscheidbar; zählt als beurteilt und geht nicht in den Anteil ein. „Überspringen“: später entscheiden; nichts wird gespeichert, der Fall bleibt offen und der nächste offene Fall folgt.</target>
       </trans-unit>
-      <trans-unit id="Enc5C08555C" resname="encounter.validation.item.alternatives">
-        <source>encounter.validation.item.alternatives</source>
-        <target>Alternativen ({count})</target>
-      </trans-unit>
-      <trans-unit id="Enc8092B828" resname="encounter.validation.item.alternatives_none">
-        <source>encounter.validation.item.alternatives_none</source>
-        <target>Keine weiteren Kandidaten im Zeitfenster</target>
-      </trans-unit>
-      <trans-unit id="EncCCE458CF" resname="encounter.validation.item.alternatives_hint">
-        <source>encounter.validation.item.alternatives_hint</source>
-        <target>Weitere Kandidaten-Besuche im Review-Zeitfenster, nach Punkten. Eine Zeile öffnet den vollständigen Vergleich.</target>
-      </trans-unit>
       <trans-unit id="Enc878D7DAB" resname="encounter.validation.flash.recorded_confirmed">
         <source>encounter.validation.flash.recorded_confirmed</source>
         <target>Urteil gespeichert; die Verknüpfung wurde bestätigt.</target>
@@ -2629,17 +2609,21 @@
         <source>encounter.validation.report.negative_other</source>
         <target>Davon anderer Besuch</target>
       </trans-unit>
-      <trans-unit id="EncF523307D" resname="encounter.validation.item.verdict_title">
-        <source>encounter.validation.item.verdict_title</source>
-        <target>Urteil</target>
-      </trans-unit>
       <trans-unit id="Enc68435AF6" resname="encounter.validation.item.options_hint_allocation">
         <source>encounter.validation.item.options_hint_allocation</source>
-        <target>Gehört einer der Besuche unten zu dieser Zuweisung? Dann dort „Diesen Besuch verknüpfen“ wählen.</target>
+        <target>Gehört einer dieser Besuche zu dieser Zuweisung? Dann ihn auswählen und unten „Diesen Besuch verknüpfen“ wählen.</target>
       </trans-unit>
       <trans-unit id="EncD9B0B0A5" resname="encounter.validation.item.options_hint_visit">
         <source>encounter.validation.item.options_hint_visit</source>
-        <target>Gehört eine der Zuweisungen unten zu diesem Besuch? Dann dort „Diese Zuweisung verknüpfen“ wählen.</target>
+        <target>Gehört eine dieser Zuweisungen zu diesem Besuch? Dann sie auswählen und unten „Diese Zuweisung verknüpfen“ wählen.</target>
+      </trans-unit>
+      <trans-unit id="Enc428D35DB" resname="encounter.validation.item.sampled_choice">
+        <source>encounter.validation.item.sampled_choice</source>
+        <target>Gezogenes Paar</target>
+      </trans-unit>
+      <trans-unit id="EncAA0C1B01" resname="encounter.validation.item.options_hint_pair">
+        <source>encounter.validation.item.options_hint_pair</source>
+        <target>Oben steht der gezogene Besuch. Passt ein anderer Besuch besser, ihn auswählen und unten stattdessen verknüpfen.</target>
       </trans-unit>
       <trans-unit id="Enc9DDB4F7A" resname="encounter.data_prep.guide.title">
         <source>encounter.data_prep.guide.title</source>

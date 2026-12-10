@@ -3413,23 +3413,16 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     outline-offset: 2px;
 }
 
-/* Match validation item (#1057): expandable alternatives with a chevron that turns when open. */
-.encounter-validation-expand > summary {
-    cursor: pointer;
-    list-style: none;
-}
+/* Decision bar of the review pages (#1402): on phones the decisions stack at full width, the main one on top, above "cancel". */
+@media (max-width: 575.98px) {
+    .review-action-bar__row,
+    .review-action-bar__buttons {
+        flex-direction: column-reverse;
+    }
 
-.encounter-validation-expand > summary::-webkit-details-marker {
-    display: none;
-}
-
-.encounter-validation-expand__chevron {
-    flex-shrink: 0;
-    transition: transform 0.15s ease;
-}
-
-.encounter-validation-expand[open] > summary .encounter-validation-expand__chevron {
-    transform: rotate(90deg);
+    .review-action-bar__buttons > .btn {
+        width: 100%;
+    }
 }
 
 /* My requests (#1483): links from the dashboard jump to one request; it stays clear of the sticky header and is marked. */
