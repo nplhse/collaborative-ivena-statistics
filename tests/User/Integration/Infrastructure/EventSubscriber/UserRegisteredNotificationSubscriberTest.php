@@ -38,7 +38,8 @@ final class UserRegisteredNotificationSubscriberTest extends DatabaseKernelTestC
             'action_route' => 'app_admin_dashboard_user_detail',
             'action_parameters' => ['entityId' => $userId],
             // No email address is stored.
-            'parameters' => ['userId' => $userId, 'username' => 'notify-me'],
+            // The name is read when the notification is shown (ADR 052, section 10).
+            'parameters' => ['userId' => $userId, 'subjectUserId' => $userId],
         ];
         self::assertSame([
             ['recipient_id' => $first->getId()] + $expected,

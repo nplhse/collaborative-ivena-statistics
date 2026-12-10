@@ -35,8 +35,13 @@ class MonthlyReminderDispatch
         private \DateTimeImmutable $sentAt,
         #[ORM\Column(length: 16, enumType: MonthlyReminderDispatchStatus::class, options: ['default' => 'queued'])]
         private MonthlyReminderDispatchStatus $status = MonthlyReminderDispatchStatus::Queued,
-        #[ORM\Column(length: 255, options: ['default' => ''])]
-        private string $recipientEmail = '',
+        /**
+         * Account the reminder went to (ADR 052, section 10); the address is read from the account when sending. A plain
+         * id without foreign key, because Engagement does not depend on User; null when the account was hard deleted
+         * or for dispatches whose address matched no account.
+         */
+        #[ORM\Column(nullable: true)]
+        private ?int $recipientId = null,
         #[ORM\Column(type: Types::TEXT, nullable: true)]
         private ?string $failureReason = null,
         #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -90,9 +95,9 @@ class MonthlyReminderDispatch
         return $this->status;
     }
 
-    public function getRecipientEmail(): string
+    public function getRecipientId(): ?int
     {
-        return $this->recipientEmail;
+        return $this->recipientId;
     }
 
     public function getFailureReason(): ?string
@@ -118,9 +123,9 @@ class MonthlyReminderDispatch
         $this->failureReason = $failureReason;
     }
 
-    public function prepareForSend(string $recipientEmail, \DateTimeImmutable $queuedAt): void
+    public function prepareForSend(?int $recipientId, \DateTimeImmutable $queuedAt): void
     {
-        $this->recipientEmail = $recipientEmail;
+        $this->recipientId = $recipientId;
         $this->sentAt = $queuedAt;
         $this->status = MonthlyReminderDispatchStatus::Queued;
         $this->failureReason = null;

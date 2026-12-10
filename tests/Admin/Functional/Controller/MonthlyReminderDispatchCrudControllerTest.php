@@ -9,7 +9,9 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Engagement\Application\Dto\MonthlyReminderTrigger;
 use App\Engagement\Domain\Entity\MonthlyReminderDispatch;
 use App\Engagement\Domain\Enum\MonthlyReminderDispatchStatus;
+use App\User\Application\AccountRemoval\AccountRemovalTrigger;
 use App\User\Domain\Factory\UserFactory;
+use App\User\Infrastructure\AccountRemoval\AccountRemover;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
@@ -36,7 +38,7 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 
     public function testAdminCanViewReadOnlyReminderDispatchList(): void
     {
-        $this->dispatch(HospitalFactory::createOne(), '2026-06', MonthlyReminderTrigger::Scheduler, MonthlyReminderDispatchStatus::Sent, 'owner@example.test', '2026-07-01 08:05');
+        $this->dispatch(HospitalFactory::createOne(), '2026-06', MonthlyReminderTrigger::Scheduler, MonthlyReminderDispatchStatus::Sent, null, '2026-07-01 08:05');
 
         $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch');
 
@@ -46,7 +48,7 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 
     public function testReminderDispatchIndexOmitsSecondaryColumns(): void
     {
-        $this->dispatch(HospitalFactory::createOne(), '2026-07', MonthlyReminderTrigger::Admin, MonthlyReminderDispatchStatus::Sent, 'owner@example.test', '2026-07-01 08:05');
+        $this->dispatch(HospitalFactory::createOne(), '2026-07', MonthlyReminderTrigger::Admin, MonthlyReminderDispatchStatus::Sent, null, '2026-07-01 08:05');
 
         $crawler = $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch');
 
@@ -60,19 +62,38 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 
     public function testReminderDispatchDetailShowsRecipientAndDelivery(): void
     {
-        $dispatch = $this->dispatch($this->hospitalWithOwner(), '2026-08', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, 'detail-owner@example.test', '2026-08-01 09:10');
+        $hospital = $this->hospitalWithOwner();
+        $dispatch = $this->dispatch($hospital, '2026-08', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, $hospital->getOwner()?->getId(), '2026-08-01 09:10');
 
         $crawler = $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId());
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Recipient', $crawler->text());
-        self::assertStringContainsString('detail-owner@example.test', $crawler->text());
+        // The dispatch keeps the account (ADR 052, section 10); the detail shows its current username.
+        self::assertStringContainsString('erin-owner', $crawler->text());
         self::assertStringContainsString('Delivered at', $crawler->text());
+    }
+
+    public function testReminderDispatchDetailShowsARemovedOrMissingRecipientWithoutAName(): void
+    {
+        $admin = UserFactory::new()->asAdmin()->create(['username' => 'remover']);
+        $former = UserFactory::createOne(['username' => 'former-owner']);
+        self::getContainer()->get(AccountRemover::class)->remove($former, AccountRemovalTrigger::Admin, $admin);
+        $removed = $this->dispatch(HospitalFactory::createOne(), '2026-08', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, $former->getId(), '2026-08-01 09:10');
+        $missing = $this->dispatch(HospitalFactory::createOne(), '2026-07', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, null, '2026-07-01 09:10');
+
+        $removedText = $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$removed->getId())->text();
+        self::assertStringContainsString('Deleted user #'.$former->getId(), $removedText);
+        self::assertStringNotContainsString('former-owner', $removedText);
+
+        $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$missing->getId());
+        self::assertResponseIsSuccessful();
     }
 
     public function testTheResendActionCarriesARequestIdAndNamesHospitalAndOwner(): void
     {
-        $dispatch = $this->dispatch($this->hospitalWithOwner(), '2026-08', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, 'detail-owner@example.test', '2026-08-01 09:10');
+        $hospital = $this->hospitalWithOwner();
+        $dispatch = $this->dispatch($hospital, '2026-08', MonthlyReminderTrigger::Cli, MonthlyReminderDispatchStatus::Sent, $hospital->getOwner()?->getId(), '2026-08-01 09:10');
 
         $action = $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId())
             ->filter('a.action-sendMonthlyReminder')->first();
@@ -86,11 +107,12 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
 
     public function testReminderDispatchSendActionQueuesEmailForHospitalOwner(): void
     {
+        $owner = UserFactory::createOne(['email' => 'dispatch-owner@example.test', 'isVerified' => true]);
         $hospital = HospitalFactory::createOne([
-            'owner' => UserFactory::createOne(['email' => 'dispatch-owner@example.test', 'isVerified' => true]),
+            'owner' => $owner,
             'isParticipating' => true,
         ]);
-        $dispatch = $this->dispatch($hospital, '2026-05', MonthlyReminderTrigger::Scheduler, MonthlyReminderDispatchStatus::Failed, 'dispatch-owner@example.test', null, 'SMTP unavailable');
+        $dispatch = $this->dispatch($hospital, '2026-05', MonthlyReminderTrigger::Scheduler, MonthlyReminderDispatchStatus::Failed, $owner->getId(), null, 'SMTP unavailable');
 
         $this->client->request(Request::METHOD_GET, '/admin/monthly-reminder-dispatch/'.$dispatch->getId().'/send-monthly-reminder');
 
@@ -119,7 +141,7 @@ final class MonthlyReminderDispatchCrudControllerTest extends WebTestCase
         string $period,
         MonthlyReminderTrigger $trigger,
         MonthlyReminderDispatchStatus $status,
-        string $recipient,
+        ?int $recipient,
         ?string $deliveredAt,
         ?string $error = null,
     ): MonthlyReminderDispatch {

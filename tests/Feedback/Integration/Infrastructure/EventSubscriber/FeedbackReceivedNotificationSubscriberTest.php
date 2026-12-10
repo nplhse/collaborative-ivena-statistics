@@ -42,7 +42,8 @@ final class FeedbackReceivedNotificationSubscriberTest extends DatabaseKernelTes
         self::assertSame('app_admin_dashboard_feedback_detail', $rows[0]['action_route']);
         self::assertSame(['entityId' => $feedbackId], json_decode((string) $rows[0]['action_parameters'], true));
         self::assertSame(
-            ['feedbackId' => $feedbackId, 'category' => 'bug', 'sender' => 'user', 'username' => 'feedback-sender'],
+            // The sender's name is read when the notification is shown (ADR 052, section 10).
+            ['feedbackId' => $feedbackId, 'category' => 'bug', 'sender' => 'user', 'subjectUserId' => $sender->getId()],
             json_decode((string) $rows[0]['parameters'], true),
             'the message is never stored in the notification',
         );

@@ -9,6 +9,7 @@ use App\Notification\Domain\Entity\Notification;
 use App\Notification\Domain\Enum\NotificationPriority;
 use App\Notification\Infrastructure\Factory\NotificationFactory;
 use App\Notification\Infrastructure\Inbox\DbalNotificationToastClaimer;
+use App\Notification\Infrastructure\Query\NotificationSubjectResolver;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Notification\NotificationTestState;
 use App\User\Domain\Entity\User;
@@ -24,7 +25,7 @@ final class DbalNotificationToastClaimerTest extends DatabaseKernelTestCase
     protected function setUp(): void
     {
         $this->connection = self::getContainer()->get(Connection::class);
-        $this->claimer = new DbalNotificationToastClaimer($this->connection);
+        $this->claimer = new DbalNotificationToastClaimer($this->connection, self::getContainer()->get(NotificationSubjectResolver::class));
         $this->now = new \DateTimeImmutable('2026-10-22 15:00:00');
     }
 

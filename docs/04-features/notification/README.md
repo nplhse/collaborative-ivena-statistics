@@ -177,6 +177,11 @@ The class is found automatically: `NotificationDefinitionPass` collects every cl
 
 ## Rules for producers
 
+- Never store a copy of a person's name or address in `parameters`. Store the account's id as
+  `NotificationRequest::SUBJECT_USER_ID` (`subjectUserId`); `NotificationSubjectResolver` fills `username` when the
+  entry is read (inbox, toasts, e-mail), with the current name or "Deleted user" for a removed account (ADR 052,
+  section 10). Translations use `{username}` for that name.
+
 - **Deduplication key:** deterministic per business fact. Publishing the same key for the same recipient again within the TTL (default 7 days) creates nothing.
 - **No raw data:** parameters and metadata contain only stable identifiers, display names the recipient may see, counts and reason codes. Never exception messages, import rows or file contents.
 - **Hospital scope:** types with `accessScope: Hospital` need `scopeReferenceId` (the hospital id).

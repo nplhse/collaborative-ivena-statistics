@@ -61,7 +61,9 @@ authority and the initiator of an import batch run (an id in JSON) count. A new 
 counts as history until it is added to the list. The admin list offers no *Delete*, because the check needs one
 account. The foreign keys with `ON DELETE SET NULL` stay as a safety net.
 
-## Not yet in this step
+## Notifications and reminder dispatches
 
-- Notifications and reminder dispatches that reference the account instead of copying its username and address
-  (#553, ADR 052 section 10).
+Notifications about an account store its id (`NotificationRequest::SUBJECT_USER_ID`); `NotificationSubjectResolver`
+fills `username` when the inbox, a toast or an e-mail reads them, with the current name or "Deleted user". Reminder
+dispatches keep the owner's account id (`recipient_id`). Neither copies a name or an address any more (ADR 052,
+section 10).

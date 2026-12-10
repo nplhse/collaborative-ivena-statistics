@@ -64,6 +64,22 @@ final class AccountHistoryQueryTest extends DatabaseKernelTestCase
         self::assertSame([], $this->query()->references((int) $bob->getId()));
     }
 
+    public function testAReminderDispatchToTheAccountIsHistory(): void
+    {
+        $alice = UserFactory::createOne(['username' => 'alice']);
+        $hospital = HospitalFactory::createOne(['owner' => null]);
+        self::getContainer()->get(Connection::class)->insert('monthly_reminder_dispatch', [
+            'hospital_id' => $hospital->getId(),
+            'reporting_period' => '2026-11',
+            'trigger' => 'scheduler',
+            'sent_at' => '2026-12-01 08:00:00',
+            'status' => 'sent',
+            'recipient_id' => $alice->getId(),
+        ]);
+
+        self::assertSame(1, $this->query()->references((int) $alice->getId())['monthly_reminder_dispatch.recipient_id'] ?? null);
+    }
+
     private function query(): AccountHistoryQuery
     {
         return self::getContainer()->get(AccountHistoryQuery::class);

@@ -9,6 +9,7 @@ use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Inbox\InboxEntry;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFactory;
 use App\Notification\Infrastructure\Delivery\NotificationEmailFooter;
+use App\Notification\Infrastructure\Query\NotificationSubjectResolver;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Locale\LocaleCookieManager;
 use App\Shared\Infrastructure\Mail\MailConfig;
@@ -21,6 +22,7 @@ use App\Tests\Support\Notification\Type\EmailTestNotification;
 use App\Tests\Support\Notification\Type\RoleEmailTestNotification;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Notification\AccountLockedNotification;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -256,6 +258,8 @@ final class NotificationEmailFactoryTest extends TestCase
             $registry,
             $customizers,
             new NotificationEmailFooter($translator, NotificationRoutes::urlGenerator(), $mailConfig, $registry),
+            // The entries of these tests name no account, so the resolver never queries.
+            new NotificationSubjectResolver($this->createStub(Connection::class), $translator),
         );
     }
 }
