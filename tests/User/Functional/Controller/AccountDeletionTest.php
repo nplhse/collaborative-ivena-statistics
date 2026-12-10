@@ -66,7 +66,14 @@ final class AccountDeletionTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, self::URL);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.alert-danger', 'This cannot be undone');
+        self::assertSelectorTextContains('[data-testid="account-deletion-safety"]', 'Please confirm');
+        // The username comes first, the button opens a confirmation modal that submits the form (as the key change).
+        $fields = $this->client->getCrawler()->filter('#account-deletion-form input:not([type="hidden"])')->each(
+            static fn ($node): string => (string) $node->attr('name'),
+        );
+        self::assertSame(['settings_account_deletion[confirmUsername]', 'settings_account_deletion[currentPassword]'], $fields);
+        self::assertSelectorExists('button[type="button"][data-bs-target="#account-deletion-modal"]');
+        self::assertSelectorExists('#account-deletion-modal button[type="submit"][form="account-deletion-form"]');
         self::assertCount(4, $this->client->getCrawler()->filter('[data-testid="account-deletion-removed"] li'));
         self::assertCount(3, $this->client->getCrawler()->filter('[data-testid="account-deletion-kept"] li'));
         self::assertSelectorExists('input[name="settings_account_deletion[currentPassword]"]');
@@ -222,7 +229,8 @@ final class AccountDeletionTest extends WebTestCase
      */
     private function submit(array $values): void
     {
-        $this->client->submitForm('Delete my account', array_combine(
+        $form = $this->client->getCrawler()->filter('#account-deletion-form')->form();
+        $this->client->submit($form, array_combine(
             array_map(static fn (string $field): string => 'settings_account_deletion['.$field.']', array_keys($values)),
             $values,
         ));

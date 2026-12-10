@@ -1093,14 +1093,6 @@
         <source>account_deletion.section.action</source>
         <target>Delete account…</target>
       </trans-unit>
-      <trans-unit id="userAccountDeletion04" resname="account_deletion.irreversible.title">
-        <source>account_deletion.irreversible.title</source>
-        <target>This cannot be undone</target>
-      </trans-unit>
-      <trans-unit id="userAccountDeletion05" resname="account_deletion.irreversible.text">
-        <source>account_deletion.irreversible.text</source>
-        <target>Your account is removed at once. You are signed out and cannot sign in with it again. Nobody can restore it.</target>
-      </trans-unit>
       <trans-unit id="userAccountDeletion06" resname="account_deletion.removed.title">
         <source>account_deletion.removed.title</source>
         <target>What is removed</target>
@@ -1184,6 +1176,26 @@
       <trans-unit id="userAccountDeletion26" resname="flash.settings.account_deletion.failed">
         <source>flash.settings.account_deletion.failed</source>
         <target>Your account could not be deleted. Nothing was changed. Please try again later or contact an administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion27" resname="account_deletion.intro">
+        <source>account_deletion.intro</source>
+        <target>Here you remove your account and your personal data from this platform. The deletion takes effect at once.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion28" resname="account_deletion.safety.title">
+        <source>account_deletion.safety.title</source>
+        <target>Please confirm</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion29" resname="account_deletion.safety.text">
+        <source>account_deletion.safety.text</source>
+        <target>Deleting your account cannot be undone. To be safe, type your username first, then your current password.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion30" resname="account_deletion.modal.title">
+        <source>account_deletion.modal.title</source>
+        <target>Delete your account?</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion31" resname="account_deletion.modal.text">
+        <source>account_deletion.modal.text</source>
+        <target>Your account is removed at once and you are signed out. Nobody can restore it. This cannot be undone.</target>
       </trans-unit>
     </body>
   </file>

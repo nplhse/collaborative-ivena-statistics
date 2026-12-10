@@ -1093,14 +1093,6 @@
         <source>account_deletion.section.action</source>
         <target>Konto löschen …</target>
       </trans-unit>
-      <trans-unit id="userAccountDeletion04De" resname="account_deletion.irreversible.title">
-        <source>account_deletion.irreversible.title</source>
-        <target>Das lässt sich nicht rückgängig machen</target>
-      </trans-unit>
-      <trans-unit id="userAccountDeletion05De" resname="account_deletion.irreversible.text">
-        <source>account_deletion.irreversible.text</source>
-        <target>Ihr Konto wird sofort entfernt. Sie werden abgemeldet und können sich damit nicht mehr anmelden. Niemand kann es wiederherstellen.</target>
-      </trans-unit>
       <trans-unit id="userAccountDeletion06De" resname="account_deletion.removed.title">
         <source>account_deletion.removed.title</source>
         <target>Was entfernt wird</target>
@@ -1184,6 +1176,26 @@
       <trans-unit id="userAccountDeletion26De" resname="flash.settings.account_deletion.failed">
         <source>flash.settings.account_deletion.failed</source>
         <target>Ihr Konto konnte nicht gelöscht werden. Es wurde nichts geändert. Bitte versuchen Sie es später erneut oder wenden Sie sich an einen Administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion27De" resname="account_deletion.intro">
+        <source>account_deletion.intro</source>
+        <target>Hier entfernen Sie Ihr Konto und Ihre personenbezogenen Daten von dieser Plattform. Die Löschung wirkt sofort.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion28De" resname="account_deletion.safety.title">
+        <source>account_deletion.safety.title</source>
+        <target>Bitte bestätigen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion29De" resname="account_deletion.safety.text">
+        <source>account_deletion.safety.text</source>
+        <target>Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Geben Sie zur Sicherheit zuerst Ihren Benutzernamen und dann Ihr aktuelles Passwort ein.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion30De" resname="account_deletion.modal.title">
+        <source>account_deletion.modal.title</source>
+        <target>Konto löschen?</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion31De" resname="account_deletion.modal.text">
+        <source>account_deletion.modal.text</source>
+        <target>Ihr Konto wird sofort entfernt und Sie werden abgemeldet. Niemand kann es wiederherstellen. Das lässt sich nicht rückgängig machen.</target>
       </trans-unit>
     </body>
   </file>

@@ -29,13 +29,7 @@
                                     <h3 class="card-title">{{ 'account_deletion.title'|trans({}, 'user') }}</h3>
                                 </div>
                                 <div class="card-body" data-testid="account-deletion">
-                                    <div class="alert alert-danger" role="alert">
-                                        <h4 class="alert-title text-danger d-flex align-items-center gap-2">
-                                            <twig:ux:icon name="tabler:alert-triangle" class="icon" aria-hidden="true" />
-                                            {{ 'account_deletion.irreversible.title'|trans({}, 'user') }}
-                                        </h4>
-                                        <p class="mb-0">{{ 'account_deletion.irreversible.text'|trans({}, 'user') }}</p>
-                                    </div>
+                                    <p data-testid="account-deletion-intro">{{ 'account_deletion.intro'|trans({}, 'user') }}</p>
 
                                     <h4>{{ 'account_deletion.removed.title'|trans({}, 'user') }}</h4>
                                     <ul data-testid="account-deletion-removed">
@@ -54,22 +48,46 @@
                                     {% if refusal %}
                                         <div class="alert alert-warning mb-0" role="alert" data-testid="account-deletion-refused">{{ refusal|trans }}</div>
                                     {% else %}
-                                        {{ form_start(deletionForm, {attr: {id: 'account-deletion-form', 'data-testid': 'account-deletion-form', novalidate: 'novalidate'}}) }}
-                                            {{ form_errors(deletionForm) }}
-                                            <div class="row">
-                                                <div class="col-md-8">
+                                        <div data-controller="account-deletion" data-account-deletion-username-value="{{ app.user.username }}">
+                                            {{ form_start(deletionForm, {attr: {
+                                                id: 'account-deletion-form',
+                                                'data-testid': 'account-deletion-form',
+                                                'data-account-deletion-target': 'form',
+                                            }}) }}
+                                                <div class="alert alert-danger mb-0" role="alert" data-testid="account-deletion-safety">
+                                                    <h4 class="alert-title text-danger d-flex align-items-center gap-2">
+                                                        <twig:ux:icon name="tabler:alert-triangle" class="icon" aria-hidden="true" />
+                                                        {{ 'account_deletion.safety.title'|trans({}, 'user') }}
+                                                    </h4>
+                                                    <p>{{ 'account_deletion.safety.text'|trans({}, 'user') }}</p>
+                                                    {{ form_errors(deletionForm) }}
+                                                    {{ form_row(deletionForm.confirmUsername, {attr: {
+                                                        'data-account-deletion-target': 'name',
+                                                        'data-action': 'input->account-deletion#update',
+                                                    }}) }}
                                                     {{ form_row(deletionForm.currentPassword) }}
                                                     {% if deletionForm.code is defined %}
                                                         {{ form_row(deletionForm.code) }}
                                                     {% endif %}
-                                                    {{ form_row(deletionForm.confirmUsername) }}
+                                                    <div class="d-flex flex-wrap gap-2">
+                                                        <button class="btn btn-danger" type="button" data-bs-toggle="modal" data-bs-target="#account-deletion-modal" data-account-deletion-target="submit" data-testid="account-deletion-open">{{ 'account_deletion.submit'|trans({}, 'user') }}</button>
+                                                        <a class="btn btn-link link-secondary" href="{{ path('app_settings_account') }}">{{ 'action.cancel'|trans({}, 'messages') }}</a>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <div class="d-flex flex-wrap gap-2">
-                                                <button class="btn btn-danger" type="submit" data-testid="account-deletion-submit">{{ 'account_deletion.submit'|trans({}, 'user') }}</button>
-                                                <a class="btn btn-link link-secondary" href="{{ path('app_settings_account') }}">{{ 'action.cancel'|trans({}, 'messages') }}</a>
-                                            </div>
-                                        {{ form_end(deletionForm) }}
+                                            {{ form_end(deletionForm) }}
+
+                                            <twig:Modal id="account-deletion-modal" :title="'account_deletion.modal.title'|trans({}, 'user')" size="sm" :scrollable="false"
+                                                        data-action="show.bs.modal->account-deletion#prepare"
+                                                        data-testid="account-deletion-modal">
+                                                <div class="modal-body">
+                                                    <p class="mb-0">{{ 'account_deletion.modal.text'|trans({}, 'user') }}</p>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">{{ 'action.cancel'|trans({}, 'messages') }}</button>
+                                                    <button type="submit" form="account-deletion-form" class="btn btn-danger" data-testid="account-deletion-submit">{{ 'account_deletion.submit'|trans({}, 'user') }}</button>
+                                                </div>
+                                            </twig:Modal>
+                                        </div>
                                     {% endif %}
                                 </div>
                             </div>

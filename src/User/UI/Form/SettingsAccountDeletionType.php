@@ -12,8 +12,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
- * Confirmation of the self-service account removal (#1575, ADR 052): the current password, a code of the second factor
- * when it is switched on, and the typed username. The controller checks the values.
+ * Confirmation of the self-service account removal (#1575, ADR 052): the typed username, the current password and a
+ * code of the second factor when it is switched on. The controller checks the values.
  *
  * @extends AbstractType<array<string, mixed>>
  */
@@ -22,6 +22,14 @@ final class SettingsAccountDeletionType extends AbstractType
     #[\Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // The username first, as in the key change form: typing it unlocks the button.
+        $builder->add('confirmUsername', TextType::class, [
+            'label' => 'account_deletion.field.confirm_username',
+            'label_translation_parameters' => ['username' => $options['username']],
+            'constraints' => [new NotBlank()],
+            'attr' => ['autocomplete' => 'off', 'spellcheck' => 'false'],
+        ]);
+
         $builder->add('currentPassword', PasswordType::class, [
             'label' => 'label.settings.current_password',
             'constraints' => [new NotBlank()],
@@ -36,13 +44,6 @@ final class SettingsAccountDeletionType extends AbstractType
                 'attr' => ['autocomplete' => 'one-time-code', 'inputmode' => 'numeric'],
             ]);
         }
-
-        $builder->add('confirmUsername', TextType::class, [
-            'label' => 'account_deletion.field.confirm_username',
-            'label_translation_parameters' => ['username' => $options['username']],
-            'constraints' => [new NotBlank()],
-            'attr' => ['autocomplete' => 'off', 'spellcheck' => 'false'],
-        ]);
     }
 
     #[\Override]
