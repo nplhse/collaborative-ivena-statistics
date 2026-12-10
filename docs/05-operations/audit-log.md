@@ -42,7 +42,7 @@ same rules (v0.3-beta).
 |-----|------------|---------|
 | `intent` | Doctrine subscriber, download logger | name of the business action, for example `user.settings.password_changed`, `import.run.failed` |
 | `intent_metadata` | Doctrine subscriber | free-form context of the intent, for example `hospital_id` or `section`; `import_id` and `reason` (an `ImportRunReasonCode`, in older runs an exception message) for `import.run.failed`; `hospital_id`, `owner_id`, `reporting_period`, `trigger`, `owner_locale` for `hospital.reminder_sent`; `hospital_id`, `reporting_period` (the reporting month, as for `hospital.reminder_sent`) and `reason` (a `NotificationDeliveryFailureReason`) for `hospital.reminder_failed`; `trigger` (`self` or `admin`), `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `user.account_removed`; `reason` (`personal_data`, `contact_details`, `third_party`, `other`) and `erased_entries` for `comment.redacted`; `routine_version`, `outcome`, `steps` (rows per participant and item) or `failed_step` for `hospital.data_removed` |
-| `clientIp`, `userAgent` | all producers in HTTP requests except exports | personal data; client IP depends on `SYMFONY_TRUSTED_PROXIES` |
+| `clientIp`, `userAgent` | all producers in HTTP requests except exports | personal data; client IP depends on `SYMFONY_TRUSTED_PROXIES`; removed after 90 days |
 | `upstreamRequestId` | all producers | well-formed `X-Request-Id` the client or a proxy sent; for tracing only |
 | `exporterKey`, `hospitalIds`, `filters`, `rowCount`, `blocked`, `success` | export logger | the only recorded outcome besides the `import.run.*` intents |
 | `import_id` | download logger | |
@@ -213,7 +213,9 @@ Each request and intent counts once. Every event links to its request (`/admin/a
   `user.settings.profile_updated` when the user saves it in the account settings). Exception messages in
   `intent_metadata.reason` may contain technical details.
 - Session cookies, session ids and authentication tokens are not stored.
-- Entries are not deleted automatically. When an account is removed (ADR 052), its entries stay, but the personal
+- Entries are not deleted automatically. IP address and user agent (`metadata.clientIp`, `metadata.userAgent`) are
+  removed from every entry older than 90 days by the daily job `audit_connection_data_retention` (04:35, #1573,
+  decision D10); action, entity, time, actor, outcome and field changes stay. When an account is removed (ADR 052), its entries stay, but the personal
   values leave them: IP address and user agent of the entries it caused, `username`, `email`, `displayName` and
   `locale` in the `changes` of the entries about it, its username in impersonation metadata, the consent values of its
   cookie consents and the copied address in reminder dispatches. The removal suppresses the field-level audit of its

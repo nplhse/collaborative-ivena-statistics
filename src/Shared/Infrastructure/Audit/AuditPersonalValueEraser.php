@@ -39,6 +39,33 @@ final readonly class AuditPersonalValueEraser
     }
 
     /**
+     * Removes IP address and user agent from the metadata of every entry older than the cutoff (#1573, D10), in
+     * batches, so a long backlog does not hold one large transaction.
+     *
+     * @return int number of entries changed
+     */
+    public function eraseConnectionMetadataBefore(\DateTimeImmutable $cutoff, int $batchSize = 5000): int
+    {
+        $changed = 0;
+        do {
+            $batch = $this->connection->executeStatement(
+                \sprintf("UPDATE audit_log SET metadata = ((metadata::jsonb) - 'clientIp' - 'userAgent')::json
+                 WHERE id IN (
+                     SELECT id FROM audit_log
+                     WHERE occurred_at < :cutoff AND metadata IS NOT NULL
+                       AND jsonb_exists_any(metadata::jsonb, ARRAY['clientIp', 'userAgent'])
+                     ORDER BY id
+                     LIMIT %d
+                 )", $batchSize),
+                ['cutoff' => $cutoff->format('Y-m-d H:i:s')],
+            );
+            $changed += $batch;
+        } while ($batch >= $batchSize);
+
+        return $changed;
+    }
+
+    /**
      * Sets `old` and `new` of the given fields to `null` in the changes of the entries about these entities.
      *
      * @param class-string $entityClass

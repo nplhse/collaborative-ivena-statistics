@@ -180,6 +180,8 @@ app:
             overdue_after_minutes: 120
         monitoring_retention:
             overdue_after_minutes: 1500
+        audit_connection_data_retention:
+            overdue_after_minutes: 1500
         encounter_source_file_retention:
             overdue_after_minutes: 1500
         encounter_cleanup:

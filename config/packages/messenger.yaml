@@ -77,6 +77,7 @@ framework:
             App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: async_priority_low
             App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: async_priority_low
             App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: async_priority_low
+            App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: async_priority_low
             App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: async_priority_low
             App\Encounter\Application\Message\CleanUpEncountersMessage: async_priority_low
             App\User\Application\Message\AggregateLoginFailuresMessage: async_priority_low
@@ -133,6 +134,7 @@ when@test:
                 App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage: sync
                 App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage: sync
                 App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage: sync
+                App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage: sync
                 App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage: sync
                 App\Encounter\Application\Message\CleanUpEncountersMessage: sync
                 App\User\Application\Message\AggregateLoginFailuresMessage: sync
