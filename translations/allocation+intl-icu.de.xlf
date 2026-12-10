@@ -413,6 +413,14 @@
         <source>indication.review.progress_help</source>
         <target>Geprüft: zugeordnet, nicht zuordenbar oder ignoriert. Vorschläge, die auf Freigabe warten, sind noch offen.</target>
       </trans-unit>
+      <trans-unit id="Ind18933ABC" resname="indication.review.quality_warnings">
+        <source>indication.review.quality_warnings</source>
+        <target>{count, plural, one {# Qualitätsprüfung schlägt an} other {# Qualitätsprüfungen schlagen an}}</target>
+      </trans-unit>
+      <trans-unit id="Ind0E625632" resname="indication.review.quality_warnings_details">
+        <source>indication.review.quality_warnings_details</source>
+        <target>Details anzeigen</target>
+      </trans-unit>
       <trans-unit id="De8525108b" resname="indication.tab.normalized">
         <source>indication.tab.normalized</source>
         <target>Indikation (normalisiert)</target>

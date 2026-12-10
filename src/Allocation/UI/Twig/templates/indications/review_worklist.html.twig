@@ -38,7 +38,7 @@
 {% endblock %}
 
 {% block page_content %}
-    {{ include('@Allocation/catalog/_quality_warnings.html.twig', {qualityWarnings: qualityWarnings|default([])}) }}
+    {{ include('@Allocation/indications/_review_quality_warnings.html.twig', {qualityWarnings: qualityWarnings|default([])}) }}
 
     {{ include('@Shared/tools/_progress.html.twig', {
         done: progress.reviewed,
