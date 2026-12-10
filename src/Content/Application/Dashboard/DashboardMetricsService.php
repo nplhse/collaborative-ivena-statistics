@@ -60,7 +60,8 @@ final readonly class DashboardMetricsService
             ),
             new DashboardMetric(
                 key: 'users',
-                value: $this->userRepository->count(),
+                // Removed accounts (ADR 052) keep their row but are no users any more (#2420).
+                value: $this->userRepository->countNotRemoved(),
                 deltaLast30Days: $this->userRepository->countCreatedSince($since),
                 icon: 'tabler:users',
                 labelTranslationKey: 'dashboard.metrics.users',

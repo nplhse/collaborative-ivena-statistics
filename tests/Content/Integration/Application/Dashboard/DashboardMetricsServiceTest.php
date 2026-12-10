@@ -20,6 +20,7 @@ use App\Statistics\Infrastructure\Query\PlatformAllocationCounts;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -251,6 +252,21 @@ final class DashboardMetricsServiceTest extends DatabaseKernelTestCase
             self::getContainer()->get(CacheInterface::class)->get($this->cacheKey(self::WINDOW_START), static fn (): string => 'not cached'),
             'the allocation counts are cached under the rounded window start',
         );
+    }
+
+    public function testRemovedAccountsAreNoUsers(): void
+    {
+        self::mockTime('2026-05-15 10:59:00 Europe/Berlin');
+        UserFactory::createOne(['username' => 'active-old', 'createdAt' => new \DateTimeImmutable('2026-01-01 10:00:00 Europe/Berlin')]);
+        UserFactory::createOne(['username' => 'active-new', 'createdAt' => new \DateTimeImmutable('2026-05-01 10:00:00 Europe/Berlin')]);
+        $removed = UserFactory::createOne(['username' => 'removed-new', 'createdAt' => new \DateTimeImmutable('2026-05-02 10:00:00 Europe/Berlin')]);
+        $removed->pseudonymise('!removed', new \DateTimeImmutable('2026-05-10 10:00:00 Europe/Berlin'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $users = array_column(self::getContainer()->get(DashboardMetricsService::class)->get()->items, null, 'key')['users'];
+
+        // Two active accounts, one of them created within the 30 days; the removed one counts nowhere.
+        self::assertSame([2, 1], [$users->value, $users->deltaLast30Days]);
     }
 
     public function testCachedAllocationCountsFollowTheWindowStart(): void
