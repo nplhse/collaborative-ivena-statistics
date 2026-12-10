@@ -1211,7 +1211,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData04" resname="personal_data.download">
         <source>personal_data.download</source>
-        <target>Download as JSON</target>
+        <target>Overview as JSON</target>
       </trans-unit>
       <trans-unit id="userPersonalData05" resname="personal_data.none">
         <source>personal_data.none</source>
@@ -1467,7 +1467,7 @@
       </trans-unit>
       <trans-unit id="userPersonalDataType03" resname="personal_data.download_note">
         <source>personal_data.download_note</source>
-        <target>The download also contains a copy of the texts you wrote: blog comments, comments on data extract requests, feedback and hospital assignment requests.</target>
+        <target>Overview as JSON holds this page. Your texts as JSON is a copy of the texts you wrote: blog comments, comments on data extract requests, feedback and hospital assignment requests.</target>
       </trans-unit>
       <trans-unit id="userPersonalDataType04" resname="personal_data.type.password_resets">
         <source>personal_data.type.password_resets</source>
@@ -1616,6 +1616,10 @@
       <trans-unit id="userPersonalDataType40" resname="personal_data.type.audit_entries">
         <source>personal_data.type.audit_entries</source>
         <target>{count, plural, one {# audit entry} other {# audit entries}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataTexts" resname="personal_data.download_texts">
+        <source>personal_data.download_texts</source>
+        <target>Your texts as JSON</target>
       </trans-unit>
     </body>
   </file>

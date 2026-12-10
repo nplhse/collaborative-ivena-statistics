@@ -9,9 +9,10 @@ list.
 
 *Settings → Privacy* (`/settings/personal-data`) shows the signed-in person what is stored about the account, by
 category, with its purpose, the values worth showing, the number of records per kind (for example blog comments or
-imports) and what the account removal does with it. *Download as JSON* (`/settings/personal-data/download`) exports
-the same and, as a copy under GDPR Art. 15, the texts the person wrote: blog comments, comments on data extract
-requests, feedback messages and the texts of hospital assignment requests. Password hash, two-factor secret and
+imports) and what the account removal does with it. *Overview as JSON* (`/settings/personal-data/download`) exports
+the same; *Your texts as JSON* (`/settings/personal-data/texts`) is a separate file with a copy under GDPR Art. 15 of
+the texts the person wrote: blog comments, comments on data extract requests, feedback messages and the texts of
+hospital assignment requests. Password hash, two-factor secret and
 backup codes are never shown or exported, only whether two-factor authentication is on and how many backup codes are
 left.
 
