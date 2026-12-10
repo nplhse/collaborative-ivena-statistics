@@ -171,9 +171,11 @@ final class MonthlyReminderDispatchCrudController extends AbstractCrudController
             ])
             ->setBadgeVariant(BadgeVariant::Dot);
         // The dispatch keeps the account id (ADR 052, section 10): the current username, or the removed account with id.
-        yield TextField::new('recipientId', new TranslatableMessage('admin.monthly_reminder_dispatch.field.recipient', domain: 'admin'))
+        yield TextField::new('recipient', new TranslatableMessage('admin.monthly_reminder_dispatch.field.recipient', domain: 'admin'))
+            ->setVirtual(true)
+            ->setValue('')
             ->hideOnIndex()
-            ->formatValue(fn (mixed $recipientId): string => $this->recipientLabel(\is_int($recipientId) ? $recipientId : null));
+            ->formatValue(fn (mixed $_, MonthlyReminderDispatch $dispatch): string => $this->recipientLabel($dispatch->getRecipientId()));
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
         yield IdField::new('id')
