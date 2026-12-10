@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * - The period counts from the later of the upload (`import.created_at`) and `counted_from`, the v1.0 release date:
  *   an import's raw data goes once both are more than `months` months ago.
- * - The switch `enabled` is off until the release candidate; without `counted_from` nothing is removed either.
+ * - The switch `enabled` is off until v1.0; without `counted_from` nothing is removed either.
  * - Before the rejected rows go, their classified reasons are stored with the import as counts, so the import
  *   quality page stays the same. Rows and counts change in one transaction; files are deleted after it.
  * - Imports with a pending or running run are left for the next pass; a pass takes at most `BATCH` imports.

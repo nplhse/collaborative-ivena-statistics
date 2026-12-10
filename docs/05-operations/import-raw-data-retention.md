@@ -36,7 +36,7 @@ rows; the run log shows `imports`, `files_deleted`, `reject_rows_deleted` and `r
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `IMPORT_RAW_DATA_RETENTION_ENABLED` | `false` | Switch of the job. Off until the release candidate; set it to `false` again to stop it at any time. While off, the job only records `skip_reason: disabled` |
+| `IMPORT_RAW_DATA_RETENTION_ENABLED` | `false` | Switch of the job. Off until v1.0; set it to `false` again to stop it at any time. While off, the job only records `skip_reason: disabled` |
 | `IMPORT_RAW_DATA_RETENTION_FROM` | empty | Release date of v1.0 (`Y-m-d`). Without it nothing is removed (`skip_reason: no_start_date`) |
 | `app.import.raw_data_retention.months` | `12` | Months raw data is kept (`config/packages/app.yaml`) |
 

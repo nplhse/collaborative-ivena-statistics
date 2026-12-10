@@ -311,7 +311,7 @@ Administrators and the owner of the import's hospital can download the original 
 
 - Access requires `ImportVoter::DOWNLOAD_SOURCE`. For allocation and closure imports it is granted to `ROLE_ADMIN` and to the hospital owner. It is not granted to the creator of the import or to other users with grants, because source files hold the IVENA free text and the case number in clear. For encounter imports it is granted to users with the encounter grant `UPLOAD` (or `ROLE_ADMIN`) while the file is kept ([encounter README](../encounter/README.md#upload-file-retention)).
 - The download link is shown only when the voter grants access and the file is still stored; otherwise the card says that the original file is no longer stored.
-- Source files and rejected rows are deleted after the raw data retention period (12 months, counted from v1.0, off until the release candidate); the card then says when and why, and the import can no longer be reprocessed ([import-raw-data-retention.md](../../05-operations/import-raw-data-retention.md), #1574).
+- Source files and rejected rows are deleted after the raw data retention period (12 months, counted from v1.0, off until v1.0); the card then says when and why, and the import can no longer be reprocessed ([import-raw-data-retention.md](../../05-operations/import-raw-data-retention.md), #1574).
 - Requesting the download of a missing file redirects to the import detail page with the same message.
 - Downloads are recorded with audit intent `import.source_file.downloaded`.
 - The response sends `Cache-Control: private, no-store`, so neither shared caches nor the browser keep a copy, for

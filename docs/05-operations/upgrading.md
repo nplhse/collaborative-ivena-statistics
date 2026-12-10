@@ -189,7 +189,7 @@ those values. Nothing to run; the scheduler worker picks it up ([audit-log.md](a
 
 The migration adds the nullable columns `import.raw_data_removed_at` and `import.reject_reason_counts`; it changes no
 data. The new daily job `import_raw_data_retention` is off (`IMPORT_RAW_DATA_RETENTION_ENABLED=false`) and only
-records `skip_reason: disabled`. Nothing to run now. Turn it on with the release candidate as described in
+records `skip_reason: disabled`. Nothing to run now. Turn it on with v1.0 as described in
 [import-raw-data-retention.md](import-raw-data-retention.md#turning-it-on).
 
 ### Console commands: removed one-time commands (#953)
