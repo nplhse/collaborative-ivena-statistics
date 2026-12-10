@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\User\Integration\Infrastructure\PersonalData;
+
+use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\User\Application\PersonalData\PersonalDataCategory;
+use App\User\Application\PersonalData\PersonalDataTreatment;
+use App\User\Domain\Factory\UserFactory;
+use App\User\Infrastructure\Query\PersonalDataOverviewQuery;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * The personal data overview of one account (#1576): one account "alice" with a display name, two-factor
+ * authentication with two backup codes, access to one hospital, one accepted version of the terms and two table
+ * settings; every expected value can be read from the fixture.
+ */
+final class PersonalDataOverviewQueryTest extends DatabaseKernelTestCase
+{
+    public function testTheValuesAndRecordsOfTheAccountByCategory(): void
+    {
+        $other = UserFactory::createOne(['username' => 'other']);
+        $alice = UserFactory::createOne([
+            'username' => 'alice',
+            'email' => 'alice@example.test',
+            'displayName' => 'Alice Example',
+            'locale' => 'de',
+            'isVerified' => true,
+            'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
+            'createdAt' => new \DateTimeImmutable('2026-11-01 10:00:00'),
+        ]);
+        $alice->enableTotpAuthentication('encrypted', 'SECRET', ['hash-1', 'hash-2'], new \DateTimeImmutable('2026-11-02 09:00:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $hospital = HospitalFactory::createOne(['name' => 'Hospital A', 'owner' => $other, 'createdBy' => $other]);
+        HospitalAccessGrantFactory::createOne(['hospital' => $hospital, 'user' => $alice, 'createdBy' => $other]);
+        $connection = self::getContainer()->get(Connection::class);
+        $aliceId = (int) $alice->getId();
+        $connection->insert('terms_acceptance', ['user_id' => $aliceId, 'kind' => 'terms', 'terms_version' => '2', 'accepted_at' => '2026-11-03 10:00:00', 'locale' => 'de', 'content_hash' => str_repeat('a', 64)]);
+        foreach (['imports', 'allocations'] as $table) {
+            $connection->insert('data_table_preference', ['user_id' => $aliceId, 'table_key' => $table, 'configuration' => '{}', 'created_at' => '2026-11-03 10:00:00', 'updated_at' => '2026-11-03 10:00:00']);
+        }
+
+        $categories = [];
+        foreach (self::getContainer()->get(PersonalDataOverviewQuery::class)->forAccount($aliceId) as $category) {
+            $categories[$category->key] = $category;
+        }
+
+        self::assertSame(['account', 'sign_in', 'access', 'consents', 'settings', 'contributions', 'decisions', 'audit'], array_keys($categories));
+        self::assertSame([
+            'account_number' => $aliceId,
+            'username' => 'alice',
+            'email' => 'alice@example.test',
+            'display_name' => 'Alice Example',
+            'locale' => 'de',
+            'verified' => true,
+        ], array_diff_key($categories['account']->values, ['registered_at' => true]));
+        self::assertEquals(new \DateTimeImmutable('2026-11-01 10:00:00'), $categories['account']->values['registered_at']);
+        self::assertSame(PersonalDataTreatment::Replaced, $categories['account']->treatment);
+
+        self::assertSame(['login_link', 'two_factor', 'two_factor_since', 'backup_codes_left'], array_keys($categories['sign_in']->values));
+        self::assertTrue($categories['sign_in']->values['two_factor']);
+        self::assertSame(2, $categories['sign_in']->values['backup_codes_left']);
+
+        self::assertSame(['ROLE_PARTICIPANT', 'ROLE_USER'], $categories['access']->values['roles']);
+        self::assertSame(['Hospital A'], $categories['access']->values['hospital_access']);
+        self::assertSame([], $categories['access']->values['responsible_for']);
+        self::assertSame(1, $categories['access']->records, 'the one hospital access grant');
+
+        self::assertSame([['kind' => 'terms', 'version' => '2', 'accepted_at' => '2026-11-03 10:00:00', 'hospital' => null]], $categories['consents']->values['terms']);
+        self::assertSame(1, $categories['consents']->records);
+        self::assertSame(2, $categories['settings']->records, 'the two table settings');
+        self::assertSame(PersonalDataTreatment::Kept, $categories['contributions']->treatment);
+    }
+
+    public function testNoSecretIsAValue(): void
+    {
+        $alice = UserFactory::createOne(['password' => 'a-known-password']);
+        $alice->enableTotpAuthentication('encrypted-secret', 'PLAINSECRET', ['backup-hash'], new \DateTimeImmutable('2026-11-02 09:00:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $hash = (string) self::getContainer()->get(Connection::class)->fetchOne('SELECT password FROM "user" WHERE id = :id', ['id' => $alice->getId()]);
+
+        $export = serialize(array_map(static fn (PersonalDataCategory $category): array => $category->values, self::getContainer()->get(PersonalDataOverviewQuery::class)->forAccount((int) $alice->getId())));
+
+        foreach ([$hash, 'encrypted-secret', 'PLAINSECRET', 'backup-hash', 'a-known-password'] as $secret) {
+            self::assertStringNotContainsString($secret, $export);
+        }
+    }
+}

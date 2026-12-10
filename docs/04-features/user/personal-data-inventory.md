@@ -3,8 +3,21 @@
 Every place where the platform stores personal data or a reference to an account, and what happens to it when an
 account is removed. The rule behind the table is [ADR 052](../../02-architecture/decisions/052-account-removal-by-pseudonymisation-in-place.md)
 (decision D6 on #553). The overview of stored data for users (#1576) and the pseudonymisation (#553, #1575) use this
-list; a test is planned to fail when a new personal field or a new reference to `user` is added without an entry
-here (#1576).
+list.
+
+## Overview for users (#1576)
+
+*Settings → Your data* (`/settings/personal-data`) shows the signed-in person what is stored about the account, by
+category, with its purpose and what the account removal does with it; *Download as JSON*
+(`/settings/personal-data/download`) exports the same. Password hash, two-factor secret and backup codes are never
+shown or exported, only whether two-factor authentication is on and how many backup codes are left.
+
+`PersonalDataCatalog` (`src/User/Application/PersonalData/`) assigns every column of `user` and every foreign key to
+`user` to one of the categories (account, sign-in, access, consents, settings, contributions, decisions, audit);
+`PersonalDataOverviewQuery` reads the values and counts the records per category. `PersonalDataCatalogTest` compares
+the catalog with the database: **a new column of `user` or a new foreign key to `user` fails it** until it is listed in
+the catalog and in this inventory, and so does one that is gone. Copies outside foreign keys (JSON, hashes) are listed
+in the tables below and are not counted on the page.
 
 Checked on `develop` at 7c079c8f against the Doctrine mapping and the migrated schema (all foreign keys to `user`,
 including tables without an entity; all columns whose name or content can hold personal data) and the security,
