@@ -697,6 +697,14 @@
         <source>encounter.assignment.deferred.title</source>
         <target>Vorerst nicht zugeordnet ({count})</target>
       </trans-unit>
+      <trans-unit id="EncB915DE95" resname="encounter.assignment.tab.open">
+        <source>encounter.assignment.tab.open</source>
+        <target>Offen ({count})</target>
+      </trans-unit>
+      <trans-unit id="EncF36F7929" resname="encounter.assignment.deferred.none">
+        <source>encounter.assignment.deferred.none</source>
+        <target>Kein Datensatz ist vorerst nicht zugeordnet.</target>
+      </trans-unit>
       <trans-unit id="Enc2C7A04E23" resname="encounter.assignment.deferred.intro">
         <source>encounter.assignment.deferred.intro</source>
         <target>Diese Datensätze wurden bei der Prüfung vorerst nicht zugeordnet. Sie können später weiterhin automatisch zugeordnet werden.</target>

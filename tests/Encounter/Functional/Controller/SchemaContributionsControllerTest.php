@@ -193,9 +193,9 @@ final class SchemaContributionsControllerTest extends WebTestCase
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId());
 
         self::assertResponseIsSuccessful();
-        $row = $crawler->filter('[data-test="encounter-assignment-conflict"]');
+        $row = $crawler->filter('[data-testid="encounter-assignment-conflict"]');
         self::assertCount(1, $row);
-        self::assertSame(hash('sha256', 'probe|d'), $row->attr('data-record'));
+        self::assertSame(hash('sha256', 'probe|d'), $row->filter('[data-record]')->attr('data-record'));
         self::assertStringContainsString('Probe records (test)', $row->text());
         self::assertSame('Several encounters with the same case number', trim($row->filter('[data-test="encounter-assignment-kind"]')->text()));
         self::assertCount(2, $row->filter('[data-test="encounter-assignment-candidate"] a[href^="/explore/ed-visits/visit/"]'));
@@ -208,8 +208,8 @@ final class SchemaContributionsControllerTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-test="encounter-assignment-no-conflicts"]');
-        self::assertSelectorNotExists('[data-test="encounter-assignment-conflict"]');
+        self::assertSelectorTextContains('[data-test="encounter-assignment-conflicts"] .empty-title', 'There are no open assignment conflicts.');
+        self::assertSelectorNotExists('[data-testid="encounter-assignment-conflict"]');
     }
 
     public function testCaseViewerIsOfferedNoHospitalWithConflicts(): void

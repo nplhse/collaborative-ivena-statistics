@@ -71,8 +71,9 @@ that part is the same in every tool.
 
   The match review counts come from the same summary as the review overview; allocations stay the unit of
   the table and of the worklist behind it.
-- **Lists:** the indication worklist and the match review use the DataTable; the validation samples, the
-  assignment conflicts and the plausibility table use plain tables.
+- **Lists (#1402):** the indication worklist, the match review, the assignment conflicts of a hospital (tabs "Open"
+  and "Left unassigned for now", each the newest 200 records) and the validation samples use the DataTable; the
+  plausibility table is a PZC × MTS matrix and keeps its own tables.
 - **Page header:** every entry page uses `<twig:PageHeader>`, except the single raw indication page, which
   builds its header by hand.
 - **Decisions:** each tool has its own set of actions and labels (indication review: match and approve,
@@ -85,6 +86,11 @@ that part is the same in every tool.
   the right in green, rejecting left of it in red, deciding nothing leftmost in grey, with notes on what they do
   underneath, and "Leave open" (match review) or "Skip" (indication review, validation) on the left of the bar
   instead of a "Cancel". The page header carries only context links and "Reopen", in its "More" menu below `xl`.
+- **Status badges (#1402):** every status in the tools is a `<twig:Badge>` with one colour per status. The review
+  status of a raw indication (`@Allocation/indications/_review_status_badge.html.twig`) is yellow for "needs review",
+  green for "matched" and grey otherwise, on the review page, in the worklist and in the Explore list; the
+  plausibility snapshot status is yellow (draft), green (active) or grey (retired). PZC codes and diagram rules in
+  the plausibility table are labels, not statuses, and keep their plain badges.
 - **Score (#1402):** the ED match review and the validation show the agreement of a pair and its points the same
   way (`@EdVisit/review/_score.html.twig`): agreement with two decimals, then the points with their sign
   ("0.89 · +7 points"); the comparison shows it as its large headline, with the points on their own line. The list of the match review adds the

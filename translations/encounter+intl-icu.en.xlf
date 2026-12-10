@@ -697,6 +697,14 @@
         <source>encounter.assignment.deferred.title</source>
         <target>Left unassigned for now ({count})</target>
       </trans-unit>
+      <trans-unit id="EncB915DE95" resname="encounter.assignment.tab.open">
+        <source>encounter.assignment.tab.open</source>
+        <target>Open ({count})</target>
+      </trans-unit>
+      <trans-unit id="EncF36F7929" resname="encounter.assignment.deferred.none">
+        <source>encounter.assignment.deferred.none</source>
+        <target>No record is left unassigned.</target>
+      </trans-unit>
       <trans-unit id="Enc2C7A04E23" resname="encounter.assignment.deferred.intro">
         <source>encounter.assignment.deferred.intro</source>
         <target>A reviewer left these records unassigned. They stay eligible for a later automatic assignment.</target>
