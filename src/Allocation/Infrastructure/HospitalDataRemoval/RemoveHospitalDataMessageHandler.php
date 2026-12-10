@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Infrastructure\HospitalDataRemoval;
 
+use App\Allocation\Application\Event\HospitalDataRemovalFinished;
 use App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalDataRemovalStatus;
@@ -18,6 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Removes the data of a hospital (#1539, ADR 052 section 9): every participant in descending priority, then the
@@ -28,7 +30,8 @@ use Symfony\Component\Uid\Uuid;
  * finished steps. A participant that must wait (a running import) marks its step as waiting and makes the job retry;
  * any other failure marks the step and the run as failed, records the failed step in an audit entry and fails the
  * job, which the failure transport keeps for a retry. The finished removal records one audit entry
- * `hospital.data_removed` with the rows per step, without any removed value.
+ * `hospital.data_removed` with the rows per step, without any removed value. Both ends dispatch
+ * HospitalDataRemovalFinished, which tells the person who started the removal.
  *
  * @psalm-suppress UnusedClass Registered as a message handler.
  */
@@ -54,6 +57,7 @@ final readonly class RemoveHospitalDataMessageHandler
         private AuditContext $auditContext,
         private ClockInterface $clock,
         private HospitalDataRemovalProgress $progress,
+        private EventDispatcherInterface $events,
         #[AutowireIterator(HospitalDataRemovalParticipantInterface::TAG)]
         private iterable $participants,
     ) {
@@ -95,6 +99,7 @@ final readonly class RemoveHospitalDataMessageHandler
             }
             $this->progress->finish($message->runId, HospitalDataRemovalStatus::Failed);
             $this->record($message, ['outcome' => AuditEntry::OUTCOME_FAILED, 'failed_step' => $step]);
+            $this->finished($message, false);
 
             throw $exception;
         }
@@ -110,6 +115,12 @@ final readonly class RemoveHospitalDataMessageHandler
 
         $this->progress->finish($message->runId, HospitalDataRemovalStatus::Completed);
         $this->record($message, ['outcome' => AuditEntry::OUTCOME_SUCCESS, 'steps' => $steps]);
+        $this->finished($message, true);
+    }
+
+    private function finished(RemoveHospitalDataMessage $message, bool $succeeded): void
+    {
+        $this->events->dispatch(new HospitalDataRemovalFinished($message->runId, $message->hospitalId, $message->requestedByUserId, $succeeded));
     }
 
     /**

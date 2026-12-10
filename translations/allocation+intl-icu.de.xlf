@@ -3145,6 +3145,270 @@
         <source>hospital_data_removal.refused.already_running</source>
         <target>Die Löschung der Daten dieses Krankenhauses läuft bereits.</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval02De" resname="hospital_data_removal.nav">
+        <source>hospital_data_removal.nav</source>
+        <target>Datenlöschung</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval03De" resname="hospital_data_removal.title">
+        <source>hospital_data_removal.title</source>
+        <target>Krankenhausdaten entfernen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval04De" resname="hospital_data_removal.purpose">
+        <source>hospital_data_removal.purpose</source>
+        <target>Entfernt alle Daten dieses Krankenhauses von der Plattform: Importe mit ihren Zuweisungen, Encounter-Daten, Statistiken, Berechtigungen, Erinnerungen und Benachrichtigungen. Das Krankenhaus selbst bleibt bestehen, ohne Teilnahme und ohne verantwortliche Person. Sie können danach jeden Schritt verfolgen.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval05De" resname="hospital_data_removal.pending">
+        <source>hospital_data_removal.pending</source>
+        <target>Die Daten dieses Krankenhauses werden gerade entfernt.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval06De" resname="hospital_data_removal.removed_at">
+        <source>hospital_data_removal.removed_at</source>
+        <target>Die Daten dieses Krankenhauses wurden am {date} entfernt.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval07De" resname="hospital_data_removal.preview.title">
+        <source>hospital_data_removal.preview.title</source>
+        <target>Was entfernt wird</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval08De" resname="hospital_data_removal.preview.empty">
+        <source>hospital_data_removal.preview.empty</source>
+        <target>Zu diesem Krankenhaus sind keine Daten gespeichert. Die Löschung beendet trotzdem die Teilnahme und entfernt die verantwortliche Person.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval09De" resname="hospital_data_removal.keeps.title">
+        <source>hospital_data_removal.keeps.title</source>
+        <target>Was bleibt</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval10De" resname="hospital_data_removal.keeps.hospital">
+        <source>hospital_data_removal.keeps.hospital</source>
+        <target>Das Krankenhaus mit Name und Adresse, als nicht teilnehmend markiert.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval11De" resname="hospital_data_removal.keeps.audit">
+        <source>hospital_data_removal.keeps.audit</source>
+        <target>Audit-Einträge früherer Änderungen, ohne die entfernten Werte, und ein Bericht über diese Löschung.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval12De" resname="hospital_data_removal.keeps.outside">
+        <source>hospital_data_removal.keeps.outside</source>
+        <target>Bereits freigegebene Forschungsexporte und Backups, bis sie nach höchstens 90 Tagen ablaufen.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval13De" resname="hospital_data_removal.safety.title">
+        <source>hospital_data_removal.safety.title</source>
+        <target>Bitte bestätigen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval14De" resname="hospital_data_removal.safety.text">
+        <source>hospital_data_removal.safety.text</source>
+        <target>Die Löschung lässt sich nicht rückgängig machen. Uploads für dieses Krankenhaus sind sofort gesperrt; die Daten werden im Hintergrund entfernt.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval15De" resname="hospital_data_removal.field.confirm_name">
+        <source>hospital_data_removal.field.confirm_name</source>
+        <target>Name des Krankenhauses</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval16De" resname="hospital_data_removal.field.confirm_name_help">
+        <source>hospital_data_removal.field.confirm_name_help</source>
+        <target>Geben Sie „{name}“ ein, um zu bestätigen.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval17De" resname="hospital_data_removal.field.confirm_name_mismatch">
+        <source>hospital_data_removal.field.confirm_name_mismatch</source>
+        <target>Der Name stimmt nicht mit diesem Krankenhaus überein.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval18De" resname="hospital_data_removal.action.submit">
+        <source>hospital_data_removal.action.submit</source>
+        <target>Daten entfernen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval19De" resname="hospital_data_removal.action.show_progress">
+        <source>hospital_data_removal.action.show_progress</source>
+        <target>Fortschritt anzeigen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval20De" resname="hospital_data_removal.action.show_report">
+        <source>hospital_data_removal.action.show_report</source>
+        <target>Bericht anzeigen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval21De" resname="hospital_data_removal.modal.title">
+        <source>hospital_data_removal.modal.title</source>
+        <target>Krankenhausdaten entfernen?</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval22De" resname="hospital_data_removal.modal.text">
+        <source>hospital_data_removal.modal.text</source>
+        <target>Alle Daten von {hospitalName} werden entfernt. Das lässt sich nicht rückgängig machen.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval23De" resname="hospital_data_removal.flash.requested">
+        <source>hospital_data_removal.flash.requested</source>
+        <target>Die Löschung hat begonnen. Diese Seite zeigt den Fortschritt; Sie werden benachrichtigt, wenn sie abgeschlossen ist.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval24De" resname="hospital_data_removal.run.title">
+        <source>hospital_data_removal.run.title</source>
+        <target>Löschung der Krankenhausdaten</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval25De" resname="hospital_data_removal.run.requested_at">
+        <source>hospital_data_removal.run.requested_at</source>
+        <target>Gestartet am {date}</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval26De" resname="hospital_data_removal.run.finished_at">
+        <source>hospital_data_removal.run.finished_at</source>
+        <target>Beendet am {date}</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval27De" resname="hospital_data_removal.run.nothing">
+        <source>hospital_data_removal.run.nothing</source>
+        <target>Nichts zu entfernen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval28De" resname="hospital_data_removal.run.hint.pending">
+        <source>hospital_data_removal.run.hint.pending</source>
+        <target>Die Löschung ist eingeplant und beginnt in Kürze. Jeder Schritt wird abgehakt, sobald er fertig ist.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval29De" resname="hospital_data_removal.run.hint.running">
+        <source>hospital_data_removal.run.hint.running</source>
+        <target>Jeder Schritt wird abgehakt, sobald er fertig ist. Sie können die Seite verlassen; Sie werden benachrichtigt, wenn die Löschung abgeschlossen ist.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval30De" resname="hospital_data_removal.run.hint.waiting">
+        <source>hospital_data_removal.run.hint.waiting</source>
+        <target>Ein Import dieses Krankenhauses wird noch verarbeitet. Die Löschung geht automatisch weiter, sobald er fertig ist.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval31De" resname="hospital_data_removal.run.hint.completed">
+        <source>hospital_data_removal.run.hint.completed</source>
+        <target>Alle Daten des Krankenhauses wurden entfernt.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval32De" resname="hospital_data_removal.run.hint.failed">
+        <source>hospital_data_removal.run.hint.failed</source>
+        <target>Ein Schritt ist fehlgeschlagen. Die Administration kann die Löschung erneut starten; abgeschlossene Schritte werden nicht wiederholt.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval33De" resname="hospital_data_removal.status.pending">
+        <source>hospital_data_removal.status.pending</source>
+        <target>Eingeplant</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval34De" resname="hospital_data_removal.status.running">
+        <source>hospital_data_removal.status.running</source>
+        <target>Läuft</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval35De" resname="hospital_data_removal.status.waiting">
+        <source>hospital_data_removal.status.waiting</source>
+        <target>Wartet auf einen laufenden Import</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval36De" resname="hospital_data_removal.status.completed">
+        <source>hospital_data_removal.status.completed</source>
+        <target>Abgeschlossen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval37De" resname="hospital_data_removal.status.failed">
+        <source>hospital_data_removal.status.failed</source>
+        <target>Fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval38De" resname="hospital_data_removal.step.encounters">
+        <source>hospital_data_removal.step.encounters</source>
+        <target>Encounter-Daten</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval39De" resname="hospital_data_removal.step.imports">
+        <source>hospital_data_removal.step.imports</source>
+        <target>Importe</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval40De" resname="hospital_data_removal.step.allocation">
+        <source>hospital_data_removal.step.allocation</source>
+        <target>Zuweisungen und Berechtigungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval41De" resname="hospital_data_removal.step.engagement">
+        <source>hospital_data_removal.step.engagement</source>
+        <target>Erinnerungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval42De" resname="hospital_data_removal.step.notifications">
+        <source>hospital_data_removal.step.notifications</source>
+        <target>Benachrichtigungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval43De" resname="hospital_data_removal.step.statistics">
+        <source>hospital_data_removal.step.statistics</source>
+        <target>Statistiken</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval44De" resname="hospital_data_removal.step.user">
+        <source>hospital_data_removal.step.user</source>
+        <target>Upload-Bestätigungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval45De" resname="hospital_data_removal.step.kpi">
+        <source>hospital_data_removal.step.kpi</source>
+        <target>Kennzahlen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval46De" resname="hospital_data_removal.item.allocations">
+        <source>hospital_data_removal.item.allocations</source>
+        <target>Zuweisungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval47De" resname="hospital_data_removal.item.mci_cases">
+        <source>hospital_data_removal.item.mci_cases</source>
+        <target>MANV-Fälle</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval48De" resname="hospital_data_removal.item.closures">
+        <source>hospital_data_removal.item.closures</source>
+        <target>Schließungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval49De" resname="hospital_data_removal.item.access_grants">
+        <source>hospital_data_removal.item.access_grants</source>
+        <target>Berechtigungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval50De" resname="hospital_data_removal.item.assignment_requests">
+        <source>hospital_data_removal.item.assignment_requests</source>
+        <target>Zuordnungsanfragen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval51De" resname="hospital_data_removal.item.imports">
+        <source>hospital_data_removal.item.imports</source>
+        <target>Importe</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval52De" resname="hospital_data_removal.item.encounter_imports">
+        <source>hospital_data_removal.item.encounter_imports</source>
+        <target>Encounter-Importe</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval53De" resname="hospital_data_removal.item.pending_assignments">
+        <source>hospital_data_removal.item.pending_assignments</source>
+        <target>Offene Zuordnungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval54De" resname="hospital_data_removal.item.assignment_decisions">
+        <source>hospital_data_removal.item.assignment_decisions</source>
+        <target>Zuordnungsentscheidungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval55De" resname="hospital_data_removal.item.encounters">
+        <source>hospital_data_removal.item.encounters</source>
+        <target>Encounter</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval56De" resname="hospital_data_removal.item.key_states">
+        <source>hospital_data_removal.item.key_states</source>
+        <target>Schlüsselstände</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval57De" resname="hospital_data_removal.item.encounter_grants">
+        <source>hospital_data_removal.item.encounter_grants</source>
+        <target>Encounter-Berechtigungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval58De" resname="hospital_data_removal.item.reminder_dispatches">
+        <source>hospital_data_removal.item.reminder_dispatches</source>
+        <target>Versandte Erinnerungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval59De" resname="hospital_data_removal.item.notifications">
+        <source>hospital_data_removal.item.notifications</source>
+        <target>Benachrichtigungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval60De" resname="hospital_data_removal.item.projection_rows">
+        <source>hospital_data_removal.item.projection_rows</source>
+        <target>Statistikzeilen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval61De" resname="hospital_data_removal.item.closure_relation_candidates">
+        <source>hospital_data_removal.item.closure_relation_candidates</source>
+        <target>Schließungsbezüge</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval62De" resname="hospital_data_removal.item.closure_events">
+        <source>hospital_data_removal.item.closure_events</source>
+        <target>Schließungsereignisse</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval63De" resname="hospital_data_removal.item.closure_analysis_intervals">
+        <source>hospital_data_removal.item.closure_analysis_intervals</source>
+        <target>Schließungs-Analyseintervalle</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval64De" resname="hospital_data_removal.item.closure_volume_population_hours">
+        <source>hospital_data_removal.item.closure_volume_population_hours</source>
+        <target>Schließungsstunden</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval65De" resname="hospital_data_removal.item.upload_authorities">
+        <source>hospital_data_removal.item.upload_authorities</source>
+        <target>Upload-Bestätigungen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval66De" resname="hospital_data_removal.item.kpi_days">
+        <source>hospital_data_removal.item.kpi_days</source>
+        <target>Tage mit Kennzahlen</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval67De" resname="hospital_data_removal.item.recomputed_days">
+        <source>hospital_data_removal.item.recomputed_days</source>
+        <target>Neu berechnete Tage</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

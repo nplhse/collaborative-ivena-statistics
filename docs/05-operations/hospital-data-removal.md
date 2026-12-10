@@ -6,13 +6,15 @@ section 9, #1539). It cannot be undone.
 
 ## Starting it
 
+The hospital's responsible person and the administrators start it on the hospital edit pages under **Data deletion**
+(`/hospitals/{id}/edit/data-removal`). The page shows the rows per step that would be removed and what stays; the
+button is enabled once the hospital's name is typed, and a dialog asks once more. Operators can do the same on the
+console:
+
 ```bash
 php bin/console app:hospital:remove-data <hospital-id>            # preview: rows per step
 php bin/console app:hospital:remove-data <hospital-id> --apply    # asks for the hospital's name, then queues it
 ```
-
-The administrators and the hospital's responsible person will also start it from the hospital page (danger zone,
-follow-up pull request of #1539).
 
 Starting it changes the hospital at once:
 
@@ -21,8 +23,10 @@ Starting it changes the hospital at once:
 
 The data is removed by a worker (`RemoveHospitalDataMessage` on `async_priority_low`). A run
 (`hospital_data_removal_run`) records who started it and the state of each step (pending, running, waiting,
-completed with the rows removed, failed), so that person and the administrators can follow it like an import (page:
-follow-up pull request of #1539). While an import of the hospital is still running, its step waits and the job
+completed with the rows removed, failed), so that person and the administrators can follow it like an import: the
+page `/hospitals/data-removal/{run}` ticks off the steps as they finish and reloads itself until the run is finished
+or failed. The person who started it keeps access to the page although the hospital is no longer theirs, and is told
+by the notification `hospital_data_removal.finished` how it ended. While an import of the hospital is still running, its step waits and the job
 retries; a retry skips the steps that finished. When it has finished:
 
 - `hospital.data_removed_at` is set and the request time is cleared, so the hospital could take part again later;

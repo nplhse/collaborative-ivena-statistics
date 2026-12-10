@@ -1129,6 +1129,38 @@
         <source>admin.feedback_quarantine_summary.email.action</source>
         <target>Quarantäne öffnen</target>
       </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished01De" resname="hospital_data_removal.finished.title">
+        <source>hospital_data_removal.finished.title</source>
+        <target>{outcome, select, completed {Die Daten von {hospitalName} wurden entfernt} other {Die Löschung der Daten von {hospitalName} ist fehlgeschlagen}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished02De" resname="hospital_data_removal.finished.message">
+        <source>hospital_data_removal.finished.message</source>
+        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind abgeschlossen.} other {Ein Schritt der von Ihnen gestarteten Löschung ist fehlgeschlagen. Die Administration kann sie erneut starten.}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished03De" resname="hospital_data_removal.finished.label">
+        <source>hospital_data_removal.finished.label</source>
+        <target>Von mir gestartete Löschungen von Krankenhausdaten</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished04De" resname="hospital_data_removal.finished.email.heading">
+        <source>hospital_data_removal.finished.email.heading</source>
+        <target>{outcome, select, completed {Krankenhausdaten entfernt} other {Löschung der Krankenhausdaten fehlgeschlagen}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished05De" resname="hospital_data_removal.finished.email.message">
+        <source>hospital_data_removal.finished.email.message</source>
+        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind für dieses Krankenhaus abgeschlossen:} other {Ein Schritt der von Ihnen gestarteten Löschung ist für dieses Krankenhaus fehlgeschlagen:}}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished06De" resname="hospital_data_removal.finished.email.highlight_label">
+        <source>hospital_data_removal.finished.email.highlight_label</source>
+        <target>Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished07De" resname="hospital_data_removal.finished.email.highlight">
+        <source>hospital_data_removal.finished.email.highlight</source>
+        <target>{hospitalName}</target>
+      </trans-unit>
+      <trans-unit id="NtfHospitalDataRemovalFinished08De" resname="hospital_data_removal.finished.email.action">
+        <source>hospital_data_removal.finished.email.action</source>
+        <target>Löschung anzeigen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
