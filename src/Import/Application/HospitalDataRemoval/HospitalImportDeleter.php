@@ -51,6 +51,9 @@ final readonly class HospitalImportDeleter
         $refreshOverview = false;
 
         foreach ($importIds as $importId) {
+            // Entities of an import deleted before (its allocations) must not stay managed, or the next flush meets
+            // them pointing at a removed import.
+            $this->entityManager->clear();
             $import = $this->entityManager->find(Import::class, $importId);
             if (!$import instanceof Import) {
                 continue;

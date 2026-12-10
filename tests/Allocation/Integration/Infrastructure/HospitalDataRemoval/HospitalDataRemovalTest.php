@@ -78,13 +78,15 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         $aId = (int) $a->getId();
         $bId = (int) $b->getId();
         $sourceFile = (string) $this->importWithAllocation($a);
+        // A second import of A: the removal deletes several imports in one run.
+        $this->importWithAllocation($a);
         $this->importWithAllocation($b);
         HospitalAccessGrantFactory::createOne(['hospital' => $a, 'createdBy' => $admin]);
         $this->connection->insert('terms_acceptance', ['user_id' => $owner->getId(), 'hospital_id' => $aId, 'kind' => 'upload_authority', 'terms_version' => '1', 'accepted_at' => '2026-11-01 10:00:00', 'locale' => 'en', 'content_hash' => str_repeat('a', 64)]);
         $this->connection->insert('notification', ['recipient_id' => $owner->getId(), 'type' => 'import.completed', 'category' => 'import', 'priority' => 'normal', 'translation_domain' => 'import', 'title_key' => 't', 'message_key' => 'm', 'parameters' => '{}', 'action_parameters' => '{}', 'access_scope' => 'hospital', 'scope_reference_id' => $aId, 'metadata' => '{}', 'in_app_visible' => true, 'created_at' => '2026-12-01 10:00:00']);
         $remover = self::getContainer()->get(HospitalDataRemover::class);
 
-        self::assertSame(['imports' => 1, 'allocations' => 1], array_intersect_key($remover->preview($a)['imports'] ?? [], ['imports' => 1, 'allocations' => 1]));
+        self::assertSame(['imports' => 2, 'allocations' => 2], array_intersect_key($remover->preview($a)['imports'] ?? [], ['imports' => 1, 'allocations' => 1]));
 
         $run = $remover->request($a, $admin);
 
@@ -109,14 +111,14 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::assertSame($admin->getId(), $stored->getRequestedBy()?->getId());
         self::assertSame(['encounters', 'imports', 'allocation'], \array_slice(array_keys($stored->getSteps()), 0, 3), 'the steps in the order they run');
         self::assertSame(['completed'], array_values(array_unique(array_column($stored->getSteps(), 'status'))));
-        self::assertSame(1, $stored->getSteps()['imports']['counts']['imports'] ?? null);
+        self::assertSame(2, $stored->getSteps()['imports']['counts']['imports'] ?? null);
 
         $entry = $this->connection->fetchAssociative("SELECT actor_id, outcome, metadata FROM audit_log WHERE intent = 'hospital.data_removed' AND entity_id = :id", ['id' => (string) $aId]);
         self::assertIsArray($entry);
         self::assertSame($admin->getId(), $entry['actor_id']);
         self::assertSame(AuditEntry::OUTCOME_SUCCESS, $entry['outcome']);
         $metadata = json_decode((string) $entry['metadata'], true);
-        self::assertSame(1, $metadata['intent_metadata']['steps']['imports']['imports']);
+        self::assertSame(2, $metadata['intent_metadata']['steps']['imports']['imports']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['allocation']['access_grants']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['user']['upload_authorities']);
         self::assertSame(1, $metadata['intent_metadata']['steps']['notifications']['notifications']);
