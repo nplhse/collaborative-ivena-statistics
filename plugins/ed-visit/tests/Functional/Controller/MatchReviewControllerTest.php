@@ -199,10 +199,11 @@ final class MatchReviewControllerTest extends WebTestCase
         $candidates = $crawler->filter('[data-test="encounter-review-candidate"]');
         self::assertCount(2, $candidates);
         self::assertSame((string) $best, $candidates->eq(0)->attr('data-encounter'));
-        self::assertStringContainsString('0.91', $candidates->eq(0)->filter('[data-test="encounter-review-agreement"]')->text());
+        // Each candidate shows its agreement and points with the shared score (#1402).
+        self::assertStringStartsWith('0.91 · ', trim($candidates->eq(0)->filter('[data-test="encounter-review-score"]')->text()));
         // Both visits are in pass 1 (the second one at +30 minutes, age ±2), so the stored score is the same.
         self::assertStringContainsString('stored 0.91, pass 1', $candidates->eq(0)->filter('[data-test="encounter-review-agreement"]')->text());
-        self::assertStringContainsString('0.06', $candidates->eq(1)->filter('[data-test="encounter-review-agreement"]')->text());
+        self::assertStringStartsWith('0.06 · ', trim($candidates->eq(1)->filter('[data-test="encounter-review-score"]')->text()));
         self::assertSelectorExists('[data-test="encounter-review-substitute"]');
 
         // The linked visit is chosen; its comparison is shown, the other one's is hidden until chosen.

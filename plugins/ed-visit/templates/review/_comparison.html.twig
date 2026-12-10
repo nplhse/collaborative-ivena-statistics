@@ -22,8 +22,7 @@
             </div>
         </div>
         <div class="col-md-2 d-flex flex-column align-items-center justify-content-center text-center">
-            <div class="h2 mb-0" data-test="encounter-review-agreement-value">{{ candidate.agreement|format_number({fraction_digit: 2}) }}</div>
-            <div class="text-secondary small">{{ 'encounter.review.column.agreement'|trans({}, 'encounter') }}</div>
+            {{ include('@EdVisit/review/_score.html.twig', {agreement: candidate.agreement, points: candidate.points, size: 'lg', test_id: 'encounter-review-agreement-value'}) }}
             <div class="text-secondary small">{{ 'encounter.review.minutes'|trans({minutes: candidate.time_difference_minutes}, 'encounter') }}</div>
         </div>
         <div class="col-md-5">

@@ -11,8 +11,8 @@
 {% elseif column.key == 'difference' %}
     {{ 'encounter.review.minutes'|trans({minutes: row.time_difference_minutes}, 'encounter') }}
 {% elseif column.key == 'agreement' %}
-    {% if row.score is not null %}{{ row.score|format_number({fraction_digit: 2}) }}{% else %}–{% endif %}
-    <small class="text-secondary d-block">{{ 'encounter.review.points_pass'|trans({points: row.points ?? '–', pass: row.pass ?? '–'}, 'encounter') }}</small>
+    {{ include('@EdVisit/review/_score.html.twig', {agreement: row.score, points: row.points ?? null}) }}
+    {% if row.pass ?? null %}<small class="text-secondary d-block">{{ 'encounter.review.score.pass'|trans({pass: row.pass}, 'encounter') }}</small>{% endif %}
 {% elseif column.key == 'patient' %}
     {{ ('encounter.review.value.sex_' ~ row.gender)|trans({}, 'encounter') }}, {{ row.allocation_age }}
     <span class="text-secondary">↔</span>

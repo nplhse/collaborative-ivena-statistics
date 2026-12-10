@@ -272,7 +272,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="encounter-validation-candidates"] .card-title', 'Candidate visits (2)');
         self::assertSame(['sampled', 'o'.$other], $crawler->filter('[data-test="encounter-validation-choice"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('data-key')));
         $choice = $crawler->filter(sprintf('[data-test="encounter-validation-choice"][data-key="o%d"]', $other));
-        self::assertStringContainsString('+3', $choice->filter('[data-test="option-score"]')->text());
+        self::assertSame('3', $choice->filter('[data-test="option-score"]')->attr('data-points'));
+        self::assertStringEndsWith('· +3 points', trim($choice->filter('[data-test="option-score"]')->text()));
         self::assertCount(0, $choice->filter('[data-test="mark-time"]'), 'Marks: sex, age and route only; time is the difference.');
         self::assertSame(['for', 'for', 'for'], $choice->filter('[data-test^="mark-"]')->each(static fn (Crawler $mark): string => (string) $mark->attr('data-direction')));
         self::assertSame('1', $choice->filter('input')->attr('data-can-link'));
