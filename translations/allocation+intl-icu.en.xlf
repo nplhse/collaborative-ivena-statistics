@@ -369,6 +369,14 @@
         <source>help.indication.review.close_without_match</source>
         <target>Close without assigning a normalized indication.</target>
       </trans-unit>
+      <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
+        <source>help.indication.review.no_suggestions</source>
+        <target>No suggestions. Choose the normalized indication in the field on the left.</target>
+      </trans-unit>
+      <trans-unit id="HlpIndSugPick" resname="help.indication.review.suggestions_pick">
+        <source>help.indication.review.suggestions_pick</source>
+        <target>Selecting a suggestion fills in the normalized indication on the left.</target>
+      </trans-unit>
       <trans-unit id="FlsIndMaa" resname="flash.indication.review.matched_and_approved">
         <source>flash.indication.review.matched_and_approved</source>
         <target>Match set and approved. Allocations will be updated in the background.</target>

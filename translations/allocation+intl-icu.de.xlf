@@ -293,6 +293,14 @@
         <source>help.indication.review.close_without_match</source>
         <target>Ohne Zuordnung zu einer normalisierten Indikation abschließen.</target>
       </trans-unit>
+      <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
+        <source>help.indication.review.no_suggestions</source>
+        <target>Keine Vorschläge. Die normalisierte Indikation im Feld links wählen.</target>
+      </trans-unit>
+      <trans-unit id="HlpIndSugPick" resname="help.indication.review.suggestions_pick">
+        <source>help.indication.review.suggestions_pick</source>
+        <target>Ein ausgewählter Vorschlag wird links als normalisierte Indikation übernommen.</target>
+      </trans-unit>
       <trans-unit id="HlpIndSfaDe" resname="help.indication.review.submit_for_approval">
         <source>help.indication.review.submit_for_approval</source>
         <target>Ausgewähltes Match zur Freigabe durch eine andere Person vorschlagen.</target>
