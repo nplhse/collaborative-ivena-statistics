@@ -53,6 +53,17 @@ final class NotificationSubjectResolverTest extends DatabaseKernelTestCase
         self::assertSame($legacy, $resolved[0]);
     }
 
+    public function testAMixedListResolvesOnlyTheEntriesWithAnAccountId(): void
+    {
+        $alice = UserFactory::createOne(['username' => 'alice']);
+        $legacy = $this->entry(['username' => 'stored-name']);
+
+        $resolved = $this->resolver()->resolve([$legacy, $this->entry(['subjectUserId' => $alice->getId()])]);
+
+        self::assertSame($legacy, $resolved[0]);
+        self::assertSame('alice', $resolved[1]->parameters['username']);
+    }
+
     /**
      * @param array<string, scalar|null> $parameters
      */
