@@ -10,12 +10,10 @@ use App\Research\Application\DataRequest\DataRequestService;
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Entity\DataRequestComment;
 use App\Research\Domain\Enum\Visibility;
-use App\Research\Infrastructure\Redaction\DataRequestCommentRedactor;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
  * covered in detail by `PostCommentRedactorTest` (Content).
  */
 #[ResetDatabase]
-#[CoversClass(DataRequestCommentRedactor::class)]
 final class DataRequestCommentRedactionTest extends WebTestCase
 {
     use Factories;
@@ -91,6 +88,22 @@ final class DataRequestCommentRedactionTest extends WebTestCase
         ]);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSame(1, $this->auditEntriesContaining(self::getContainer()->get(Connection::class), self::PHONE));
+    }
+
+    public function testATextOfOnlySpacesIsRefused(): void
+    {
+        [$request, $comment] = $this->requestWithComment();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        $this->client->request(Request::METHOD_GET, $this->redactUrl($request, $comment));
+
+        $this->client->submitForm('Redact comment', [
+            'comment_redaction[text]' => '   ',
+            'comment_redaction[reason]' => 'other',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-testid="comment-redaction-form"]', 'This value should not be blank.');
         self::assertSame(1, $this->auditEntriesContaining(self::getContainer()->get(Connection::class), self::PHONE));
     }
 

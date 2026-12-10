@@ -833,10 +833,6 @@
         <source>redaction.page.cancel</source>
         <target>Abbrechen</target>
       </trans-unit>
-      <trans-unit id="sharedRedaction16De" resname="redaction.error.text">
-        <source>redaction.error.text</source>
-        <target>Ein Kommentar braucht zwischen 1 und 5000 Zeichen.</target>
-      </trans-unit>
       <trans-unit id="sharedRedaction17De" resname="redaction.note">
         <source>redaction.note</source>
         <target>Von einem Administrator geschwärzt.</target>

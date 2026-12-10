@@ -833,10 +833,6 @@
         <source>redaction.page.cancel</source>
         <target>Cancel</target>
       </trans-unit>
-      <trans-unit id="sharedRedaction16" resname="redaction.error.text">
-        <source>redaction.error.text</source>
-        <target>A comment needs between 1 and 5000 characters.</target>
-      </trans-unit>
       <trans-unit id="sharedRedaction17" resname="redaction.note">
         <source>redaction.note</source>
         <target>Redacted by an administrator.</target>

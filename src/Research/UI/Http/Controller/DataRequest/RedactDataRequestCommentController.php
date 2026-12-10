@@ -6,7 +6,6 @@ namespace App\Research\UI\Http\Controller\DataRequest;
 
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Entity\DataRequestComment;
-use App\Research\Domain\Exception\DataRequestException;
 use App\Research\Infrastructure\Redaction\DataRequestCommentRedactor;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\Shared\Application\Redaction\RedactionReason;
@@ -14,7 +13,6 @@ use App\Shared\UI\Form\CommentRedactionType;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,7 +20,6 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "Redact" on a comment of a data extract request (ADR 052, section 6): on a justified request an administrator removes
@@ -38,7 +35,6 @@ final class RedactDataRequestCommentController extends AbstractController
         private readonly DataRequestRepository $requests,
         private readonly EntityManagerInterface $entityManager,
         private readonly DataRequestCommentRedactor $redactor,
-        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -65,14 +61,11 @@ final class RedactDataRequestCommentController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var array{text: string, reason: RedactionReason} $data */
             $data = $form->getData();
-            try {
-                $this->redactor->redact($comment, $data['text'], $data['reason'], $admin);
-                $this->addFlash('success', new TranslatableMessage('data_request.flash.comment_redacted', domain: 'research'));
+            // The form refuses an empty or too long text, so the comment's own check does not refuse it again.
+            $this->redactor->redact($comment, $data['text'], $data['reason'], $admin);
+            $this->addFlash('success', new TranslatableMessage('data_request.flash.comment_redacted', domain: 'research'));
 
-                return $this->redirect($showUrl);
-            } catch (DataRequestException) {
-                $form->get('text')->addError(new FormError($this->translator->trans('redaction.error.text', domain: 'shared')));
-            }
+            return $this->redirect($showUrl);
         }
 
         return $this->render('@Research/data_request/comment_redaction.html.twig', [

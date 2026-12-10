@@ -86,6 +86,15 @@ final class PostCommentRedactionTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testAnUnknownCommentIsNotFound(): void
+    {
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $this->client->request(Request::METHOD_GET, '/admin/blog-comments/redaction/999999');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function comment(): PostComment
     {
         $author = UserFactory::createOne();
