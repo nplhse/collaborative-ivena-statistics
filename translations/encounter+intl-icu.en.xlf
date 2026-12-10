@@ -1017,6 +1017,10 @@
         <source>encounter.validation.pool.status_help</source>
         <target>Cases of all samples of the hospitals in the table.</target>
       </trans-unit>
+      <trans-unit id="Enc4EAC6689" resname="encounter.validation.status_help">
+        <source>encounter.validation.status_help</source>
+        <target>Cases of all samples of this hospital; a case counts as judged once it has a verdict.</target>
+      </trans-unit>
       <trans-unit id="EncFC78A281" resname="encounter.assignment.pool.newest_open_on">
         <source>encounter.assignment.pool.newest_open_on</source>
         <target>Newest conflict {date}</target>
@@ -2185,6 +2189,10 @@
         <source>encounter.validation.new_title</source>
         <target>New sample</target>
       </trans-unit>
+      <trans-unit id="Enc90BA0E8D" resname="encounter.validation.new_about">
+        <source>encounter.validation.new_about</source>
+        <target>About a sample</target>
+      </trans-unit>
       <trans-unit id="Enc0EB8F655" resname="encounter.validation.form.from">
         <source>encounter.validation.form.from</source>
         <target>From</target>
@@ -2257,10 +2265,6 @@
         <source>encounter.validation.plausibility.note</source>
         <target>Verdicts on automatic links and proposals of all samples, by the matcher version of the pair and the plausibility snapshot that scored it when it was sampled. Pairs the plausibility bonus decided are a group of their own: if their share correct is clearly below that of the other pairs of the same snapshot, the bonus causes wrong links. Pass-1 pairs, versions before 1.2.0 and runs without an active snapshot have no snapshot. Samples can overlap, so no population and no weighted estimate.</target>
       </trans-unit>
-      <trans-unit id="EncDBD8FF05" resname="encounter.validation.plausibility.version">
-        <source>encounter.validation.plausibility.version</source>
-        <target>Matcher</target>
-      </trans-unit>
       <trans-unit id="Enc38A9ECC9" resname="encounter.validation.plausibility.snapshot">
         <source>encounter.validation.plausibility.snapshot</source>
         <target>Snapshot</target>
@@ -2268,10 +2272,6 @@
       <trans-unit id="EncEFF9A1FF" resname="encounter.validation.plausibility.snapshot_id">
         <source>encounter.validation.plausibility.snapshot_id</source>
         <target>#{id}</target>
-      </trans-unit>
-      <trans-unit id="Enc5753563F" resname="encounter.validation.plausibility.group">
-        <source>encounter.validation.plausibility.group</source>
-        <target>Bonus</target>
       </trans-unit>
       <trans-unit id="EncC0601AD1" resname="encounter.validation.plausibility.group_none">
         <source>encounter.validation.plausibility.group_none</source>
@@ -2333,29 +2333,25 @@
         <source>encounter.validation.report.band</source>
         <target>Score band</target>
       </trans-unit>
-      <trans-unit id="Enc5D514C8F" resname="encounter.validation.report.sampled">
-        <source>encounter.validation.report.sampled</source>
-        <target>Sampled</target>
-      </trans-unit>
-      <trans-unit id="Enc27D80B70" resname="encounter.validation.report.open">
-        <source>encounter.validation.report.open</source>
-        <target>Open</target>
-      </trans-unit>
-      <trans-unit id="EncFCE3E6EC" resname="encounter.validation.report.positive">
-        <source>encounter.validation.report.positive</source>
-        <target>Correct / missed</target>
-      </trans-unit>
-      <trans-unit id="Enc32F9B7C0" resname="encounter.validation.report.negative">
-        <source>encounter.validation.report.negative</source>
-        <target>Wrong / no partner</target>
-      </trans-unit>
-      <trans-unit id="Enc368E4044" resname="encounter.validation.report.unclear">
-        <source>encounter.validation.report.unclear</source>
-        <target>Unclear</target>
-      </trans-unit>
       <trans-unit id="Enc12F08D1F" resname="encounter.validation.report.share">
         <source>encounter.validation.report.share</source>
         <target>Share (95 %)</target>
+      </trans-unit>
+      <trans-unit id="EncBF8C9AC6" resname="encounter.validation.report.judged">
+        <source>encounter.validation.report.judged</source>
+        <target>Judged</target>
+      </trans-unit>
+      <trans-unit id="Enc8D5072FE" resname="encounter.validation.report.verdicts">
+        <source>encounter.validation.report.verdicts</source>
+        <target>Verdicts</target>
+      </trans-unit>
+      <trans-unit id="EncFDAA2F65" resname="encounter.validation.plausibility.origin">
+        <source>encounter.validation.plausibility.origin</source>
+        <target>Matcher and snapshot</target>
+      </trans-unit>
+      <trans-unit id="Enc71E6A89B" resname="encounter.validation.plausibility.matcher">
+        <source>encounter.validation.plausibility.matcher</source>
+        <target>Matcher {version}</target>
       </trans-unit>
       <trans-unit id="Enc609F2DD4" resname="encounter.validation.report.weighted_automatic">
         <source>encounter.validation.report.weighted_automatic</source>
@@ -2612,10 +2608,6 @@
       <trans-unit id="EncBFDC8A49" resname="encounter.validation.flash.link_refused">
         <source>encounter.validation.flash.link_refused</source>
         <target>Nothing saved: allocation #{allocation} is linked otherwise and the review offers no swap. Decide in its review.</target>
-      </trans-unit>
-      <trans-unit id="Enc5BE51047" resname="encounter.validation.report.negative_other">
-        <source>encounter.validation.report.negative_other</source>
-        <target>Of which other visit</target>
       </trans-unit>
       <trans-unit id="Enc68435AF6" resname="encounter.validation.item.options_hint_allocation">
         <source>encounter.validation.item.options_hint_allocation</source>

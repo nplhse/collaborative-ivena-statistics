@@ -72,7 +72,7 @@ that part is the same in every tool.
   The match review counts come from the same summary as the review overview; allocations stay the unit of
   the table and of the worklist behind it.
 - **Lists (#1402):** the indication worklist, the match review, the assignment conflicts of a hospital (tabs "Open"
-  and "Left unassigned for now", each the newest 200 records) and the validation samples use the DataTable; the
+  and "Left unassigned for now", each the newest 200 records), the validation samples and the cases of a sample use the DataTable; the
   plausibility table is a PZC × MTS matrix and keeps its own tables.
 - **Page header:** every entry page uses `<twig:PageHeader>`, except the single raw indication page, which
   builds its header by hand.

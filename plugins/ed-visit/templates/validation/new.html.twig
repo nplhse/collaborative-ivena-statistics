@@ -1,0 +1,51 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% set d = 'encounter' %}
+
+{% block title %}{{ 'encounter.validation.new_title'|trans({}, d) }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+    <twig:PageHeader :title="'encounter.validation.new_title'|trans({}, 'encounter')" :pretitle="hospital.name">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
+                { label: hospital.name, path: path('app_tools_encounter_validation', {id: hospital.id}) },
+                { label: t('encounter.validation.new_title', {}, 'encounter') }
+            ]" />
+        </twig:block>
+    </twig:PageHeader>
+{% endblock %}
+
+{% block page_content %}
+    {# Form left, what a sample is right; on small screens the explanation follows the form (#1402). #}
+    <div class="row row-cards">
+        <div class="col-lg-8">
+            <div class="card" data-test="encounter-validation-new">
+                {{ form_start(form) }}
+                <div class="card-body">
+                    {{ form_errors(form) }}
+                    <div class="row">
+                        <div class="col-sm-6">{{ form_row(form.from) }}</div>
+                        <div class="col-sm-6">{{ form_row(form.to) }}</div>
+                    </div>
+                    <p class="form-hint mt-n2 mb-3">{{ 'encounter.validation.form.to_help'|trans({days: max_days}, d) }}</p>
+                    {{ form_row(form.sample_size) }}
+                </div>
+                <div class="card-footer d-flex flex-wrap align-items-center gap-2">
+                    <a class="btn btn-link px-0" href="{{ path('app_tools_encounter_validation', {id: hospital.id}) }}">{{ 'action.cancel'|trans({}, 'messages') }}</a>
+                    {{ form_widget(form.draw, {attr: {class: 'btn btn-primary ms-auto'}}) }}
+                </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card" data-test="encounter-validation-intro">
+                <div class="card-header">
+                    <h3 class="card-title">{{ 'encounter.validation.new_about'|trans({}, d) }}</h3>
+                </div>
+                <div class="card-body text-secondary">{{ 'encounter.validation.intro'|trans({}, d) }}</div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
