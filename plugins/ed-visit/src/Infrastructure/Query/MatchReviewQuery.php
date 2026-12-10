@@ -288,6 +288,30 @@ SQL,
     }
 
     #[\Override]
+    public function progress(int $hospitalId, ReviewPeriod $period): array
+    {
+        /** @var array{allocations: int|string, decided: int|string} $row */
+        $row = $this->connection->fetchAssociative(
+            <<<'SQL'
+WITH a AS (
+    SELECT
+        EXISTS (SELECT 1 FROM encounter_match m WHERE m.allocation_id = a.id AND m.status IN ('auto_accepted', 'confirmed')) AS linked,
+        EXISTS (SELECT 1 FROM encounter_match m WHERE m.allocation_id = a.id AND m.status = 'proposed') AS proposed,
+        EXISTS (SELECT 1 FROM encounter_match m WHERE m.allocation_id = a.id AND m.status = 'rejected') AS rejected
+    FROM allocation a
+    WHERE a.hospital_id = :hospital AND a.arrival_at >= :from AND a.arrival_at < :to
+)
+SELECT COUNT(*) AS allocations, COUNT(*) FILTER (WHERE linked OR (NOT proposed AND rejected)) AS decided
+FROM a
+SQL,
+            $this->periodParameters($hospitalId, $period),
+            $this->periodTypes(),
+        );
+
+        return ['allocations' => (int) $row['allocations'], 'decided' => (int) $row['decided']];
+    }
+
+    #[\Override]
     public function countAllocationsWithoutProposal(int $hospitalId, ReviewPeriod $period): int
     {
         return (int) $this->connection->fetchOne(

@@ -993,6 +993,14 @@
         <source>encounter.review.title</source>
         <target>ED match review</target>
       </trans-unit>
+      <trans-unit id="EncADD9EB66" resname="encounter.review.progress">
+        <source>encounter.review.progress</source>
+        <target>{decided} of {allocations, plural, one {# allocation} other {# allocations}} decided</target>
+      </trans-unit>
+      <trans-unit id="Enc2839C4A4" resname="encounter.review.progress_help">
+        <source>encounter.review.progress_help</source>
+        <target>Decided: linked automatically or by confirmation, or a person rejected a pair and no proposal is open.</target>
+      </trans-unit>
       <trans-unit id="Enc2E9A78BB" resname="encounter.review.no_hospitals">
         <source>encounter.review.no_hospitals</source>
         <target>You may not review links for any hospital. The hospital owner can grant the encounter access "Review matches".</target>

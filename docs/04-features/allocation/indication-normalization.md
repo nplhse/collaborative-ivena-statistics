@@ -14,6 +14,10 @@ Part of the Tools section (`/tools`, [ADR 031](../../02-architecture/decisions/0
 `IndicationReviewToolProvider`. Breadcrumbs start at Tools; the Explore indication list, the catalogue
 normalization card and the mapping-quality warnings link to the worklist.
 
+Above the table the worklist shows its progress (#1402): "x of y raw indications reviewed" over all raw indications,
+reviewed meaning matched, not matchable or ignored; unreviewed ones and proposals waiting for approval are open
+(`IndicationRawOccurrenceQuery::reviewProgress()`).
+
 The pre-#1128 URLs under `/explore/indication/raw/review…` redirected to the tool routes until v0.3; since
 v0.4-beta they answer 404 (#1160).
 

@@ -59,6 +59,27 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.page-header__tools a.btn:not(.btn-primary)[href="/tools/indication-review/start/matching"]'));
     }
 
+    /**
+     * Progress above the worklist (#1402): of 5 raw indications, matched, not matchable and ignored are reviewed
+     * (3); unreviewed and waiting for approval are open: 3 of 5, 60 %.
+     */
+    public function testTheWorklistShowsHowManyRawIndicationsAreReviewed(): void
+    {
+        $client = self::createClient();
+        foreach ([IndicationRawReviewStatus::Unreviewed, IndicationRawReviewStatus::NeedsReview, IndicationRawReviewStatus::Matched, IndicationRawReviewStatus::NotMatchable, IndicationRawReviewStatus::Ignored] as $i => $status) {
+            IndicationRawFactory::createOne(['code' => 900 + $i, 'name' => 'Progress '.$i, 'reviewStatus' => $status]);
+        }
+        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review');
+
+        self::assertResponseIsSuccessful();
+        $progress = $crawler->filter('[data-test="indication-review-progress"]');
+        self::assertSame(['3', '5'], [$progress->attr('data-done'), $progress->attr('data-total')]);
+        self::assertStringContainsString('3 of 5 raw indications reviewed', $progress->text());
+        self::assertSame('60%', trim($progress->filter('[data-test="indication-review-progress-share"]')->text()));
+    }
+
     public function testWorklistRendersSegmentTabsAndTheSearch(): void
     {
         $client = self::createClient();

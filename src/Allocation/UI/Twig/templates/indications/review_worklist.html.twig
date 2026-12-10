@@ -40,6 +40,14 @@
 {% block page_content %}
     {{ include('@Allocation/catalog/_quality_warnings.html.twig', {qualityWarnings: qualityWarnings|default([])}) }}
 
+    {{ include('@Shared/tools/_progress.html.twig', {
+        done: progress.reviewed,
+        total: progress.total,
+        label: 'indication.review.progress'|trans({reviewed: progress.reviewed, total: progress.total}, 'allocation'),
+        help: 'indication.review.progress_help'|trans({}, 'allocation'),
+        test_id: 'indication-review-progress',
+    }) }}
+
     <turbo-frame id="indication-review-list" data-turbo-action="advance">
         {% if query.search is not empty %}
             <twig:Alert type="info" :message="'label.searching_for'|trans(({term: query.search}), 'messages')" />

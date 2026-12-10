@@ -803,7 +803,9 @@ assessment contact), both on the stored local wall clock.
 - **Worklist** `/tools/encounter-review/{hospital}`: one DataTable with three tabs and their counts (below), the
   period and the tab's filter in a filter drawer, sortable by arrival, agreement and time difference
   ("to review" and "done"), a "Review" action per row and mobile cards. "Start review" opens the first
-  allocation of the tab.
+  allocation of the tab. Above the table the progress of the period (#1402): "x of y allocations decided", decided
+  meaning linked automatically or by confirmation, or without link and open proposal after a person rejected a pair
+  (`MatchReviewReaderInterface::progress()`; example in `MatchReviewControllerTest`: 1 of 3, after a rejection 2 of 3).
 - **Allocation page**: the comparison on the left, the candidate visits stacked in a narrower column on the
   right, actions at the bottom (see below).
   "Leave open" skips to the next allocation; confirm, change, reject and swaps continue with the next one

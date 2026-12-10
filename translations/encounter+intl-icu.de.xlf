@@ -993,6 +993,14 @@
         <source>encounter.review.title</source>
         <target>Abgleichsprüfung Notaufnahme</target>
       </trans-unit>
+      <trans-unit id="EncADD9EB66" resname="encounter.review.progress">
+        <source>encounter.review.progress</source>
+        <target>{decided} von {allocations, plural, one {# Zuweisung} other {# Zuweisungen}} entschieden</target>
+      </trans-unit>
+      <trans-unit id="Enc2839C4A4" resname="encounter.review.progress_help">
+        <source>encounter.review.progress_help</source>
+        <target>Entschieden: automatisch oder per Bestätigung verknüpft, oder eine Person hat ein Paar abgelehnt und kein Vorschlag ist offen.</target>
+      </trans-unit>
       <trans-unit id="Enc2E9A78BB" resname="encounter.review.no_hospitals">
         <source>encounter.review.no_hospitals</source>
         <target>Sie dürfen für kein Krankenhaus Verknüpfungen prüfen. Die verantwortliche Person des Krankenhauses kann den Behandlungsdaten-Zugriff „Verknüpfungen prüfen“ vergeben.</target>

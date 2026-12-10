@@ -405,6 +405,14 @@
         <source>indication.review.status.unreviewed</source>
         <target>Ungeprüft</target>
       </trans-unit>
+      <trans-unit id="Ind4F8F2DE9" resname="indication.review.progress">
+        <source>indication.review.progress</source>
+        <target>{reviewed} von {total, plural, one {# Rohindikation} other {# Rohindikationen}} geprüft</target>
+      </trans-unit>
+      <trans-unit id="IndC6BAB233" resname="indication.review.progress_help">
+        <source>indication.review.progress_help</source>
+        <target>Geprüft: zugeordnet, nicht zuordenbar oder ignoriert. Vorschläge, die auf Freigabe warten, sind noch offen.</target>
+      </trans-unit>
       <trans-unit id="De8525108b" resname="indication.tab.normalized">
         <source>indication.tab.normalized</source>
         <target>Indikation (normalisiert)</target>

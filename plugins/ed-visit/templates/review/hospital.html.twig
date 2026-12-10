@@ -56,6 +56,14 @@
         action,
     ] : pair_columns %}
 
+    {{ include('@Shared/tools/_progress.html.twig', {
+        done: progress.decided,
+        total: progress.allocations,
+        label: 'encounter.review.progress'|trans({decided: progress.decided, allocations: progress.allocations}, 'encounter'),
+        help: 'encounter.review.progress_help'|trans({}, 'encounter'),
+        test_id: 'encounter-review-progress',
+    }) }}
+
     <div data-test="encounter-review-list">
         <twig:DataTable
             mobileLayout="cards"
