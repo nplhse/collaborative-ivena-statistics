@@ -248,7 +248,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | `app:user:create` | Interactively create an enabled, email-verified user. Optionally grant `ROLE_ADMIN`. No default credentials. See [../05-operations/deployment.md](../05-operations/deployment.md). |
 | `app:user:promote-admin <user>` | Grant `ROLE_ADMIN` to an existing user identified by its **ID**. Asks for confirmation. |
 | `app:user:demote-admin <user>` | Remove `ROLE_ADMIN` from an existing user identified by its **ID**. Asks for confirmation. Refuses to demote the last remaining administrator. |
-| `app:user:delete <user>` | Delete an existing user identified by its **ID**. Asks for confirmation. Refuses when the user is the last administrator, still owns hospitals, or other records still reference the account. |
+| `app:user:delete <user>` | Delete an existing user identified by its **ID**, for registrations without history such as spam accounts. Asks for confirmation. Refuses when the user is the last administrator, still owns hospitals, or has history: it lists every table and column that refers to the account (`AccountHistoryQuery`, ADR 052). Accounts with history are removed with *Remove account* in the admin instead. |
 | `app:user:reset-two-factor <user>` | Switch off two-factor authentication (#1357, ADR 040) of a user identified by its **ID**, for an administrator who lost the authenticator app and the backup codes and has no other administrator to reset it. Asks for confirmation, writes an audit entry (`user.two_factor.reset_by_console`) and tells the user by mail. |
 
 ### Doctrine / ad-hoc SQL

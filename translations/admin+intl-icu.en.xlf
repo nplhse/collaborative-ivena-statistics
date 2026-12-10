@@ -4117,6 +4117,10 @@
         <source>admin.user.filter.removed.yes</source>
         <target>Removed</target>
       </trans-unit>
+      <trans-unit id="adminUserDeleteHistory01" resname="flash.admin.user.delete.has_history">
+        <source>flash.admin.user.delete.has_history</source>
+        <target>The account has history (imports, hospital relations, comments, posts or other records) and is not deleted. Use “Remove account” instead.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

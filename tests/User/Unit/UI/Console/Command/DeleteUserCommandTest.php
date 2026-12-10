@@ -120,6 +120,19 @@ final class DeleteUserCommandTest extends TestCase
         self::assertSame([], $this->deleted);
     }
 
+    public function testRefusesAnAccountWithHistoryBeforeAskingForConfirmation(): void
+    {
+        $tester = $this->tester($this->alice(), history: ['import.created_by_id' => 2]);
+
+        $tester->setInputs(['yes']);
+        $status = $tester->execute(['user' => '7']);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('import.created_by_id: 2', $this->display($tester));
+        self::assertStringContainsString('Remove account', $this->display($tester));
+        self::assertSame([], $this->deleted);
+    }
+
     public function testReportsWhenOtherRecordsStillReferenceTheUser(): void
     {
         $tester = $this->tester($this->alice(), deleteFails: UserNotDeletableException::referenced());
@@ -143,9 +156,13 @@ final class DeleteUserCommandTest extends TestCase
         return (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
     }
 
-    private function tester(?User $found, int $administrators = 1, ?UserNotDeletableException $deleteFails = null): CommandTester
+    /**
+     * @param array<string, int> $history
+     */
+    private function tester(?User $found, int $administrators = 1, ?UserNotDeletableException $deleteFails = null, array $history = []): CommandTester
     {
         $service = $this->createStub(AdministrativeUserService::class);
+        $service->method('history')->willReturn($history);
         $service->method('findById')->willReturnCallback(static fn (int $id): ?User => 7 === $id ? $found : null);
         $service->method('countAdministrators')->willReturn($administrators);
         $service->method('delete')->willReturnCallback(function (User $user) use ($deleteFails): void {

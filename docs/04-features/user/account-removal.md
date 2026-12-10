@@ -50,8 +50,18 @@ Forms with free text that others read (data extract requests and their comments,
 not to enter phone numbers, private e-mail addresses or other contact details that are not needed (ADR 052,
 section 6).
 
+## Hard delete only without history
+
+The hard delete (admin *Delete* on the user detail and edit page, `app:user:delete`) is for registrations without
+history, such as spam accounts (ADR 052, section 7). `AccountHistoryQuery` reads every foreign key to `user` from the
+database and counts the rows that refer to the account; only the account's own settings and personal state
+(`AccountHistoryQuery::PERSONAL_STATE`: preferences, inbox, onboarding, favourites, reactions, help votes, cookie
+consents, reset requests, activity, import milestones) and the acceptance of the terms of use do not count. The upload
+authority and the initiator of an import batch run (an id in JSON) count. A new table with a foreign key to `user`
+counts as history until it is added to the list. The admin list offers no *Delete*, because the check needs one
+account. The foreign keys with `ON DELETE SET NULL` stay as a safety net.
+
 ## Not yet in this step
 
-- Hard delete only for accounts without history (#553).
 - Notifications and reminder dispatches that reference the account instead of copying its username and address
   (#553, ADR 052 section 10).

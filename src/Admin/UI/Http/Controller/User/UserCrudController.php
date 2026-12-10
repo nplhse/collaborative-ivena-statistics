@@ -13,6 +13,7 @@ use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Shared\Application\Locale\SupportedLocales;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Doctrine\SortDirections;
+use App\User\Application\AdministrativeUser\AdministrativeUserService;
 use App\User\Application\Event\UserBecameParticipant;
 use App\User\Application\Event\UserRegistered;
 use App\User\Domain\Entity\User;
@@ -91,6 +92,7 @@ final class UserCrudController extends AbstractCrudController
         private readonly UserIdsWithEffectiveRoleQuery $userIdsWithEffectiveRole,
         private readonly TwoFactorReset $twoFactorReset,
         private readonly TermsAcceptanceLabelFormatter $termsAcceptanceLabels,
+        private readonly AdministrativeUserService $administrativeUsers,
     ) {
     }
 
@@ -180,7 +182,8 @@ final class UserCrudController extends AbstractCrudController
             // A removed account (ADR 052) is not edited again: that could bring personal values back.
             ->update(Crud::PAGE_INDEX, Action::EDIT, static fn (Action $action): Action => $action->displayIf(static fn (User $user): bool => !$user->isDeleted()))
             ->update(Crud::PAGE_DETAIL, Action::EDIT, static fn (Action $action): Action => $action->displayIf(static fn (User $user): bool => !$user->isDeleted()))
-            ->update(Crud::PAGE_INDEX, Action::DELETE, $this->withUserDeleteVisibility(...))
+            // The hard delete needs the account's history (ADR 052, section 7), so it is offered on one account only.
+            ->remove(Crud::PAGE_INDEX, Action::DELETE)
             ->update(Crud::PAGE_DETAIL, Action::DELETE, $this->withUserDeleteVisibility(...))
             ->update(Crud::PAGE_EDIT, Action::DELETE, $this->withUserDeleteVisibility(...));
     }
@@ -222,6 +225,17 @@ final class UserCrudController extends AbstractCrudController
             return $this->redirectBlockedUserDelete();
         }
 
+        if ([] !== $this->administrativeUsers->history($entityInstance)) {
+            $this->addFlash('danger', new TranslatableMessage('flash.admin.user.delete.has_history', domain: 'admin'));
+
+            return $this->redirect($this->adminUrlGenerator
+                ->unsetAll()
+                ->setController(self::class)
+                ->setAction(Action::DETAIL)
+                ->setEntityId($entityInstance->getId())
+                ->generateUrl());
+        }
+
         try {
             return parent::delete($context);
         } catch (EntityRemoveException) {
@@ -250,7 +264,8 @@ final class UserCrudController extends AbstractCrudController
             return false;
         }
 
-        return $user->getHospitals()->isEmpty();
+        // Accounts with history are removed by pseudonymisation, not deleted (ADR 052, section 7).
+        return $user->getHospitals()->isEmpty() && [] === $this->administrativeUsers->history($user);
     }
 
     private function isCurrentUser(User $user): bool

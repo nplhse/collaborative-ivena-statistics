@@ -4117,6 +4117,10 @@
         <source>admin.user.filter.removed.yes</source>
         <target>Entfernt</target>
       </trans-unit>
+      <trans-unit id="adminUserDeleteHistory01De" resname="flash.admin.user.delete.has_history">
+        <source>flash.admin.user.delete.has_history</source>
+        <target>Das Konto hat eine Historie (Importe, Krankenhausbeziehungen, Kommentare, Beiträge oder andere Einträge) und wird nicht gelöscht. Verwenden Sie stattdessen „Konto entfernen“.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -70,6 +70,19 @@ final readonly class DeleteUserCommand
             return Command::FAILURE;
         }
 
+        $history = $this->administrativeUsers->history($user);
+        if ([] !== $history) {
+            $io->error(UserNotDeletableException::hasHistory($history)->getMessage());
+            $io->table(['Reference', 'Rows'], array_map(
+                static fn (string $reference, int $rows): array => [$reference, $rows],
+                array_keys($history),
+                $history,
+            ));
+            $io->note('Remove the account with "Remove account" in the admin instead; it pseudonymises the account and keeps its records (ADR 052).');
+
+            return Command::FAILURE;
+        }
+
         $confirmed = $io->confirm(
             sprintf('Delete user "%s" (%s)? This cannot be undone.', $username, $email),
             false,
