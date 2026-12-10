@@ -106,14 +106,14 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame('nothing_due', $this->retention()->run()->skipReason, 'a second pass finds nothing');
     }
 
-    public function testNothingIsRemovedWhileTheSwitchIsOffOrBeforeThePeriodHasPassed(): void
+    public function testNothingIsRemovedWithoutTheReleaseDateOrBeforeThePeriodHasPassed(): void
     {
         $import = $this->import('2026-06-01 10:00:00', rejects: 1);
 
-        self::assertSame('disabled', $this->retention(enabled: false)->run()->skipReason);
-        self::assertSame('no_start_date', $this->retention(countedFrom: '')->run()->skipReason);
+        self::assertSame('disabled', $this->retention(since: null)->run()->skipReason);
+        self::assertSame('disabled', $this->retention(since: 'v1.0')->run()->skipReason, 'a value that is no date keeps it off');
         // v1.0 on 2027-03-02 is less than 12 months before "now", so even old uploads wait.
-        self::assertSame('not_due', $this->retention(countedFrom: '2027-03-02')->run()->skipReason);
+        self::assertSame('not_due', $this->retention(since: '2027-03-02')->run()->skipReason);
         self::assertSame([1, true, true, null], $this->rawState($import));
     }
 
@@ -125,7 +125,7 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame([1, true, true, null], $this->rawState($import));
     }
 
-    public function testTheScheduledJobSkipsWhileTheSwitchIsOffByDefault(): void
+    public function testTheScheduledJobSkipsWhileNoReleaseDateIsSetByDefault(): void
     {
         $import = $this->import('2026-06-01 10:00:00', rejects: 1);
 
@@ -134,7 +134,7 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame([1, true, true, null], $this->rawState($import));
     }
 
-    private function retention(bool $enabled = true, string $countedFrom = '2027-01-15'): ImportRawDataRetention
+    private function retention(?string $since = '2027-01-15'): ImportRawDataRetention
     {
         $container = self::getContainer();
 
@@ -146,9 +146,8 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
             $container->get(ImportFileStorage::class),
             $container->get(AuditContext::class),
             $container->get(ClockInterface::class),
-            $enabled,
+            $since,
             12,
-            $countedFrom,
         );
     }
 

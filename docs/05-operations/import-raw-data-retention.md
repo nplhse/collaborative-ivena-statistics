@@ -12,8 +12,8 @@ whose raw data is due and removes:
 - the source file (`import.file_path`) and the reject file (`import.reject_file_path`);
 - the rejected rows (`import_reject`).
 
-An import is due once the **later** of its upload (`import.created_at`) and the v1.0 release date
-(`counted_from`) lies more than `months` months back. Imports with a pending or running run wait for the next day; a
+An import is due once the **later** of its upload (`import.created_at`) and the v1.0 release date (`since`) lies
+more than `months` months back. Imports with a pending or running run wait for the next day; a
 pass takes at most 200 imports, so a long backlog is cleared over several days.
 
 What stays:
@@ -32,18 +32,21 @@ this job too.
 The pass records audit intent `import.raw_data.retention_deleted` with the number of imports, files and rejected
 rows; the run log shows `imports`, `files_deleted`, `reject_rows_deleted` and `retention_months`, or the skip reason.
 
-## Switch and settings
+## Settings
+
+Both live in `config/packages/app.yaml` under `app.import.raw_data_retention`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `IMPORT_RAW_DATA_RETENTION_ENABLED` | `false` | Switch of the job. Off until v1.0; set it to `false` again to stop it at any time. While off, the job only records `skip_reason: disabled` |
-| `IMPORT_RAW_DATA_RETENTION_FROM` | empty | Release date of v1.0 (`Y-m-d`). Without it nothing is removed (`skip_reason: no_start_date`) |
-| `app.import.raw_data_retention.months` | `12` | Months raw data is kept (`config/packages/app.yaml`) |
+| `since` | `~` (null) | Release date of v1.0 (`Y-m-d`). The period counts from it at the earliest. While it is null, the job is off and only records `skip_reason: disabled` |
+| `months` | `12` | Months raw data is kept |
 
-Before v1.0 is 12 months old the job records `skip_reason: not_due`; without due imports, `nothing_due`.
+Before v1.0 is `months` old the job records `skip_reason: not_due`; without due imports, `nothing_due`.
 
 ## Turning it on
 
-1. Set `IMPORT_RAW_DATA_RETENTION_FROM` to the v1.0 release date and `IMPORT_RAW_DATA_RETENTION_ENABLED=true`.
+1. With v1.0, set `app.import.raw_data_retention.since` to its release date and deploy. Setting it back to `~` turns
+   the job off again.
 2. Make sure the regular backup ran: removed files and rows cannot be restored from the application.
-3. The next run at 04:45 starts; follow it under the scheduler job runs (`import_raw_data_retention`).
+3. From then on the run at 04:45 removes what is due; follow it under the scheduler job runs
+   (`import_raw_data_retention`).

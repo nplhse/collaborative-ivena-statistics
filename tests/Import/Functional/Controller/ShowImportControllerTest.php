@@ -155,7 +155,7 @@ final class ShowImportControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-raw-data-removed"]', 'were removed on Mar 1, 2028: raw data is kept for at most 12 months');
+        self::assertSelectorTextContains('[data-testid="import-raw-data-removed"]', 'Source file and rejected rows removed on Mar 1, 2028 (kept for 12 months).');
         self::assertSelectorNotExists('[data-testid="import-source-file-missing"]');
     }
 

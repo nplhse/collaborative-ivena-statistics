@@ -20,9 +20,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Removes the raw data of imports after the retention period (#1574): the source file, the reject file and the
  * rejected rows. The import with its counts, its allocations and the statistics stay.
  *
- * - The period counts from the later of the upload (`import.created_at`) and `counted_from`, the v1.0 release date:
- *   an import's raw data goes once both are more than `months` months ago.
- * - The switch `enabled` is off until v1.0; without `counted_from` nothing is removed either.
+ * - The period counts from the later of the upload (`import.created_at`) and `since`, the v1.0 release date: an
+ *   import's raw data goes once both are more than `months` months ago. While `since` is null the job is off.
  * - Before the rejected rows go, their classified reasons are stored with the import as counts, so the import
  *   quality page stays the same. Rows and counts change in one transaction; files are deleted after it.
  * - Imports with a pending or running run are left for the next pass; a pass takes at most `BATCH` imports.
@@ -34,7 +33,6 @@ final readonly class ImportRawDataRetention
     public const string INTENT = 'import.raw_data.retention_deleted';
 
     public const string SKIP_DISABLED = 'disabled';
-    public const string SKIP_NO_START_DATE = 'no_start_date';
     public const string SKIP_NOT_DUE = 'not_due';
     public const string SKIP_NOTHING_DUE = 'nothing_due';
 
@@ -49,12 +47,10 @@ final readonly class ImportRawDataRetention
         private ImportFileStorage $fileStorage,
         private AuditContext $auditContext,
         private ClockInterface $clock,
-        #[Autowire(param: 'app.import.raw_data_retention.enabled')]
-        private bool $enabled,
+        #[Autowire(param: 'app.import.raw_data_retention.since')]
+        private ?string $since,
         #[Autowire(param: 'app.import.raw_data_retention.months')]
         private int $months,
-        #[Autowire(param: 'app.import.raw_data_retention.counted_from')]
-        private string $countedFrom,
     ) {
     }
 
@@ -65,13 +61,9 @@ final readonly class ImportRawDataRetention
 
     public function run(bool $dryRun = false): ImportRawDataRetentionResult
     {
-        if (!$this->enabled) {
-            return ImportRawDataRetentionResult::skipped(self::SKIP_DISABLED);
-        }
-
-        $start = '' === trim($this->countedFrom) ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', trim($this->countedFrom), $this->clock->now()->getTimezone());
+        $start = null === $this->since ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', trim($this->since), $this->clock->now()->getTimezone());
         if (false === $start) {
-            return ImportRawDataRetentionResult::skipped(self::SKIP_NO_START_DATE);
+            return ImportRawDataRetentionResult::skipped(self::SKIP_DISABLED);
         }
 
         $cutoff = $this->clock->now()->modify(\sprintf('-%d months', $this->months));

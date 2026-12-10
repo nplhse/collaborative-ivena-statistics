@@ -783,7 +783,7 @@
       </trans-unit>
       <trans-unit id="importRawDataRemoved01" resname="import.raw_data.removed">
         <source>import.raw_data.removed</source>
-        <target>The source file and the rejected rows were removed on {date}: raw data is kept for at most {months} months. The import, its counts and its allocations stay; it can no longer be downloaded or processed again.</target>
+        <target>Source file and rejected rows removed on {date} (kept for {months} months).</target>
       </trans-unit>
     </body>
   </file>
