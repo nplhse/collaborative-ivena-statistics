@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Integration\Twig\Components;
 
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
 final class PageHeaderComponentTest extends KernelTestCase
@@ -45,6 +46,24 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('col-auto ms-auto d-print-none', $html);
         self::assertStringContainsString('btn-list', $html);
         self::assertStringContainsString('data-testid="page-header-action"', $html);
+    }
+
+    /**
+     * The context block gets one wrapper (#2425): a badge placed directly in it is not its own child of the heading,
+     * which on phones is laid out with `contain: inline-size` and would cut the badge down to a few letters.
+     */
+    public function testWrapsTheContextBlockSoABadgeIsNotAChildOfTheHeading(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            ['title' => 'Allocation'],
+            null,
+            ['context' => '<span class="badge" data-testid="page-header-badge">Open proposal</span> <span>To review</span>'],
+        );
+
+        $heading = new Crawler($html)->filter('.page-header__heading');
+        self::assertSame(['page-title mb-0', 'page-header__context'], $heading->children()->each(static fn (Crawler $child): string => (string) $child->attr('class')));
+        self::assertCount(1, $heading->filter('.page-header__context > [data-testid="page-header-badge"]'));
     }
 
     public function testRendersActionSlotsOnceWithThePrimaryActionLast(): void

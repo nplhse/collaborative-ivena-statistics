@@ -32,9 +32,17 @@
         max-width: 100%;
     }
 
-    /* Only the title itself decides; pretitle and context lines wrap within the width the title leaves. */
+    /* Only the title itself decides; pretitle and context lines wrap within the width the title leaves. The context
+       block has one wrapper (`.page-header__context`), so this applies to the block and not to a badge inside it,
+       which would otherwise collapse to a few letters (#2425); a badge wider than the title wraps instead. */
     .page-header__heading > :not(.page-title, h1, h2) {
         contain: inline-size;
+    }
+
+    .page-header__context .badge {
+        max-width: 100%;
+        white-space: normal;
+        text-align: start;
     }
 }
 

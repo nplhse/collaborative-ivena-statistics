@@ -35,7 +35,8 @@
                 {% endif %}
                 {% set contextHtml %}{% block context %}{% endblock %}{% endset %}
                 {% if contextHtml|trim is not empty %}
-                    {{ contextHtml|raw }}
+                    {# One wrapper, so a badge or link placed directly in the block is not its own child of the heading (#2425). #}
+                    <div class="page-header__context">{{ contextHtml|raw }}</div>
                 {% endif %}
             </div>
             {% set actionsHtml %}{% block actions %}{% endblock %}{% endset %}

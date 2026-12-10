@@ -175,7 +175,8 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 - **Phones (below 768 px):** the actions are laid out in parts. The tools (leading actions and the "More" menu, plus
   the primary action when no trailing action sits between them) stay next to the title when the title fits on one
   line beside them, and otherwise move below it, right-aligned. Pretitle and context lines do not count; they wrap
-  within the width the title leaves. Trailing actions (scope, period) always take a full row of their own, and a
+  within the width the title leaves. The context block is rendered in one wrapper (`.page-header__context`), so a
+  badge placed directly in it keeps its text; a badge wider than the title wraps (#2425). Trailing actions (scope, period) always take a full row of their own, and a
   primary action after them gets its own right-aligned row. Nothing wraps only for the sake of it.
 - **Action slots, in this order at every width:**
   - `actions`: leading actions such as the filter drawer trigger.
