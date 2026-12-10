@@ -6,7 +6,7 @@ section 9, #1539). It cannot be undone.
 
 ## Starting it
 
-The hospital's responsible person and the administrators start it on the hospital edit pages under **Remove data**
+The hospital's responsible person and the administrators start it on the hospital edit pages under **Data deletion**
 (`/hospitals/{id}/edit/data-removal`). The page shows the rows per step that would be removed and what stays; the
 button is enabled once the hospital's name is typed, and a dialog asks once more. Operators can do the same on the
 console:

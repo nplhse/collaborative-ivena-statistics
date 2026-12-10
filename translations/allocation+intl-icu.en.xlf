@@ -3147,7 +3147,7 @@
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval02" resname="hospital_data_removal.nav">
         <source>hospital_data_removal.nav</source>
-        <target>Remove data</target>
+        <target>Data deletion</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval03" resname="hospital_data_removal.title">
         <source>hospital_data_removal.title</source>

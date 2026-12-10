@@ -58,7 +58,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="hospital-data-removal-safety"] button[data-bs-target="#hospital-data-removal-modal"][data-hospital-data-removal-target="submit"]');
         self::assertSelectorExists('[data-test="hospital-data-removal-modal"] button[type="submit"][form="hospital-data-removal-form"]');
         self::assertSame((string) $this->hospital->getName(), $crawler->filter('[data-controller="hospital-data-removal"]')->attr('data-hospital-data-removal-hospital-name-value'));
-        self::assertSelectorTextContains('a[href="'.$this->url().'"]', 'Remove data');
+        self::assertSelectorTextContains('a[href="'.$this->url().'"]', 'Data deletion');
     }
 
     public function testOnlyTheResponsiblePersonAndAdministratorsMayRemoveTheData(): void
