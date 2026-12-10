@@ -13,6 +13,7 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\Probe\ProbeDimension;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -104,11 +105,12 @@ final class EncounterImportDetailPageTest extends WebTestCase
     #[DataProvider('usersWhoSeeTheImport')]
     public function testDetailPageShowsCodesButNoCellValues(string $who): void
     {
-        // The rejected cell value is a 5-digit sentinel (range 20–300) that does not occur on the page by
-        // chance; a short value such as 377 also matched a random CSRF token in CI.
+        // The rejected cell value is a sentinel that cannot occur on the page by chance (#2427): no digits or
+        // hex letters, so it never matches a generated username, id or UUID, and long enough for random tokens.
+        // Numbers did match: 377 a CSRF token, 98765 a username. It is rejected as an invalid number.
         $importId = $this->uploadEncounterFile($this->hospital, $this->uploader, EdVisitFileBuilder::create()
             ->visit('a', '2026-10-01T08:15')
-            ->visit('b', '2026-10-01T09:15', overrides: ['heart_rate' => '98765'])
+            ->visit('b', '2026-10-01T09:15', overrides: ['heart_rate' => 'qzxwvkt'])
             ->build(), 'with reject');
         $this->client->loginUser($this->userCalled($who));
 
@@ -116,6 +118,11 @@ final class EncounterImportDetailPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('[data-test="encounter-schema"]', 'ED visits (MTS)');
+        self::assertSame(
+            ['["heart_rate: invalid_format"]'],
+            self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT messages FROM import_reject WHERE import_id = ?', [$importId]),
+            'the row with the sentinel is rejected',
+        );
         // ed_visit does not assign records to encounters, so the report has no assignment counts (ADR 037).
         self::assertSelectorNotExists('[data-test="count-assigned"]');
         // Suspected duplicates are a count for everyone, like the deduplication counts of other imports; no
@@ -123,7 +130,7 @@ final class EncounterImportDetailPageTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="count-suspectedDuplicates"]', '0');
         self::assertSelectorNotExists('[data-test="encounter-rejects"]');
         self::assertSelectorNotExists('[data-test="encounter-suspected-duplicates"]');
-        self::assertStringNotContainsString('98765', $this->content());
+        self::assertStringNotContainsString('qzxwvkt', $this->content());
         // The upload confirmation is operator information for the admin backend only (#1563).
         self::assertSelectorNotExists('[data-test="encounter-confirmation"]');
         self::assertStringNotContainsString('Upload confirmed by', $this->content());
