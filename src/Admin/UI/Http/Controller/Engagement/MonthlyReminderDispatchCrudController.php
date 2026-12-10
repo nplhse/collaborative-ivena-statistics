@@ -11,6 +11,7 @@ use App\Engagement\Application\MonthlyReminderSender;
 use App\Engagement\Domain\Entity\MonthlyReminderDispatch;
 use App\Engagement\Domain\Enum\MonthlyReminderDispatchStatus;
 use App\User\Domain\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -46,6 +47,7 @@ final class MonthlyReminderDispatchCrudController extends AbstractCrudController
     public function __construct(
         private readonly TranslatorInterface $translator,
         private readonly AdminUrlGenerator $adminUrlGenerator,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -168,8 +170,10 @@ final class MonthlyReminderDispatchCrudController extends AbstractCrudController
                 MonthlyReminderDispatchStatus::Failed->value => 'danger',
             ])
             ->setBadgeVariant(BadgeVariant::Dot);
-        yield TextField::new('recipientEmail', new TranslatableMessage('admin.monthly_reminder_dispatch.field.recipient', domain: 'admin'))
-            ->hideOnIndex();
+        // The dispatch keeps the account id (ADR 052, section 10): the current username, or the removed account with id.
+        yield TextField::new('recipientId', new TranslatableMessage('admin.monthly_reminder_dispatch.field.recipient', domain: 'admin'))
+            ->hideOnIndex()
+            ->formatValue(fn (mixed $recipientId): string => $this->recipientLabel(\is_int($recipientId) ? $recipientId : null));
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.metadata', domain: 'admin'));
         yield IdField::new('id')
@@ -198,5 +202,19 @@ final class MonthlyReminderDispatchCrudController extends AbstractCrudController
     private function statusChoices(): array
     {
         return TranslatedEnumChoices::choices(MonthlyReminderDispatchStatus::cases(), static fn (MonthlyReminderDispatchStatus $status): string => 'admin.monthly_reminder_dispatch.status.'.$status->value, 'admin');
+    }
+
+    private function recipientLabel(?int $recipientId): string
+    {
+        if (null === $recipientId) {
+            return '—';
+        }
+
+        $user = $this->entityManager->find(User::class, $recipientId);
+        if (!$user instanceof User || $user->isDeleted()) {
+            return $this->translator->trans('audit.timeline.deleted_user', ['id' => $recipientId], 'admin');
+        }
+
+        return (string) $user->getUsername();
     }
 }

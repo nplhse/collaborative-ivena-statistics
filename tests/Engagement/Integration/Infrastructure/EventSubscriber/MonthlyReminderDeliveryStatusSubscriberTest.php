@@ -86,7 +86,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
     public function testDispatchesFromBeforeAttemptIdsMatchNotificationsWithoutOne(): void
     {
         [$owner, $hospital] = $this->ownerWithHospital();
-        $dispatch = new MonthlyReminderDispatch($hospital, '2026-09', 'scheduler', new \DateTimeImmutable('2026-10-01 07:00:00'), MonthlyReminderDispatchStatus::Queued, 'owner@example.test');
+        $dispatch = new MonthlyReminderDispatch($hospital, '2026-09', 'scheduler', new \DateTimeImmutable('2026-10-01 07:00:00'), MonthlyReminderDispatchStatus::Queued, $owner->getId());
         $this->entityManager()->persist($dispatch);
         $this->entityManager()->flush();
         $deliveryId = $this->reminderDelivery($owner, $hospital, $dispatch, 'queued', null);
@@ -463,7 +463,7 @@ final class MonthlyReminderDeliveryStatusSubscriberTest extends DatabaseKernelTe
 
     private function dispatch(Hospital $hospital, MonthlyReminderDispatchStatus $status = MonthlyReminderDispatchStatus::Queued, string $period = '2026-09'): MonthlyReminderDispatch
     {
-        $dispatch = new MonthlyReminderDispatch($hospital, $period, 'scheduler', new \DateTimeImmutable('2026-10-01 07:00:00'), $status, 'owner@example.test');
+        $dispatch = new MonthlyReminderDispatch($hospital, $period, 'scheduler', new \DateTimeImmutable('2026-10-01 07:00:00'), $status, null);
         $dispatch->startAttempt('attempt-a');
         $this->entityManager()->persist($dispatch);
         $this->entityManager()->flush();

@@ -105,8 +105,9 @@ These rows describe what the person did for a hospital, the project or the Board
 | `audit_log.changes` of `CookieConsent` entries of the account | `subjectId`, `preferences` | **A** → replaced by `null` |
 | `audit_log.actor_id` | who acted | **K**, the pseudonymous historical reference (D10, ADR 052 section 8) |
 | audit entry `user.account_removed` | proof of the removal: trigger, routine version, outcome | **K**, written by the removal without any cleared value (ADR 052, section 5) |
-| `monthly_reminder_dispatch.recipient_email` | copy of the owner's address | **A** → `''` where it equals the old address; replaced by the account id (ADR 052, section 10) |
-| `notification.parameters.username` of other people's notifications (registration, feedback received, hospital assignment requests, encounter key change) | the person's username | **A** → `null`; replaced by the account id, the name is read when displayed (ADR 052, section 10) |
+| `monthly_reminder_dispatch.recipient_id` | the owner the reminder went to (replaced `recipient_email`, ADR 052 section 10) | **K**, pseudonymous account id |
+| `notification.parameters.subjectUserId` of other people's notifications (registration, feedback received, hospital assignment requests, ownership transferred, encounter key change) | the account the notification is about | **K**; the name is read when shown and is "Deleted user" after the removal (ADR 052, section 10) |
+| `notification.parameters.username` of encounter key changes stored before ADR 052 section 10 | the person's username | **A** → `''`; these rows disappear with the notification retention |
 | `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay the `message` text stays, like comments |
 | `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**; decided: **K**, with comment |
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |

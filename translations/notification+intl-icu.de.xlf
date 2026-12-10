@@ -607,7 +607,7 @@
       </trans-unit>
       <trans-unit id="4038887c9c" resname="hospital_assignment.ownership_transferred.email.message">
         <source>hospital_assignment.ownership_transferred.email.message</source>
-        <target>ein:e Administrator:in hat {newOwner} zur verantwortlichen Person dieses Krankenhauses gemacht:</target>
+        <target>ein:e Administrator:in hat {username} zur verantwortlichen Person dieses Krankenhauses gemacht:</target>
       </trans-unit>
       <trans-unit id="2f0b0f6db0" resname="hospital_assignment.ownership_transferred.email.note">
         <source>hospital_assignment.ownership_transferred.email.note</source>
@@ -687,7 +687,7 @@
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredMessage" resname="hospital_assignment.ownership_transferred.message">
         <source>hospital_assignment.ownership_transferred.message</source>
-        <target>Ein:e Administrator:in hat {newOwner} zur verantwortlichen Person von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zum Krankenhaus.} other {Sie haben keinen Zugang mehr zum Krankenhaus.}}</target>
+        <target>Ein:e Administrator:in hat {username} zur verantwortlichen Person von {hospitalName} gemacht. {access, select, keep_full_access {Sie behalten vollen Zugang zum Krankenhaus.} other {Sie haben keinen Zugang mehr zum Krankenhaus.}}</target>
       </trans-unit>
       <trans-unit id="NtfHarDeHospitalAssignmentOwnershipTransferredLabel" resname="hospital_assignment.ownership_transferred.label">
         <source>hospital_assignment.ownership_transferred.label</source>

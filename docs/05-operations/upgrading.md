@@ -159,6 +159,13 @@ The migration adds `user.deleted_at`; no existing account is marked. Nothing to 
 with *Remove account* on the user detail page; the removal cannot be undone
 ([account-removal.md](../04-features/user/account-removal.md)).
 
+### Deploy: notifications and reminders reference accounts (#553)
+
+The migration replaces copied usernames in stored notifications by the account id where it is known (registrations,
+feedback, hospital assignment requests, ownership transfers) and `monthly_reminder_dispatch.recipient_email` by
+`recipient_id`, matched by address. Reminder dispatches whose address matches no account (changed since, or the account
+was deleted) keep no recipient. Nothing to run.
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed

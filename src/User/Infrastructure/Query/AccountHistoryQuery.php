@@ -83,6 +83,15 @@ final readonly class AccountHistoryQuery
             $references['import_batch_run.options'] = $batchRuns;
         }
 
+        // Reminder dispatches keep their recipient as an id without a foreign key (Engagement does not depend on User).
+        $dispatches = (int) $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM monthly_reminder_dispatch WHERE recipient_id = :user',
+            ['user' => $userId],
+        );
+        if ($dispatches > 0) {
+            $references['monthly_reminder_dispatch.recipient_id'] = $dispatches;
+        }
+
         ksort($references);
 
         return $references;

@@ -10,6 +10,7 @@ use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Definition\UnknownNotificationTypeException;
 use App\Notification\Application\Delivery\NotificationEmailContent;
 use App\Notification\Application\Inbox\InboxEntry;
+use App\Notification\Infrastructure\Query\NotificationSubjectResolver;
 use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Mail\MailConfig;
 use App\User\Domain\Entity\User;
@@ -58,12 +59,14 @@ final readonly class NotificationEmailFactory
         #[AutowireIterator(NotificationEmailCustomizerInterface::TAG)]
         private iterable $customizers,
         private NotificationEmailFooterInterface $footer,
+        private NotificationSubjectResolver $subjects,
     ) {
     }
 
     public function create(int $deliveryId, string $type, InboxEntry $entry, User $recipient): TemplatedEmail
     {
         $locale = $this->localeResolver->resolveForUser($recipient);
+        $entry = $this->subjects->resolve([$entry], $locale)[0];
         $title = $this->translator->trans($entry->titleKey, $entry->parameters, $entry->translationDomain, $locale);
 
         $content = new NotificationEmailContent(
