@@ -169,6 +169,39 @@ final class ImportQualityQueryTest extends KernelTestCase
         self::assertSame([], $this->query->importIdsWithRejectReason(new RejectReasonFilter('department', 'another reason')));
     }
 
+    public function testReasonsStayTheSameWhenTheRawDataRetentionReplacedTheRejectedRowsByCounts(): void
+    {
+        $filters = [
+            new RejectReasonFilter('department', self::DEPARTMENT_REASON),
+            new RejectReasonFilter('department', self::DEPARTMENT_REASON, 'Geriatrie'),
+            new RejectReasonFilter('department', self::DEPARTMENT_REASON, 'Xyz'),
+            new RejectReasonFilter('age', 'This value should be between 0 and 130.'),
+        ];
+        $before = [
+            $this->query->report($this->scope())->reasons,
+            array_map(fn (RejectReasonFilter $filter): array => $this->query->importIdsWithReason($this->scope(), $filter), $filters),
+            array_map(fn (RejectReasonFilter $filter): array => $this->query->importIdsWithRejectReason($filter), $filters),
+        ];
+
+        // What ImportRawDataRetention does (#1574): keep the classified reasons as counts, delete the rows.
+        foreach ($this->imports as $import) {
+            $counts = $this->query->reasonCountsOfImport((int) $import->getId())->toArray();
+            $connection = $this->entityManager->getConnection();
+            $connection->executeStatement('DELETE FROM import_reject WHERE import_id = ?', [$import->getId()]);
+            $connection->executeStatement(
+                "UPDATE import SET raw_data_removed_at = '2028-01-01 00:00:00', reject_reason_counts = ? WHERE id = ?",
+                [json_encode($counts, \JSON_THROW_ON_ERROR), $import->getId()],
+            );
+        }
+
+        self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM import_reject'));
+        self::assertEquals($before, [
+            $this->query->report($this->scope())->reasons,
+            array_map(fn (RejectReasonFilter $filter): array => $this->query->importIdsWithReason($this->scope(), $filter), $filters),
+            array_map(fn (RejectReasonFilter $filter): array => $this->query->importIdsWithRejectReason($filter), $filters),
+        ]);
+    }
+
     private function scope(?int $hospitalId = null): ImportQualityScope
     {
         return ImportQualityScope::forPeriod(ImportQualityPeriod::Month, new \DateTimeImmutable('2026-12-08 12:00:00'), $hospitalId);

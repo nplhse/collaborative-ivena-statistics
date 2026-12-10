@@ -50,6 +50,7 @@ framework:
             App\Import\Application\Message\ImportClosuresMessage: async_priority_high
             App\Import\Application\Message\DeleteImportsMessage: async_priority_low
             App\Import\Application\Message\PurgePendingImportUploadsMessage: async_priority_low
+            App\Import\Application\Message\DeleteExpiredImportRawDataMessage: async_priority_low
             App\Import\Application\Message\CheckImportCyclesMessage: async_priority_low
             App\Statistics\Application\Message\RebuildAllocationStatsProjection: async_priority_low
             App\Statistics\Application\Message\RebuildClosureVolumeProjection: async_priority_low
@@ -111,6 +112,7 @@ when@test:
                 App\Import\Application\Message\DeleteImportsMessage: sync
                 App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage: sync
                 App\Import\Application\Message\CheckImportCyclesMessage: sync
+                App\Import\Application\Message\DeleteExpiredImportRawDataMessage: sync
                 App\Statistics\Application\Message\RebuildAllocationStatsProjection: sync
                 App\Statistics\Application\Message\RebuildClosureVolumeProjection: sync
                 App\Statistics\Application\Message\RefreshOverviewMaterializedViews: sync

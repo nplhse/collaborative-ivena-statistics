@@ -11,6 +11,7 @@ use App\Import\Application\DTO\Quality\ImportQualityReason;
 use App\Import\Application\DTO\Quality\ImportQualityReport;
 use App\Import\Application\DTO\Quality\ImportQualityScope;
 use App\Import\Application\DTO\Quality\ImportQualityValue;
+use App\Import\Application\DTO\Quality\ImportRejectReasonCounts;
 use App\Import\Application\Quality\RejectReasonFilter;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -31,7 +32,8 @@ use Doctrine\DBAL\ParameterType;
  * limited to that hospital.
  *
  * Messages are classified by RejectReasonClassifier, which masks values of fields that are not catalogs or codes
- * before they are counted. Rows are read in chunks of imports, never all at once.
+ * before they are counted. Rows are read in chunks of imports, never all at once. Imports whose raw data was removed
+ * after the retention period (#1574) have no rejected rows left; their reasons come from the counts stored with them.
  */
 final readonly class ImportQualityQuery
 {
@@ -61,49 +63,43 @@ final readonly class ImportQualityQuery
 
         $knownReasons = [];
         $knownValues = [];
-        foreach ($this->classifiedRejects($comparisonImportIds) as [, $reasons]) {
-            foreach ($reasons as $classified) {
-                $knownReasons[$classified->reasonKey()] = true;
-                $knownValues[$classified->valueKey()] = true;
-            }
+        foreach ($this->reasonCounts($comparisonImportIds) as $counts) {
+            $knownReasons += $counts->reasons();
+            $knownValues += $counts->values();
         }
 
         /** @var array<string, array{field: string, reason: string, rows: int, perImport: array<int, int>, hospitals: array<int, true>, values: array<string, array{value: string, masked: bool, rows: int, imports: array<int, true>, key: string}>}> $aggregated */
         $aggregated = [];
-        foreach ($this->classifiedRejects(array_keys($periodImports)) as [$importId, $reasons]) {
-            $seenReasons = [];
-            $seenValues = [];
-            foreach ($reasons as $classified) {
-                $reasonKey = $classified->reasonKey();
-                $valueKey = $classified->valueKey();
+        foreach ($this->reasonCounts(array_keys($periodImports)) as $importId => $counts) {
+            foreach ($counts->reasons() as $reasonKey => $reason) {
                 $aggregated[$reasonKey] ??= [
-                    'field' => $classified->field,
-                    'reason' => $classified->reason,
+                    'field' => $reason['field'],
+                    'reason' => $reason['reason'],
                     'rows' => 0,
                     'perImport' => [],
                     'hospitals' => [],
                     'values' => [],
                 ];
+                $aggregated[$reasonKey]['rows'] += $reason['rows'];
+                $aggregated[$reasonKey]['perImport'][$importId] = ($aggregated[$reasonKey]['perImport'][$importId] ?? 0) + $reason['rows'];
+                $aggregated[$reasonKey]['hospitals'][$periodImports[$importId]->hospitalId] = true;
+            }
 
-                if (!isset($seenReasons[$reasonKey])) {
-                    $seenReasons[$reasonKey] = true;
-                    ++$aggregated[$reasonKey]['rows'];
-                    $aggregated[$reasonKey]['perImport'][$importId] = ($aggregated[$reasonKey]['perImport'][$importId] ?? 0) + 1;
-                    $aggregated[$reasonKey]['hospitals'][$periodImports[$importId]->hospitalId] = true;
+            foreach ($counts->values() as $valueKey => $value) {
+                $reasonKey = new ClassifiedRejectReason($value['field'], $value['reason'], $value['value'], $value['masked'])->reasonKey();
+                if (!isset($aggregated[$reasonKey])) {
+                    continue;
                 }
 
-                if (!isset($seenValues[$valueKey])) {
-                    $seenValues[$valueKey] = true;
-                    $aggregated[$reasonKey]['values'][$valueKey] ??= [
-                        'value' => $classified->value,
-                        'masked' => $classified->masked,
-                        'rows' => 0,
-                        'imports' => [],
-                        'key' => $valueKey,
-                    ];
-                    ++$aggregated[$reasonKey]['values'][$valueKey]['rows'];
-                    $aggregated[$reasonKey]['values'][$valueKey]['imports'][$importId] = true;
-                }
+                $aggregated[$reasonKey]['values'][$valueKey] ??= [
+                    'value' => $value['value'],
+                    'masked' => $value['masked'],
+                    'rows' => 0,
+                    'imports' => [],
+                    'key' => $valueKey,
+                ];
+                $aggregated[$reasonKey]['values'][$valueKey]['rows'] += $value['rows'];
+                $aggregated[$reasonKey]['values'][$valueKey]['imports'][$importId] = true;
             }
         }
 
@@ -167,17 +163,23 @@ final readonly class ImportQualityQuery
      */
     public function importIdsWithRejectReason(RejectReasonFilter $filter, ?int $hospitalId = null): array
     {
-        $sql = 'SELECT DISTINCT r.import_id FROM import_reject r INNER JOIN import i ON i.id = r.import_id
-            WHERE CAST(r.messages AS TEXT) LIKE :field';
+        // Imports whose raw data was removed keep their reasons as counts (#1574).
+        $sql = 'SELECT c.import_id FROM (
+                SELECT r.import_id, i.hospital_id FROM import_reject r INNER JOIN import i ON i.id = r.import_id
+                WHERE CAST(r.messages AS TEXT) LIKE :field
+                UNION
+                SELECT i.id, i.hospital_id FROM import i
+                WHERE i.raw_data_removed_at IS NOT NULL AND CAST(i.reject_reason_counts AS TEXT) LIKE :field
+            ) c';
         $parameters = ['field' => '%'.addcslashes($filter->field, '%_\\').'%'];
         $types = [];
         if (null !== $hospitalId) {
-            $sql .= ' AND i.hospital_id = :hospitalId';
+            $sql .= ' WHERE c.hospital_id = :hospitalId';
             $parameters['hospitalId'] = $hospitalId;
             $types['hospitalId'] = ParameterType::INTEGER;
         }
 
-        $candidates = array_map(intval(...), $this->connection->fetchFirstColumn($sql.' ORDER BY r.import_id DESC', $parameters, $types));
+        $candidates = array_map(intval(...), $this->connection->fetchFirstColumn($sql.' ORDER BY c.import_id DESC', $parameters, $types));
 
         return $this->matchingImportIds($candidates, $filter);
     }
@@ -189,22 +191,18 @@ final readonly class ImportQualityQuery
      */
     private function matchingImportIds(array $importIds, RejectReasonFilter $filter): array
     {
-        $matching = [];
-        foreach ($this->classifiedRejects($importIds) as [$importId, $reasons]) {
-            if (isset($matching[$importId])) {
-                continue;
-            }
+        $counts = $this->reasonCounts($importIds);
 
-            foreach ($reasons as $classified) {
-                if ($filter->matches($classified)) {
-                    $matching[$importId] = true;
+        return array_values(array_filter($importIds, static fn (int $id): bool => isset($counts[$id]) && $counts[$id]->matches($filter)));
+    }
 
-                    break;
-                }
-            }
-        }
-
-        return array_values(array_filter($importIds, static fn (int $id): bool => isset($matching[$id])));
+    /**
+     * Classified reject reasons of one import as counts, from its rejected rows; stored with the import when the
+     * raw data retention deletes those rows (#1574).
+     */
+    public function reasonCountsOfImport(int $importId): ImportRejectReasonCounts
+    {
+        return $this->reasonCounts([$importId])[$importId] ?? new ImportRejectReasonCounts();
     }
 
     /**
@@ -274,6 +272,43 @@ SQL;
         }
 
         return $rows;
+    }
+
+    /**
+     * Reject reason counts per import: stored ones for imports whose raw data was removed (#1574), counted from the
+     * rejected rows for all others. Imports without rejected rows are left out.
+     *
+     * @param list<int> $importIds
+     *
+     * @return array<int, ImportRejectReasonCounts>
+     */
+    private function reasonCounts(array $importIds): array
+    {
+        $counts = [];
+        $live = [];
+        foreach (array_chunk($importIds, self::IMPORT_CHUNK) as $chunk) {
+            $stored = $this->connection->fetchAllKeyValue(
+                'SELECT id, reject_reason_counts FROM import WHERE id IN (:ids) AND raw_data_removed_at IS NOT NULL',
+                ['ids' => $chunk],
+                ['ids' => ArrayParameterType::INTEGER],
+            );
+            foreach ($chunk as $importId) {
+                if (!\array_key_exists($importId, $stored)) {
+                    $live[] = $importId;
+
+                    continue;
+                }
+
+                $data = null === $stored[$importId] ? [] : json_decode((string) $stored[$importId], true, 512, JSON_THROW_ON_ERROR);
+                $counts[$importId] = ImportRejectReasonCounts::fromArray(\is_array($data) ? $data : []);
+            }
+        }
+
+        foreach ($this->classifiedRejects($live) as [$importId, $classified]) {
+            ($counts[$importId] ??= new ImportRejectReasonCounts())->addRow($classified);
+        }
+
+        return $counts;
     }
 
     /**

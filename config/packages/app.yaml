@@ -85,6 +85,11 @@ app:
     import:
         reject_writer: 'db'
         csv_reject_dir: 'var/import_rejects'
+        # Raw data retention (#1574, docs/05-operations/import-raw-data-retention.md): with auto_purge, source files
+        # and rejected rows are deleted retention_period (12M, 90D, 1Y, ...) after the upload. Off until v1.0.
+        raw_data_retention:
+            auto_purge: false
+            retention_period: 12M
     meta:
         copyright_start_year: 2025
         # The project recommends Uberspace for hosting (docs/05-operations/deployment.md). Set
@@ -187,6 +192,8 @@ app:
         encounter_cleanup:
             overdue_after_minutes: 1500
         import_cycle_check:
+            overdue_after_minutes: 1500
+        import_raw_data_retention:
             overdue_after_minutes: 1500
         import_pending_upload_purge:
             overdue_after_minutes: 120

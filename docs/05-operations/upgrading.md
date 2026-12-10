@@ -185,6 +185,13 @@ The new daily job `audit_connection_data_retention` (04:35, on `async_priority_l
 batches of 5,000 entries; this cannot be undone, so take the regular backup before the deploy if you still need
 those values. Nothing to run; the scheduler worker picks it up ([audit-log.md](audit-log.md#access-and-sensitive-data)).
 
+### Deploy: raw data retention of imports (#1574)
+
+The migration adds the nullable columns `import.raw_data_removed_at` and `import.reject_reason_counts`; it changes no
+data. The new daily job `import_raw_data_retention` is off (`app.import.raw_data_retention.auto_purge: false`) and only
+records `skip_reason: disabled`. Nothing to run now. Turn it on with v1.0 as described in
+[import-raw-data-retention.md](import-raw-data-retention.md#turning-it-on).
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed

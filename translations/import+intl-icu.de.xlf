@@ -781,6 +781,10 @@
         <source>label.import.filter.reject_reason</source>
         <target>Ablehnungsgrund</target>
       </trans-unit>
+      <trans-unit id="importRawDataRemoved01De" resname="import.raw_data.removed">
+        <source>import.raw_data.removed</source>
+        <target>Quelldatei und abgelehnte Zeilen am {date} entfernt (Aufbewahrung {unit, select, D {{amount, plural, one {# Tag} other {# Tage}}} W {{amount, plural, one {# Woche} other {# Wochen}}} Y {{amount, plural, one {# Jahr} other {# Jahre}}} other {{amount, plural, one {# Monat} other {# Monate}}}}).</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

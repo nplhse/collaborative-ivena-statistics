@@ -17,6 +17,7 @@ The project recommends [Uberspace](https://uberspace.de/) for hosting, and these
 | [transactional-mail.md](transactional-mail.md) | Guide | Mail transport, `APP_URL`, deliverability |
 | [backup-restore.md](backup-restore.md) | Guide | Database and file backups |
 | [hospital-data-removal.md](hospital-data-removal.md) | Runbook | Removing all data of a hospital, what it covers beyond the database (#1539) |
+| [import-raw-data-retention.md](import-raw-data-retention.md) | Runbook | Deleting source files and rejected rows of imports after 12 months from v1.0, and its switch (#1574) |
 | [observability-sentry.md](observability-sentry.md) | Guide | Sentry integration and monitoring |
 | [content-security-policy.md](content-security-policy.md) | Guide | CSP report-only, Sentry triage, beta checklist |
 | [health-check.md](health-check.md) | Reference | `GET /health` endpoint |
