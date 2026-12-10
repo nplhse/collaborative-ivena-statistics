@@ -1,0 +1,3 @@
+{# Review status of a raw indication as a badge, the same colour on every page (#1402). Expects `status` (IndicationRawReviewStatus). #}
+{% set variants = {needs_review: 'yellow', matched: 'green'} %}
+<twig:Badge :variant="variants[status.value] ?? 'secondary'" data-status="{{ status.value }}">{{ ('indication.review.status.' ~ status.value)|trans({}, 'allocation') }}</twig:Badge>
