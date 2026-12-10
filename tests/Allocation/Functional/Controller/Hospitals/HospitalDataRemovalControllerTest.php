@@ -151,6 +151,22 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
+    public function testASubmitFromAnOlderPageIsRefusedWhileARemovalRuns(): void
+    {
+        $admin = $this->admin();
+        $this->client->loginUser($admin);
+        $form = $this->client->request(Request::METHOD_GET, $this->url())->filter('form[name="hospital_data_removal"]')->form();
+        $form['hospital_data_removal[confirmName]'] = (string) $this->hospital->getName();
+        $runId = $this->pendingRun($this->owner);
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects($this->url());
+        self::assertSame([$runId], array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT id FROM hospital_data_removal_run')));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.messages', "A removal of this hospital's data is already running.");
+    }
+
     /** A run that was requested, but whose background job has not started. */
     private function pendingRun(User $requestedBy): int
     {

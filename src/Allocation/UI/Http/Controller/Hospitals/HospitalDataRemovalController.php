@@ -49,7 +49,8 @@ final class HospitalDataRemovalController extends AbstractController
             $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
         }
 
-        if ($form->isSubmitted() && $form->isValid() && !$hospital->isDataRemovalPending()) {
+        // A removal that started meanwhile (another tab) is refused by the remover.
+        if ($form->isSubmitted() && $form->isValid()) {
             /** @var array{confirmName: string} $data */
             $data = $form->getData();
             if (trim($data['confirmName']) !== trim($hospitalName)) {
