@@ -325,6 +325,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSame((string) $other, $option->attr('data-partner'));
         self::assertSame('confirm', $option->attr('data-plan'));
         self::assertCount(1, $option->filter('[data-test="encounter-review-features"]'));
+        // On phones the comparison stacks each feature over its values, so the points stay in view (#2426).
+        self::assertCount(1, $option->filter('table.comparison-table[data-test="encounter-review-features"]'));
 
         // "Link instead" with the alternative chosen: verdict wrong, A–W rejected, A–V confirmed, in one step. A–V is
         // stored with its agreement among A's candidates: 8 / (16 + 512 + 8) = 0.0149.
