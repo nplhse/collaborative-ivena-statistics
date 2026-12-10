@@ -85,11 +85,10 @@ app:
     import:
         reject_writer: 'db'
         csv_reject_dir: 'var/import_rejects'
-        # Raw data retention (#1574, docs/05-operations/import-raw-data-retention.md): source files and rejected rows
-        # are deleted `months` after the later of the upload and `since`. Off while `since` is null; set it to the
-        # v1.0 release date (Y-m-d) to turn it on.
+        # Raw data retention (#1574, docs/05-operations/import-raw-data-retention.md): with auto_purge, source files
+        # and rejected rows are deleted `months` after the upload. Off until v1.0.
         raw_data_retention:
-            since: ~
+            auto_purge: false
             months: 12
     meta:
         copyright_start_year: 2025

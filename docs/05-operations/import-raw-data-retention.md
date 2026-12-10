@@ -1,7 +1,7 @@
 # Raw data retention of imports
 
 Source files of imports and their rejected rows are raw data: they hold the IVENA free text and the case number in
-clear. The terms of use keep them for at most 12 months, counted from v1.0 (#1574). Processed allocations, closures
+clear. From v1.0 on, the terms of use keep them for at most 12 months (#1574). Processed allocations, closures
 and the statistics stay until the hospital leaves ([hospital-data-removal.md](hospital-data-removal.md)).
 
 ## What the job does
@@ -12,8 +12,7 @@ whose raw data is due and removes:
 - the source file (`import.file_path`) and the reject file (`import.reject_file_path`);
 - the rejected rows (`import_reject`).
 
-An import is due once the **later** of its upload (`import.created_at`) and the v1.0 release date (`since`) lies
-more than `months` months back. Imports with a pending or running run wait for the next day; a
+An import is due once its upload (`import.created_at`) lies more than `months` months back. Imports with a pending or running run wait for the next day; a
 pass takes at most 200 imports, so a long backlog is cleared over several days.
 
 What stays:
@@ -38,15 +37,15 @@ Both live in `config/packages/app.yaml` under `app.import.raw_data_retention`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `since` | `~` (null) | Release date of v1.0 (`Y-m-d`). The period counts from it at the earliest. While it is null, the job is off and only records `skip_reason: disabled` |
-| `months` | `12` | Months raw data is kept |
+| `auto_purge` | `false` | Lets the job delete. Off until v1.0; while off, the job only records `skip_reason: disabled` |
+| `months` | `12` | Months raw data is kept after the upload |
 
-Before v1.0 is `months` old the job records `skip_reason: not_due`; without due imports, `nothing_due`.
+Without due imports the job records `skip_reason: nothing_due`.
 
 ## Turning it on
 
-1. With v1.0, set `app.import.raw_data_retention.since` to its release date and deploy. Setting it back to `~` turns
-   the job off again.
+1. With v1.0, set `app.import.raw_data_retention.auto_purge: true` and deploy; `false` turns the job off again.
+   The first run removes the raw data of every import uploaded more than `months` months before.
 2. Make sure the regular backup ran: removed files and rows cannot be restored from the application.
 3. From then on the run at 04:45 removes what is due; follow it under the scheduler job runs
    (`import_raw_data_retention`).

@@ -38,9 +38,8 @@ use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Raw data retention of imports (#1574) with explicit dates: v1.0 on 2027-01-15, 12 months, "now" 2028-03-01 12:00.
- * The period counts from the later of the upload and v1.0, so every import uploaded before 2027-03-01 12:00 is due;
- * v1.0 itself was more than 12 months ago.
+ * Raw data retention of imports (#1574) with explicit dates: 12 months, "now" 2028-03-01 12:00, so every import
+ * uploaded before 2027-03-01 12:00 is due.
  */
 final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
 {
@@ -75,17 +74,17 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
 
     public function testOnlyRawDataOlderThanThePeriodGoesAndAllocationsAndCountsStay(): void
     {
-        $beforeV1 = $this->import('2026-06-01 10:00:00', rejects: 2);
+        $old = $this->import('2026-06-01 10:00:00', rejects: 2);
         $justDue = $this->import('2027-03-01 11:59:59', rejects: 1);
         $notYet = $this->import('2027-03-01 12:00:00', rejects: 1);
         $running = $this->import('2026-06-01 10:00:00', ImportStatus::RUNNING, rejects: 1);
-        $reasonsBefore = $this->qualityQuery()->reasonCountsOfImport($beforeV1)->toArray();
+        $reasonsBefore = $this->qualityQuery()->reasonCountsOfImport($old)->toArray();
 
         $result = $this->retention()->run();
 
         self::assertSame(['imports' => 2, 'files_deleted' => 4, 'reject_rows_deleted' => 3], $result->metrics());
-        self::assertSame([$beforeV1, $justDue], $result->importIds);
-        foreach ([$beforeV1, $justDue] as $removed) {
+        self::assertSame([$old, $justDue], $result->importIds);
+        foreach ([$old, $justDue] as $removed) {
             self::assertSame([0, false, false, self::NOW], $this->rawState($removed), 'import '.$removed.' lost its raw data');
         }
         foreach ([$notYet, $running] as $kept) {
@@ -95,10 +94,10 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame(4, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM allocation'), 'allocations stay');
         self::assertSame(
             ['row_count' => 3, 'rows_passed' => 1, 'rows_rejected' => 2],
-            $this->connection()->fetchAssociative('SELECT row_count, rows_passed, rows_rejected FROM import WHERE id = ?', [$beforeV1]),
+            $this->connection()->fetchAssociative('SELECT row_count, rows_passed, rows_rejected FROM import WHERE id = ?', [$old]),
             'the import keeps its counts',
         );
-        self::assertSame($reasonsBefore, $this->qualityQuery()->reasonCountsOfImport($beforeV1)->toArray(), 'the reject reasons stay as counts');
+        self::assertSame($reasonsBefore, $this->qualityQuery()->reasonCountsOfImport($old)->toArray(), 'the reject reasons stay as counts');
         self::assertSame(
             ['months' => 12, 'imports' => 2, 'files' => 4, 'reject_rows_deleted' => 3],
             array_intersect_key($this->intentMetadata(), ['months' => true, 'imports' => true, 'files' => true, 'reject_rows_deleted' => true]),
@@ -106,14 +105,11 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame('nothing_due', $this->retention()->run()->skipReason, 'a second pass finds nothing');
     }
 
-    public function testNothingIsRemovedWithoutTheReleaseDateOrBeforeThePeriodHasPassed(): void
+    public function testNothingIsRemovedWithoutAutoPurge(): void
     {
         $import = $this->import('2026-06-01 10:00:00', rejects: 1);
 
-        self::assertSame('disabled', $this->retention(since: null)->run()->skipReason);
-        self::assertSame('disabled', $this->retention(since: 'v1.0')->run()->skipReason, 'a value that is no date keeps it off');
-        // v1.0 on 2027-03-02 is less than 12 months before "now", so even old uploads wait.
-        self::assertSame('not_due', $this->retention(since: '2027-03-02')->run()->skipReason);
+        self::assertSame('disabled', $this->retention(autoPurge: false)->run()->skipReason);
         self::assertSame([1, true, true, null], $this->rawState($import));
     }
 
@@ -125,7 +121,7 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame([1, true, true, null], $this->rawState($import));
     }
 
-    public function testTheScheduledJobSkipsWhileNoReleaseDateIsSetByDefault(): void
+    public function testTheScheduledJobSkipsWhileAutoPurgeIsOffByDefault(): void
     {
         $import = $this->import('2026-06-01 10:00:00', rejects: 1);
 
@@ -134,7 +130,7 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame([1, true, true, null], $this->rawState($import));
     }
 
-    private function retention(?string $since = '2027-01-15'): ImportRawDataRetention
+    private function retention(bool $autoPurge = true): ImportRawDataRetention
     {
         $container = self::getContainer();
 
@@ -146,7 +142,7 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
             $container->get(ImportFileStorage::class),
             $container->get(AuditContext::class),
             $container->get(ClockInterface::class),
-            $since,
+            $autoPurge,
             12,
         );
     }

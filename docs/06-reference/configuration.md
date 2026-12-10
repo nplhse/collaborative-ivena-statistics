@@ -109,8 +109,8 @@ Custom app settings in `config/packages/app.yaml` (via `AppExtension`):
 | `app.blog.title` / `app.blog.description` | — | Blog metadata |
 | `app.import.reject_writer` | `db` | Reject persistence: `db` or `csv` |
 | `app.import.csv_reject_dir` | `var/import_rejects` | CSV reject output directory |
-| `app.import.raw_data_retention.since` | `~` | v1.0 release date (`Y-m-d`) the raw data retention of imports counts from; null keeps the daily job off (#1574) |
-| `app.import.raw_data_retention.months` | `12` | Months source files and rejected rows are kept, counted from the later of the upload and `since` |
+| `app.import.raw_data_retention.auto_purge` | `false` | Lets the daily job delete source files and rejected rows of imports after the retention period; off until v1.0 (#1574) |
+| `app.import.raw_data_retention.months` | `12` | Months source files and rejected rows are kept after the upload |
 | `app.import.cycle.*` | `factor` 3, `delay_factor` 1.5, `floor_days` 7, `minimum_days` 30, `minimum_imports` 4, `history_months` 12; `rhythms.monthly` 30/45/90, `rhythms.quarterly` 91/120/182, `rhythms.yearly` 365/425/545 days (expected/delayed/overdue) | Overdue check of allocation uploads per hospital ([upload cycle check](../04-features/import/import-pipeline.md#upload-cycle-check)) |
 | `app.encounter.data_prep.min_version` | `1.0.0` | Lowest data preparation tool version whose encounter files are accepted; older files are rejected as a whole ([encounter import](../04-features/encounter/README.md#import)) |
 | `app.security.account_lock.enabled` | `false` | Locks sign-in with password and login link for three hours after 20 wrong passwords per hour and account, and tells the owner (#1762). Off, reaching the threshold is only logged as `security.login.account_lock_threshold_reached`. On in test. See [authentication.md](../04-features/user/authentication.md#account-lock) |

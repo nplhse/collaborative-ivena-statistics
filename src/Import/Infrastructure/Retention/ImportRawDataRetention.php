@@ -20,8 +20,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Removes the raw data of imports after the retention period (#1574): the source file, the reject file and the
  * rejected rows. The import with its counts, its allocations and the statistics stay.
  *
- * - The period counts from the later of the upload (`import.created_at`) and `since`, the v1.0 release date: an
- *   import's raw data goes once both are more than `months` months ago. While `since` is null the job is off.
+ * - An import's raw data goes once its upload (`import.created_at`) is more than `months` months ago, and only
+ *   while `auto_purge` is on; it is off until v1.0.
  * - Before the rejected rows go, their classified reasons are stored with the import as counts, so the import
  *   quality page stays the same. Rows and counts change in one transaction; files are deleted after it.
  * - Imports with a pending or running run are left for the next pass; a pass takes at most `BATCH` imports.
@@ -33,7 +33,6 @@ final readonly class ImportRawDataRetention
     public const string INTENT = 'import.raw_data.retention_deleted';
 
     public const string SKIP_DISABLED = 'disabled';
-    public const string SKIP_NOT_DUE = 'not_due';
     public const string SKIP_NOTHING_DUE = 'nothing_due';
 
     public const int BATCH = 200;
@@ -47,8 +46,8 @@ final readonly class ImportRawDataRetention
         private ImportFileStorage $fileStorage,
         private AuditContext $auditContext,
         private ClockInterface $clock,
-        #[Autowire(param: 'app.import.raw_data_retention.since')]
-        private ?string $since,
+        #[Autowire(param: 'app.import.raw_data_retention.auto_purge')]
+        private bool $autoPurge,
         #[Autowire(param: 'app.import.raw_data_retention.months')]
         private int $months,
     ) {
@@ -61,15 +60,11 @@ final readonly class ImportRawDataRetention
 
     public function run(bool $dryRun = false): ImportRawDataRetentionResult
     {
-        $start = null === $this->since ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', trim($this->since), $this->clock->now()->getTimezone());
-        if (false === $start) {
+        if (!$this->autoPurge) {
             return ImportRawDataRetentionResult::skipped(self::SKIP_DISABLED);
         }
 
         $cutoff = $this->clock->now()->modify(\sprintf('-%d months', $this->months));
-        if ($start >= $cutoff) {
-            return ImportRawDataRetentionResult::skipped(self::SKIP_NOT_DUE);
-        }
 
         /** @var list<int|string> $ids */
         $ids = $this->connection->fetchFirstColumn(
