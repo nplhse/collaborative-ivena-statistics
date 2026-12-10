@@ -98,6 +98,12 @@ final class MatchValidationControllerTest extends WebTestCase
         $crawler = $this->client->request(Request::METHOD_GET, $this->validationUrl().'?from=2026-10-01&to=2026-10-31');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="encounter-validation-samples"]', 'No sample drawn yet');
+        // Drawing is the page's primary action and has its own page; the period carries over (#1402).
+        $draw = $crawler->filter('.page-header__primary [data-test="encounter-validation-draw"]');
+        self::assertSame($this->validationUrl().'/new?from=2026-10-01&to=2026-10-31', $draw->attr('href'));
+        $crawler = $this->client->click($draw->link());
+        self::assertResponseIsSuccessful();
+        self::assertSame('2026-10-01', $crawler->filter('#validation_sample_from')->attr('value'));
 
         // One case per stratum and band: the second allocation without link is not drawn.
         $form = $crawler->selectButton('Draw sample')->form(['validation_sample[sample_size]' => '1']);
@@ -114,7 +120,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSame(['0 of 1 judged', '1 in period'], $this->reportCells($crawler, 'report-proposal-0.70–0.90', ['progress', 'population']));
         self::assertSame(['0 of 1 judged', '2 in period'], $this->reportCells($crawler, 'report-unlinked_allocation', ['progress', 'population']));
         self::assertSame(['0 of 1 judged', '1 in period'], $this->reportCells($crawler, 'report-unlinked_visit', ['progress', 'population']));
-        self::assertCount(4, $crawler->filter('[data-test="encounter-validation-item"]'));
+        // The cases of the new sample, in a DataTable (#1402).
+        self::assertCount(4, $crawler->filter('[data-test="encounter-validation-items"] [data-testid="encounter-validation-item"]'));
         // Drawing changes no link.
         self::assertSame($before, $this->matchRows($this->hospital));
         // The data pool of the validation counts the sample: 1 sample, 4 cases, 0 judged, 4 open, drawn today.
@@ -195,11 +202,11 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSame('1 of 1 judged', trim($automatic->filter('[data-test="report-judged"]')->text()));
         self::assertSame('1 correct · 0 wrong, other visit · 0 wrong, no partner', trim($automatic->filter('[data-test="report-counts"]')->text()));
         self::assertSame('0 missed · 1 no partner', trim($combined->filter('[data-test="report-unlinked_visit"] [data-test="report-counts"]')->text()));
-        // Samples and reports left; status, the new sample and the related tools right, the status on top.
+        // Samples and reports left; status and related tools right, the status on top.
         self::assertCount(1, $crawler->filter('.col-lg-8 [data-test="encounter-validation-samples"]'));
         self::assertCount(1, $crawler->filter('.col-lg-8 [data-test="encounter-validation-combined"]'));
         self::assertSame(
-            ['encounter-validation-status', 'encounter-validation-new', 'encounter-validation-related-tools'],
+            ['encounter-validation-status', 'encounter-validation-related-tools'],
             $crawler->filter('.col-lg-4 > .d-flex > [data-test]')->each(static fn (Crawler $card): string => (string) $card->attr('data-test')),
         );
         self::assertStringEndsWith('4', trim($crawler->filter('[data-test="encounter-validation-status-judged"]')->text()));

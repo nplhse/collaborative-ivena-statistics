@@ -11,6 +11,11 @@
                 { label: hospital.name }
             ]" />
         </twig:block>
+        <twig:block name="primaryActions">
+            <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_new', {id: hospital.id}|merge(app.request.query.all|filter((value, key) => key in ['from', 'to']))) }}" data-test="encounter-validation-draw">
+                <twig:ux:icon name="tabler:plus" class="w-3 h-3 me-1" />{{ 'encounter.validation.form.draw'|trans({}, 'encounter') }}
+            </a>
+        </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
@@ -74,22 +79,6 @@
                     empty_text: 'encounter.validation.pool.no_samples'|trans({}, d),
                     test_id: 'encounter-validation-status',
                 }) }}
-
-                <div class="card" data-test="encounter-validation-new">
-                    <div class="card-header">
-                        <h3 class="card-title">{{ 'encounter.validation.new_title'|trans({}, d) }}</h3>
-                    </div>
-                    <div class="card-body">
-                        <p class="small text-secondary" data-test="encounter-validation-intro">{{ 'encounter.validation.intro'|trans({}, d) }}</p>
-                        {{ form_start(form) }}
-                        {{ form_errors(form) }}
-                        {{ form_row(form.from) }}
-                        {{ form_row(form.to, {help: 'encounter.validation.form.to_help'|trans({days: max_days}, d)}) }}
-                        {{ form_row(form.sample_size) }}
-                        {{ form_row(form.draw, {attr: {class: 'btn btn-primary'}}) }}
-                        {{ form_end(form) }}
-                    </div>
-                </div>
 
                 {{ include('@Shared/tools/_related_tools.html.twig', {tools: related_tools, test_id: 'encounter-validation-related-tools'}) }}
             </div>

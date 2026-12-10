@@ -2189,6 +2189,10 @@
         <source>encounter.validation.new_title</source>
         <target>New sample</target>
       </trans-unit>
+      <trans-unit id="Enc90BA0E8D" resname="encounter.validation.new_about">
+        <source>encounter.validation.new_about</source>
+        <target>About a sample</target>
+      </trans-unit>
       <trans-unit id="Enc0EB8F655" resname="encounter.validation.form.from">
         <source>encounter.validation.form.from</source>
         <target>From</target>

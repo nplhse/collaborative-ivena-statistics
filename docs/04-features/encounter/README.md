@@ -912,7 +912,11 @@ linked from the review overview and from the entry page `/tools/encounter-review
 lists the samples and the judged and open cases of each reviewable hospital (#1402); access as the review
 (beta role + encounter grant `REVIEW`, or `ROLE_ADMIN`). The hospital page has two columns (#1402): left the
 samples (DataTable) and the two reports below; right the overall status (donut of judged and open cases of all
-samples, the same counts as the hospital's row in the data pool), the form for a new sample and the related tools.
+samples, the same counts as the hospital's row in the data pool) and the related tools. Drawing a sample is the
+page's primary action and has its own page (`/tools/encounter-review/{hospital}/validation/new`, route
+`app_tools_encounter_validation_new`; a `from`/`to` query carries over as the default period); after drawing, the
+new sample opens. The sample page lists its cases in a DataTable (position, stratum with band and score, case,
+verdict) next to its summary.
 
 **Sample** (`MatchValidator::draw()`, populations from `ValidationSampleQuery`): for a period (whole days,
 at most 92, period rules as in the review) up to *n* cases per cell (default 20,

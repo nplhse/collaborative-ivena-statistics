@@ -31,52 +31,25 @@
     <div class="row row-cards">
         {# Cases on the left, the summary on the right; on small screens the summary follows the cases. #}
         <div class="col-lg-8">
-            <div class="card" data-test="encounter-validation-items">
-                <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.validation.items_title'|trans({count: items|length}, 'encounter') }}</h3>
-                </div>
-                {% if items is empty %}
-                    <div class="card-body">
-                        <twig:EmptyState :title="'encounter.validation.no_items'|trans({}, 'encounter')" icon="tabler:inbox" />
-                    </div>
-                {% else %}
-                    <div class="table-responsive">
-                        <table class="table card-table table-vcenter">
-                            <thead>
-                                <tr>
-                                    <th class="w-1">#</th>
-                                    <th>{{ 'encounter.validation.report.stratum'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.report.band'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.column.case'|trans({}, 'encounter') }}</th>
-                                    <th>{{ 'encounter.validation.column.verdict'|trans({}, 'encounter') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in items %}
-                                    <tr data-test="encounter-validation-item" data-stratum="{{ item.stratum.value }}">
-                                        <td class="text-secondary">{{ item.position }}</td>
-                                        <td>{{ ('encounter.validation.stratum.' ~ item.stratum.value)|trans({}, 'encounter') }}</td>
-                                        <td class="text-nowrap">{{ item.band ?? '–' }}{% if item.score is not null %} <span class="text-secondary small">({{ item.score|format_number({fraction_digit: 2}) }})</span>{% endif %}</td>
-                                        <td>
-                                            <a href="{{ path('app_tools_encounter_validation_item', {id: hospital.id, sampleId: sample.id, itemId: item.id}) }}" data-test="encounter-validation-item-link">
-                                                {% if item.allocation %}{{ 'encounter.validation.allocation_ref'|trans({id: item.allocation.id}, 'encounter') }}{% endif %}
-                                                {% if item.allocation and item.encounter %} · {% endif %}
-                                                {% if item.encounter %}{{ 'encounter.review.visit'|trans({id: item.encounter.id}, 'encounter') }}{% endif %}
-                                            </a>
-                                        </td>
-                                        <td data-test="encounter-validation-item-verdict">
-                                            {% if item.verdict %}
-                                                <twig:Badge :variant="{correct: 'green', missed: 'orange', wrong: 'red', no_partner: 'green', unclear: 'secondary'}[item.verdict.value]">{{ ('encounter.validation.verdict.' ~ item.verdict.value)|trans({}, 'encounter') }}</twig:Badge>
-                                            {% else %}
-                                                <span class="text-secondary">{{ 'encounter.validation.verdict_open'|trans({}, 'encounter') }}</span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
+            <div data-test="encounter-validation-items">
+                <twig:DataTable
+                    :title="'encounter.validation.items_title'|trans({count: item_count}, 'encounter')"
+                    mobileLayout="cards"
+                    mobilePrimaryColumn="case"
+                    mobileBreakpoint="sm"
+                    :paginator="items"
+                    paginationRoute="app_tools_encounter_validation_sample"
+                    :columns="[
+                        {key: 'position', type: 'custom', label: '#', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'stratum', type: 'custom', label: 'encounter.validation.report.stratum', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'case', type: 'custom', label: 'encounter.validation.column.case', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                        {key: 'verdict', type: 'custom', label: 'encounter.validation.column.verdict', labelDomain: 'encounter', cellTemplate: '@EdVisit/validation/_item_cell.html.twig'},
+                    ]"
+                    :cellContext="{hospital_id: hospital.id, sample_id: sample.id}"
+                    rowTestId="encounter-validation-item"
+                    :emptyTitle="'encounter.validation.no_items'|trans({}, 'encounter')"
+                    emptyIcon="tabler:inbox"
+                />
             </div>
         </div>
         <div class="col-lg-4">

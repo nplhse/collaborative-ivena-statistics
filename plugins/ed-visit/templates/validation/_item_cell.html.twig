@@ -1,0 +1,24 @@
+{# Cells of the case list of a validation sample (#1402). `row` is a MatchValidationItem; `context` carries hospital_id and sample_id. #}
+{% set d = 'encounter' %}
+{% if column.key == 'position' %}
+    <span class="text-secondary">{{ row.position }}</span>
+{% elseif column.key == 'stratum' %}
+    <span data-stratum="{{ row.stratum.value }}">{{ ('encounter.validation.stratum.' ~ row.stratum.value)|trans({}, d) }}</span>
+    {% if row.band %}
+        <span class="d-block text-secondary small text-nowrap">{{ 'encounter.validation.summary.band'|trans({band: row.band}, d) }}{% if row.score is not null %} · {{ row.score|format_number({fraction_digit: 2}) }}{% endif %}</span>
+    {% endif %}
+{% elseif column.key == 'case' %}
+    <a href="{{ path('app_tools_encounter_validation_item', {id: context.hospital_id, sampleId: context.sample_id, itemId: row.id}) }}" data-test="encounter-validation-item-link">
+        {% if row.allocation %}{{ 'encounter.validation.allocation_ref'|trans({id: row.allocation.id}, d) }}{% endif %}
+        {% if row.allocation and row.encounter %} · {% endif %}
+        {% if row.encounter %}{{ 'encounter.review.visit'|trans({id: row.encounter.id}, d) }}{% endif %}
+    </a>
+{% elseif column.key == 'verdict' %}
+    <span data-test="encounter-validation-item-verdict">
+        {% if row.verdict %}
+            <twig:Badge :variant="{correct: 'green', missed: 'orange', wrong: 'red', no_partner: 'green', unclear: 'secondary'}[row.verdict.value]">{{ ('encounter.validation.verdict.' ~ row.verdict.value)|trans({}, d) }}</twig:Badge>
+        {% else %}
+            <span class="text-secondary">{{ 'encounter.validation.verdict_open'|trans({}, d) }}</span>
+        {% endif %}
+    </span>
+{% endif %}
