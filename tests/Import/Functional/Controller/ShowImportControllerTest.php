@@ -141,6 +141,24 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-testid="import-data-coverage-fallback"]');
     }
 
+    public function testImportWithRemovedRawDataSaysWhenAndWhy(): void
+    {
+        $client = self::createClient();
+        [$owner, $importId] = $this->createImportWithRelations(status: ImportStatus::COMPLETED);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $import = $em->find(Import::class, $importId);
+        self::assertInstanceOf(Import::class, $import);
+        $import->markRawDataRemoved(new \DateTimeImmutable('2028-03-01 04:45:00'), ['reasons' => [], 'values' => []]);
+        $em->flush();
+
+        $client->loginUser($owner);
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="import-raw-data-removed"]', 'were removed on Mar 1, 2028: raw data is kept for at most 12 months');
+        self::assertSelectorNotExists('[data-testid="import-source-file-missing"]');
+    }
+
     public function testForeignImportIsNotAccessible(): void
     {
         $client = self::createClient();

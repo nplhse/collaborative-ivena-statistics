@@ -781,6 +781,10 @@
         <source>label.import.filter.reject_reason</source>
         <target>Ablehnungsgrund</target>
       </trans-unit>
+      <trans-unit id="importRawDataRemoved01De" resname="import.raw_data.removed">
+        <source>import.raw_data.removed</source>
+        <target>Quelldatei und abgelehnte Zeilen wurden am {date} entfernt: Rohdaten werden höchstens {months} Monate aufbewahrt. Der Import, seine Zahlen und seine Zuweisungen bleiben; er lässt sich aber nicht mehr herunterladen oder erneut verarbeiten.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

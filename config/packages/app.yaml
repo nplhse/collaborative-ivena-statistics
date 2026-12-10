@@ -10,6 +10,8 @@ parameters:
     # written in German first.
     env(APP_CONTENT_DEFAULT_LOCALE): 'en'
     env(APP_UBERSPACE_CREDIT): 'true'
+    env(IMPORT_RAW_DATA_RETENTION_ENABLED): 'false'
+    env(IMPORT_RAW_DATA_RETENTION_FROM): ''
     # Version of the terms of use; empty: nobody is asked at login.
     env(APP_TERMS_VERSION): ''
 
@@ -85,6 +87,13 @@ app:
     import:
         reject_writer: 'db'
         csv_reject_dir: 'var/import_rejects'
+        # Raw data retention (#1574, docs/05-operations/import-raw-data-retention.md): source files and rejected rows
+        # are deleted this many months after the later of the import and the v1.0 release date. Off until the release
+        # candidate; IMPORT_RAW_DATA_RETENTION_ENABLED=false turns it off again at any time.
+        raw_data_retention:
+            enabled: '%env(bool:IMPORT_RAW_DATA_RETENTION_ENABLED)%'
+            months: 12
+            counted_from: '%env(IMPORT_RAW_DATA_RETENTION_FROM)%'
     meta:
         copyright_start_year: 2025
         # The project recommends Uberspace for hosting (docs/05-operations/deployment.md). Set
@@ -187,6 +196,8 @@ app:
         encounter_cleanup:
             overdue_after_minutes: 1500
         import_cycle_check:
+            overdue_after_minutes: 1500
+        import_raw_data_retention:
             overdue_after_minutes: 1500
         import_pending_upload_purge:
             overdue_after_minutes: 120

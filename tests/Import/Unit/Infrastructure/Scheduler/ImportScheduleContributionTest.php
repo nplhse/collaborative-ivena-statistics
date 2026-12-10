@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Unit\Infrastructure\Scheduler;
 
 use App\Import\Application\Message\CheckImportCyclesMessage;
+use App\Import\Application\Message\DeleteExpiredImportRawDataMessage;
 use App\Import\Application\Message\PurgePendingImportUploadsMessage;
 use App\Import\Infrastructure\Scheduler\ImportScheduleContribution;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -13,13 +14,13 @@ use Symfony\Component\Scheduler\Generator\MessageContext;
 
 final class ImportScheduleContributionTest extends TestCase
 {
-    public function testContributesTwoRecurringMessages(): void
+    public function testContributesThreeRecurringMessages(): void
     {
         $contribution = new ImportScheduleContribution();
 
         $messages = $contribution->recurringMessages();
 
-        self::assertCount(2, $messages);
+        self::assertCount(3, $messages);
     }
 
     #[DataProvider('triggerProvider')]
@@ -57,6 +58,7 @@ final class ImportScheduleContributionTest extends TestCase
     {
         yield 'pending upload purge hourly at :25' => [0, '25 * * * *', '2026-10-25 12:25 +01:00'];
         yield 'cycle check daily at 06:15' => [1, '15 6 * * *', '2026-10-26 06:15 +01:00'];
+        yield 'raw data retention daily at 04:45' => [2, '45 4 * * *', '2026-10-26 04:45 +01:00'];
     }
 
     /**
@@ -66,6 +68,7 @@ final class ImportScheduleContributionTest extends TestCase
     {
         yield 'pending upload purge' => [0, PurgePendingImportUploadsMessage::class];
         yield 'cycle check' => [1, CheckImportCyclesMessage::class];
+        yield 'raw data retention' => [2, DeleteExpiredImportRawDataMessage::class];
     }
 
     public function testRecordsBothJobsUnderTheirJobRunNames(): void
@@ -77,6 +80,7 @@ final class ImportScheduleContributionTest extends TestCase
         self::assertSame([
             PurgePendingImportUploadsMessage::class => 'import_pending_upload_purge',
             CheckImportCyclesMessage::class => 'import_cycle_check',
+            DeleteExpiredImportRawDataMessage::class => 'import_raw_data_retention',
         ], $jobs);
     }
 }

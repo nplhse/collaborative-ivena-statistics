@@ -781,6 +781,10 @@
         <source>label.import.filter.reject_reason</source>
         <target>Rejection reason</target>
       </trans-unit>
+      <trans-unit id="importRawDataRemoved01" resname="import.raw_data.removed">
+        <source>import.raw_data.removed</source>
+        <target>The source file and the rejected rows were removed on {date}: raw data is kept for at most {months} months. The import, its counts and its allocations stay; it can no longer be downloaded or processed again.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

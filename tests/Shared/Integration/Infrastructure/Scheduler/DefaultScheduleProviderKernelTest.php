@@ -13,6 +13,7 @@ use App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage;
 use App\Feedback\Application\Message\PurgeQuarantinedFeedbackMessage;
 use App\Feedback\Application\Message\SendFeedbackQuarantineSummaryMessage;
 use App\Import\Application\Message\CheckImportCyclesMessage;
+use App\Import\Application\Message\DeleteExpiredImportRawDataMessage;
 use App\Import\Application\Message\PurgePendingImportUploadsMessage;
 use App\Kpi\Application\Message\GenerateDailyKpisMessage;
 use App\Notification\Application\Message\CleanUpNotificationsMessage;
@@ -62,6 +63,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 PurgeQuarantinedFeedbackMessage::class,
                 PurgePendingImportUploadsMessage::class,
                 CheckImportCyclesMessage::class,
+                DeleteExpiredImportRawDataMessage::class,
                 CheckMediaIntegrityMessage::class,
                 CleanUpReactionsMessage::class,
                 AggregateLoginFailuresMessage::class,
