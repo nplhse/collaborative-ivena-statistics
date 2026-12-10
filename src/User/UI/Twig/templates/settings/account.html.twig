@@ -74,7 +74,7 @@
                                     {% endif %}
                                 </div>
 
-                                <div class="card-body flex-grow-1" data-testid="settings-section-language">
+                                <div class="card-body" data-testid="settings-section-language">
                                     <h3 class="card-title">{{ 'label.settings.language'|trans({}, 'user') }}</h3>
                                     <p class="card-subtitle">{{ 'help.settings.language'|trans({}, 'user') }}</p>
                                     {{ form_start(localeForm, {attr: {id: 'settings-locale-form'}}) }}
@@ -87,6 +87,12 @@
                                             </div>
                                         </div>
                                     {{ form_end(localeForm) }}
+                                </div>
+
+                                <div class="card-body flex-grow-1" data-testid="settings-section-delete-account">
+                                    <h3 class="card-title text-danger">{{ 'account_deletion.title'|trans({}, 'user') }}</h3>
+                                    <p class="card-subtitle">{{ 'account_deletion.section.text'|trans({}, 'user') }}</p>
+                                    <a class="btn btn-outline-danger" href="{{ path('app_settings_account_delete') }}">{{ 'account_deletion.section.action'|trans({}, 'user') }}</a>
                                 </div>
                             </div>
                         </div>

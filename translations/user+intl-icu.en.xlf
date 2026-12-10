@@ -1081,6 +1081,110 @@
         <source>user.deleted_user</source>
         <target>Deleted user</target>
       </trans-unit>
+      <trans-unit id="userAccountDeletion01" resname="account_deletion.title">
+        <source>account_deletion.title</source>
+        <target>Delete account</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion02" resname="account_deletion.section.text">
+        <source>account_deletion.section.text</source>
+        <target>Remove your account and your personal data from this platform. This cannot be undone.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion03" resname="account_deletion.section.action">
+        <source>account_deletion.section.action</source>
+        <target>Delete account…</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion04" resname="account_deletion.irreversible.title">
+        <source>account_deletion.irreversible.title</source>
+        <target>This cannot be undone</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion05" resname="account_deletion.irreversible.text">
+        <source>account_deletion.irreversible.text</source>
+        <target>Your account is removed at once. You are signed out and cannot sign in with it again. Nobody can restore it.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion06" resname="account_deletion.removed.title">
+        <source>account_deletion.removed.title</source>
+        <target>What is removed</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion07" resname="account_deletion.removed.identity">
+        <source>account_deletion.removed.identity</source>
+        <target>Your username, e-mail address and display name.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion08" resname="account_deletion.removed.sign_in">
+        <source>account_deletion.removed.sign_in</source>
+        <target>Your password, login links, two-factor authentication and all sessions.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion09" resname="account_deletion.removed.state">
+        <source>account_deletion.removed.state</source>
+        <target>Your settings, notifications, favourites, saved views and other personal settings.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion10" resname="account_deletion.removed.requests">
+        <source>account_deletion.removed.requests</source>
+        <target>Open requests: data extract requests are withdrawn, open hospital assignment requests are deleted, hospital access you were granted ends.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion11" resname="account_deletion.kept.title">
+        <source>account_deletion.kept.title</source>
+        <target>What stays</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion12" resname="account_deletion.kept.hospital_data">
+        <source>account_deletion.kept.hospital_data</source>
+        <target>Data you uploaded or edited for a hospital, such as imports. It belongs to the hospital.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion13" resname="account_deletion.kept.contributions">
+        <source>account_deletion.kept.contributions</source>
+        <target>Comments, posts and decided requests. They show “Deleted user” instead of your name.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion14" resname="account_deletion.kept.audit">
+        <source>account_deletion.kept.audit</source>
+        <target>The audit log of the platform, without your name, e-mail address or connection data.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion15" resname="account_deletion.field.code">
+        <source>account_deletion.field.code</source>
+        <target>Two-factor code</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion16" resname="account_deletion.field.code_help">
+        <source>account_deletion.field.code_help</source>
+        <target>A code from your authenticator app or one of your backup codes.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion17" resname="account_deletion.field.confirm_username">
+        <source>account_deletion.field.confirm_username</source>
+        <target>Type your username {username} to confirm</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion18" resname="account_deletion.submit">
+        <source>account_deletion.submit</source>
+        <target>Delete my account</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion19" resname="account_deletion.error.password">
+        <source>account_deletion.error.password</source>
+        <target>The password is not correct.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion20" resname="account_deletion.error.code">
+        <source>account_deletion.error.code</source>
+        <target>The code is not correct.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion21" resname="account_deletion.error.username">
+        <source>account_deletion.error.username</source>
+        <target>The username does not match.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion22" resname="account_deletion.error.too_many_attempts">
+        <source>account_deletion.error.too_many_attempts</source>
+        <target>Too many attempts. Please try again in 15 minutes.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion23" resname="account_deletion.refused.hospital_owner">
+        <source>account_deletion.refused.hospital_owner</source>
+        <target>You are the responsible person of a hospital. Another account must take over this role before you can delete your account. Please contact an administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion24" resname="account_deletion.refused.last_administrator">
+        <source>account_deletion.refused.last_administrator</source>
+        <target>You are the last administrator. Make another account an administrator before you delete your account.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion25" resname="flash.settings.account_deletion.done">
+        <source>flash.settings.account_deletion.done</source>
+        <target>Your account was deleted.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion26" resname="flash.settings.account_deletion.failed">
+        <source>flash.settings.account_deletion.failed</source>
+        <target>Your account could not be deleted. Nothing was changed. Please try again later or contact an administrator.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

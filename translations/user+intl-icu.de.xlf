@@ -1081,6 +1081,110 @@
         <source>user.deleted_user</source>
         <target>Gelöschter Benutzer</target>
       </trans-unit>
+      <trans-unit id="userAccountDeletion01De" resname="account_deletion.title">
+        <source>account_deletion.title</source>
+        <target>Konto löschen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion02De" resname="account_deletion.section.text">
+        <source>account_deletion.section.text</source>
+        <target>Entfernen Sie Ihr Konto und Ihre personenbezogenen Daten von dieser Plattform. Das lässt sich nicht rückgängig machen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion03De" resname="account_deletion.section.action">
+        <source>account_deletion.section.action</source>
+        <target>Konto löschen …</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion04De" resname="account_deletion.irreversible.title">
+        <source>account_deletion.irreversible.title</source>
+        <target>Das lässt sich nicht rückgängig machen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion05De" resname="account_deletion.irreversible.text">
+        <source>account_deletion.irreversible.text</source>
+        <target>Ihr Konto wird sofort entfernt. Sie werden abgemeldet und können sich damit nicht mehr anmelden. Niemand kann es wiederherstellen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion06De" resname="account_deletion.removed.title">
+        <source>account_deletion.removed.title</source>
+        <target>Was entfernt wird</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion07De" resname="account_deletion.removed.identity">
+        <source>account_deletion.removed.identity</source>
+        <target>Ihr Benutzername, Ihre E-Mail-Adresse und Ihr Anzeigename.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion08De" resname="account_deletion.removed.sign_in">
+        <source>account_deletion.removed.sign_in</source>
+        <target>Ihr Passwort, Anmeldelinks, die Zwei-Faktor-Authentifizierung und alle Sitzungen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion09De" resname="account_deletion.removed.state">
+        <source>account_deletion.removed.state</source>
+        <target>Ihre Einstellungen, Benachrichtigungen, Favoriten, gespeicherten Ansichten und andere persönliche Einstellungen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion10De" resname="account_deletion.removed.requests">
+        <source>account_deletion.removed.requests</source>
+        <target>Offene Anträge: Datenauszugsanträge werden zurückgezogen, offene Zuordnungsanfragen an Krankenhäuser gelöscht, erteilte Krankenhauszugriffe beendet.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion11De" resname="account_deletion.kept.title">
+        <source>account_deletion.kept.title</source>
+        <target>Was bleibt</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion12De" resname="account_deletion.kept.hospital_data">
+        <source>account_deletion.kept.hospital_data</source>
+        <target>Daten, die Sie für ein Krankenhaus hochgeladen oder bearbeitet haben, etwa Importe. Sie gehören dem Krankenhaus.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion13De" resname="account_deletion.kept.contributions">
+        <source>account_deletion.kept.contributions</source>
+        <target>Kommentare, Beiträge und entschiedene Anträge. Sie zeigen „Gelöschter Benutzer“ statt Ihres Namens.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion14De" resname="account_deletion.kept.audit">
+        <source>account_deletion.kept.audit</source>
+        <target>Das Audit-Log der Plattform, ohne Ihren Namen, Ihre E-Mail-Adresse oder Verbindungsdaten.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion15De" resname="account_deletion.field.code">
+        <source>account_deletion.field.code</source>
+        <target>Zwei-Faktor-Code</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion16De" resname="account_deletion.field.code_help">
+        <source>account_deletion.field.code_help</source>
+        <target>Ein Code aus Ihrer Authenticator-App oder einer Ihrer Backup-Codes.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion17De" resname="account_deletion.field.confirm_username">
+        <source>account_deletion.field.confirm_username</source>
+        <target>Geben Sie zur Bestätigung Ihren Benutzernamen {username} ein</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion18De" resname="account_deletion.submit">
+        <source>account_deletion.submit</source>
+        <target>Mein Konto löschen</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion19De" resname="account_deletion.error.password">
+        <source>account_deletion.error.password</source>
+        <target>Das Passwort ist nicht korrekt.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion20De" resname="account_deletion.error.code">
+        <source>account_deletion.error.code</source>
+        <target>Der Code ist nicht korrekt.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion21De" resname="account_deletion.error.username">
+        <source>account_deletion.error.username</source>
+        <target>Der Benutzername stimmt nicht überein.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion22De" resname="account_deletion.error.too_many_attempts">
+        <source>account_deletion.error.too_many_attempts</source>
+        <target>Zu viele Versuche. Bitte versuchen Sie es in 15 Minuten erneut.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion23De" resname="account_deletion.refused.hospital_owner">
+        <source>account_deletion.refused.hospital_owner</source>
+        <target>Sie sind verantwortliche Person eines Krankenhauses. Ein anderes Konto muss diese Rolle übernehmen, bevor Sie Ihr Konto löschen können. Bitte wenden Sie sich an einen Administrator.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion24De" resname="account_deletion.refused.last_administrator">
+        <source>account_deletion.refused.last_administrator</source>
+        <target>Sie sind der letzte Administrator. Machen Sie zuerst ein anderes Konto zum Administrator, bevor Sie Ihr Konto löschen.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion25De" resname="flash.settings.account_deletion.done">
+        <source>flash.settings.account_deletion.done</source>
+        <target>Ihr Konto wurde gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="userAccountDeletion26De" resname="flash.settings.account_deletion.failed">
+        <source>flash.settings.account_deletion.failed</source>
+        <target>Ihr Konto konnte nicht gelöscht werden. Es wurde nichts geändert. Bitte versuchen Sie es später erneut oder wenden Sie sich an einen Administrator.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

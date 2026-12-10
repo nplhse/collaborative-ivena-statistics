@@ -10,10 +10,15 @@ what other contexts store about the account is deleted or cleared. The
 | Where | Who | Confirmation |
 |-------|-----|--------------|
 | Admin → Users → user detail → *Remove account* (`/admin/users/account-removal/{id}`) | administrators, for other accounts | typing the account's username |
-| Account settings (#1575, planned) | the person | password, second factor when enabled, username |
+| Account settings → My account → *Delete account* (`/settings/account/delete`, #1575) | the person, signed in fully | current password, a code of the second factor when it is on (app or backup code), typing the username |
 
 Refused, with nothing changed, for the owner of a hospital (the ownership is transferred first) and for the last
 administrator. Administrators remove their own account in the account settings, not in the admin.
+
+In the account settings the page lists what is removed and what stays, and shows no form when the removal is refused.
+Wrong values are reported per field; five attempts per account within 15 minutes (`account_deletion_attempt`) are
+allowed. After the removal the session and the remember-me cookie end and the person lands on the start page. The
+audit entry of a self-removal has the account itself as actor and stores no IP address or user agent.
 
 ## What happens
 

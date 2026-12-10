@@ -330,7 +330,7 @@ rolled-back transaction closes it.
 **Interface:** `AccountRemovalParticipantInterface` (`src/Shared/Application/AccountRemoval/`)
 
 **Consumer:** `AccountRemover::remove()` (`src/User/Infrastructure/AccountRemoval/`), used by the admin action
-"Remove account" and later by the self-service removal (#1575)
+"Remove account" and the self-service removal in the account settings (#1575)
 
 **Implementations:** one `<Context>AccountRemovalParticipant` per context that stores personal data or personal
 state of an account (Allocation, Analytics, Content, Encounter, Engagement, Feedback, Import, Notification,
