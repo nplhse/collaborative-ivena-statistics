@@ -20,19 +20,20 @@
 
 {# Display name of the actor (#1240); the username stays available through actor_title(). #}
 {% macro actor_name(entry) -%}
-    {%- if entry.actorName is not null -%}{{ user_display_name(entry.actorDisplayName, entry.actorName) }}
+    {#- A removed account (ADR 052) shows with its id here: administrators may see that entries belong together. -#}
+    {%- if entry.actorName is not null and not is_removed_user(entry.actorName) -%}{{ user_display_name(entry.actorDisplayName, entry.actorName) }}
     {%- elseif entry.actorId is not null -%}{{ 'audit.timeline.deleted_user'|trans({id: entry.actorId}, 'admin') }}
     {%- else -%}{{ 'audit.timeline.no_actor'|trans({}, 'admin') }}{%- endif -%}
 {%- endmacro %}
 
 {# "@username" when the visible actor name is a display name, else empty: for a title attribute. #}
 {% macro actor_title(entry) -%}
-    {%- if entry.actorName is not null and user_display_name(entry.actorDisplayName, entry.actorName) != entry.actorName -%}@{{ entry.actorName }}{%- endif -%}
+    {%- if entry.actorName is not null and not is_removed_user(entry.actorName) and user_display_name(entry.actorDisplayName, entry.actorName) != entry.actorName -%}@{{ entry.actorName }}{%- endif -%}
 {%- endmacro %}
 
 {# Filter label of an actor from AuditFilterOptions: "Name (@username)", or the username alone. #}
 {% macro actor_option(actor) -%}
-    {%- if actor.name is null -%}{{ 'audit.timeline.deleted_user'|trans({id: actor.id}, 'admin') }}
+    {%- if actor.name is null or is_removed_user(actor.name) -%}{{ 'audit.timeline.deleted_user'|trans({id: actor.id}, 'admin') }}
     {%- else -%}
         {%- import '@Shared/_macros/users.html.twig' as users -%}
         {{- users.label(actor.displayName, actor.name) -}}

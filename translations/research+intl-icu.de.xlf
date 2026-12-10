@@ -1667,6 +1667,10 @@ Veröffentlicht werden nur zusammengefasste Ergebnisse, in denen jede ausgewiese
         <source>research.admin.email.highlight</source>
         <target>{title}</target>
       </trans-unit>
+      <trans-unit id="researchContactHint01De" resname="data_request.contact_details_hint">
+        <source>data_request.contact_details_hint</source>
+        <target>Bitte tragen Sie keine Telefonnummern, privaten E-Mail-Adressen oder andere nicht benötigten Kontaktdaten ein. Die Texte bleiben erhalten, wenn ein Konto entfernt wird.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

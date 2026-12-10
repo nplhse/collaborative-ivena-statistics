@@ -58,6 +58,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         $ids = $this->createQueryBuilder('u')
             ->select('u.id')
             ->where('u.isEnabled = true')
+            ->andWhere('u.deletedAt IS NULL')
             ->orderBy('u.id', 'ASC')
             ->getQuery()
             ->getSingleColumnResult();
@@ -75,6 +76,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         /** @var list<User> $candidates */
         $candidates = $this->createQueryBuilder('u')
             ->where('u.isEnabled = true')
+            ->andWhere('u.deletedAt IS NULL')
             ->andWhere('u.isVerified = true')
             ->andWhere('u.email IS NOT NULL')
             ->andWhere("u.email != ''")

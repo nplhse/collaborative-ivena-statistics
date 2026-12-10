@@ -1077,6 +1077,10 @@
         <source>account_removal.refused.hospital_owner</source>
         <target>The account owns a hospital. Transfer the ownership first, then remove the account.</target>
       </trans-unit>
+      <trans-unit id="userDeletedUser01" resname="user.deleted_user">
+        <source>user.deleted_user</source>
+        <target>Deleted user</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

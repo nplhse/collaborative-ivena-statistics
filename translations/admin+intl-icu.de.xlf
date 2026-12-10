@@ -4105,6 +4105,18 @@
         <source>flash.admin.user.account_removal_failed</source>
         <target>Das Konto konnte nicht entfernt werden; nichts wurde geändert. Das Audit-Log nennt den fehlgeschlagenen Schritt.</target>
       </trans-unit>
+      <trans-unit id="adminUserRemovedFilter01De" resname="admin.user.filter.removed">
+        <source>admin.user.filter.removed</source>
+        <target>Entferntes Konto</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter02De" resname="admin.user.filter.removed.no">
+        <source>admin.user.filter.removed.no</source>
+        <target>Nicht entfernt</target>
+      </trans-unit>
+      <trans-unit id="adminUserRemovedFilter03De" resname="admin.user.filter.removed.yes">
+        <source>admin.user.filter.removed.yes</source>
+        <target>Entfernt</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

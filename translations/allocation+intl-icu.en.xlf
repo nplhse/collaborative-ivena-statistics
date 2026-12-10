@@ -3137,6 +3137,10 @@
         <source>hospital.submission_rhythm.choice.yearly</source>
         <target>Yearly (once a year)</target>
       </trans-unit>
+      <trans-unit id="allocationAssignmentCommentHelp01" resname="hospital_assignment_request.field.comment_help">
+        <source>hospital_assignment_request.field.comment_help</source>
+        <target>Please do not enter phone numbers, private e-mail addresses or other contact details that are not needed.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
