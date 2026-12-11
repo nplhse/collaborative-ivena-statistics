@@ -24,6 +24,14 @@
     {% block stylesheets %}
     {% endblock %}
 
+    {# Browser error and performance measurement (#974): only for signed-in users with the consent that covers it. #}
+    {% set sentry_browser = sentry_browser_config() %}
+    {% if sentry_browser is not null %}
+        <meta name="sentry-browser" content="{{ sentry_browser|json_encode|e('html_attr') }}">
+        {{ sentry_trace_meta() }}
+        {{ sentry_baggage_meta() }}
+    {% endif %}
+
     {% block javascripts %}
         {% block importmap %}
             {{ importmap('app', {nonce: csp_nonce('script')}) }}

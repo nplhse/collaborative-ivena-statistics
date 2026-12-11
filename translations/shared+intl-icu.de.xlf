@@ -623,19 +623,23 @@
       </trans-unit>
       <trans-unit id="CkyPrefPerfTiDe" resname="cookie.preferences.performance.title">
         <source>cookie.preferences.performance.title</source>
-        <target>Performance-Analysen</target>
+        <target>Fehler- und Leistungsmessung</target>
       </trans-unit>
       <trans-unit id="CkyPrefPerfTxDe" resname="cookie.preferences.performance.text">
         <source>cookie.preferences.performance.text</source>
-        <target>Erlaubt uns, für Performance-Analysen und die Verbesserung der Plattform an Sentry ({location}) zu übermitteln, wie Sie die Anwendung genutzt haben und wie schnell sie dabei war, zusammen mit Ihrer internen Benutzer-ID. Weitere persönliche Daten wie Name oder E-Mail-Adresse werden nicht übertragen. Nur zusammen mit Analytics-Cookies möglich.</target>
+        <target>Erlaubt uns, an Sentry ({location}) zu übermitteln, wie schnell die Anwendung für Sie war und welche technischen Fehler aufgetreten sind, zusammen mit Ihrer internen Benutzer-ID, um Probleme zu finden und zu beheben. Auf unseren Servern und, solange Sie angemeldet sind, auch in Ihrem Browser: JavaScript-Fehler, Ladezeiten von Seiten und Web Vitals. Browserdaten laufen über unseren Server, Sentry sieht Ihre IP-Adresse daher nicht. Keine Bildschirmaufzeichnungen, kein Name und keine E-Mail-Adresse. Nur zusammen mit Analytics-Cookies möglich.</target>
       </trans-unit>
       <trans-unit id="CkyPrefErrNoteDe" resname="cookie.preferences.errors_notice">
         <source>cookie.preferences.errors_notice</source>
-        <target>Unabhängig von dieser Auswahl melden wir technische Fehler zum Betrieb der Plattform an Sentry ({location}). Fehlerberichte enthalten Ihre interne Benutzer-ID, aber keine weiteren persönlichen Daten.</target>
+        <target>Unabhängig von dieser Auswahl melden wir technische Fehler auf unseren Servern zum Betrieb der Plattform an Sentry ({location}). Fehlerberichte enthalten Ihre interne Benutzer-ID, aber keine weiteren persönlichen Daten. Fehler in Ihrem Browser werden nur mit der Fehler- und Leistungsmessung übermittelt.</target>
+      </trans-unit>
+      <trans-unit id="CkyBanRenewDe" resname="cookie.banner.renewal_text">
+        <source>cookie.banner.renewal_text</source>
+        <target>Wir haben die Fehler- und Leistungsmessung auf Ihren Browser erweitert. Bitte entscheiden Sie erneut.</target>
       </trans-unit>
       <trans-unit id="CkyBanPerfTxDe" resname="cookie.banner.performance_text">
         <source>cookie.banner.performance_text</source>
-        <target>Mit „Alle Cookies erlauben“ stimmen Sie außerdem Performance-Analysen über Sentry ({location}) zu.</target>
+        <target>Mit „Alle Cookies erlauben“ stimmen Sie außerdem der Fehler- und Leistungsmessung über Sentry ({location}) zu, auf unseren Servern und in Ihrem Browser.</target>
       </trans-unit>
       <trans-unit id="CkyMonLocDe" resname="cookie.monitoring.location">
         <source>cookie.monitoring.location</source>

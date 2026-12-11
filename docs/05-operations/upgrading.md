@@ -207,6 +207,24 @@ names the application's endpoint `/monitoring/csp-report`, which forwards the re
    `report-uri /monitoring/csp-report`, and a test violation ([content-security-policy.md](content-security-policy.md#manual-violation-browser-console))
    appears in Sentry.
 
+### Deploy: browser error and performance measurement, consent v3 (#974)
+
+Signed-in users who agree to the error and performance measurement now also send JavaScript errors, page loads and
+Web Vitals from their browser, through `/monitoring/tunnel`
+([observability-sentry.md](observability-sentry.md#browser-sdk)).
+
+1. Nothing to configure. Optional: `SENTRY_BROWSER_TRACES_SAMPLE_RATE` (default `0.1`) in `shared/.env.local`.
+2. The deploy installs the new importmap packages (`@sentry/browser` and its modules) with `composer install`
+   (`importmap:install`); the server needs `cdn.jsdelivr.net` for that, as for the other packages.
+3. The consent texts are now `v3`. While Sentry is used, users who had agreed to the performance option see the
+   cookie banner once more; everyone else keeps their choice
+   ([usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)).
+   Count them before the deploy:
+   `php bin/console dbal:run-sql "SELECT consent_version, COUNT(*) FROM cookie_consent WHERE preferences->>'performance' = 'true' GROUP BY consent_version"`.
+4. Update the privacy policy in the CMS (browser measurement, tunnel) before or with the deploy.
+5. After the deploy, as a user with the measurement allowed: the page source has `<meta name="sentry-browser"`, a
+   `POST /monitoring/tunnel` answers `200` in **Network**, and a `pageload` transaction appears in Sentry.
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed

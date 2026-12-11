@@ -50,6 +50,7 @@ Each has a working default in `app.yaml`; set one only to change it.
 | `SENTRY_ENVIRONMENT` | Sentry environment | no | default empty: `APP_ENV` |
 | `SENTRY_RELEASE` | Sentry release | no | default empty: `App\Kernel::APP_VERSION` |
 | `SENTRY_TRACES_SAMPLE_RATE` | Trace sampling rate | no | `0.0`–`1.0`, default `0.2` |
+| `SENTRY_BROWSER_TRACES_SAMPLE_RATE` | Trace sampling rate of the browser SDK (#974) | no | `0.0`–`1.0`, default `0.1`; page loads follow the decision of their request |
 | `SENTRY_ENABLE_LOGS` | Structured logs | no | `true` (default) / `false` |
 | `SENTRY_DATA_LOCATION` | Where Sentry stores the data, named in the cookie consent | no | `eu`, `us` or `self_hosted`; default empty: derived from the DSN host |
 | `STORAGE_BUDGET_BYTES` | Storage budget in bytes, the default capacity reference | no | default `0`: no budget (level `unknown`). See [Storage monitoring](#storage-monitoring) |

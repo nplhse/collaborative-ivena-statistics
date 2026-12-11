@@ -11,6 +11,7 @@ use App\Shared\Infrastructure\Repository\CookieConsentRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -152,6 +153,72 @@ final class CookieConsentServiceTest extends KernelTestCase
         $description = $service->describe($consent);
 
         self::assertSame(['enabled' => true, 'location' => 'eu'], $description['monitoring']);
+    }
+
+    public function testAPerformanceConsentUnderTheCurrentTextsCoversTheBrowser(): void
+    {
+        $service = $this->serviceWithSentryDsn('https://key@o1.ingest.de.sentry.io/2');
+        $consent = $this->decidedWithPerformance($service);
+
+        $description = $service->describe($consent);
+
+        self::assertTrue($service->hasBrowserMonitoringConsent($consent));
+        self::assertTrue($description['decided']);
+        self::assertFalse($description['renewal']);
+        self::assertTrue($description['browserMonitoring']);
+    }
+
+    /**
+     * case => [Sentry DSN, analytics, performance, version, asked again, browser measured, backend traces with user id].
+     *
+     * @return iterable<string, array{?string, bool, bool, string, bool, bool, bool}>
+     */
+    public static function olderDecisions(): iterable
+    {
+        $dsn = 'https://key@o1.ingest.de.sentry.io/2';
+
+        yield 'v2 with performance' => [$dsn, true, true, 'v2', true, false, true];
+        yield 'v1 with performance' => [$dsn, true, true, 'v1', true, false, true];
+        yield 'v2 analytics only' => [$dsn, true, false, 'v2', false, false, false];
+        yield 'v2 essential only' => [$dsn, false, false, 'v2', false, false, false];
+        yield 'v2 with performance, Sentry off' => [null, true, true, 'v2', false, false, true];
+    }
+
+    #[DataProvider('olderDecisions')]
+    public function testOnlyAnOlderPerformanceConsentIsAskedAgain(
+        ?string $dsn,
+        bool $analytics,
+        bool $performance,
+        string $version,
+        bool $askedAgain,
+        bool $browserMeasured,
+        bool $backendTracesWithUser,
+    ): void {
+        $service = $this->serviceWithSentryDsn($dsn);
+        $consent = $service->resolveForRequest(Request::create('/'), null);
+        $consent->setConsents($analytics, $performance);
+        new \ReflectionProperty(CookieConsent::class, 'consentVersion')->setValue($consent, $version);
+
+        $description = $service->describe($consent);
+
+        self::assertSame($askedAgain, $service->needsRenewal($consent));
+        self::assertSame($askedAgain, $description['renewal']);
+        self::assertSame(!$askedAgain, $description['decided'], 'the banner shows while the decision needs renewal');
+        self::assertSame($browserMeasured, $service->hasBrowserMonitoringConsent($consent));
+        self::assertSame($backendTracesWithUser, $service->hasPerformanceConsent($consent), 'the older consent keeps covering the server until the new decision');
+    }
+
+    public function testANewDecisionEndsTheRenewal(): void
+    {
+        $service = $this->serviceWithSentryDsn('https://key@o1.ingest.de.sentry.io/2');
+        $consent = $this->decidedWithPerformance($service);
+        new \ReflectionProperty(CookieConsent::class, 'consentVersion')->setValue($consent, 'v2');
+
+        $service->applyPreference($consent, false, null);
+
+        self::assertFalse($service->needsRenewal($consent));
+        self::assertSame(CookieConsent::CURRENT_VERSION, $consent->getConsentVersion());
+        self::assertFalse($service->hasBrowserMonitoringConsent($consent));
     }
 
     public function testAttachUserLinksExistingDecidedConsentWithoutChangingPreferences(): void
