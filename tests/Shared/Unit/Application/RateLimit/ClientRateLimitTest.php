@@ -6,7 +6,10 @@ namespace App\Tests\Shared\Unit\Application\RateLimit;
 
 use App\Shared\Application\Privacy\KeyedHash;
 use App\Shared\Application\RateLimit\ClientRateLimit;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
+use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
@@ -55,6 +58,26 @@ final class ClientRateLimitTest extends TestCase
             hash_hmac('sha256', 'user:7', self::SECRET),
             hash_hmac('sha256', 'ip:203.0.113.30', self::SECRET),
         ), $keys);
+    }
+
+    public function testARefusalCountsUnderTheBucketNameOnly(): void
+    {
+        $sent = [];
+        $metrics = new OperationalMetrics(
+            new SentryMonitoringSettings('https://key@o1.ingest.de.sentry.io/2'),
+            new NullLogger(),
+            static function (string $type, string $name, int|float $value, array $attributes) use (&$sent): void {
+                $sent[] = [$name, $attributes];
+            },
+        );
+        $limit = new ClientRateLimit(new KeyedHash(self::SECRET), $metrics);
+        $factory = $this->createFactory(limit: 1);
+        $request = Request::create('/register', Request::METHOD_POST, server: ['REMOTE_ADDR' => '203.0.113.40']);
+
+        $limit->acceptIp($factory, 'register', $request);
+        $limit->acceptIp($factory, 'register', $request);
+
+        self::assertSame([['security.rate_limited', ['limiter' => 'register']]], $sent, 'only the refusal, without IP or key');
     }
 
     private function clientRateLimit(): ClientRateLimit

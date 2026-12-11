@@ -37,6 +37,7 @@ final readonly class AllocationImporter implements AllocationImporterInterface
         $this->persister->clear();
 
         $total = $ok = $rejected = 0;
+        $rejectReasons = [];
 
         try {
             $lineNo = 1;
@@ -51,6 +52,7 @@ final readonly class AllocationImporter implements AllocationImporterInterface
                         $messages = ['Unable to detect a supported row type.'];
                         $this->rejectWriter->write($row, $messages, $lineNo);
                         ++$rejected;
+                        $rejectReasons[RowRejectException::REASON_ROW_TYPE_UNKNOWN] = ($rejectReasons[RowRejectException::REASON_ROW_TYPE_UNKNOWN] ?? 0) + 1;
 
                         $this->logger->warning('reject.row_type_unknown', [
                             'line' => $lineNo,
@@ -67,6 +69,7 @@ final readonly class AllocationImporter implements AllocationImporterInterface
                     $messages = $e->messages();
                     $this->rejectWriter->write($row, $messages, $lineNo);
                     ++$rejected;
+                    $rejectReasons[$e->reasonCategory()] = ($rejectReasons[$e->reasonCategory()] ?? 0) + 1;
 
                     $this->logger->warning('reject.row_rejected', array_merge([
                         'line' => $lineNo,
@@ -82,7 +85,7 @@ final readonly class AllocationImporter implements AllocationImporterInterface
 
             $this->logger->info('import.summary', ['total' => $total, 'ok' => $ok, 'rejected' => $rejected]);
 
-            return new ImportSummary($total, $ok, $rejected);
+            return new ImportSummary($total, $ok, $rejected, $rejectReasons);
         } catch (ImportRunSupersededException $e) {
             // A newer run owns the import now: drop the pending chunk and commit nothing more.
             $this->persister->clear();

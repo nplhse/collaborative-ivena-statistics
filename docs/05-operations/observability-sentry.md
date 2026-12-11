@@ -160,6 +160,65 @@ instead; the attribute names are those of `@sentry/browser` 11.19:
 `GET app_stats_benchmarking`. JavaScript errors are issues with `platform:javascript`; their trace links to the
 backend request. Budgets (Google's "good" thresholds): LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms.
 
+## Metrics
+
+Operational counters and distributions go to Sentry as metrics (`\Sentry\traceMetrics()`, #974), read in
+**Explore → Metrics**. They count how often something happens; they never say to whom.
+
+- **One way in:** [`OperationalMetrics`](../../src/Shared/Infrastructure/Monitoring/Metrics/OperationalMetrics.php)
+  sends only metrics of [`MetricCatalog`](../../src/Shared/Infrastructure/Monitoring/Metrics/MetricCatalog.php), with
+  their attributes reduced to the catalog: a value outside an attribute's list becomes `other`, an attribute outside
+  the definition is dropped. Job names, rate limiters and spam reasons are checked as code identifiers (lower-case
+  letters and `_`, no digits), so they cannot carry an id or text. Without `SENTRY_DSN` nothing happens; an error of
+  the SDK is logged at debug level and never reaches the operation.
+- **`before_send_metric`:** [`SentryBeforeSendMetricCallback`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryBeforeSendMetricCallback.php)
+  drops metrics outside the catalog and removes what the SDK adds on its own: `user.id`, `user.name`, `user.email`
+  and `server.address`. `sentry.environment` and `sentry.release` stay.
+- **Never** a user, hospital, import or object id, a username, email address, URL, file name or free text, and no
+  metric tells whether an account exists (a throttled notice to an existing account during registration is not
+  counted for this reason).
+- **Quota:** application metrics have their own quota (5 GB on the Developer plan). The counts are per run, per
+  message or per refusal, not per row; rejected rows are summed per run and category.
+
+| Metric | Kind | Attributes | Sent by |
+|--------|------|------------|---------|
+| `job.runs` | counter | `job` (job name, e.g. `closure_rebuild`, `allocation_import`), `status` (`succeeded`, `skipped`, `failed`, `abandoned`, `retrying`, `completed`, `partial`, `superseded`) | `JobRunRecorder::finish()`; `abandoned` from `abandonRunning()` |
+| `job.run.duration` | distribution, ms | `job`, `status` | `JobRunRecorder::finish()` |
+| `import.rows` | counter (rows) | `kind` (`allocation`, `closure`, `encounter`), `result` (`accepted`, `rejected`, `deduplicated`) | `ImportRunTelemetry::end()` |
+| `import.rejected_rows` | counter (rows) | `kind`, `reason` (`validation`, `row_type_unknown`, or the lower-case error code: `invalid_date`, `ref_not_found`, `invalid_enum`, `grouped_list_mismatch`, `interval_order`, `duration_mismatch`, `unknown_facility_kind`, `unknown_reason`, `unknown_care_level`, `hospital_mismatch`, `hospital_conflict`) | `ImportRunTelemetry::end()` from `ImportSummary::$rejectReasons` |
+| `import.retries_exhausted` | counter | `kind` | `ImportRunTelemetry::retriesExhausted()` |
+| `messenger.dispatched` | counter | `transport` (`async_priority_high`, `async_priority_low`, `async_mail`, `scheduler_default`, `failed`, `sync`) | `MessengerDispatchMetricSubscriber` (not for retries) |
+| `messenger.messages` | counter | `transport`, `result` (`handled`, `retrying`, `failed`) | `MessengerMetricSubscriber` |
+| `messenger.handling.duration` | distribution, ms | `transport` | `MessengerMetricSubscriber` |
+| `messenger.queue.pending` | distribution | none | hourly queue sample (`messenger_queue_sample` job) |
+| `messenger.queue.oldest_pending_age` | distribution, s | none | hourly queue sample: how long the oldest waiting message has waited |
+| `notification.publish_failed` | counter | none | `DbalNotificationPublisher` |
+| `notification.delivery_failed` | counter | `reason` (`recipient_unavailable`, `transport_failed`, `delivery_job_failed`) | `DeliverNotificationMessageHandler`, `NotificationDeliveryStatusSubscriber` |
+| `mail.sent` | counter | none | `MailMetricSubscriber` (`SentMessageEvent`) |
+| `mail.failed` | counter | none | `MailMetricSubscriber` (`FailedMessageEvent`, each failed attempt; retries in `messenger.messages` with `transport:async_mail`) |
+| `security.login_failed` | counter | `reason` (`invalid_credentials`, `throttled`, `locked`, `other`) | `LoginFailureSubscriber` |
+| `security.rate_limited` | counter | `limiter` (rate limiter or bucket name: `register`, `reset_password_request`, `login_link_request`, `login_link_request_identifier`, `two_factor_code`, `feedback_submit`, `anonymous_ip`, `anonymous_email`, …) | `ClientRateLimit`, `LoginLinkController`, `TwoFactorFailureThrottlingListener`, `FeedbackSpamRejectLogger` |
+| `feedback.spam` | counter | `decision` (`rejected`, `quarantined`), `reason` (spam reason of `FeedbackSpamChecker`, e.g. `contains_url`, `submitted_too_fast`, or `spam_score`) | `FeedbackSpamRejectLogger`, `RecordFeedbackHandler` (one count per reason) |
+
+### Alerts and dashboard (to set up in Sentry)
+
+The Developer plan has issue alerts but no anomaly detection. Suggested signals and conditions:
+
+| Alert | Signal | Condition |
+|-------|--------|-----------|
+| Failed import runs | `job.runs` with `job:allocation_import` or `job:closure_import`, `status:failed`; also log `import.run.retries_exhausted` | count > 0 in 1 hour |
+| Abandoned closure rebuilds | `job.runs` with `job:closure_rebuild`, `status:abandoned` | count > 0 in 1 day |
+| Failed background jobs | `job.runs` with `status:failed` | count > 0 in 1 hour, by `job` |
+| Mail delivery failing | `notification.delivery_failed` with `reason:transport_failed`, or `messenger.messages` with `transport:async_mail`, `result:failed` | count > 0 in 1 hour |
+| Queue stalled | `messenger.queue.oldest_pending_age` | max > 1800 s |
+| Throttling spike | `security.rate_limited` and `security.login_failed` with `reason:throttled` | count > 50 in 1 hour |
+| Spam wave | `feedback.spam` | count > 20 in 1 day |
+
+Dashboard "platform health": `job.runs` by `job` and `status`, `job.run.duration` p95 by `job`, `import.rows` by
+`result`, `import.rejected_rows` by `reason`, `messenger.messages` by `transport` and `result` against
+`messenger.dispatched`, `messenger.queue.oldest_pending_age` max, `mail.sent` against `mail.failed`,
+`security.login_failed` by `reason`, `security.rate_limited` by `limiter`, `feedback.spam` by `decision`.
+
 ## CSP violation reports
 
 CSP is configured separately via Nelmio (report-only in prod). Violations reach Sentry through the application ([above](#browser-tunnel-and-csp-reports)) and appear under **Issues**, not Logs. Setup, policy, verification, and triage: [content-security-policy.md](content-security-policy.md).

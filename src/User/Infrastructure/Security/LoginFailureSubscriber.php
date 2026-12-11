@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\User\Infrastructure\Security;
 
 use App\Shared\Application\Privacy\KeyedHash;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Application\Contract\LoginFailureRecorderInterface;
 use App\User\Domain\Enum\LoginFailureKind;
 use App\User\Infrastructure\Security\AccountLock\AccountLockedException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
@@ -28,6 +31,7 @@ final readonly class LoginFailureSubscriber
         private LoggerInterface $logger,
         private LoginFailureRecorderInterface $recorder,
         private KeyedHash $keyedHash,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -46,6 +50,13 @@ final readonly class LoginFailureSubscriber
         ]);
 
         $refused = $exception instanceof TooManyLoginAttemptsAuthenticationException || $exception instanceof AccountLockedException;
+        // The reason only (#974): never the username or whether the account exists.
+        $this->metrics?->count(MetricCatalog::SECURITY_LOGIN_FAILED, ['reason' => match (true) {
+            $exception instanceof TooManyLoginAttemptsAuthenticationException => 'throttled',
+            $exception instanceof AccountLockedException => 'locked',
+            $exception instanceof BadCredentialsException => 'invalid_credentials',
+            default => 'other',
+        }]);
         $this->recorder->record(
             $refused ? LoginFailureKind::Refused : LoginFailureKind::Failure,
             '' !== $username ? $username : null,
