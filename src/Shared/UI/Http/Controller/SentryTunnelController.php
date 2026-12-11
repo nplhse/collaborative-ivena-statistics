@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\UI\Http\Controller;
 
 use App\Shared\Application\Privacy\KeyedHash;
+use App\Shared\Infrastructure\Consent\CookieConsentService;
 use App\Shared\Infrastructure\Monitoring\Tunnel\SentryTunnel;
 use App\Shared\Infrastructure\Monitoring\Tunnel\TunnelResult;
 use App\User\Domain\Entity\User;
@@ -19,8 +20,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * The application's endpoints for what the browser sends to Sentry (#974, docs/05-operations/observability-sentry.md).
  * Both answer 404 while Sentry is off. Their own requests are not traced and not counted by the usage analytics.
  *
- * - Envelopes of the browser SDK: signed-in users only (the SDK is only loaded in the signed-in area), per user rate
- *   limit.
+ * - Envelopes of the browser SDK: signed-in users only (the SDK is only loaded in the signed-in area) whose consent
+ *   covers the browser (`403` otherwise, the server does not rely on the page alone), per user rate limit.
  * - CSP violation reports: sent by the browser on any page, so public and stateless, rate-limited per IP address
  *   (keyed hash, never stored or forwarded).
  */
@@ -32,6 +33,7 @@ final class SentryTunnelController extends AbstractController
     public function __construct(
         private readonly SentryTunnel $tunnel,
         private readonly KeyedHash $keyedHash,
+        private readonly CookieConsentService $cookieConsentService,
     ) {
     }
 
@@ -51,6 +53,9 @@ final class SentryTunnelController extends AbstractController
         }
         if ($this->declaresTooLargeBody($request, SentryTunnel::MAX_ENVELOPE_BYTES)) {
             return new Response(null, Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
+        }
+        if (!$this->cookieConsentService->hasBrowserMonitoringConsent($this->cookieConsentService->resolveForRequest($request, $user))) {
+            return new Response(null, Response::HTTP_FORBIDDEN);
         }
 
         $limit = $sentryTunnelLimiter->create('user_'.($user->getId() ?? 0))->consume();

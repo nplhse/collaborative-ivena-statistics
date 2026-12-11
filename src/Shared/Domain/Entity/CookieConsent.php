@@ -33,8 +33,10 @@ class CookieConsent
      * Version of the consent texts a decision was made under; a decision is always recorded under the current version.
      * v1: usage analytics inside the application. v2: adds the performance option (traces to Sentry with the internal
      * user id, only offered when Sentry is used) and the notice that error reports always carry the user id.
+     * v3: the performance option becomes "error and performance measurement" and also covers the browser in the
+     * signed-in area: JavaScript errors, page loads and Web Vitals, sent through the application (#974).
      */
-    public const string CURRENT_VERSION = 'v2';
+    public const string CURRENT_VERSION = 'v3';
 
     #[ORM\Column(length: 16)]
     private string $consentVersion = self::CURRENT_VERSION;
@@ -124,6 +126,11 @@ class CookieConsent
         $this->updatedAt = Clock::get()->now();
 
         return $this;
+    }
+
+    public function isDecidedUnderCurrentVersion(): bool
+    {
+        return $this->decidedAt instanceof \DateTimeImmutable && self::CURRENT_VERSION === $this->consentVersion;
     }
 
     public function getDecidedAt(): ?\DateTimeImmutable

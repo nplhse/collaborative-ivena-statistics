@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Functional\Controller;
 
+use App\Shared\Infrastructure\Consent\CookieConsentService;
+use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use App\Shared\Infrastructure\Monitoring\Tunnel\CspReportSanitizer;
 use App\Shared\Infrastructure\Monitoring\Tunnel\SentryTunnel;
+use App\Shared\Infrastructure\Repository\CookieConsentRepository;
 use App\User\Domain\Factory\UserFactory;
+use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,7 +49,7 @@ final class SentryTunnelControllerTest extends WebTestCase
     public function testASignedInUsersEnvelopeIsForwardedWithoutCookies(): void
     {
         $client = $this->clientWithSentry();
-        $client->loginUser(UserFactory::createOne(['username' => 'tunnel-user']));
+        $this->signedInWithBrowserConsent($client, true);
 
         $client->request(Request::METHOD_POST, '/monitoring/tunnel', [], [], ['CONTENT_TYPE' => 'text/plain;charset=UTF-8'], $this->envelope(self::DSN));
 
@@ -70,10 +75,21 @@ final class SentryTunnelControllerTest extends WebTestCase
         self::assertSame([], $this->sent);
     }
 
+    public function testUsersWithoutTheBrowserConsentCannotUseTheTunnel(): void
+    {
+        $client = $this->clientWithSentry();
+        $this->signedInWithBrowserConsent($client, false);
+
+        $client->request(Request::METHOD_POST, '/monitoring/tunnel', [], [], [], $this->envelope(self::DSN));
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $this->sent);
+    }
+
     public function testEnvelopesOfAnotherDsnAreRejected(): void
     {
         $client = $this->clientWithSentry();
-        $client->loginUser(UserFactory::createOne(['username' => 'tunnel-user']));
+        $this->signedInWithBrowserConsent($client, true);
 
         $client->request(Request::METHOD_POST, '/monitoring/tunnel', [], [], [], $this->envelope('https://public@evil.example/42'));
 
@@ -84,7 +100,7 @@ final class SentryTunnelControllerTest extends WebTestCase
     public function testATooLargeEnvelopeIsRejectedBeforeItIsRead(): void
     {
         $client = $this->clientWithSentry();
-        $client->loginUser(UserFactory::createOne(['username' => 'tunnel-user']));
+        $this->signedInWithBrowserConsent($client, true);
 
         $client->request(Request::METHOD_POST, '/monitoring/tunnel', [], [], ['CONTENT_LENGTH' => (string) (SentryTunnel::MAX_ENVELOPE_BYTES + 1)], $this->envelope(self::DSN));
 
@@ -140,8 +156,30 @@ final class SentryTunnelControllerTest extends WebTestCase
             return new MockResponse('', ['http_code' => str_contains($url, '/security/') ? 201 : 200]);
         });
         self::getContainer()->set(SentryTunnel::class, new SentryTunnel($http, new NullLogger(), new CspReportSanitizer(), self::DSN, 'test', '0.4.0'));
+        self::getContainer()->set(SentryMonitoringSettings::class, new SentryMonitoringSettings(self::DSN));
 
         return $client;
+    }
+
+    /**
+     * Signs a user in whose browser carries a consent decided under the current texts, with or without the error and
+     * performance measurement.
+     */
+    private function signedInWithBrowserConsent(KernelBrowser $client, bool $performance): void
+    {
+        $user = UserFactory::createOne(['username' => 'tunnel-user']);
+        $service = new CookieConsentService(
+            self::getContainer()->get(CookieConsentRepository::class),
+            self::getContainer()->get(ClockInterface::class),
+            '',
+            new SentryMonitoringSettings(self::DSN),
+        );
+        $request = Request::create('/');
+        $consent = $service->resolveForRequest($request, $user);
+        $service->applyPreference($consent, true, $user, $performance);
+
+        $client->getCookieJar()->set(new Cookie(CookieConsentService::SUBJECT_COOKIE_NAME, $consent->getSubjectId()));
+        $client->loginUser($user);
     }
 
     private function envelope(string $dsn): string

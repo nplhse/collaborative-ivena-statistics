@@ -10,6 +10,7 @@ This application uses `sentry/sentry-symfony` for error monitoring, structured l
 | `SENTRY_ENVIRONMENT` | Optional; falls back to `APP_ENV` (`local`, `dev`, `staging`, `beta`, `prod`) |
 | `SENTRY_RELEASE` | Optional; falls back to `App\Kernel::APP_VERSION` (`app.version`) |
 | `SENTRY_TRACES_SAMPLE_RATE` | Share of transactions to trace (`0.0`–`1.0`); applied by `SentryTracesSampler`, closure rebuilds are always sampled |
+| `SENTRY_BROWSER_TRACES_SAMPLE_RATE` | Browser SDK (#974): share of page loads and Turbo navigations traced in the browser when the server did not decide (`0.0`–`1.0`, default `0.1`); a page load continues the trace of its request and keeps that decision |
 | `SENTRY_ENABLE_LOGS` | Enable structured logs (`true` / `false`) |
 | `SENTRY_DATA_LOCATION` | Optional: where Sentry stores the data, named in the cookie consent (`eu`, `us`, `self_hosted`); empty derives it from the DSN host (`*.de.sentry.io` = EU, other `sentry.io` hosts = US, anything else = self-hosted) |
 
@@ -109,6 +110,55 @@ forwards to the host of `SENTRY_DSN`.
   `csp_report`, `reason`: `transport` or `status`, `status`) at **info** level, which stays local (the main channel
   sends warnings and above). Nothing is retried; it is never an error.
 - Both routes are not traced (`SentryTracesSampler`) and not counted by the usage analytics.
+
+## Browser SDK
+
+JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser (#974), with
+[`@sentry/browser`](../../importmap.php) loaded through the importmap.
+
+- **Who:** signed-in users whose cookie consent includes the error and performance measurement, given under the
+  current texts (v3, [usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)),
+  while `SENTRY_DSN` is set. Only then does [`SentryBrowserExtension`](../../src/Shared/UI/Twig/SentryBrowserExtension.php)
+  render `<meta name="sentry-browser">` (DSN, tunnel path, environment, release, sample rate, numeric user id, route
+  name) together with the `sentry-trace` and `baggage` meta tags of the request. Public pages, guests and users
+  without that consent load nothing; the tunnel answers them `403` as well.
+- **Loading:** [`assets/lib/sentry-browser.js`](../../assets/lib/sentry-browser.js), started from `assets/app.js`,
+  imports the SDK dynamically only when the meta tag is there (about 1.1 MB, 290 KB gzip, in 11 modules, cached with
+  the asset versioning). AssetMapper cannot leave out the replay and feedback modules that the SDK imports; they are
+  downloaded but never started. After a Turbo visit to a page without the meta tag (consent withdrawn, signed out)
+  the SDK is closed.
+- **What it sends**, all through `/monitoring/tunnel` ([above](#browser-tunnel-and-csp-reports)):
+  - Errors (`sampleRate` 1.0) from the application's own scripts only (`allowUrls`: own origin); browser noise such as
+    `ResizeObserver loop …` is ignored.
+  - `pageload` and `navigation` transactions at `SENTRY_BROWSER_TRACES_SAMPLE_RATE`, named after the Symfony route
+    (a Turbo navigation is renamed after the route of the new page once it is shown). A page load continues the
+    trace of its request, so it is sampled exactly when the backend transaction is; requests to the own origin carry
+    `sentry-trace` and `baggage`, so Turbo and Live Component requests join the trace.
+  - Web Vitals as spans of the page load: `ui.webvital.lcp`, `ui.webvital.cls`, and `ui.interaction.*` for INP.
+  - No Session Replay, no user feedback widget, no release health sessions, `sendDefaultPii: false`.
+- **Privacy:** the numeric user id (covered by the consent), never a name or email address. URLs in the request,
+  breadcrumbs, spans and trace data lose query string and fragment; path segments with digits or of 20 or more
+  characters become `:id`, the segment after `user`/`users` becomes `:person`; the `Referer` header is removed.
+- **Quota (Developer plan):** browser errors count against the 5,000 errors per month, transactions and Web Vitals
+  against the spans. With the signed-in share of traffic and the default rate this is a small part of the quota;
+  lower `SENTRY_BROWSER_TRACES_SAMPLE_RATE` first if spans run short.
+
+### Reading Web Vitals and browser errors
+
+The Developer plan has no Insights module (Web Vitals, frontend performance). Use **Explore → Traces** (span search)
+instead; the attribute names are those of `@sentry/browser` 11.19:
+
+| Question | Query | Aggregate, group by |
+|----------|-------|---------------------|
+| Largest Contentful Paint per page | `span.op:ui.webvital.lcp` | `p75(browser.web_vital.lcp.value)`, by `transaction` |
+| Layout shift per page | `span.op:ui.webvital.cls` | `p75(browser.web_vital.cls.value)`, by `transaction` |
+| Interaction to Next Paint | `span.op:ui.interaction.*` | `p75(browser.web_vital.inp.value)`, by `transaction` |
+| Page load time | `span.op:pageload` | `p75(span.duration)`, by `transaction` |
+| Slow navigations | `span.op:navigation` | `p95(span.duration)`, by `transaction` |
+
+`transaction` is the route name (for example `app_stats_benchmarking`), the same name as the backend transaction
+`GET app_stats_benchmarking`. JavaScript errors are issues with `platform:javascript`; their trace links to the
+backend request. Budgets (Google's "good" thresholds): LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms.
 
 ## CSP violation reports
 
@@ -330,7 +380,7 @@ Request bodies and email addresses are not sent to Sentry. Log attributes that c
   as `ip` would otherwise also hit `recipient_id` or `description`.
 - **Failed sign-ins are not sent** (`security.login.*`, `security.login_link.*`): the application watches them itself
   (#1487). They stay in the `security` log channel (stderr as JSON in production).
-- **Users:** the numeric user id only, never a username, name, email address or IP address. Error reports always carry it; performance transactions only with the performance consent of the cookie preferences, which is only offered while Sentry is used. Operators who use Sentry should name it as a processor in their privacy policy.
+- **Users:** the numeric user id only, never a username, name, email address or IP address. Error reports of the server always carry it; performance transactions only with the performance consent of the cookie preferences, which is only offered while Sentry is used. The browser sends nothing without that consent under the current texts ([Browser SDK](#browser-sdk)), and everything it sends goes through the application, so Sentry does not see the visitor's IP address. Operators who use Sentry should name it as a processor in their privacy policy.
 
 ## Local smoke test
 

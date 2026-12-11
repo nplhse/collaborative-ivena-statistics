@@ -47,20 +47,30 @@ without the cookie the visitor is new, so `CookieConsentService` starts an unsav
 |---------|-------|
 | `v1` | Usage analytics inside the application |
 | `v2` | Adds the performance option and the notice about error reports (only shown while Sentry is used) |
+| `v3` | The performance option becomes **error and performance measurement** and also covers the browser in the signed-in area: JavaScript errors, page loads and Web Vitals, sent through the application (#974) |
 
-**Performance option** (`preferences.performance`, sub-option of `analytics`): allows Sentry performance traces to carry
-the internal user id, together with how the application was used and how it performed. It is offered only while Sentry
+**Performance option** (`preferences.performance`, sub-option of `analytics`), shown as "error and performance
+measurement": allows Sentry performance traces to carry the internal user id, together with how the application was
+used and how it performed, and, under the v3 texts, the [browser SDK](../../05-operations/observability-sentry.md#browser-sdk)
+for signed-in users (JavaScript errors, page loads, Web Vitals, through the application's tunnel, no Session Replay). It is offered only while Sentry
 is used (`SENTRY_DSN` set), names the data location (`SENTRY_DATA_LOCATION` or derived from the DSN host, see
 [observability-sentry.md](../../05-operations/observability-sentry.md#environment-variables)) and is only stored together
 with `analytics`. "Accept all" includes it while Sentry is used; "Essential only" does not. Without Sentry the option,
 the banner sentence and the error notice are not shown, and the analytics consent only covers the local usage
 analytics.
 
-**Error reports** always carry the internal user id when a user is logged in (operator's interest in running the
-platform); the preferences page says so while Sentry is used. No name, username or email address is sent.
+**Error reports** of the server always carry the internal user id when a user is logged in (operator's interest in
+running the platform); the preferences page says so while Sentry is used. Errors in the browser are only sent with the
+performance option. No name, username or email address is sent.
 
 Rows decided before the option existed have no `performance` key; it counts as not given, and the banner is not shown
 again, so those users send traces without user id until they change their preferences.
+
+**Renewal for v3 (#974):** a performance consent given under v1 or v2 did not name the browser. While Sentry is used,
+those users see the banner again, with the sentence that the measurement now includes the browser
+(`CookieConsentService::needsRenewal()`; `describe()` reports `decided: false, renewal: true`). Until they decide, the
+browser sends nothing (`hasBrowserMonitoringConsent()` requires a v3 decision); their server traces keep the user id
+they agreed to under v2. Users without the performance option keep their choice and are not asked again.
 
 ### Backward compatibility
 
