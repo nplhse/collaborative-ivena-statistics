@@ -477,6 +477,36 @@ The Symfony SDK (`sentry/sentry-symfony`) sends errors, logs, and traces **from 
 3. Interval: e.g. every 5 minutes.
 4. Expected HTTP status: **200**.
 
+## Scheduler heartbeat
+
+The only Sentry **cron monitor** (#974; the Developer plan allows very few): `scheduler-heartbeat`. Every 15 minutes
+(UTC) the scheduler sends `SchedulerHeartbeatMessage`; the worker that consumes `scheduler_default` handles it, and
+[`SchedulerHeartbeatMessageHandler`](../../src/Shared/Infrastructure/Monitoring/Sentry/SchedulerHeartbeatMessageHandler.php)
+sends an `ok` check-in. A check-in therefore proves both the scheduler and the worker.
+
+- The check-in carries the monitor config (`*/15 * * * *`, UTC, margin 10 minutes, maximum runtime 5 minutes,
+  issue after 2 missed check-ins, recovery after 1), so Sentry creates and updates the monitor itself; nothing to set
+  up by hand. An issue opens after about 40 minutes without the scheduler or its worker; route it with an issue alert.
+- Without `SENTRY_DSN` nothing is sent. A failing check-in logs `sentry.heartbeat.failed` (warning) and never fails
+  the scheduler. The heartbeat is not recorded in `job_run`.
+- Individual jobs stay visible through the run log in the admin area and the `job.runs` metric with `status:failed`
+  ([Metrics](#metrics)); they get no monitor of their own.
+
+## Releases and deploys
+
+After a successful deploy, the Deployer task `sentry:release` ([`deploy.php`](../../deploy.php)) creates the release
+in Sentry with the deployed commit and adds a deploy (environment, start and end time). The release name is what the
+application reports: `SENTRY_RELEASE` from `shared/.env.local`, else `App\Kernel::APP_VERSION`; the environment is
+`SENTRY_ENVIRONMENT`, else `prod`.
+
+- It runs on the machine that deploys and needs `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` in that
+  machine's environment, plus `SENTRY_URL` for Sentry's EU region (`https://de.sentry.io`). The token stays there;
+  it is never written to the server. Scopes: `project:releases` (and `org:read`).
+- Commits are linked only when the Sentry organization has the GitHub integration for this repository; otherwise
+  the release is created without them.
+- Without the variables the task only prints a note; a failing request only warns. Marking a release never fails
+  a deploy.
+
 ## Proactive error alerts (beta)
 
 Uptime checks detect availability problems, but they do not alert on issue spikes. For the closed beta, define an additional error alert in the Sentry UI.

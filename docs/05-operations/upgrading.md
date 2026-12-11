@@ -225,6 +225,19 @@ Web Vitals from their browser, through `/monitoring/tunnel`
 5. After the deploy, as a user with the measurement allowed: the page source has `<meta name="sentry-browser"`, a
    `POST /monitoring/tunnel` answers `200` in **Network**, and a `pageload` transaction appears in Sentry.
 
+### Deploy: scheduler heartbeat and Sentry releases (#974)
+
+1. Nothing to do on the server for the heartbeat: the worker sends the first check-in of `scheduler-heartbeat` within
+   15 minutes after the deploy and Sentry creates the cron monitor
+   ([observability-sentry.md](observability-sentry.md#scheduler-heartbeat)). Check it under **Crons** in Sentry and
+   route its issues with an alert.
+2. On the machine that deploys, set `SENTRY_AUTH_TOKEN` (scopes `project:releases`, `org:read`), `SENTRY_ORG`,
+   `SENTRY_PROJECT` and, for the EU region, `SENTRY_URL=https://de.sentry.io`
+   ([configuration.md](../06-reference/configuration.md#deploying-machine-not-the-server)). Commits are linked when
+   the Sentry organization has the GitHub integration for the repository.
+3. After the deploy, `dep deploy` prints `Sentry: release … deployed to …`, and the release shows the deploy under
+   **Releases** in Sentry.
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed

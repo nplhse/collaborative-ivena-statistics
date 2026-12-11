@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Deployer;
 
 require 'recipe/symfony.php';
@@ -33,7 +35,7 @@ task('deploy:uberspace:webroot', function () {
     foreach ($linkNames as $linkName) {
         $linkPath = $deployPath.'/'.$linkName;
         $before = trim(run('if [ -L '.escapeshellarg($linkPath).' ]; then readlink '.escapeshellarg($linkPath).'; elif [ -e '.escapeshellarg($linkPath).' ]; then echo directory; else echo missing; fi'));
-        if ($before === 'current/public') {
+        if ('current/public' === $before) {
             continue;
         }
 
@@ -172,6 +174,66 @@ task('deploy:cache:opcache', function () {
     invoke('cachetool:clear:opcache');
 });
 
+/*
+ * Sentry release and deploy (#974, docs/05-operations/upgrading.md): after a successful deploy, the release gets
+ * its commit and a deploy with start and end time, so Sentry can tell which deploy brought an issue. Runs on the
+ * machine that deploys, with the token from its environment; the token never reaches the server. Without
+ * SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT the task does nothing, and a failure only warns: marking a release
+ * never fails a deploy.
+ */
+desc('Remember when the deploy started, for the Sentry deploy');
+task('sentry:deploy-started', function () {
+    set('sentry_deploy_started', date(DATE_ATOM));
+});
+
+desc('Mark the release and the deploy in Sentry');
+task('sentry:release', function () {
+    $org = (string) getenv('SENTRY_ORG');
+    $project = (string) getenv('SENTRY_PROJECT');
+    if ('' === (string) getenv('SENTRY_AUTH_TOKEN') || '' === $org || '' === $project) {
+        info('Sentry release skipped: set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT on the deploying machine.');
+
+        return;
+    }
+
+    try {
+        $sharedEnv = static fn (string $name): string => trim(run(sprintf(
+            "grep -E '^%s=' {{deploy_path}}/shared/.env.local 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d \"\\\"'\" || true",
+            $name,
+        )));
+        // The release the application reports: SENTRY_RELEASE, else App\Kernel::APP_VERSION (config/packages/sentry.yaml).
+        $version = $sharedEnv('SENTRY_RELEASE');
+        if ('' === $version) {
+            $version = trim(run("cd {{release_or_current_path}} && grep -oE \"APP_VERSION = '[^']+'\" src/Kernel.php | cut -d\"'\" -f2"));
+        }
+        $environment = $sharedEnv('SENTRY_ENVIRONMENT') ?: 'prod';
+        $commit = trim(run('cd {{release_or_current_path}} && cat REVISION 2>/dev/null || true'));
+        $repository = preg_replace('#^https://github\.com/|\.git$#', '', (string) get('repository'));
+
+        $api = rtrim((string) (getenv('SENTRY_URL') ?: 'https://sentry.io'), '/').'/api/0/organizations/'.rawurlencode($org);
+        $post = static fn (string $url, array $body): string => runLocally(sprintf(
+            'curl --silent --show-error --fail-with-body --max-time 20 -X POST -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" -H "Content-Type: application/json" --data %s %s',
+            escapeshellarg(json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
+            escapeshellarg($url),
+        ));
+
+        $release = ['version' => $version, 'projects' => [$project]];
+        if ('' !== $commit) {
+            // Needs the GitHub integration of the Sentry organization for this repository.
+            $release['refs'] = [['repository' => $repository, 'commit' => $commit]];
+        }
+        $post($api.'/releases/', $release);
+        $post($api.'/releases/'.rawurlencode($version).'/deploys/', [
+            'environment' => $environment,
+            'dateStarted' => get('sentry_deploy_started', date(DATE_ATOM)),
+            'dateFinished' => date(DATE_ATOM),
+        ]);
+        info(sprintf('Sentry: release %s deployed to %s.', $version, $environment));
+    } catch (\Throwable $e) {
+        warning('Sentry release not marked: '.$e->getMessage());
+    }
+});
+
 // Attach tasks from recipes& contrib to default workflow
 after('deploy:symlink', 'deploy:uberspace:webroot');
 after('deploy:uberspace:webroot', 'deploy:cache:opcache');
@@ -182,6 +244,8 @@ before('database:migrate', 'maintenance:on');
 after('database:migrate', 'research:grant-export-access');
 after('deploy:publish', 'messenger:restart');
 after('deploy:publish', 'maintenance:off-after-deploy');
+after('deploy:info', 'sentry:deploy-started');
+after('deploy:publish', 'sentry:release');
 
 after('deploy:failed', 'messenger:restart-after-failure');
 after('deploy:failed', 'maintenance:report-after-failure');
