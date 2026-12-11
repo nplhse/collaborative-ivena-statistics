@@ -38,7 +38,7 @@ final class HospitalAssignmentNotificationTest extends KernelTestCase
         $submission = new HospitalAssignmentRequestSubmission();
         $submission->hospital = $hospital;
         $submission->reason = HospitalAssignmentReason::EmergencyDepartmentLeadership;
-        self::getContainer()->get(HospitalAssignmentRequestService::class)->submit($requester, $submission);
+        self::getContainer()->get(HospitalAssignmentRequestService::class)->submit($requester, $submission, 'en');
 
         $rows = $this->notifications('admin.hospital_assignment_requested', $admin);
         self::assertCount(1, $rows);

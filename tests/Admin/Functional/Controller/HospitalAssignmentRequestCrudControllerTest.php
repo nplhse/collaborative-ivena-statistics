@@ -77,7 +77,7 @@ final class HospitalAssignmentRequestCrudControllerTest extends WebTestCase
     public function testTheDetailShowsWhenTheRequesterConfirmedTheUploadAuthority(): void
     {
         $request = $this->request();
-        $request->confirmUploadAuthority(new \DateTimeImmutable('2026-11-21 10:00'), null);
+        $request->confirmUploadAuthority(new \DateTimeImmutable('2026-11-21 10:00'), null, 'en');
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         $crawler = $this->detail($request);

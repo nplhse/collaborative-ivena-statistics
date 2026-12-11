@@ -46,7 +46,7 @@ final class HospitalAssignmentRequestServiceTest extends KernelTestCase
     {
         $hospital = $this->hospital();
 
-        $this->service()->submit($this->requester, $this->submission($hospital, comment: 'I upload the monthly exports.'));
+        $this->service()->submit($this->requester, $this->submission($hospital, comment: 'I upload the monthly exports.'), 'en');
 
         $request = $this->onlyRequest();
         self::assertSame(
@@ -57,14 +57,28 @@ final class HospitalAssignmentRequestServiceTest extends KernelTestCase
 
     public function testTheUploadAuthorityIsConfirmedAtTheTimeOfTheRequest(): void
     {
-        $this->service()->submit($this->requester, $this->submission($this->hospital(), uploadAuthority: true));
+        $this->service()->submit($this->requester, $this->submission($this->hospital(), uploadAuthority: true), 'en');
 
         self::assertSame('2026-12-04 10:15', $this->onlyRequest()->getUploadAuthorityConfirmedAt()?->format('Y-m-d H:i'));
     }
 
+    public function testTheUploadAuthorityKeepsTheLanguageTheFormWasShownIn(): void
+    {
+        $this->service()->submit($this->requester, $this->submission($this->hospital(), uploadAuthority: true), 'de');
+
+        self::assertSame('de', $this->onlyRequest()->getUploadAuthorityLocale());
+    }
+
+    public function testWithoutTheUploadAuthorityNoLanguageIsStored(): void
+    {
+        $this->service()->submit($this->requester, $this->submission($this->hospital()), 'de');
+
+        self::assertNull($this->onlyRequest()->getUploadAuthorityLocale());
+    }
+
     public function testAHospitalThatIsNotListedIsRequestedByName(): void
     {
-        $this->service()->submit($this->requester, $this->submission(null, name: 'Kreisklinik Nirgendwo'));
+        $this->service()->submit($this->requester, $this->submission(null, name: 'Kreisklinik Nirgendwo'), 'en');
 
         $request = $this->onlyRequest();
         self::assertSame([null, 'Kreisklinik Nirgendwo'], [$request->getHospital(), $request->getRequestedHospitalName()]);
@@ -75,16 +89,16 @@ final class HospitalAssignmentRequestServiceTest extends KernelTestCase
         $hospital = $this->hospital();
         HospitalAccessGrantFactory::createOne(['user' => $this->requester, 'permissions' => 1, 'hospital' => $hospital]);
 
-        $this->assertRefused(HospitalAssignmentRequestRefused::ALREADY_ASSIGNED, fn () => $this->service()->submit($this->requester, $this->submission($hospital)));
+        $this->assertRefused(HospitalAssignmentRequestRefused::ALREADY_ASSIGNED, fn () => $this->service()->submit($this->requester, $this->submission($hospital), 'en'));
         self::assertSame([], $this->requests());
     }
 
     public function testASecondPendingRequestForTheSameHospitalIsRefused(): void
     {
         $hospital = $this->hospital();
-        $this->service()->submit($this->requester, $this->submission($hospital));
+        $this->service()->submit($this->requester, $this->submission($hospital), 'en');
 
-        $this->assertRefused(HospitalAssignmentRequestRefused::ALREADY_PENDING, fn () => $this->service()->submit($this->requester, $this->submission($hospital)));
+        $this->assertRefused(HospitalAssignmentRequestRefused::ALREADY_PENDING, fn () => $this->service()->submit($this->requester, $this->submission($hospital), 'en'));
         self::assertCount(1, $this->requests());
     }
 

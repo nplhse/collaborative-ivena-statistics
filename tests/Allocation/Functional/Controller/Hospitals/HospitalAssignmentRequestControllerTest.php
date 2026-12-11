@@ -62,6 +62,26 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
         self::assertStringContainsString('Klinikum Süd', $crawler->filter('[data-testid="hospital-assignment-request"]')->text());
     }
 
+    public function testTheUploadAuthorityKeepsTheLanguageOfTheForm(): void
+    {
+        $client = $this->participantClient($user);
+        $client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'de-DE,de;q=0.9');
+        $hospital = $this->hospital(['name' => 'Klinikum Süd']);
+
+        $this->submit($client, [
+            'hospital_assignment_request[hospitalName]' => 'Klinikum Süd',
+            'hospital_assignment_request[hospital]' => $hospital->getPublicIdString(),
+            'hospital_assignment_request[reason]' => HospitalAssignmentReason::DataSubmission->value,
+            'hospital_assignment_request[uploadAuthority]' => '1',
+        ]);
+
+        self::assertResponseRedirects('/hospitals/requests');
+        $requests = $this->requests()->findForRequester($user);
+        self::assertCount(1, $requests);
+        self::assertNotNull($requests[0]->getUploadAuthorityConfirmedAt());
+        self::assertSame('de', $requests[0]->getUploadAuthorityLocale(), 'the language the form was shown in');
+    }
+
     public function testAnExactNameSelectsTheHospitalWithoutJavaScript(): void
     {
         $client = $this->participantClient($user);
