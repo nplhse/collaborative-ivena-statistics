@@ -149,6 +149,9 @@ services:
         arguments:
             - !php/const Monolog\Logger::INFO
 
+    sentry.callback.before_send_metric:
+        class: App\Shared\Infrastructure\Monitoring\Sentry\SentryBeforeSendMetricCallback
+
     sentry.callback.traces_sampler:
         class: App\Shared\Infrastructure\Monitoring\Sentry\SentryTracesSampler
         arguments:
