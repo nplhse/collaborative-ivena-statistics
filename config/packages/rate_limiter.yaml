@@ -101,6 +101,18 @@ framework:
             policy: sliding_window
             limit: 30
             interval: '1 minute'
+        # Browser SDK envelopes through the Sentry tunnel (#974), per user: errors plus about one transaction per page
+        # load. Beyond the limit the SDK gets 429 and backs off.
+        sentry_tunnel:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+        # CSP violation reports through the application (#974), per IP address (keyed hash). Protects the error quota
+        # of Sentry from one misbehaving browser.
+        sentry_csp_report:
+            policy: fixed_window
+            limit: 20
+            interval: '10 minutes'
 
 when@test:
     framework:

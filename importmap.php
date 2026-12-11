@@ -53,4 +53,17 @@ return [
     '@tabler/core' => ['version' => '1.7.5'],
     '@tabler/core/dist/css/tabler.min.css' => ['version' => '1.7.5', 'type' => 'css'],
     'apexcharts/core' => ['version' => '7.6.1'],
+    // Sentry browser SDK (#974): loaded with a dynamic import only for signed-in users with the performance consent
+    // (assets/js/monitoring/sentry-browser.js). Added by hand with its dependencies; keep the versions in step.
+    '@sentry/browser' => ['version' => '11.19.0'],
+    '@sentry/browser-utils' => ['version' => '11.19.0'],
+    '@sentry/core' => ['version' => '11.19.0'],
+    '@sentry/core/browser' => ['version' => '11.19.0'],
+    '@sentry/feedback' => ['version' => '11.19.0'],
+    '@sentry/replay' => ['version' => '11.19.0'],
+    '@sentry/replay-canvas' => ['version' => '11.19.0'],
+    '@sentry/conventions/attributes' => ['version' => '0.36.0'],
+    '@sentry/conventions/metrics' => ['version' => '0.36.0'],
+    '@sentry/conventions/op' => ['version' => '0.36.0'],
+    'web-vitals' => ['version' => '6.2.3'],
 ];

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\Security\TwoFactor;
 
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use Psr\Clock\ClockInterface;
 use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials\TwoFactorCodeCredentials;
@@ -31,6 +33,7 @@ final readonly class TwoFactorFailureThrottlingListener
         #[Autowire(service: 'limiter.two_factor_code')]
         private RateLimiterFactoryInterface $limiter,
         private ClockInterface $clock,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -48,6 +51,7 @@ final readonly class TwoFactorFailureThrottlingListener
             return;
         }
 
+        $this->metrics?->count(MetricCatalog::SECURITY_RATE_LIMITED, ['limiter' => 'two_factor_code']);
         $seconds = $limit->getRetryAfter()->getTimestamp() - $this->clock->now()->getTimestamp();
 
         throw new TooManyLoginAttemptsAuthenticationException(max(1, (int) ceil($seconds / 60)));

@@ -46,18 +46,31 @@ Each has a working default in `app.yaml`; set one only to change it.
 | `MAP_TILE_URL` | Leaflet tile URL template of all maps | no | default OpenStreetMap (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`). Empty: no basemap (switch for a demo without network). If the tile server is unreachable, maps drop the basemap on their own. See [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md#map-tiles-and-offline-use) |
 | `MAP_TILE_ATTRIBUTION` | Attribution HTML shown on the maps | no | default OpenStreetMap; set it to match the tile source |
 | `MAP_TILE_MAX_ZOOM` | Highest zoom level of the maps | no | default `18`; match it to the tile server |
-| `SENTRY_DSN` | Sentry DSN | yes | default empty: Sentry is off |
+| `SENTRY_DSN` | Sentry DSN | yes | default empty: Sentry is off; when set, also the target of the browser tunnel and of CSP reports (`/monitoring/tunnel`, `/monitoring/csp-report`, #974) |
 | `SENTRY_ENVIRONMENT` | Sentry environment | no | default empty: `APP_ENV` |
 | `SENTRY_RELEASE` | Sentry release | no | default empty: `App\Kernel::APP_VERSION` |
 | `SENTRY_TRACES_SAMPLE_RATE` | Trace sampling rate | no | `0.0`–`1.0`, default `0.2` |
+| `SENTRY_BROWSER_TRACES_SAMPLE_RATE` | Trace sampling rate of the browser SDK (#974) | no | `0.0`–`1.0`, default `0.1`; page loads follow the decision of their request |
 | `SENTRY_ENABLE_LOGS` | Structured logs | no | `true` (default) / `false` |
-| `SENTRY_CSP_REPORT_URI` | Sentry CSP report endpoint | yes (contains the key) | default empty; prod only; adds `report-uri` when set (see [content-security-policy.md](../05-operations/content-security-policy.md)) |
 | `SENTRY_DATA_LOCATION` | Where Sentry stores the data, named in the cookie consent | no | `eu`, `us` or `self_hosted`; default empty: derived from the DSN host |
 | `STORAGE_BUDGET_BYTES` | Storage budget in bytes, the default capacity reference | no | default `0`: no budget (level `unknown`). See [Storage monitoring](#storage-monitoring) |
 | `STORAGE_CAPACITY_SOURCE` | Capacity reference | no | `budget` (default) or `filesystem` (only on a dedicated server or VPS) |
 | `BACKUP_DIR` | Default target directory of `app:backup:create` | no | default `var/backups`; on a Deployer host set a directory outside the deploy path, e.g. `~/backups`. See [../05-operations/backup-restore.md](../05-operations/backup-restore.md) |
 | `BACKUP_PG_TOOLS` | Where the PostgreSQL client tools run for backups | no | `local` (default, `pg_dump` on `PATH`) or `docker` (Compose service `database`, local development); ADR 038 |
 | `BACKUP_TOOL_TIMEOUT` | Longest run of one backup tool call (`pg_dump`, `pg_restore`, `docker compose cp`, `tar`) in seconds | no | default `1800` (30 minutes; a complete backup takes a few minutes); `0`: no limit. See [../05-operations/backup-restore.md](../05-operations/backup-restore.md) |
+
+### Deploying machine (not the server)
+
+Read by the Deployer task `sentry:release` from the environment of the machine that runs `dep deploy` (#974,
+[observability-sentry.md](../05-operations/observability-sentry.md#releases-and-deploys)). Never put them into
+`shared/.env.local`.
+
+| Variable | Purpose | Secret | Notes |
+|---|---|---|---|
+| `SENTRY_AUTH_TOKEN` | Sentry API token for releases and deploys | yes | scopes `project:releases`, `org:read`; without it the task is skipped |
+| `SENTRY_ORG` | Sentry organization slug | no | |
+| `SENTRY_PROJECT` | Sentry project slug | no | |
+| `SENTRY_URL` | Sentry API host | no | default `https://sentry.io`; `https://de.sentry.io` for the EU region |
 
 ## Development, test and demo variables
 

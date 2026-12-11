@@ -192,6 +192,52 @@ data. The new daily job `import_raw_data_retention` is off (`app.import.raw_data
 records `skip_reason: disabled`. Nothing to run now. Turn it on with v1.0 as described in
 [import-raw-data-retention.md](import-raw-data-retention.md#turning-it-on).
 
+### Deploy: CSP reports and browser events through the application (#974)
+
+CSP violation reports no longer go from the browser to Sentry directly. While `SENTRY_DSN` is set, the CSP header
+names the application's endpoint `/monitoring/csp-report`, which forwards the reports to Sentry
+([content-security-policy.md](content-security-policy.md#reports-through-the-application-974)); the browser SDK uses
+`/monitoring/tunnel` the same way ([observability-sentry.md](observability-sentry.md#browser-tunnel-and-csp-reports)).
+
+1. Remove `SENTRY_CSP_REPORT_URI` from `shared/.env.local`; it is no longer read.
+2. The server must reach the Sentry host of `SENTRY_DSN` over HTTPS (it already does for backend errors).
+3. In Sentry, turn on **Project Settings → Security & Privacy → Prevent Storing of IP Addresses**: forwarded events
+   carry the server's address instead of the visitor's.
+4. After the deploy: `curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy` shows
+   `report-uri /monitoring/csp-report`, and a test violation ([content-security-policy.md](content-security-policy.md#manual-violation-browser-console))
+   appears in Sentry.
+
+### Deploy: browser error and performance measurement, consent v3 (#974)
+
+Signed-in users who agree to the error and performance measurement now also send JavaScript errors, page loads and
+Web Vitals from their browser, through `/monitoring/tunnel`
+([observability-sentry.md](observability-sentry.md#browser-sdk)).
+
+1. Nothing to configure. Optional: `SENTRY_BROWSER_TRACES_SAMPLE_RATE` (default `0.1`) in `shared/.env.local`.
+2. The deploy installs the new importmap packages (`@sentry/browser` and its modules) with `composer install`
+   (`importmap:install`); the server needs `cdn.jsdelivr.net` for that, as for the other packages.
+3. The consent texts are now `v3`. While Sentry is used, users who had agreed to the performance option see the
+   cookie banner once more; everyone else keeps their choice
+   ([usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)).
+   Count them before the deploy:
+   `php bin/console dbal:run-sql "SELECT consent_version, COUNT(*) FROM cookie_consent WHERE preferences->>'performance' = 'true' GROUP BY consent_version"`.
+4. Update the privacy policy in the CMS (browser measurement, tunnel) before or with the deploy.
+5. After the deploy, as a user with the measurement allowed: the page source has `<meta name="sentry-browser"`, a
+   `POST /monitoring/tunnel` answers `200` in **Network**, and a `pageload` transaction appears in Sentry.
+
+### Deploy: scheduler heartbeat and Sentry releases (#974)
+
+1. Nothing to do on the server for the heartbeat: the worker sends the first check-in of `scheduler-heartbeat` within
+   15 minutes after the deploy and Sentry creates the cron monitor
+   ([observability-sentry.md](observability-sentry.md#scheduler-heartbeat)). Check it under **Crons** in Sentry and
+   route its issues with an alert.
+2. On the machine that deploys, set `SENTRY_AUTH_TOKEN` (scopes `project:releases`, `org:read`), `SENTRY_ORG`,
+   `SENTRY_PROJECT` and, for the EU region, `SENTRY_URL=https://de.sentry.io`
+   ([configuration.md](../06-reference/configuration.md#deploying-machine-not-the-server)). Commits are linked when
+   the Sentry organization has the GitHub integration for the repository.
+3. After the deploy, `dep deploy` prints `Sentry: release … deployed to …`, and the release shows the deploy under
+   **Releases** in Sentry.
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed

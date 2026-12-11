@@ -10,9 +10,9 @@ This application uses `sentry/sentry-symfony` for error monitoring, structured l
 | `SENTRY_ENVIRONMENT` | Optional; falls back to `APP_ENV` (`local`, `dev`, `staging`, `beta`, `prod`) |
 | `SENTRY_RELEASE` | Optional; falls back to `App\Kernel::APP_VERSION` (`app.version`) |
 | `SENTRY_TRACES_SAMPLE_RATE` | Share of transactions to trace (`0.0`–`1.0`); applied by `SentryTracesSampler`, closure rebuilds are always sampled |
+| `SENTRY_BROWSER_TRACES_SAMPLE_RATE` | Browser SDK (#974): share of page loads and Turbo navigations traced in the browser when the server did not decide (`0.0`–`1.0`, default `0.1`); a page load continues the trace of its request and keeps that decision |
 | `SENTRY_ENABLE_LOGS` | Enable structured logs (`true` / `false`) |
 | `SENTRY_DATA_LOCATION` | Optional: where Sentry stores the data, named in the cookie consent (`eu`, `us`, `self_hosted`); empty derives it from the DSN host (`*.de.sentry.io` = EU, other `sentry.io` hosts = US, anything else = self-hosted) |
-| `SENTRY_CSP_REPORT_URI` | Optional Sentry CSP report endpoint; prod only — see [content-security-policy.md](content-security-policy.md) |
 
 For beta deployments, set a DSN, `SENTRY_ENVIRONMENT=beta`, and `SENTRY_TRACES_SAMPLE_RATE` between `0.2` and `1.0`. Keep the DSN empty locally and in CI; structured logs are disabled in the `test` environment.
 
@@ -20,7 +20,20 @@ For beta deployments, set a DSN, `SENTRY_ENVIRONMENT=beta`, and `SENTRY_TRACES_S
 
 - **Bundle:** [`config/packages/sentry.yaml`](../../config/packages/sentry.yaml) — errors, HTTP/console/Doctrine/cache tracing, and structured logs. Automatic Twig tracing is off: it added one span per template and block (150–200 per page) and made up most of the span volume. Rendering is measured by one `view.render` span per top-level render instead (see [Request spans](#request-spans)). Cache calls are traced but not sent one by one: [`SentryCacheSpanSummary`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryCacheSpanSummary.php) replaces the cache spans (200–430 per request, mostly PropertyInfo lookups) by `cache.calls`, `cache.hits`, `cache.misses`, `cache.writes` and `cache.duration_ms` in the transaction's trace data. The duration adds up outermost cache calls only and includes computing missed values; spans created inside a cache call move up to the nearest remaining parent. Job runs keep their own span rules. The cache spans still count towards the SDK limit of 1,000 spans per transaction.
 - **Monolog:** [`config/packages/monolog.yaml`](../../config/packages/monolog.yaml) — `sentry_logs_import` (`import` channel, info and above), `sentry_logs_closure_rebuild` (`closure_rebuild` channel, info and above) and `sentry_logs_main` (other channels, warning and above).
-- **Sampling:** [`SentryTracesSampler`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryTracesSampler.php) — once a `traces_sampler` is set, Sentry ignores `traces_sample_rate`, so the sampler applies the global rate itself, returns `1.0` for the ops of every job-run profile (for example `closure.rebuild`) and `0.0` for `GET app_health` (uptime checks) and `GET app_notification_poll` (notification polling), even when an incoming trace header says the parent was sampled.
+- **Sampling:** [`SentryTracesSampler`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryTracesSampler.php) — once a `traces_sampler` is set, Sentry ignores `traces_sample_rate`, so the sampler applies the global rate itself, returns `1.0` for the ops of every job-run profile (for example `closure.rebuild`) and `0.0` for the request routes in its `UNSAMPLED_ROUTES` list, whatever the HTTP method and even when an incoming trace header says the parent was sampled (#974). Only traces are affected: errors on these routes are still reported.
+
+  | Route | Why it is not traced |
+  |-------|----------------------|
+  | `app_health` | Uptime checks |
+  | `app_notification_poll` | Notification polling (ADR 016) |
+  | `app_page_show` | CMS pages |
+  | `app_blog_index`, `app_blog_category`, `app_blog_tag`, `app_blog_show`, `app_blog_rss` | Public blog (comments, `app_blog_comment_create`, stay traced) |
+  | `app_locale_switch` | Language switch |
+  | `app_robots_txt`, `app_xml_sitemap`, `app_sitemap` | Robots file and sitemaps |
+  | `app_media_file` | Media files of the CMS |
+  | `app_default` for guests | Public start page; the dashboard on the same route stays traced for signed-in users |
+
+  A new public route that should not be traced goes into this list (and the table above).
 - **Scrubbing:** [`SentryEventScrubber`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryEventScrubber.php) and [`SentryLogScrubber`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryLogScrubber.php) filter events, breadcrumbs, and log attributes before send.
 - **Request context:** [`SentryRequestContextSubscriber`](../../src/Shared/Infrastructure/Monitoring/Http/SentryRequestContextSubscriber.php) sets `origin`, `request_id` (the audit log request id, also in the `X-Request-Id` response header) and, when a client or proxy sent a well-formed `X-Request-Id`, `upstream_request_id` early in the request, so even errors in the firewall carry them. Right after the firewall, before EasyAdmin builds its admin context, it adds `route`, `bounded_context` and the numeric user id, so errors raised while EasyAdmin resolves an entity carry the user as well (#2439). Error reports always carry the id. Performance transactions carry it only with the performance consent (`SentryTraceUserPolicy`, applied in `SentryBeforeSendCallback`); otherwise the user is removed from the transaction and it can be matched to a person only through `request_id` and the audit log ([usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)).
 - **Live Components:** all of them share the route `ux_live_component`. [`SentryLiveComponentSubscriber`](../../src/Shared/Infrastructure/Monitoring/Http/SentryLiveComponentSubscriber.php) names the transaction `<METHOD> ux_live_component <Component>::<action>` (for example `POST ux_live_component AnalysisExplorerShell::render`) and sets the tags `live_component` and `live_action`; the default action, a plain re-render, is called `render`. Only components and actions that the Live Component bundle has accepted get a name, so the number of transaction names stays bounded.
@@ -71,13 +84,158 @@ Estimate for **1,000 requests per day**, most of them anonymous visits to public
 | `0.5` | ≈ 15,000 | ≈ 275,000 |
 | `0.2` | ≈ 6,000 | ≈ 110,000 |
 
-Scale linearly with your own request count and share of logged-in use. Health checks and notification polling are
-never sampled; errors and logs count against separate quotas. Knobs, from coarse to fine: the sample rate, the
-`UNSAMPLED_TRANSACTIONS` list in `SentryTracesSampler`, and the tracing switches in `config/packages/sentry.yaml`.
+Scale linearly with your own request count and share of logged-in use. Since #974 public pages, health checks and
+notification polling are never sampled, so in practice only the logged-in share counts (about 10 % of the figures
+above); errors and logs count against separate quotas. Knobs, from coarse to fine: the sample rate, the
+`UNSAMPLED_ROUTES` list in `SentryTracesSampler`, and the tracing switches in `config/packages/sentry.yaml`.
+
+## Browser tunnel and CSP reports
+
+Everything the browser sends for Sentry goes through the application (#974), so Sentry never sees a visitor's IP
+address and blockers do not drop it. [`SentryTunnelController`](../../src/Shared/UI/Http/Controller/SentryTunnelController.php)
+answers two routes, both `404` while `SENTRY_DSN` is empty; [`SentryTunnel`](../../src/Shared/Infrastructure/Monitoring/Tunnel/SentryTunnel.php)
+forwards to the host of `SENTRY_DSN`.
+
+| Route | Who | Accepts | Limit |
+|-------|-----|---------|-------|
+| `POST /monitoring/tunnel` (`app_monitoring_tunnel`) | Signed-in users (`401` otherwise) | Envelopes of the browser SDK (`tunnel` option) whose header DSN is the project in `SENTRY_DSN` (same host, project and key; `400` otherwise), up to 512 KiB (`413`) | 60 per user and minute (`sentry_tunnel`) |
+| `POST /monitoring/csp-report` (`app_monitoring_csp_report`, stateless) | Any browser | `application/csp-report` or `application/json` up to 32 KiB, reduced by [`CspReportSanitizer`](../../src/Shared/Infrastructure/Monitoring/Tunnel/CspReportSanitizer.php) (URLs without query string and fragment, no script sample, known fields only) | 20 per IP address and 10 minutes (`sentry_csp_report`, keyed hash) |
+
+- Only the body is forwarded, with its content type: no cookies, no client headers, no `X-Forwarded-For`. Sentry sees
+  the server's address; turn on **Prevent Storing of IP Addresses** in the project's security settings so it does not
+  store that address on browser events either.
+- The answer is Sentry's status with its `Retry-After` and `X-Sentry-Rate-Limits` headers, so the browser SDK backs
+  off when the quota is reached. Over the application's own limit the answer is `429` with `Retry-After`.
+- Sentry unreachable or answering `5xx`: `503` and the log `sentry.tunnel.forward_failed` (`kind`: `envelope` or
+  `csp_report`, `reason`: `transport` or `status`, `status`) at **info** level, which stays local (the main channel
+  sends warnings and above). Nothing is retried; it is never an error.
+- Both routes are not traced (`SentryTracesSampler`) and not counted by the usage analytics.
+
+## Browser SDK
+
+JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser (#974), with
+[`@sentry/browser`](../../importmap.php) loaded through the importmap.
+
+- **Who:** signed-in users whose cookie consent includes the error and performance measurement, given under the
+  current texts (v3, [usage-analytics.md](../04-features/analytics/usage-analytics.md#consent-version-and-the-performance-option)),
+  while `SENTRY_DSN` is set. Only then does [`SentryBrowserExtension`](../../src/Shared/UI/Twig/SentryBrowserExtension.php)
+  render `<meta name="sentry-browser">` (DSN, tunnel path, environment, release, sample rate, numeric user id, route
+  name) together with the `sentry-trace` and `baggage` meta tags of the request. Public pages, guests and users
+  without that consent load nothing; the tunnel answers them `403` as well.
+- **Loading:** [`assets/lib/sentry-browser.js`](../../assets/lib/sentry-browser.js), started from `assets/app.js`,
+  imports the SDK dynamically only when the meta tag is there (about 1.1 MB, 290 KB gzip, in 11 modules, cached with
+  the asset versioning). AssetMapper cannot leave out the replay and feedback modules that the SDK imports; they are
+  downloaded but never started. After a Turbo visit to a page without the meta tag (consent withdrawn, signed out)
+  the SDK is closed.
+- **What it sends**, all through `/monitoring/tunnel` ([above](#browser-tunnel-and-csp-reports)):
+  - Errors (`sampleRate` 1.0) from the application's own scripts only (`allowUrls`: own origin); browser noise such as
+    `ResizeObserver loop …` is ignored.
+  - `pageload` and `navigation` transactions at `SENTRY_BROWSER_TRACES_SAMPLE_RATE`, named after the Symfony route
+    (a Turbo navigation is renamed after the route of the new page once it is shown). A page load continues the
+    trace of its request, so it is sampled exactly when the backend transaction is; requests to the own origin carry
+    `sentry-trace` and `baggage`, so Turbo and Live Component requests join the trace.
+  - Web Vitals as spans of the page load: `ui.webvital.lcp`, `ui.webvital.cls`, and `ui.interaction.*` for INP.
+  - No Session Replay, no user feedback widget, no release health sessions, `sendDefaultPii: false`.
+- **Privacy:** the numeric user id (covered by the consent), never a name or email address. URLs in the request,
+  breadcrumbs, spans and trace data lose query string and fragment; path segments with digits or of 20 or more
+  characters become `:id`, the segment after `user`/`users` becomes `:person`; the `Referer` header is removed.
+- **Quota (Developer plan):** browser errors count against the 5,000 errors per month, transactions and Web Vitals
+  against the spans. With the signed-in share of traffic and the default rate this is a small part of the quota;
+  lower `SENTRY_BROWSER_TRACES_SAMPLE_RATE` first if spans run short.
+
+### Reading Web Vitals and browser errors
+
+The Developer plan has no Insights module (Web Vitals, frontend performance). Use **Explore → Traces** (span search)
+instead; the attribute names are those of `@sentry/browser` 11.19:
+
+| Question | Query | Aggregate, group by |
+|----------|-------|---------------------|
+| Largest Contentful Paint per page | `span.op:ui.webvital.lcp` | `p75(browser.web_vital.lcp.value)`, by `transaction` |
+| Layout shift per page | `span.op:ui.webvital.cls` | `p75(browser.web_vital.cls.value)`, by `transaction` |
+| Interaction to Next Paint | `span.op:ui.interaction.*` | `p75(browser.web_vital.inp.value)`, by `transaction` |
+| Page load time | `span.op:pageload` | `p75(span.duration)`, by `transaction` |
+| Slow navigations | `span.op:navigation` | `p95(span.duration)`, by `transaction` |
+
+`transaction` is the route name (for example `app_stats_benchmarking`), the same name as the backend transaction
+`GET app_stats_benchmarking`. JavaScript errors are issues with `platform:javascript`; their trace links to the
+backend request. Budgets (Google's "good" thresholds): LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms.
+
+## Metrics
+
+Operational counters and distributions go to Sentry as metrics (`\Sentry\traceMetrics()`, #974), read in
+**Explore → Metrics**. They count how often something happens; they never say to whom.
+
+- **One way in:** [`OperationalMetrics`](../../src/Shared/Infrastructure/Monitoring/Metrics/OperationalMetrics.php)
+  sends only metrics of [`MetricCatalog`](../../src/Shared/Infrastructure/Monitoring/Metrics/MetricCatalog.php), with
+  their attributes reduced to the catalog: a value outside an attribute's list becomes `other`, an attribute outside
+  the definition is dropped. Job names, rate limiters and spam reasons are checked as code identifiers (lower-case
+  letters and `_`, no digits), so they cannot carry an id or text. Without `SENTRY_DSN` nothing happens; an error of
+  the SDK is logged at debug level and never reaches the operation.
+- **`before_send_metric`:** [`SentryBeforeSendMetricCallback`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryBeforeSendMetricCallback.php)
+  drops metrics outside the catalog and removes what the SDK adds on its own: `user.id`, `user.name`, `user.email`
+  and `server.address`. `sentry.environment` and `sentry.release` stay.
+- **Never** a user, hospital, import or object id, a username, email address, URL, file name or free text, and no
+  metric tells whether an account exists (a throttled notice to an existing account during registration is not
+  counted for this reason).
+- **Quota:** application metrics have their own quota (5 GB on the Developer plan). The counts are per run, per
+  message or per refusal, not per row; rejected rows are summed per run and category.
+
+| Metric | Kind | Attributes | Sent by |
+|--------|------|------------|---------|
+| `job.runs` | counter | `job` (job name, e.g. `closure_rebuild`, `allocation_import`), `status` (`succeeded`, `skipped`, `failed`, `abandoned`, `retrying`, `completed`, `partial`, `superseded`) | `JobRunRecorder::finish()`; `abandoned` from `abandonRunning()` |
+| `job.run.duration` | distribution, ms | `job`, `status` | `JobRunRecorder::finish()` |
+| `import.rows` | counter (rows) | `kind` (`allocation`, `closure`, `encounter`), `result` (`accepted`, `rejected`, `deduplicated`) | `ImportRunTelemetry::end()` |
+| `import.rejected_rows` | counter (rows) | `kind`, `reason` (`validation`, `row_type_unknown`, or the lower-case error code: `invalid_date`, `ref_not_found`, `invalid_enum`, `grouped_list_mismatch`, `interval_order`, `duration_mismatch`, `unknown_facility_kind`, `unknown_reason`, `unknown_care_level`, `hospital_mismatch`, `hospital_conflict`) | `ImportRunTelemetry::end()` from `ImportSummary::$rejectReasons` |
+| `import.retries_exhausted` | counter | `kind` | `ImportRunTelemetry::retriesExhausted()` |
+| `messenger.dispatched` | counter | `transport` (`async_priority_high`, `async_priority_low`, `async_mail`, `scheduler_default`, `failed`, `sync`) | `MessengerDispatchMetricSubscriber` (not for retries) |
+| `messenger.messages` | counter | `transport`, `result` (`handled`, `retrying`, `failed`) | `MessengerMetricSubscriber` |
+| `messenger.handling.duration` | distribution, ms | `transport` | `MessengerMetricSubscriber` |
+| `messenger.queue.pending` | distribution | none | hourly queue sample (`messenger_queue_sample` job) |
+| `messenger.queue.oldest_pending_age` | distribution, s | none | hourly queue sample: how long the oldest waiting message has waited |
+| `notification.publish_failed` | counter | none | `DbalNotificationPublisher` |
+| `notification.delivery_failed` | counter | `reason` (`recipient_unavailable`, `transport_failed`, `delivery_job_failed`) | `DeliverNotificationMessageHandler`, `NotificationDeliveryStatusSubscriber` |
+| `mail.sent` | counter | none | `MailMetricSubscriber` (`SentMessageEvent`) |
+| `mail.failed` | counter | none | `MailMetricSubscriber` (`FailedMessageEvent`, each failed attempt; retries in `messenger.messages` with `transport:async_mail`) |
+| `statistics.explorer.runs` | counter | `data_source` (`allocations`, `hospitals`), `outcome` (`ok`, `unsupported`, `scope_forbidden`, `query_error`, `withheld`, `filtered`, `no_source`, `no_data`) | `AnalysisExecution::execute()` |
+| `statistics.explorer.duration` | distribution, ms | `data_source`, `outcome` | `AnalysisExecution::execute()` |
+| `statistics.projection_cache` | counter | `query` (name of the cached query before the first dot, e.g. `overview_dashboard_metrics`, `scope_cases`, `closure_volume_burden`), `result` (`hit`, `miss`) | `ProjectionResultCache::get()`, `ClosureVolumeBurdenCache::burden()` |
+| `statistics.comparison_rule` | counter | `result` (`shown`, `withheld`) | `ComparisonPrivacyGate::isWithheld()`, once per distinct check of a request; administrators are exempt and not counted. Withheld Explorer results are `statistics.explorer.runs` with `outcome:withheld` |
+| `export.requests` | counter | `export` (`allocations`, `explorer_table`, `top_list`, `closure_analytics`, `data_request`, `personal_data`, `import_source_file`), `result` (`delivered`, `blocked`, `not_found`, `refused`, `failed`) | [`ExportMetrics`](../../src/Shared/Infrastructure/Monitoring/Metrics/ExportMetrics.php): streamed CSV exports count when the stream is written or breaks off; rate-limited exports are `security.rate_limited` |
+| `export.data_request.runs` | counter | `status` (`available`, `blocked`, `failed`) | `DataRequestReleaseService::execute()` |
+| `export.data_request.duration` | distribution, ms | `status` | `DataRequestReleaseService::execute()` |
+| `review.decisions` | counter | `area` (`indication`, `encounter_assignment`, `hospital_assignment_request`, `data_request`), `action` (e.g. `approve_match`, `reject_match`, `not_matchable`, `ignore`, `reopen`; `assigned`, `deferred`; `reject`, `approve_as_access_grant`, `approve_as_ownership`; `vote_approve`, `vote_revision`, `vote_reject`, `vote_veto`, `return`, `declare_exclusion`, `resolve_stall`) | the review services; an encounter decision only when it was taken |
+| `review.data_request.rounds` | counter | `outcome` (`approved`, `revision_requested`, `rejected`, `quorum_missed`, `vetoed`, `cancelled`) | `DataRequestReviewService` |
+| `reference_data.imported_rows` | counter (rows) | `catalog` (catalog type, e.g. `dispatch_area`, `department`, `indication_normalized`) | `ReferenceCatalogImportApplier::apply()` |
+| `security.login_failed` | counter | `reason` (`invalid_credentials`, `throttled`, `locked`, `other`) | `LoginFailureSubscriber` |
+| `security.rate_limited` | counter | `limiter` (rate limiter or bucket name: `register`, `reset_password_request`, `login_link_request`, `login_link_request_identifier`, `two_factor_code`, `feedback_submit`, `anonymous_ip`, `anonymous_email`, …) | `ClientRateLimit`, `LoginLinkController`, `TwoFactorFailureThrottlingListener`, `FeedbackSpamRejectLogger` |
+| `feedback.spam` | counter | `decision` (`rejected`, `quarantined`), `reason` (spam reason of `FeedbackSpamChecker`, e.g. `contains_url`, `submitted_too_fast`, or `spam_score`) | `FeedbackSpamRejectLogger`, `RecordFeedbackHandler` (one count per reason) |
+
+### Alerts and dashboard (to set up in Sentry)
+
+The Developer plan has issue alerts but no anomaly detection. Suggested signals and conditions:
+
+| Alert | Signal | Condition |
+|-------|--------|-----------|
+| Failed import runs | `job.runs` with `job:allocation_import` or `job:closure_import`, `status:failed`; also log `import.run.retries_exhausted` | count > 0 in 1 hour |
+| Abandoned closure rebuilds | `job.runs` with `job:closure_rebuild`, `status:abandoned` | count > 0 in 1 day |
+| Failed background jobs | `job.runs` with `status:failed` | count > 0 in 1 hour, by `job` |
+| Mail delivery failing | `notification.delivery_failed` with `reason:transport_failed`, or `messenger.messages` with `transport:async_mail`, `result:failed` | count > 0 in 1 hour |
+| Queue stalled | `messenger.queue.oldest_pending_age` | max > 1800 s |
+| Throttling spike | `security.rate_limited` and `security.login_failed` with `reason:throttled` | count > 50 in 1 hour |
+| Spam wave | `feedback.spam` | count > 20 in 1 day |
+| Slow analyses | `statistics.explorer.duration`; other analysis pages through their transactions (`transaction:"GET app_stats_benchmarking"` etc.) | p95 > 5,000 ms in 1 hour |
+| Failing exports | `export.requests` with `result:failed`, `export.data_request.runs` with `status:failed` | count > 0 in 1 hour |
+
+Dashboard "platform health": `job.runs` by `job` and `status`, `job.run.duration` p95 by `job`, `import.rows` by
+`result`, `import.rejected_rows` by `reason`, `messenger.messages` by `transport` and `result` against
+`messenger.dispatched`, `messenger.queue.oldest_pending_age` max, `mail.sent` against `mail.failed`,
+`security.login_failed` by `reason`, `security.rate_limited` by `limiter`, `feedback.spam` by `decision`,
+`statistics.explorer.duration` p95 by `data_source`, `statistics.projection_cache` hit share by `query`,
+`statistics.comparison_rule` by `result`, `export.requests` by `export` and `result`, `review.decisions` by `area`.
 
 ## CSP violation reports
 
-CSP is configured separately via Nelmio (report-only in prod). Violations appear in Sentry under **Issues**, not Logs. Setup, policy, verification, and triage: [content-security-policy.md](content-security-policy.md).
+CSP is configured separately via Nelmio (report-only in prod). Violations reach Sentry through the application ([above](#browser-tunnel-and-csp-reports)) and appear under **Issues**, not Logs. Setup, policy, verification, and triage: [content-security-policy.md](content-security-policy.md).
 
 ## Issues vs. logs
 
@@ -120,9 +278,12 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.cycle_overdue` | yes (hospital id and day counts, #770) |
 | `reject.row_rejected` | no (local only) |
 | `reject.row_type_unknown` | no (local only) |
+| `closure.import.summary` | yes (one per closure import run: `total`, `ok`, `rejected`) |
 | `closure.reject.*` | no (local only, #1577) |
 
-Per-row reject logs stay in `var/log/import.*.log` or, in production, on stderr (JSON).
+Per-row reject logs stay in `var/log/import.*.log` or, in production, on stderr (JSON). Sentry receives one summary
+per run instead (`import.summary`, `closure.import.summary`); the rejected rows themselves are in the reject file of the
+import.
 
 ## Background job runs
 
@@ -294,7 +455,7 @@ Request bodies and email addresses are not sent to Sentry. Log attributes that c
   as `ip` would otherwise also hit `recipient_id` or `description`.
 - **Failed sign-ins are not sent** (`security.login.*`, `security.login_link.*`): the application watches them itself
   (#1487). They stay in the `security` log channel (stderr as JSON in production).
-- **Users:** the numeric user id only, never a username, name, email address or IP address. Error reports always carry it; performance transactions only with the performance consent of the cookie preferences, which is only offered while Sentry is used. Operators who use Sentry should name it as a processor in their privacy policy.
+- **Users:** the numeric user id only, never a username, name, email address or IP address. Error reports of the server always carry it; performance transactions only with the performance consent of the cookie preferences, which is only offered while Sentry is used. The browser sends nothing without that consent under the current texts ([Browser SDK](#browser-sdk)), and everything it sends goes through the application, so Sentry does not see the visitor's IP address. Operators who use Sentry should name it as a processor in their privacy policy.
 
 ## Local smoke test
 
@@ -317,6 +478,36 @@ The Symfony SDK (`sentry/sentry-symfony`) sends errors, logs, and traces **from 
 2. URL: `https://<APP_URL>/health` (same value as `APP_URL` in `shared/.env.local`).
 3. Interval: e.g. every 5 minutes.
 4. Expected HTTP status: **200**.
+
+## Scheduler heartbeat
+
+The only Sentry **cron monitor** (#974; the Developer plan allows very few): `scheduler-heartbeat`. Every 15 minutes
+(UTC) the scheduler sends `SchedulerHeartbeatMessage`; the worker that consumes `scheduler_default` handles it, and
+[`SchedulerHeartbeatMessageHandler`](../../src/Shared/Infrastructure/Monitoring/Sentry/SchedulerHeartbeatMessageHandler.php)
+sends an `ok` check-in. A check-in therefore proves both the scheduler and the worker.
+
+- The check-in carries the monitor config (`*/15 * * * *`, UTC, margin 10 minutes, maximum runtime 5 minutes,
+  issue after 2 missed check-ins, recovery after 1), so Sentry creates and updates the monitor itself; nothing to set
+  up by hand. An issue opens after about 40 minutes without the scheduler or its worker; route it with an issue alert.
+- Without `SENTRY_DSN` nothing is sent. A failing check-in logs `sentry.heartbeat.failed` (warning) and never fails
+  the scheduler. The heartbeat is not recorded in `job_run`.
+- Individual jobs stay visible through the run log in the admin area and the `job.runs` metric with `status:failed`
+  ([Metrics](#metrics)); they get no monitor of their own.
+
+## Releases and deploys
+
+After a successful deploy, the Deployer task `sentry:release` ([`deploy.php`](../../deploy.php)) creates the release
+in Sentry with the deployed commit and adds a deploy (environment, start and end time). The release name is what the
+application reports: `SENTRY_RELEASE` from `shared/.env.local`, else `App\Kernel::APP_VERSION`; the environment is
+`SENTRY_ENVIRONMENT`, else `prod`.
+
+- It runs on the machine that deploys and needs `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` in that
+  machine's environment, plus `SENTRY_URL` for Sentry's EU region (`https://de.sentry.io`). The token stays there;
+  it is never written to the server. Scopes: `project:releases` (and `org:read`).
+- Commits are linked only when the Sentry organization has the GitHub integration for this repository; otherwise
+  the release is created without them.
+- Without the variables the task only prints a note; a failing request only warns. Marking a release never fails
+  a deploy.
 
 ## Proactive error alerts (beta)
 

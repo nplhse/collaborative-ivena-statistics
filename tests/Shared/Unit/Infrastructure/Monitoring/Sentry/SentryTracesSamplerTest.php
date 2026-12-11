@@ -11,6 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sentry\Tracing\SamplingContext;
 use Sentry\Tracing\TransactionContext;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 final class SentryTracesSamplerTest extends TestCase
 {
@@ -76,8 +79,8 @@ final class SentryTracesSamplerTest extends TestCase
         yield 'unsampled parent' => [false, 1.0, 0.0];
     }
 
-    #[DataProvider('pollingTransactions')]
-    public function testHealthChecksAndNotificationPollingAreNeverSampled(string $name, ?bool $parentSampled, float $expected): void
+    #[DataProvider('unsampledRoutes')]
+    public function testHealthChecksPollingAndPublicPagesAreNeverSampled(string $name, ?bool $parentSampled, float $expected): void
     {
         $sampler = new SentryTracesSampler(1.0);
         $context = $this->context('http.server', $name);
@@ -91,13 +94,55 @@ final class SentryTracesSamplerTest extends TestCase
     /**
      * @return iterable<string, array{string, ?bool, float}>
      */
-    public static function pollingTransactions(): iterable
+    public static function unsampledRoutes(): iterable
     {
         yield 'health check' => ['GET app_health', null, 0.0];
         yield 'health check with a sampled parent' => ['GET app_health', true, 0.0];
         yield 'notification polling' => ['GET app_notification_poll', null, 0.0];
         yield 'notification polling with a sampled parent' => ['GET app_notification_poll', true, 0.0];
         yield 'notification page is sampled' => ['GET app_notification_index', null, 1.0];
+        yield 'CMS page' => ['GET app_page_show', null, 0.0];
+        yield 'blog post' => ['GET app_blog_show', null, 0.0];
+        yield 'blog feed' => ['GET app_blog_rss', null, 0.0];
+        yield 'blog comment is sampled' => ['POST app_blog_comment_create', null, 1.0];
+        yield 'locale switch' => ['GET app_locale_switch', null, 0.0];
+        yield 'robots.txt' => ['GET app_robots_txt', null, 0.0];
+        yield 'XML sitemap' => ['GET app_xml_sitemap', null, 0.0];
+        yield 'HTML sitemap' => ['GET app_sitemap', null, 0.0];
+        yield 'media file, HEAD request' => ['HEAD app_media_file', null, 0.0];
+        yield 'Sentry tunnel' => ['POST app_monitoring_tunnel', true, 0.0];
+        yield 'CSP report' => ['POST app_monitoring_csp_report', null, 0.0];
+        yield 'statistics page is sampled' => ['GET app_stats_dashboard', null, 1.0];
+        yield 'unrouted request is sampled' => ['GET https://example.test/app_health', null, 1.0];
+        yield 'name without a method is sampled' => ['app_health', null, 1.0];
+    }
+
+    public function testRouteNamesOnlyApplyToRequests(): void
+    {
+        $sampler = new SentryTracesSampler(1.0);
+
+        self::assertSame(1.0, $sampler($this->context('console.command', 'GET app_health')));
+    }
+
+    #[DataProvider('startPageVisitors')]
+    public function testTheStartPageIsOnlySampledForSignedInUsers(?UserInterface $user, float $expected): void
+    {
+        $security = $this->createStub(Security::class);
+        $security->method('getUser')->willReturn($user);
+        $sampler = new SentryTracesSampler(1.0, [], $security);
+
+        $rate = $sampler($this->context('http.server', 'GET app_default'));
+
+        self::assertSame($expected, $rate);
+    }
+
+    /**
+     * @return iterable<string, array{?UserInterface, float}>
+     */
+    public static function startPageVisitors(): iterable
+    {
+        yield 'guest sees the public start page' => [null, 0.0];
+        yield 'signed-in user sees the dashboard' => [new InMemoryUser('user', null), 1.0];
     }
 
     private function context(string $op, string $name = '<unlabeled transaction>'): SamplingContext

@@ -47,8 +47,10 @@ parameters:
     env(SENTRY_ENVIRONMENT): ''
     env(SENTRY_RELEASE): ''
     env(SENTRY_TRACES_SAMPLE_RATE): '0.2'
+    # Browser SDK (#974): share of page loads and Turbo navigations traced in the browser when the server did not
+    # already decide (a page load continues the trace of its request).
+    env(SENTRY_BROWSER_TRACES_SAMPLE_RATE): '0.1'
     env(SENTRY_ENABLE_LOGS): 'true'
-    env(SENTRY_CSP_REPORT_URI): ''
     # eu, us or self_hosted; empty: derived from the DSN host.
     env(SENTRY_DATA_LOCATION): ''
 

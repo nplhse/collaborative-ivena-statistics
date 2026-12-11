@@ -15,6 +15,8 @@ use App\Research\Domain\Enum\VoteChoice;
 use App\Research\Domain\Exception\DataRequestException;
 use App\Research\Domain\Service\RoundEvaluator;
 use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\Repository\UserRepository;
@@ -47,6 +49,7 @@ final readonly class DataRequestReviewService
         private DataRequestAccess $access,
         #[Autowire(param: 'app.research.vote_period_days')]
         private int $votePeriodDays,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -83,6 +86,7 @@ final readonly class DataRequestReviewService
         $request->handBack($message);
         $request->recordEvent(TimelineEventType::Returned, $actor, Visibility::Private, $this->clock->now(), ['message' => trim($message)]);
         $this->flush('research.data_request.returned', $request);
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'data_request', 'action' => 'return']);
     }
 
     /**
@@ -119,6 +123,7 @@ final readonly class DataRequestReviewService
 
         $this->settle($request, $round, false);
         $this->flush(VoteChoice::Veto === $choice ? 'research.data_request.vetoed' : 'research.data_request.voted', $request);
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'data_request', 'action' => 'vote_'.$choice->value]);
     }
 
     /**
@@ -152,6 +157,7 @@ final readonly class DataRequestReviewService
         }
 
         $this->flush('research.data_request.member_excluded', $request);
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'data_request', 'action' => 'declare_exclusion']);
     }
 
     /**
@@ -186,6 +192,7 @@ final readonly class DataRequestReviewService
 
         $request->recordEvent(TimelineEventType::VetoResolved, $admin, Visibility::Private, $now, array_filter(['resolution' => $action, 'message' => trim((string) $message)], static fn (string $value): bool => '' !== $value));
         $this->flush('research.data_request.veto_resolved', $request);
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'data_request', 'action' => 'resolve_stall']);
     }
 
     /**
@@ -213,7 +220,11 @@ final readonly class DataRequestReviewService
     /** Ends an open round when its request is withdrawn. */
     public function cancelOpenRound(DataRequest $request): void
     {
-        $request->getOpenRound()?->close(RoundOutcome::Cancelled, $this->clock->now());
+        $openRound = $request->getOpenRound();
+        $openRound?->close(RoundOutcome::Cancelled, $this->clock->now());
+        if ($openRound instanceof DataRequestRound) {
+            $this->metrics?->count(MetricCatalog::REVIEW_DATA_REQUEST_ROUNDS, ['outcome' => RoundOutcome::Cancelled]);
+        }
     }
 
     /**
@@ -295,6 +306,7 @@ final readonly class DataRequestReviewService
 
         $now = $this->clock->now();
         $round->close($outcome, $now);
+        $this->metrics?->count(MetricCatalog::REVIEW_DATA_REQUEST_ROUNDS, ['outcome' => $outcome]);
         $request->recordEvent(TimelineEventType::RoundClosed, null, Visibility::Public, $now, ['round' => $round->getNumber(), 'outcome' => $outcome->value]);
         match ($outcome) {
             RoundOutcome::Approved => $this->approve($request, $round, $now),

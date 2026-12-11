@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application;
 
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Statistics\Application\Contract\CasesPerHospitalReaderInterface;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
@@ -25,6 +27,7 @@ final class ComparisonPrivacyGate
     public function __construct(
         private readonly CasesPerHospitalReaderInterface $casesPerHospitalQuery,
         private readonly HospitalAccessInterface $hospitalAccess,
+        private readonly ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -43,9 +46,15 @@ final class ComparisonPrivacyGate
         $ownHospitalIds = $viewer instanceof User ? $this->hospitalAccess->accessibleHospitalIds($viewer) : [];
         $key = serialize([$ownHospitalIds, $scope, $period, $drawer, $population, $requiredColumn]);
 
-        return $this->memo[$key] ??= !ComparisonPrivacyRule::isShown(
-            $this->casesPerHospitalQuery->fetch($scope, $period, $drawer, $population, $requiredColumn),
-            $ownHospitalIds,
-        );
+        if (!\array_key_exists($key, $this->memo)) {
+            $this->memo[$key] = !ComparisonPrivacyRule::isShown(
+                $this->casesPerHospitalQuery->fetch($scope, $period, $drawer, $population, $requiredColumn),
+                $ownHospitalIds,
+            );
+            // How often the comparison rule withholds a result (#974); once per distinct check, not per call.
+            $this->metrics?->count(MetricCatalog::STATISTICS_COMPARISON_RULE, ['result' => $this->memo[$key] ? 'withheld' : 'shown']);
+        }
+
+        return $this->memo[$key];
     }
 }

@@ -9,6 +9,8 @@ use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Security\Voter\IndicationRawReviewVoter;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +26,7 @@ final readonly class IndicationRawReviewService
         private AuthorizationCheckerInterface $authorizationChecker,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -45,6 +48,7 @@ final readonly class IndicationRawReviewService
         $raw->setTarget($target);
         $raw->setReviewStatus(IndicationRawReviewStatus::NeedsReview);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'propose_match']);
     }
 
     public function matchAndApprove(IndicationRaw $raw, IndicationNormalized $target, User $user, ?string $comment = null): void
@@ -67,6 +71,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'match_and_approve']);
 
         $rawId = $raw->getId();
         if (null !== $rawId) {
@@ -99,6 +104,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'approve_match']);
 
         $rawId = $raw->getId();
         if (null !== $rawId) {
@@ -116,6 +122,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'reject_match']);
     }
 
     public function reviewNotMatchable(IndicationRaw $raw, User $user, ?string $comment = null): void
@@ -128,6 +135,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'not_matchable']);
     }
 
     public function reviewIgnore(IndicationRaw $raw, User $user, ?string $comment = null): void
@@ -140,6 +148,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'ignore']);
     }
 
     public function reopenForReview(IndicationRaw $raw, User $_user, ?string $comment = null): void
@@ -156,6 +165,7 @@ final readonly class IndicationRawReviewService
         $raw->setReviewedBy(null);
         $this->applyComment($raw, $comment);
         $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'reopen']);
     }
 
     public function saveComment(IndicationRaw $raw, ?string $comment): void

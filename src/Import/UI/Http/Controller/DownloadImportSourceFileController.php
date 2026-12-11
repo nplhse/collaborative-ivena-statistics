@@ -9,6 +9,7 @@ use App\Import\Application\Service\ImportSourceDownloadAuditLogger;
 use App\Import\Application\Service\ImportSourceFileDownloadService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -28,6 +29,7 @@ final class DownloadImportSourceFileController extends AbstractController
     public function __construct(
         private readonly ImportSourceFileDownloadService $downloadService,
         private readonly ImportSourceDownloadAuditLogger $auditLogger,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -44,6 +46,7 @@ final class DownloadImportSourceFileController extends AbstractController
             $response = $this->downloadService->createDownloadResponse($import);
         } catch (ImportSourceFileNotFoundException) {
             // A removed file is an expected state, not an error: back to the import with a message.
+            $this->exportMetrics?->count(ExportMetrics::IMPORT_SOURCE_FILE, ExportMetrics::NOT_FOUND);
             $this->addFlash('warning', new TranslatableMessage('import.source_file.missing', domain: 'import'));
 
             return $this->redirectToRoute('app_import_show', ['id' => $importId]);
@@ -55,6 +58,7 @@ final class DownloadImportSourceFileController extends AbstractController
         }
 
         $this->auditLogger->log($actor, $import);
+        $this->exportMetrics?->count(ExportMetrics::IMPORT_SOURCE_FILE, ExportMetrics::DELIVERED);
 
         return $response;
     }

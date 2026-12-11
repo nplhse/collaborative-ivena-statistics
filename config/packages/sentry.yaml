@@ -29,6 +29,8 @@ sentry:
         before_send_transaction: 'sentry.callback.before_send_transaction'
         before_breadcrumb: 'sentry.callback.before_breadcrumb'
         before_send_log: 'sentry.callback.before_send_log'
+        # Only metrics of the MetricCatalog, without the user and host the SDK adds (#974).
+        before_send_metric: 'sentry.callback.before_send_metric'
         # Expected HTTP outcomes, not application defects. Filter by exception type, not status code.
         # AccessDeniedException is captured by Sentry (priority 128) before Security wraps it as
         # AccessDeniedHttpException (priority 1). Unexpected errors in voters remain reportable.

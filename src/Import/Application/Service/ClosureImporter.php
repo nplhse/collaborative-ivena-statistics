@@ -45,6 +45,7 @@ final readonly class ClosureImporter
         $this->persister->clear();
 
         $total = $ok = $rejected = 0;
+        $rejectReasons = [];
 
         try {
             $lineNo = 1;
@@ -59,6 +60,7 @@ final readonly class ClosureImporter
                 } catch (RowRejectException $e) {
                     ++$total;
                     ++$rejected;
+                    $rejectReasons[$e->reasonCategory()] = ($rejectReasons[$e->reasonCategory()] ?? 0) + 1;
                     $this->reject($record, $e, $lineNo);
 
                     continue;
@@ -72,6 +74,7 @@ final readonly class ClosureImporter
                         ++$ok;
                     } catch (RowRejectException $e) {
                         ++$rejected;
+                        $rejectReasons[$e->reasonCategory()] = ($rejectReasons[$e->reasonCategory()] ?? 0) + 1;
                         $this->reject($row, $e, $lineNo);
                     }
                 }
@@ -81,7 +84,7 @@ final readonly class ClosureImporter
             $this->rejectWriter->close();
             $this->logger->info('closure.import.summary', ['total' => $total, 'ok' => $ok, 'rejected' => $rejected]);
 
-            return new ImportSummary($total, $ok, $rejected);
+            return new ImportSummary($total, $ok, $rejected, $rejectReasons);
         } catch (ImportRunSupersededException $e) {
             // A newer run owns the import now: drop the pending chunk and commit nothing more.
             $this->persister->clear();

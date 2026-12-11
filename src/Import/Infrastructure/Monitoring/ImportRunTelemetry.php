@@ -15,6 +15,8 @@ use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunTrace;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Sentry\State\HubInterface;
@@ -59,6 +61,9 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
     /** @var array<string, int> */
     private array $counters = [];
 
+    /** @var array<string, int> */
+    private array $rejectReasons = [];
+
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly JobRunRecorder $recorder,
@@ -68,6 +73,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
         #[Target('import')]
         private readonly LoggerInterface $importLogger,
         private readonly DurationClockInterface $durations,
+        private readonly ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -151,6 +157,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
             return;
         }
         $this->rowsNs = $this->durations->elapsedNanoseconds($this->rowsStartedNs);
+        $this->rejectReasons = $summary->rejectReasons;
         $this->trace->addPhaseSpans([
             'import.read' => ['seconds' => (float) $this->readNs / 1e9, 'data' => ['ms' => $this->ms($this->readNs), 'rows' => $summary->total]],
             'import.map' => ['seconds' => (float) $this->mapNs() / 1e9, 'data' => ['ms' => $this->ms($this->mapNs()), 'rows' => $summary->total]],
@@ -200,6 +207,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
             'persist_ms' => $this->ms($this->persistNs),
         ];
         $this->recorder->finish($this->runId, $this->job, $status, $durationMs, $peak, $exceeded, $metrics, $error);
+        $this->sendRowMetrics();
 
         $this->importLogger->info('import.run.summary', [
             'run_id' => $this->runId,
@@ -254,6 +262,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
             return;
         }
 
+        $this->metrics?->count(MetricCatalog::IMPORT_RETRIES_EXHAUSTED, ['kind' => $this->kindOf($job)]);
         $this->importLogger->warning('import.run.retries_exhausted', [
             'run_id' => $attempt['id'],
             'import_run_id' => $importRunId,
@@ -261,6 +270,38 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
             'job' => $job,
             'attempt' => $attempt['attempt'],
         ]);
+    }
+
+    /**
+     * Rows of the run by result and the rejected rows by category (#974): counts only, never content.
+     */
+    private function sendRowMetrics(): void
+    {
+        if (!$this->metrics instanceof OperationalMetrics) {
+            return;
+        }
+
+        $kind = $this->kindOf($this->job);
+        foreach (['accepted' => 'rows_ok', 'rejected' => 'rows_rejected', 'deduplicated' => 'rows_deduplicated'] as $result => $counter) {
+            $rows = $this->counters[$counter] ?? 0;
+            if ($rows > 0) {
+                $this->metrics->count(MetricCatalog::IMPORT_ROWS, ['kind' => $kind, 'result' => $result], $rows);
+            }
+        }
+        foreach ($this->rejectReasons as $reason => $rows) {
+            $this->metrics->count(MetricCatalog::IMPORT_REJECTED_ROWS, ['kind' => $kind, 'reason' => $reason], $rows);
+        }
+    }
+
+    /** Import kind of a job name, as the metrics name it. */
+    private function kindOf(string $job): string
+    {
+        return match ($job) {
+            self::JOB_ALLOCATIONS => 'allocation',
+            self::JOB_CLOSURES => 'closure',
+            self::JOB_ENCOUNTERS => 'encounter',
+            default => 'other',
+        };
     }
 
     /** job_run job of an import type; each import type is its own job with its own thresholds. */
@@ -329,6 +370,7 @@ final class ImportRunTelemetry implements ImportRunTelemetryInterface
     private function reset(): void
     {
         $this->trace = null;
+        $this->rejectReasons = [];
         $this->runId = '';
         $this->job = '';
         $this->trigger = '';

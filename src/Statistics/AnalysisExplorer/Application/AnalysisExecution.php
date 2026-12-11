@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentrySpanTracer;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
@@ -38,6 +41,8 @@ final readonly class AnalysisExecution
         private SentrySpanTracer $spanTracer,
         private ExplorerComparisonGate $comparisonGate,
         private ExplorerCellSuppressor $cellSuppressor,
+        private ?OperationalMetrics $metrics = null,
+        private ?DurationClockInterface $durations = null,
     ) {
     }
 
@@ -46,7 +51,8 @@ final readonly class AnalysisExecution
      */
     public function execute(AnalysisViewConfig $config, ?User $user): AnalysisExecutionResult
     {
-        return $this->spanTracer->trace(
+        $start = $this->durations?->start();
+        $execution = $this->spanTracer->trace(
             'analysis.explorer.run',
             'AnalysisExecution::execute',
             fn (): AnalysisExecutionResult => $this->run($config, $user),
@@ -56,6 +62,15 @@ final readonly class AnalysisExecution
                 'analysis.outcome' => $execution->emptyReason ?? 'ok',
             ],
         );
+
+        // Runs by data source and outcome, with their duration (#974); no filter values.
+        $attributes = ['data_source' => $config->dataSourceKey, 'outcome' => $execution->emptyReason ?? 'ok'];
+        $this->metrics?->count(MetricCatalog::STATISTICS_EXPLORER_RUNS, $attributes);
+        if (null !== $start && $this->durations instanceof DurationClockInterface) {
+            $this->metrics?->distribution(MetricCatalog::STATISTICS_EXPLORER_DURATION, $this->durations->elapsedMilliseconds($start), $attributes);
+        }
+
+        return $execution;
     }
 
     /**

@@ -41,6 +41,7 @@ final class AnalyticsRequestClassificationTest extends TestCase
         yield 'fragment route' => ['/somewhere', ['_route' => '_fragment'], true];
         yield 'cookie route' => ['/somewhere', ['_route' => 'app_cookie_banner'], true];
         yield 'notification polling route' => ['/somewhere', ['_route' => 'app_notification_poll'], true];
+        yield 'Sentry tunnel route' => ['/monitoring/tunnel', ['_route' => 'app_monitoring_tunnel'], true];
         yield 'route that only contains a prefix' => ['/somewhere', ['_route' => 'app_stats_admin_cookie'], false];
         yield 'admin path' => ['/admin', [], true];
         yield 'admin sub path' => ['/admin/operations', [], true];

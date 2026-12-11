@@ -10,6 +10,8 @@ use App\Notification\Domain\Enum\NotificationChannel;
 use App\Notification\Domain\Enum\NotificationDeliveryFailureReason;
 use App\Notification\Domain\Enum\NotificationDeliveryStatus;
 use App\Notification\Infrastructure\Query\InboxEntryRowMapper;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
@@ -44,6 +46,7 @@ final readonly class DeliverNotificationMessageHandler
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private NotificationDeliveryAnnouncer $announcer,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -108,5 +111,6 @@ final readonly class DeliverNotificationMessageHandler
         );
 
         $this->logger->warning('notification.delivery.failed', ['delivery_id' => $deliveryId, 'reason' => $reason->value]);
+        $this->metrics?->count(MetricCatalog::NOTIFICATION_DELIVERY_FAILED, ['reason' => $reason]);
     }
 }
