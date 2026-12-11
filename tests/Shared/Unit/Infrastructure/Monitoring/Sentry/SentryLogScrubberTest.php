@@ -87,6 +87,19 @@ final class SentryLogScrubberTest extends TestCase
         self::assertNull($this->scrubber->scrubLog($log));
     }
 
+    public function testSendsTheClosureImportSummaryInsteadOfOneLogPerRow(): void
+    {
+        $log = $this->createLog('closure.import.summary', ['total' => 120, 'ok' => 117, 'rejected' => 3]);
+
+        $scrubbed = $this->scrubber->scrubLog($log);
+
+        self::assertInstanceOf(Log::class, $scrubbed);
+        $attributes = $scrubbed->attributes()->toSimpleArray();
+        self::assertSame(120, $attributes['total']);
+        self::assertSame(117, $attributes['ok']);
+        self::assertSame(3, $attributes['rejected']);
+    }
+
     #[DataProvider('failedSignInLogs')]
     public function testFailedSignInsAreNotSent(string $message): void
     {
