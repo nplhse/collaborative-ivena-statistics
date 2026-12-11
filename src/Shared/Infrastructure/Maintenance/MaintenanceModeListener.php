@@ -62,8 +62,9 @@ final readonly class MaintenanceModeListener
             return;
         }
 
-        // Reading the token starts the session, so it is read only when the visitor already has one (#1570).
-        if ($request->hasPreviousSession() && $this->isAdministrator($this->tokenStorage->getToken())) {
+        // Reading the token starts the session, so it is read only when the visitor already has one (#1570), and
+        // never on stateless routes, which must not use the session (#2452).
+        if ($request->hasPreviousSession() && !$request->attributes->getBoolean('_stateless') && $this->isAdministrator($this->tokenStorage->getToken())) {
             return;
         }
 

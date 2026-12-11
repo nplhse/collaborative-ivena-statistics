@@ -134,4 +134,17 @@ final class MaintenanceModeTest extends WebTestCase
             self::assertNotNull($routes->get($route), \sprintf('The maintenance allow list names the unknown route "%s".', $route));
         }
     }
+
+    /** A stateless route must not touch the session, also for a visitor who has one (#2452). */
+    public function testStatelessRoutesAreBlockedWithoutReadingTheSession(): void
+    {
+        $this->client->loginUser(UserFactory::new()->asParticipant()->create());
+        $this->client->request(Request::METHOD_GET, '/settings/account');
+        $this->maintenanceMode->enable();
+
+        $this->client->request(Request::METHOD_POST, '/monitoring/csp-report', server: ['CONTENT_TYPE' => 'application/csp-report'], content: '{}');
+
+        self::assertResponseStatusCodeSame(503);
+        self::assertSame('', (string) $this->client->getResponse()->getContent());
+    }
 }
