@@ -9,7 +9,9 @@ declare(strict_types=1);
  * CI runs it in the job "Prod kernel smoke", which builds the prod container anyway (#1343). Before, a test compiled
  * a prod container inside the database test job, where it was one of the slowest tests.
  *
- * It handles GET /data-prep/latest.json twice, with SENTRY_CSP_REPORT_URI empty and set, and checks the header only.
+ * It handles GET /data-prep/latest.json twice, with SENTRY_DSN empty and set, and checks the header only: with Sentry the
+ * report-uri is the application's own report endpoint (#974); the DSN points at a closed local port and tracing is off,
+ * so nothing leaves the machine.
  * That job has no database, so the request must not need one: the route is stateless (no cookie consent check, no
  * session) and answers from configuration. Since Symfony 8.1.12 an error response is rendered with the HTML error
  * page under the CLI SAPI too (CVE-2026-133762); bin/check-prod-without-database checks that page without a database
@@ -28,20 +30,24 @@ $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'prod';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '0';
 new Dotenv()->bootEnv(dirname(__DIR__).'/.env');
 
-$expectedEverywhere = ["default-src 'self'", "connect-src 'self'", 'https://*.ingest.sentry.io', "script-src 'self'", "'unsafe-inline'", "style-src-attr 'unsafe-inline'"];
-$reportUri = 'https://o1234567890.ingest.sentry.io/api/1/security/?sentry_key=check';
+$expectedEverywhere = ["default-src 'self'", "connect-src 'self'", "script-src 'self'", "'unsafe-inline'", "style-src-attr 'unsafe-inline'"];
+$dsn = 'http://check@127.0.0.1:9/1';
+$reportUri = '/monitoring/csp-report';
 $failures = [];
 
-foreach (['' => null, $reportUri => $reportUri] as $configured => $expectedReportUri) {
-    $_SERVER['SENTRY_CSP_REPORT_URI'] = $_ENV['SENTRY_CSP_REPORT_URI'] = $configured;
-    putenv('SENTRY_CSP_REPORT_URI='.$configured);
+$_SERVER['SENTRY_TRACES_SAMPLE_RATE'] = $_ENV['SENTRY_TRACES_SAMPLE_RATE'] = '0';
+putenv('SENTRY_TRACES_SAMPLE_RATE=0');
+
+foreach (['' => null, $dsn => $reportUri] as $configured => $expectedReportUri) {
+    $_SERVER['SENTRY_DSN'] = $_ENV['SENTRY_DSN'] = $configured;
+    putenv('SENTRY_DSN='.$configured);
 
     $kernel = new Kernel('prod', false);
     $response = $kernel->handle(Request::create('https://localhost/data-prep/latest.json'));
     $header = $response->headers->get('Content-Security-Policy-Report-Only');
     $kernel->shutdown();
 
-    $case = '' === $configured ? 'SENTRY_CSP_REPORT_URI empty' : 'SENTRY_CSP_REPORT_URI set';
+    $case = '' === $configured ? 'SENTRY_DSN empty' : 'SENTRY_DSN set';
     if (null === $header) {
         $failures[] = sprintf('%s: no Content-Security-Policy-Report-Only header (status %d)', $case, $response->getStatusCode());
         continue;
@@ -55,6 +61,9 @@ foreach (['' => null, $reportUri => $reportUri] as $configured => $expectedRepor
 
     if (null === $expectedReportUri && str_contains($header, 'report-uri')) {
         $failures[] = sprintf('%s: header has a report-uri', $case);
+    }
+    if (str_contains($header, 'sentry.io')) {
+        $failures[] = sprintf('%s: header names a Sentry host; reports must go through the application', $case);
     }
     if (null !== $expectedReportUri && !str_contains($header, 'report-uri '.$expectedReportUri)) {
         $failures[] = sprintf('%s: header lacks "report-uri %s"', $case, $expectedReportUri);

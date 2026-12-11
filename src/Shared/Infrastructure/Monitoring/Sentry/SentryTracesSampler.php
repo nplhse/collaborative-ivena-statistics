@@ -43,6 +43,9 @@ final readonly class SentryTracesSampler
         'app_xml_sitemap',
         'app_sitemap',
         'app_media_file',
+        // The Sentry tunnel and CSP report endpoint (#974): tracing them would add a transaction per forwarded event.
+        'app_monitoring_tunnel',
+        'app_monitoring_csp_report',
     ];
 
     /** The start page is public for guests and the dashboard for signed-in users; only the dashboard is traced. */
