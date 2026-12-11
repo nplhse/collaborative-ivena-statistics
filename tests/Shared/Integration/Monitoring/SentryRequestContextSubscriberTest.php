@@ -23,7 +23,6 @@ use Sentry\State\Scope;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Zenstruck\Foundry\Test\Factories;
@@ -56,7 +55,7 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
         self::assertArrayNotHasKey('upstream_request_id', $this->eventAfter($context, null, Request::create('/'))->getTags());
     }
 
-    public function testTagsRouteAndBoundedContextFromTheResolvedController(): void
+    public function testTagsRouteAndBoundedContextFromTheMatchedController(): void
     {
         $event = $this->eventAfter(new AuditContext(), null, $this->statisticsRequest());
 
@@ -164,7 +163,7 @@ final class SentryRequestContextSubscriberTest extends KernelTestCase
 
         $kernel = $this->createStub(HttpKernelInterface::class);
         $subscriber->onKernelRequest(new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST));
-        $subscriber->onKernelController(new ControllerEvent($kernel, static fn (): null => null, $request, HttpKernelInterface::MAIN_REQUEST));
+        $subscriber->onAuthenticatedRequest(new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST));
 
         $event = Event::createEvent();
         $hub->configureScope(static function (Scope $scope) use (&$event): void {
