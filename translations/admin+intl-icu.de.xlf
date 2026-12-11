@@ -445,6 +445,10 @@
         <source>admin.hospital.action.send_reminder.confirm</source>
         <target>Erinnerung an Datenimport für {hospital} jetzt an {owner} senden?</target>
       </trans-unit>
+      <trans-unit id="flash.entityNotFound" resname="flash.admin.entity_not_found">
+        <source>flash.admin.entity_not_found</source>
+        <target>Dieser Eintrag existiert nicht mehr. Er wurde möglicherweise gelöscht.</target>
+      </trans-unit>
       <trans-unit id="admMr03" resname="flash.admin.hospital.reminder.sent">
         <source>flash.admin.hospital.reminder.sent</source>
         <target>Erinnerung an Datenimport zur Zustellung an die verantwortliche Person des Krankenhauses eingeplant.</target>
