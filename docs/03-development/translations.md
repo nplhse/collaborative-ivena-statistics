@@ -86,6 +86,21 @@ Only the separators change; digits and rounding stay the same.
 - Do not use `number_format(…, ',', '.')` for text people read. Machine-readable values (data attributes, chart
   data, CSV exports) keep a fixed format such as `number_format(x, 6, '.', '')`.
 
+### Request locale
+
+`LocaleResolver` picks the locale of a request in this order (`LocaleResolverTest`):
+
+1. the locale stored in the signed-in user's account (`User::$locale`, set in the account settings or by the language
+   switch while signed in),
+2. the `APP_LOCALE` cookie (written by the language switch, for guests and signed-in users),
+3. `Accept-Language` (German for any `de*` tag), otherwise English.
+
+`LocaleRequestSubscriber` applies it in two steps: before Symfony's locale listeners it resolves the cookie and
+`Accept-Language`; right after the firewall, which loads the signed-in user from the session, it applies the stored
+account locale and switches the translator with it (#2443). So the account locale also holds on a new browser without
+the cookie. Code without a request (e-mails, notifications, the feedback reply) uses the account locale directly
+(`LocaleResolver::resolveForUser()` or `User::getLocale()`).
+
 ### Do not translate (domain terms)
 
 These are **displayed as-is** — never run them through the translator:

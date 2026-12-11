@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin\Functional\Controller;
 
-use App\Shared\Infrastructure\Locale\LocaleCookieManager;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
@@ -52,8 +50,6 @@ final class MissingAdminEntityTest extends WebTestCase
     public function testTheMessageIsTranslated(): void
     {
         $client = $this->loggedInAdmin('de');
-        // The user locale is only read on the first request after loginUser(); the cookie keeps it for the redirect.
-        $client->getCookieJar()->set(new Cookie(LocaleCookieManager::COOKIE_NAME, 'de'));
 
         $client->request(Request::METHOD_GET, '/admin/user/'.self::MISSING_ID);
         $client->followRedirect();
