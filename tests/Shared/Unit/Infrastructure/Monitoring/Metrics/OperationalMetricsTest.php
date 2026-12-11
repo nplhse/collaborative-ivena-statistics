@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Unit\Infrastructure\Monitoring\Metrics;
 
+use App\Notification\Domain\Enum\NotificationDeliveryFailureReason;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
@@ -90,6 +91,32 @@ final class OperationalMetricsTest extends TestCase
         $metrics->count(MetricCatalog::JOB_RUNS, ['job' => 'closure_rebuild', 'status' => 'succeeded']);
 
         self::assertTrue($logs->hasDebugThatContains('sentry.metric.failed'));
+    }
+
+    public function testEnumAndBooleanValuesAreSentAsStrings(): void
+    {
+        $this->metrics()->count(MetricCatalog::NOTIFICATION_DELIVERY_FAILED, ['reason' => NotificationDeliveryFailureReason::TransportFailed]);
+        $this->metrics()->count(MetricCatalog::IMPORT_ROWS, ['kind' => true]);
+
+        self::assertSame([['reason' => 'transport_failed'], ['kind' => 'other']], array_column($this->sent, 3));
+    }
+
+    public function testSendsSecondsWhereTheCatalogSaysSo(): void
+    {
+        $this->metrics()->distribution(MetricCatalog::MESSENGER_QUEUE_OLDEST_PENDING_AGE, 90);
+
+        self::assertEquals(Unit::second(), $this->sent[0][4]);
+    }
+
+    public function testHandsCountersAndDistributionsToTheSdk(): void
+    {
+        $logs = new TestHandler();
+        $metrics = new OperationalMetrics(new SentryMonitoringSettings('https://key@o1.ingest.de.sentry.io/2'), new Logger('test', [$logs]));
+
+        $metrics->count(MetricCatalog::MAIL_SENT);
+        $metrics->distribution(MetricCatalog::MESSENGER_QUEUE_PENDING, 3);
+
+        self::assertFalse($logs->hasDebugThatContains('sentry.metric.failed'), 'the SDK takes both without a client');
     }
 
     private function metrics(?string $dsn = 'https://key@o1.ingest.de.sentry.io/2'): OperationalMetrics
