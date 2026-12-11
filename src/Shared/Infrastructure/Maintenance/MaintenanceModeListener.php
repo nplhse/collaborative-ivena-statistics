@@ -40,7 +40,6 @@ final readonly class MaintenanceModeListener
         'app_cookie_preferences',
         'app_cookie_preferences_save',
         'app_media_file',
-        'app_media_legacy_file',
     ];
 
     public function __construct(

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Functional\Maintenance;
 
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
+use App\Shared\Infrastructure\Maintenance\MaintenanceModeListener;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -115,5 +117,21 @@ final class MaintenanceModeTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="maintenance-banner"]');
+    }
+
+    /** A route that was removed must not stay behind in the allow list (#2444). */
+    public function testEveryAllowedRouteExists(): void
+    {
+        $router = self::getContainer()->get(RouterInterface::class);
+        self::assertInstanceOf(RouterInterface::class, $router);
+        $routes = $router->getRouteCollection();
+        $allowedRoutes = new \ReflectionClassConstant(MaintenanceModeListener::class, 'ALLOWED_ROUTES')->getValue();
+        self::assertIsArray($allowedRoutes);
+        self::assertNotEmpty($allowedRoutes);
+
+        foreach ($allowedRoutes as $route) {
+            self::assertIsString($route);
+            self::assertNotNull($routes->get($route), \sprintf('The maintenance allow list names the unknown route "%s".', $route));
+        }
     }
 }
