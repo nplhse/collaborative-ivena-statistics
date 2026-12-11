@@ -59,6 +59,19 @@ Each has a working default in `app.yaml`; set one only to change it.
 | `BACKUP_PG_TOOLS` | Where the PostgreSQL client tools run for backups | no | `local` (default, `pg_dump` on `PATH`) or `docker` (Compose service `database`, local development); ADR 038 |
 | `BACKUP_TOOL_TIMEOUT` | Longest run of one backup tool call (`pg_dump`, `pg_restore`, `docker compose cp`, `tar`) in seconds | no | default `1800` (30 minutes; a complete backup takes a few minutes); `0`: no limit. See [../05-operations/backup-restore.md](../05-operations/backup-restore.md) |
 
+### Deploying machine (not the server)
+
+Read by the Deployer task `sentry:release` from the environment of the machine that runs `dep deploy` (#974,
+[observability-sentry.md](../05-operations/observability-sentry.md#releases-and-deploys)). Never put them into
+`shared/.env.local`.
+
+| Variable | Purpose | Secret | Notes |
+|---|---|---|---|
+| `SENTRY_AUTH_TOKEN` | Sentry API token for releases and deploys | yes | scopes `project:releases`, `org:read`; without it the task is skipped |
+| `SENTRY_ORG` | Sentry organization slug | no | |
+| `SENTRY_PROJECT` | Sentry project slug | no | |
+| `SENTRY_URL` | Sentry API host | no | default `https://sentry.io`; `https://de.sentry.io` for the EU region |
+
 ## Development, test and demo variables
 
 Not for production. Most are set per command, for example `FIXTURES_PROFILE=large make fixtures`.
