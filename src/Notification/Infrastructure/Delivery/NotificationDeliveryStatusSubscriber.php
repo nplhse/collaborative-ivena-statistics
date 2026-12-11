@@ -6,6 +6,8 @@ namespace App\Notification\Infrastructure\Delivery;
 
 use App\Notification\Application\Message\DeliverNotificationMessage;
 use App\Notification\Domain\Enum\NotificationDeliveryFailureReason;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Psr\Clock\ClockInterface;
@@ -31,6 +33,7 @@ final readonly class NotificationDeliveryStatusSubscriber
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private NotificationDeliveryAnnouncer $announcer,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -103,6 +106,7 @@ final readonly class NotificationDeliveryStatusSubscriber
 
         if ($updated > 0) {
             $this->logger->warning('notification.delivery.failed', ['delivery_id' => $deliveryId, 'reason' => $reason->value]);
+            $this->metrics?->count(MetricCatalog::NOTIFICATION_DELIVERY_FAILED, ['reason' => $reason]);
         }
 
         return $updated;

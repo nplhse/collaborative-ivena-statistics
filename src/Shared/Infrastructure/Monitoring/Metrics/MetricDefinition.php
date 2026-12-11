@@ -16,14 +16,23 @@ final readonly class MetricDefinition
 
     public const string UNIT_NONE = 'none';
     public const string UNIT_MILLISECOND = 'millisecond';
+    public const string UNIT_SECOND = 'second';
 
     /** Sent instead of a value outside an attribute's list. */
     public const string OTHER = 'other';
 
     /**
-     * @param self::COUNTER|self::DISTRIBUTION $type
-     * @param self::UNIT_*                     $unit
-     * @param array<string, list<string>>      $attributes attribute => allowed values
+     * Instead of a value list: a name defined in code, such as a job name (snake_case letters, no digits, at most 64
+     * characters). It cannot hold an id, a number or free text; the set of names is bounded by the code.
+     */
+    public const string CODE_IDENTIFIER = 'code_identifier';
+
+    private const string CODE_IDENTIFIER_PATTERN = '/^[a-z][a-z_]{0,63}$/';
+
+    /**
+     * @param self::COUNTER|self::DISTRIBUTION                  $type
+     * @param self::UNIT_*                                      $unit
+     * @param array<string, list<string>|self::CODE_IDENTIFIER> $attributes attribute => allowed values
      */
     public function __construct(
         public string $name,
@@ -52,10 +61,22 @@ final readonly class MetricDefinition
                 \is_bool($value) => $value ? 'true' : 'false',
                 default => $value,
             };
-            $bounded[$key] = \in_array($value, $allowed, true) ? $value : self::OTHER;
+            $bounded[$key] = $this->isAllowed($value, $allowed) ? $value : self::OTHER;
         }
 
         return $bounded;
+    }
+
+    /**
+     * @param list<string>|self::CODE_IDENTIFIER $allowed
+     */
+    private function isAllowed(string $value, array|string $allowed): bool
+    {
+        if (self::CODE_IDENTIFIER === $allowed) {
+            return 1 === preg_match(self::CODE_IDENTIFIER_PATTERN, $value);
+        }
+
+        return \in_array($value, $allowed, true);
     }
 
     /**

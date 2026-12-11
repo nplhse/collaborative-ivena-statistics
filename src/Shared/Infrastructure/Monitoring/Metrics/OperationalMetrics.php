@@ -14,8 +14,6 @@ use Sentry\Unit;
  *
  * Telemetry never changes behaviour: without Sentry (`SENTRY_DSN` empty) nothing happens, an unknown metric is
  * skipped, and an exception of the SDK is logged at debug level and swallowed.
- *
- * @psalm-suppress PossiblyUnusedMethod Autowired.
  */
 final readonly class OperationalMetrics
 {
@@ -24,13 +22,15 @@ final readonly class OperationalMetrics
 
     /**
      * @param (\Closure(string, string, int|float, array<string, string>, ?Unit): void)|null $emit replaces the SDK in tests
+     *
+     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         private SentryMonitoringSettings $monitoring,
         private LoggerInterface $logger,
         ?\Closure $emit = null,
     ) {
-        $this->emit = $emit ?? self::sendToSentry(...);
+        $this->emit = $emit ?? $this->sendToSentry(...);
     }
 
     /**
@@ -67,7 +67,11 @@ final readonly class OperationalMetrics
         }
 
         try {
-            $unit = MetricDefinition::UNIT_MILLISECOND === $definition->unit ? Unit::millisecond() : null;
+            $unit = match ($definition->unit) {
+                MetricDefinition::UNIT_MILLISECOND => Unit::millisecond(),
+                MetricDefinition::UNIT_SECOND => Unit::second(),
+                default => null,
+            };
             ($this->emit)($type, $name, $value, $definition->boundedAttributes($attributes), $unit);
         } catch (\Throwable $e) {
             $this->logger->debug('sentry.metric.failed', ['metric' => $name, 'exception' => $e::class]);
@@ -77,7 +81,7 @@ final readonly class OperationalMetrics
     /**
      * @param array<string, string> $attributes
      */
-    private static function sendToSentry(string $type, string $name, int|float $value, array $attributes, ?Unit $unit): void
+    private function sendToSentry(string $type, string $name, int|float $value, array $attributes, ?Unit $unit): void
     {
         if (MetricDefinition::COUNTER === $type) {
             \Sentry\traceMetrics()->count($name, $value, $attributes, $unit);

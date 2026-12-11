@@ -6,6 +6,8 @@ namespace App\Shared\Infrastructure\Monitoring\Messenger;
 
 use App\Shared\Application\JobRun\CurrentJobRunInterface;
 use App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -26,6 +28,7 @@ final readonly class SampleMessengerQueuesMessageHandler
         private Connection $connection,
         private ClockInterface $clock,
         private CurrentJobRunInterface $jobRun,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -65,5 +68,11 @@ SQL,
         );
 
         $this->jobRun->addMetrics($sample + ['oldest_pending_age_seconds' => $oldestAge]);
+
+        // Hourly snapshot of the backlog (#974): how much waits and how long the oldest message has waited.
+        $this->metrics?->distribution(MetricCatalog::MESSENGER_QUEUE_PENDING, $sample['pending']);
+        if (null !== $oldestAge) {
+            $this->metrics?->distribution(MetricCatalog::MESSENGER_QUEUE_OLDEST_PENDING_AGE, $oldestAge);
+        }
     }
 }

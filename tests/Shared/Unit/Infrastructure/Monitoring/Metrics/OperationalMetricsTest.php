@@ -20,26 +20,41 @@ final class OperationalMetricsTest extends TestCase
 
     public function testSendsACatalogedCounterWithBoundedAttributes(): void
     {
-        $this->metrics()->count(MetricCatalog::IMPORT_RUNS, ['kind' => 'allocation', 'outcome' => 'succeeded']);
+        $this->metrics()->count(MetricCatalog::IMPORT_ROWS, ['kind' => 'allocation', 'result' => 'rejected'], 12);
 
-        self::assertSame([['counter', 'import.runs', 1, ['kind' => 'allocation', 'outcome' => 'succeeded'], null]], $this->sent);
+        self::assertSame([['counter', 'import.rows', 12, ['kind' => 'allocation', 'result' => 'rejected'], null]], $this->sent);
     }
 
     public function testValuesOutsideTheListBecomeOtherAndUnknownAttributesAreDropped(): void
     {
-        $this->metrics()->count(MetricCatalog::IMPORT_RUNS, [
+        $this->metrics()->count(MetricCatalog::IMPORT_ROWS, [
             'kind' => 'allocation',
-            'outcome' => 'user@example.test',
+            'result' => 'user@example.test',
             'hospital_id' => '17',
             'username' => 'jdoe',
         ]);
 
-        self::assertSame(['kind' => 'allocation', 'outcome' => 'other'], $this->sent[0][3]);
+        self::assertSame(['kind' => 'allocation', 'result' => 'other'], $this->sent[0][3]);
+    }
+
+    public function testCodeIdentifiersAcceptNamesButNoIdsOrText(): void
+    {
+        $metrics = $this->metrics();
+
+        $metrics->count(MetricCatalog::JOB_RUNS, ['job' => 'closure_rebuild', 'status' => 'failed']);
+        $metrics->count(MetricCatalog::JOB_RUNS, ['job' => 'user_17', 'status' => 'failed']);
+        $metrics->count(MetricCatalog::SECURITY_RATE_LIMITED, ['limiter' => 'jdoe@example.test']);
+        $metrics->count(MetricCatalog::SECURITY_RATE_LIMITED, ['limiter' => 'Register Form']);
+
+        self::assertSame(
+            [['job' => 'closure_rebuild', 'status' => 'failed'], ['job' => 'other', 'status' => 'failed'], ['limiter' => 'other'], ['limiter' => 'other']],
+            array_column($this->sent, 3),
+        );
     }
 
     public function testSendsDistributionsInMilliseconds(): void
     {
-        $this->metrics()->distribution(MetricCatalog::IMPORT_RUN_DURATION, 1234.5, ['kind' => 'closure', 'outcome' => 'failed']);
+        $this->metrics()->distribution(MetricCatalog::JOB_RUN_DURATION, 1234.5, ['job' => 'closure_import', 'status' => 'failed']);
 
         self::assertSame('distribution', $this->sent[0][0]);
         self::assertSame(1234.5, $this->sent[0][2]);
@@ -48,7 +63,7 @@ final class OperationalMetricsTest extends TestCase
 
     public function testSendsNothingWithoutSentry(): void
     {
-        $this->metrics(dsn: null)->count(MetricCatalog::IMPORT_RUNS, ['kind' => 'allocation', 'outcome' => 'succeeded']);
+        $this->metrics(dsn: null)->count(MetricCatalog::JOB_RUNS, ['job' => 'closure_rebuild', 'status' => 'succeeded']);
 
         self::assertSame([], $this->sent);
     }
@@ -58,7 +73,7 @@ final class OperationalMetricsTest extends TestCase
         $metrics = $this->metrics();
 
         $metrics->count('user.logged_in.jdoe');
-        $metrics->count(MetricCatalog::IMPORT_RUN_DURATION);
+        $metrics->count(MetricCatalog::JOB_RUN_DURATION);
 
         self::assertSame([], $this->sent);
     }
@@ -72,7 +87,7 @@ final class OperationalMetricsTest extends TestCase
             static fn (): never => throw new \RuntimeException('transport down'),
         );
 
-        $metrics->count(MetricCatalog::IMPORT_RUNS, ['kind' => 'allocation', 'outcome' => 'succeeded']);
+        $metrics->count(MetricCatalog::JOB_RUNS, ['job' => 'closure_rebuild', 'status' => 'succeeded']);
 
         self::assertTrue($logs->hasDebugThatContains('sentry.metric.failed'));
     }
