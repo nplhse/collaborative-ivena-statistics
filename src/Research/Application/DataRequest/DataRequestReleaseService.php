@@ -23,6 +23,8 @@ use App\Research\Domain\Enum\Visibility;
 use App\Research\Domain\Exception\DataRequestException;
 use App\Shared\Application\Locale\SupportedLocales;
 use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -60,6 +62,7 @@ final readonly class DataRequestReleaseService
         private string $defaultLocale,
         #[Autowire(param: 'app.version')]
         private string $appVersion,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -301,6 +304,7 @@ final readonly class DataRequestReleaseService
                 'files' => array_map(static fn (ExportFile $file): array => $file->toRecord(), $outcome->files),
             ];
 
+            $this->countExportRun(null !== $outcome->error ? 'failed' : ($outcome->isBlocked() ? 'blocked' : 'available'), $outcome->durationMs);
             if (null !== $outcome->error) {
                 $this->storage->discard($key);
                 $this->finishFailed($run, $outcome->error, $record);
@@ -312,6 +316,7 @@ final readonly class DataRequestReleaseService
                 $this->provide($run, $key, $outcome->files, $dataState, $executedAt, $record);
             }
         } catch (\Throwable $exception) {
+            $this->countExportRun('failed', null);
             $this->storage->discard($key);
             $this->finishFailed($run, $exception::class.': '.$exception->getMessage(), $record);
         }
@@ -324,6 +329,17 @@ final readonly class DataRequestReleaseService
             if (null !== $archive) {
                 $this->storage->remove($archive);
             }
+        }
+    }
+
+    /**
+     * Data request exports by status and duration (#974); never the request, its queries or the recipient.
+     */
+    private function countExportRun(string $status, ?int $durationMs): void
+    {
+        $this->metrics?->count(MetricCatalog::EXPORT_DATA_REQUEST_RUNS, ['status' => $status]);
+        if (null !== $durationMs) {
+            $this->metrics?->distribution(MetricCatalog::EXPORT_DATA_REQUEST_DURATION, $durationMs, ['status' => $status]);
         }
     }
 

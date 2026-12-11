@@ -6,6 +6,9 @@ namespace App\Tests\Statistics\Integration\Query;
 
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
 use App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery;
+use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
+use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Benchmarking\Application\Contract\BenchmarkAggregationProviderInterface;
@@ -14,7 +17,9 @@ use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
@@ -171,6 +176,28 @@ final class ProjectionResultCacheTest extends KernelTestCase
 
         // Four rows of indication 5 out of four; then a fifth row of another indication.
         self::assertSame([[4, 4], [4, 4], 0, [4, 5]], [$first, $second, $aggregatesOfSecond, $afterWrite]);
+    }
+
+    public function testCountsHitsAndMissesByTheQueryNameBeforeTheDot(): void
+    {
+        $sent = [];
+        $cache = new ProjectionResultCache(
+            $this->connection,
+            self::getContainer()->get(TableWriteVersion::class),
+            new ArrayAdapter(),
+            new OperationalMetrics(
+                new SentryMonitoringSettings('https://key@o1.ingest.de.sentry.io/2'),
+                new NullLogger(),
+                static function (string $type, string $name, int|float $value, array $attributes) use (&$sent): void {
+                    $sent[] = $attributes;
+                },
+            ),
+        );
+
+        $cache->get('scope_cases.state', ['a'], static fn (): int => 1);
+        $cache->get('scope_cases.state', ['a'], static fn (): int => 1);
+
+        self::assertSame([['query' => 'scope_cases', 'result' => 'miss'], ['query' => 'scope_cases', 'result' => 'hit']], $sent);
     }
 
     private function cache(): ProjectionResultCache

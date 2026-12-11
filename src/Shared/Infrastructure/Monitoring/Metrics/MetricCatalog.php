@@ -38,6 +38,22 @@ final class MetricCatalog
     public const string MAIL_SENT = 'mail.sent';
     public const string MAIL_FAILED = 'mail.failed';
 
+    // Statistics (#974 B): analyses, projection cache, comparison rule.
+    public const string STATISTICS_EXPLORER_RUNS = 'statistics.explorer.runs';
+    public const string STATISTICS_EXPLORER_DURATION = 'statistics.explorer.duration';
+    public const string STATISTICS_PROJECTION_CACHE = 'statistics.projection_cache';
+    public const string STATISTICS_COMPARISON_RULE = 'statistics.comparison_rule';
+
+    // Exports and downloads (#974 B).
+    public const string EXPORT_REQUESTS = 'export.requests';
+    public const string EXPORT_DATA_REQUEST_RUNS = 'export.data_request.runs';
+    public const string EXPORT_DATA_REQUEST_DURATION = 'export.data_request.duration';
+
+    // Review decisions and reference data (#974 B): action counts only, never content.
+    public const string REVIEW_DECISIONS = 'review.decisions';
+    public const string REVIEW_DATA_REQUEST_ROUNDS = 'review.data_request.rounds';
+    public const string REFERENCE_DATA_IMPORTED_ROWS = 'reference_data.imported_rows';
+
     // Protective mechanisms (#974 C): never a username, email address or whether an account exists.
     public const string SECURITY_LOGIN_FAILED = 'security.login_failed';
     public const string SECURITY_RATE_LIMITED = 'security.rate_limited';
@@ -61,6 +77,15 @@ final class MetricCatalog
     public const array NOTIFICATION_DELIVERY_FAILURES = ['recipient_unavailable', 'transport_failed', 'delivery_job_failed'];
     public const array LOGIN_FAILURE_REASONS = ['invalid_credentials', 'throttled', 'locked', 'other'];
     public const array FEEDBACK_SPAM_DECISIONS = ['rejected', 'quarantined'];
+    /** `ok` or the empty reason of AnalysisExecution. */
+    public const array EXPLORER_OUTCOMES = ['ok', 'unsupported', 'scope_forbidden', 'query_error', 'withheld', 'filtered', 'no_source', 'no_data'];
+    public const array CACHE_RESULTS = ['hit', 'miss'];
+    public const array COMPARISON_RESULTS = ['shown', 'withheld'];
+    public const array EXPORTS = ['allocations', 'explorer_table', 'top_list', 'closure_analytics', 'data_request', 'personal_data', 'import_source_file'];
+    public const array EXPORT_RESULTS = ['delivered', 'blocked', 'not_found', 'refused', 'failed'];
+    public const array DATA_REQUEST_EXPORT_STATUSES = ['available', 'blocked', 'failed'];
+    public const array REVIEW_AREAS = ['indication', 'encounter_assignment', 'hospital_assignment_request', 'data_request'];
+    public const array DATA_REQUEST_ROUND_OUTCOMES = ['approved', 'revision_requested', 'rejected', 'quorum_missed', 'vetoed', 'cancelled'];
 
     /** @var array<string, M>|null */
     private static ?array $definitions = null;
@@ -93,6 +118,16 @@ final class MetricCatalog
             new M(self::NOTIFICATION_DELIVERY_FAILED, M::COUNTER, ['reason' => self::NOTIFICATION_DELIVERY_FAILURES]),
             new M(self::MAIL_SENT, M::COUNTER),
             new M(self::MAIL_FAILED, M::COUNTER),
+            new M(self::STATISTICS_EXPLORER_RUNS, M::COUNTER, ['data_source' => M::CODE_IDENTIFIER, 'outcome' => self::EXPLORER_OUTCOMES]),
+            new M(self::STATISTICS_EXPLORER_DURATION, M::DISTRIBUTION, ['data_source' => M::CODE_IDENTIFIER, 'outcome' => self::EXPLORER_OUTCOMES], M::UNIT_MILLISECOND),
+            new M(self::STATISTICS_PROJECTION_CACHE, M::COUNTER, ['query' => M::CODE_IDENTIFIER, 'result' => self::CACHE_RESULTS]),
+            new M(self::STATISTICS_COMPARISON_RULE, M::COUNTER, ['result' => self::COMPARISON_RESULTS]),
+            new M(self::EXPORT_REQUESTS, M::COUNTER, ['export' => self::EXPORTS, 'result' => self::EXPORT_RESULTS]),
+            new M(self::EXPORT_DATA_REQUEST_RUNS, M::COUNTER, ['status' => self::DATA_REQUEST_EXPORT_STATUSES]),
+            new M(self::EXPORT_DATA_REQUEST_DURATION, M::DISTRIBUTION, ['status' => self::DATA_REQUEST_EXPORT_STATUSES], M::UNIT_MILLISECOND),
+            new M(self::REVIEW_DECISIONS, M::COUNTER, ['area' => self::REVIEW_AREAS, 'action' => M::CODE_IDENTIFIER]),
+            new M(self::REVIEW_DATA_REQUEST_ROUNDS, M::COUNTER, ['outcome' => self::DATA_REQUEST_ROUND_OUTCOMES]),
+            new M(self::REFERENCE_DATA_IMPORTED_ROWS, M::COUNTER, ['catalog' => M::CODE_IDENTIFIER]),
             new M(self::SECURITY_LOGIN_FAILED, M::COUNTER, ['reason' => self::LOGIN_FAILURE_REASONS]),
             new M(self::SECURITY_RATE_LIMITED, M::COUNTER, ['limiter' => M::CODE_IDENTIFIER]),
             new M(self::FEEDBACK_SPAM, M::COUNTER, ['decision' => self::FEEDBACK_SPAM_DECISIONS, 'reason' => M::CODE_IDENTIFIER]),

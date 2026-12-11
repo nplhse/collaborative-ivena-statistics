@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\UI\Http\Controller;
 
 use App\Shared\Application\RateLimit\ClientRateLimit;
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\Statistics\AnalysisExplorer\Application\AnalysisRunnerRegistry;
 use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigNormalizer;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
@@ -45,6 +46,7 @@ final class AnalysisExplorerExportController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly ExplorerComparisonGate $comparisonGate,
         private readonly ExplorerCellSuppressor $cellSuppressor,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -105,6 +107,7 @@ final class AnalysisExplorerExportController extends AbstractController
             $this->logger->error('Analysis Explorer CSV export failed.', [
                 'exception' => $exception,
             ]);
+            $this->exportMetrics?->count(ExportMetrics::EXPLORER_TABLE, ExportMetrics::FAILED);
 
             return new Response('Analysis export failed.', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -113,7 +116,9 @@ final class AnalysisExplorerExportController extends AbstractController
             ? $this->exportBuilder->buildWithheld($normalizedConfig, $result)
             : $this->exportBuilder->build($normalizedConfig, $result);
 
-        return $this->exportService->exportTable($document, 'csv', $result->title);
+        $response = $this->exportService->exportTable($document, 'csv', $result->title);
+
+        return $this->exportMetrics?->trackStream($response, ExportMetrics::EXPLORER_TABLE) ?? $response;
     }
 
     public static function csrfTokenId(): string

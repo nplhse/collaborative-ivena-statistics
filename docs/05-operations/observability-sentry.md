@@ -196,6 +196,16 @@ Operational counters and distributions go to Sentry as metrics (`\Sentry\traceMe
 | `notification.delivery_failed` | counter | `reason` (`recipient_unavailable`, `transport_failed`, `delivery_job_failed`) | `DeliverNotificationMessageHandler`, `NotificationDeliveryStatusSubscriber` |
 | `mail.sent` | counter | none | `MailMetricSubscriber` (`SentMessageEvent`) |
 | `mail.failed` | counter | none | `MailMetricSubscriber` (`FailedMessageEvent`, each failed attempt; retries in `messenger.messages` with `transport:async_mail`) |
+| `statistics.explorer.runs` | counter | `data_source` (`allocations`, `hospitals`), `outcome` (`ok`, `unsupported`, `scope_forbidden`, `query_error`, `withheld`, `filtered`, `no_source`, `no_data`) | `AnalysisExecution::execute()` |
+| `statistics.explorer.duration` | distribution, ms | `data_source`, `outcome` | `AnalysisExecution::execute()` |
+| `statistics.projection_cache` | counter | `query` (name of the cached query before the first dot, e.g. `overview_dashboard_metrics`, `scope_cases`, `closure_volume_burden`), `result` (`hit`, `miss`) | `ProjectionResultCache::get()`, `ClosureVolumeBurdenCache::burden()` |
+| `statistics.comparison_rule` | counter | `result` (`shown`, `withheld`) | `ComparisonPrivacyGate::isWithheld()`, once per distinct check of a request; administrators are exempt and not counted. Withheld Explorer results are `statistics.explorer.runs` with `outcome:withheld` |
+| `export.requests` | counter | `export` (`allocations`, `explorer_table`, `top_list`, `closure_analytics`, `data_request`, `personal_data`, `import_source_file`), `result` (`delivered`, `blocked`, `not_found`, `refused`, `failed`) | [`ExportMetrics`](../../src/Shared/Infrastructure/Monitoring/Metrics/ExportMetrics.php): streamed CSV exports count when the stream is written or breaks off; rate-limited exports are `security.rate_limited` |
+| `export.data_request.runs` | counter | `status` (`available`, `blocked`, `failed`) | `DataRequestReleaseService::execute()` |
+| `export.data_request.duration` | distribution, ms | `status` | `DataRequestReleaseService::execute()` |
+| `review.decisions` | counter | `area` (`indication`, `encounter_assignment`, `hospital_assignment_request`, `data_request`), `action` (e.g. `approve_match`, `reject_match`, `not_matchable`, `ignore`, `reopen`; `assigned`, `deferred`; `reject`, `approve_as_access_grant`, `approve_as_ownership`; `vote_approve`, `vote_revision`, `vote_reject`, `vote_veto`, `return`, `declare_exclusion`, `resolve_stall`) | the review services; an encounter decision only when it was taken |
+| `review.data_request.rounds` | counter | `outcome` (`approved`, `revision_requested`, `rejected`, `quorum_missed`, `vetoed`, `cancelled`) | `DataRequestReviewService` |
+| `reference_data.imported_rows` | counter (rows) | `catalog` (catalog type, e.g. `dispatch_area`, `department`, `indication_normalized`) | `ReferenceCatalogImportApplier::apply()` |
 | `security.login_failed` | counter | `reason` (`invalid_credentials`, `throttled`, `locked`, `other`) | `LoginFailureSubscriber` |
 | `security.rate_limited` | counter | `limiter` (rate limiter or bucket name: `register`, `reset_password_request`, `login_link_request`, `login_link_request_identifier`, `two_factor_code`, `feedback_submit`, `anonymous_ip`, `anonymous_email`, …) | `ClientRateLimit`, `LoginLinkController`, `TwoFactorFailureThrottlingListener`, `FeedbackSpamRejectLogger` |
 | `feedback.spam` | counter | `decision` (`rejected`, `quarantined`), `reason` (spam reason of `FeedbackSpamChecker`, e.g. `contains_url`, `submitted_too_fast`, or `spam_score`) | `FeedbackSpamRejectLogger`, `RecordFeedbackHandler` (one count per reason) |
@@ -213,11 +223,15 @@ The Developer plan has issue alerts but no anomaly detection. Suggested signals 
 | Queue stalled | `messenger.queue.oldest_pending_age` | max > 1800 s |
 | Throttling spike | `security.rate_limited` and `security.login_failed` with `reason:throttled` | count > 50 in 1 hour |
 | Spam wave | `feedback.spam` | count > 20 in 1 day |
+| Slow analyses | `statistics.explorer.duration`; other analysis pages through their transactions (`transaction:"GET app_stats_benchmarking"` etc.) | p95 > 5,000 ms in 1 hour |
+| Failing exports | `export.requests` with `result:failed`, `export.data_request.runs` with `status:failed` | count > 0 in 1 hour |
 
 Dashboard "platform health": `job.runs` by `job` and `status`, `job.run.duration` p95 by `job`, `import.rows` by
 `result`, `import.rejected_rows` by `reason`, `messenger.messages` by `transport` and `result` against
 `messenger.dispatched`, `messenger.queue.oldest_pending_age` max, `mail.sent` against `mail.failed`,
-`security.login_failed` by `reason`, `security.rate_limited` by `limiter`, `feedback.spam` by `decision`.
+`security.login_failed` by `reason`, `security.rate_limited` by `limiter`, `feedback.spam` by `decision`,
+`statistics.explorer.duration` p95 by `data_source`, `statistics.projection_cache` hit share by `query`,
+`statistics.comparison_rule` by `result`, `export.requests` by `export` and `result`, `review.decisions` by `area`.
 
 ## CSP violation reports
 

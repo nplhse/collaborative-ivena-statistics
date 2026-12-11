@@ -11,6 +11,7 @@ use App\Research\Domain\Entity\DataRequestExportRun;
 use App\Research\Domain\Entity\DataRequestRelease;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\Research\Infrastructure\Security\Voter\DataRequestVoter;
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -34,6 +35,7 @@ final class ReleaseDataRequestController extends AbstractController
     public function __construct(
         private readonly DataRequestRepository $requests,
         private readonly DataRequestReleaseService $releases,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -88,9 +90,12 @@ final class ReleaseDataRequestController extends AbstractController
         try {
             $path = $this->releases->download($user, $run);
         } catch (DataRequestRefused) {
+            $this->exportMetrics?->count(ExportMetrics::DATA_REQUEST, ExportMetrics::REFUSED);
+
             throw $this->createAccessDeniedException();
         }
 
+        $this->exportMetrics?->count(ExportMetrics::DATA_REQUEST, ExportMetrics::DELIVERED);
         $response = new BinaryFileResponse($path);
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, DataRequestReleaseService::archiveName($run));
         $response->headers->set('Content-Type', 'application/gzip');
