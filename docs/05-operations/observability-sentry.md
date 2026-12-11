@@ -12,7 +12,6 @@ This application uses `sentry/sentry-symfony` for error monitoring, structured l
 | `SENTRY_TRACES_SAMPLE_RATE` | Share of transactions to trace (`0.0`–`1.0`); applied by `SentryTracesSampler`, closure rebuilds are always sampled |
 | `SENTRY_ENABLE_LOGS` | Enable structured logs (`true` / `false`) |
 | `SENTRY_DATA_LOCATION` | Optional: where Sentry stores the data, named in the cookie consent (`eu`, `us`, `self_hosted`); empty derives it from the DSN host (`*.de.sentry.io` = EU, other `sentry.io` hosts = US, anything else = self-hosted) |
-| `SENTRY_CSP_REPORT_URI` | Optional Sentry CSP report endpoint; prod only — see [content-security-policy.md](content-security-policy.md) |
 
 For beta deployments, set a DSN, `SENTRY_ENVIRONMENT=beta`, and `SENTRY_TRACES_SAMPLE_RATE` between `0.2` and `1.0`. Keep the DSN empty locally and in CI; structured logs are disabled in the `test` environment.
 
@@ -89,9 +88,31 @@ notification polling are never sampled, so in practice only the logged-in share 
 above); errors and logs count against separate quotas. Knobs, from coarse to fine: the sample rate, the
 `UNSAMPLED_ROUTES` list in `SentryTracesSampler`, and the tracing switches in `config/packages/sentry.yaml`.
 
+## Browser tunnel and CSP reports
+
+Everything the browser sends for Sentry goes through the application (#974), so Sentry never sees a visitor's IP
+address and blockers do not drop it. [`SentryTunnelController`](../../src/Shared/UI/Http/Controller/SentryTunnelController.php)
+answers two routes, both `404` while `SENTRY_DSN` is empty; [`SentryTunnel`](../../src/Shared/Infrastructure/Monitoring/Tunnel/SentryTunnel.php)
+forwards to the host of `SENTRY_DSN`.
+
+| Route | Who | Accepts | Limit |
+|-------|-----|---------|-------|
+| `POST /monitoring/tunnel` (`app_monitoring_tunnel`) | Signed-in users (`401` otherwise) | Envelopes of the browser SDK (`tunnel` option) whose header DSN is the project in `SENTRY_DSN` (same host, project and key; `400` otherwise), up to 512 KiB (`413`) | 60 per user and minute (`sentry_tunnel`) |
+| `POST /monitoring/csp-report` (`app_monitoring_csp_report`, stateless) | Any browser | `application/csp-report` or `application/json` up to 32 KiB, reduced by [`CspReportSanitizer`](../../src/Shared/Infrastructure/Monitoring/Tunnel/CspReportSanitizer.php) (URLs without query string and fragment, no script sample, known fields only) | 20 per IP address and 10 minutes (`sentry_csp_report`, keyed hash) |
+
+- Only the body is forwarded, with its content type: no cookies, no client headers, no `X-Forwarded-For`. Sentry sees
+  the server's address; turn on **Prevent Storing of IP Addresses** in the project's security settings so it does not
+  store that address on browser events either.
+- The answer is Sentry's status with its `Retry-After` and `X-Sentry-Rate-Limits` headers, so the browser SDK backs
+  off when the quota is reached. Over the application's own limit the answer is `429` with `Retry-After`.
+- Sentry unreachable or answering `5xx`: `503` and the log `sentry.tunnel.forward_failed` (`kind`: `envelope` or
+  `csp_report`, `reason`: `transport` or `status`, `status`) at **info** level, which stays local (the main channel
+  sends warnings and above). Nothing is retried; it is never an error.
+- Both routes are not traced (`SentryTracesSampler`) and not counted by the usage analytics.
+
 ## CSP violation reports
 
-CSP is configured separately via Nelmio (report-only in prod). Violations appear in Sentry under **Issues**, not Logs. Setup, policy, verification, and triage: [content-security-policy.md](content-security-policy.md).
+CSP is configured separately via Nelmio (report-only in prod). Violations reach Sentry through the application ([above](#browser-tunnel-and-csp-reports)) and appear under **Issues**, not Logs. Setup, policy, verification, and triage: [content-security-policy.md](content-security-policy.md).
 
 ## Issues vs. logs
 

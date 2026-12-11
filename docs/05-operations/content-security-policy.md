@@ -9,30 +9,26 @@ Production uses **Content-Security-Policy-Report-Only** via [NelmioSecurityBundl
 | Environment | CSP header | Sentry reporting |
 |-------------|------------|------------------|
 | `dev` / `test` | No | No |
-| `prod`, `SENTRY_CSP_REPORT_URI` empty | Yes (`Content-Security-Policy-Report-Only`) | DevTools only |
-| `prod`, `SENTRY_CSP_REPORT_URI` set | Yes, includes `report-uri` | Browser POSTs to Sentry **Issues** |
+| `prod`, `SENTRY_DSN` empty | Yes (`Content-Security-Policy-Report-Only`) | DevTools only |
+| `prod`, `SENTRY_DSN` set | Yes, includes `report-uri /monitoring/csp-report` | Browser POSTs to the application, which forwards to Sentry **Issues** (#974) |
 
 ## Configuration
 
 | Piece | Location |
 |-------|----------|
 | Policy directives | [`config/packages/nelmio_security.yaml`](../../config/packages/nelmio_security.yaml) (`when@prod` → `csp.report`) |
-| Optional `report-uri` | Same file, `report-uri: ['%env(trim:SENTRY_CSP_REPORT_URI)%']`. Read at runtime, so a changed value needs no cache clear; when it is empty, Nelmio leaves the directive out |
-| Env default | [`config/services.yaml`](../../config/services.yaml) — `env(SENTRY_CSP_REPORT_URI): ''` |
-| Example env | [`.env.example`](../../.env.example) |
+| `report-uri` | Same file, `report-uri: ['%env(csp_report_uri:SENTRY_DSN)%']`: [`CspReportUriEnvVarProcessor`](../../src/Shared/Infrastructure/Monitoring/Tunnel/CspReportUriEnvVarProcessor.php) returns the application's endpoint `/monitoring/csp-report` while `SENTRY_DSN` is set and nothing otherwise, so Nelmio leaves the directive out |
+| Report endpoint | [`SentryTunnelController`](../../src/Shared/UI/Http/Controller/SentryTunnelController.php) and [`SentryTunnel`](../../src/Shared/Infrastructure/Monitoring/Tunnel/SentryTunnel.php), see [observability-sentry.md](observability-sentry.md#browser-tunnel-and-csp-reports) |
 
 Clickjacking protection (`X-Frame-Options: DENY`) stays in the same Nelmio file and is independent of CSP.
 
-### Environment variable
+### Reports through the application (#974)
 
-`SENTRY_CSP_REPORT_URI` — optional. Copy the **Report URI** from Sentry (**Project Settings → Security Headers → Content Security Policy**) or build it from `SENTRY_DSN`:
-
-```
-DSN:         https://{PUBLIC_KEY}@o{ORG}.ingest[.region].sentry.io/{PROJECT_ID}
-Report URI:  https://o{ORG}.ingest[.region].sentry.io/api/{PROJECT_ID}/security/?sentry_key={PUBLIC_KEY}
-```
-
-Set in `shared/.env.local` on the server when you want violations in Sentry.
+Browsers send their reports to the application, never to Sentry directly. The endpoint accepts
+`application/csp-report` (and `application/json`) up to 32 KiB, at most 20 reports per IP address in 10 minutes
+(keyed hash, not stored), removes query strings and fragments from the URLs, drops the script sample and unknown
+fields, and forwards the report to Sentry's security endpoint of the project in `SENTRY_DSN`, tagged with environment
+and release. Sentry sees the server's address, not the visitor's. `SENTRY_CSP_REPORT_URI` is no longer read.
 
 ## Current policy (report-only)
 
@@ -46,7 +42,7 @@ Set in `shared/.env.local` on the server when you want violations in Sentry.
 | `style-src-attr` | `'unsafe-inline'` | Inline `style=""` attributes, an accepted exception ([ADR 047](../02-architecture/decisions/047-inline-style-attributes-allowed-by-csp.md)). Appended by `StyleAttributePolicyListener`, because Nelmio 3.9 does not know the directive |
 | `img-src` | `'self'`, `data:`, `https://*.tile.openstreetmap.org` | Favicon, Leaflet |
 | `font-src` | `'self'`, `data:` | |
-| `connect-src` | `'self'`, `https://*.tile.openstreetmap.org`, `https://*.ingest.sentry.io` | Fetch/XHR, OSM tiles, CSP report POST to Sentry |
+| `connect-src` | `'self'`, `https://*.tile.openstreetmap.org` | Fetch/XHR and OSM tiles; Sentry is reached through the application only (#974) |
 | `form-action` | `'self'` | |
 
 `frame-ancestors` is intentionally omitted from report-only (browsers ignore it there). Use `X-Frame-Options: DENY` for clickjacking instead.
@@ -59,7 +55,7 @@ Set in `shared/.env.local` on the server when you want violations in Sentry.
 curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy
 ```
 
-Expect `Content-Security-Policy-Report-Only` with `default-src 'self'`. When `SENTRY_CSP_REPORT_URI` is set, the header should also contain `report-uri https://o….ingest….sentry.io/...`.
+Expect `Content-Security-Policy-Report-Only` with `default-src 'self'`. When `SENTRY_DSN` is set, the header should also contain `report-uri /monitoring/csp-report`.
 
 ### Manual violation (browser console)
 
@@ -73,11 +69,11 @@ document.body.appendChild(s);
 
 Expect `[Report Only] Refused to load …` — the page keeps working.
 
-With Sentry configured, check **Issues** (not Logs) within a few minutes. In **Network**, look for a POST to `…ingest….sentry.io/…/security/`.
+With Sentry configured, check **Issues** (not Logs) within a few minutes. In **Network**, look for a POST to `/monitoring/csp-report` (answered with Sentry's status, usually `201`).
 
 ### Automated test
 
-- [`bin/check-prod-csp`](../../bin/check-prod-csp) checks the prod header, with `SENTRY_CSP_REPORT_URI` empty and set. CI runs it in the **Prod kernel smoke** job; locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.
+- [`bin/check-prod-csp`](../../bin/check-prod-csp) checks the prod header, with `SENTRY_DSN` empty and set (report-uri of the application, no Sentry host in the header). CI runs it in the **Prod kernel smoke** job; locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.
 - [`tests/Shared/Functional/Security/ContentSecurityPolicyTest.php`](../../tests/Shared/Functional/Security/ContentSecurityPolicyTest.php) asserts that the test environment sends no CSP header and smoke-loads `/explore/allocation` and `/statistics/`.
 
 ## Sentry integration
@@ -90,10 +86,8 @@ CSP violations are **not** PHP exceptions. They appear under **Issues**, often t
 | **Logs** | No (unless you log them yourself) |
 | **Performance** | No |
 
-The browser sends reports only when:
-
-1. `SENTRY_CSP_REPORT_URI` is set (adds `report-uri` to the header), and
-2. `connect-src` allows `https://*.ingest.sentry.io` (already in the policy).
+The browser sends reports only when `SENTRY_DSN` is set (adds `report-uri /monitoring/csp-report` to the header). They
+count against the error quota of Sentry; the rate limit per IP address keeps a single browser from using it up.
 
 See [observability-sentry.md](observability-sentry.md) for general Sentry setup (`SENTRY_DSN`, environment, traces).
 
@@ -101,8 +95,8 @@ See [observability-sentry.md](observability-sentry.md) for general Sentry setup 
 
 | Message | Cause | Action |
 |---------|-------|--------|
-| `does not specify a report-to` | No `SENTRY_CSP_REPORT_URI` | Set URI for Sentry, or ignore (DevTools reporting still works) |
-| Report not in Sentry | Missing URI or blocked POST | Set URI; confirm `connect-src` includes `*.ingest.sentry.io` |
+| `does not specify a report-to` | Only `report-uri` is used | Ignore (reports still arrive) |
+| Report not in Sentry | `SENTRY_DSN` empty, rate limit (429), or Sentry unreachable (503, logged as `sentry.tunnel.forward_failed` at info level) | Check the response of `POST /monitoring/csp-report` in **Network** |
 | `[Report Only] Refused to load …` | Expected on policy mismatch | Normal in report-only; see triage below |
 
 ## Triage checklist (beta)

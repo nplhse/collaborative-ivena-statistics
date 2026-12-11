@@ -120,7 +120,7 @@ Manual checks that `app:check:environment` cannot perform:
 - [ ] Sentry receives a test event (if `SENTRY_DSN` is set) — see [observability-sentry.md](observability-sentry.md)
 - [ ] Session cookies are HTTPS-only in prod (`Secure`, `HttpOnly`, `SameSite=Lax` in `framework.yaml`; requires HTTPS via Nelmio forced SSL)
 - [ ] CSP report-only header present: `curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy` — see [content-security-policy.md](content-security-policy.md#verification)
-- [ ] Optional: `SENTRY_CSP_REPORT_URI` set and CSP violations appear in Sentry — see [content-security-policy.md#sentry-integration](content-security-policy.md#sentry-integration)
+- [ ] With `SENTRY_DSN` set: the CSP header contains `report-uri /monitoring/csp-report` and a test violation appears in Sentry — see [content-security-policy.md#sentry-integration](content-security-policy.md#sentry-integration)
 - [ ] Backups scheduled on Uberspace (cron — see [backup-restore.md](backup-restore.md))
 - [ ] Sentry Uptime Monitor on `GET /health` — see [health-check.md](health-check.md)
 - [ ] Storage budget set: `STORAGE_BUDGET_BYTES` in `shared/.env.local` — see [../06-reference/configuration.md](../06-reference/configuration.md#storage-monitoring)

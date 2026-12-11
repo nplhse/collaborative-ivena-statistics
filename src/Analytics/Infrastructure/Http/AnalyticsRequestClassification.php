@@ -22,6 +22,8 @@ final class AnalyticsRequestClassification
         'app_cookie_',
         // Notification polling (ADR 016): frequent background requests, not page views.
         'app_notification_poll',
+        // Sentry tunnel and CSP reports (#974): requests of the monitoring, not page views.
+        'app_monitoring_',
     ];
 
     /** @var list<string> */

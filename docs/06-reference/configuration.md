@@ -46,12 +46,11 @@ Each has a working default in `app.yaml`; set one only to change it.
 | `MAP_TILE_URL` | Leaflet tile URL template of all maps | no | default OpenStreetMap (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`). Empty: no basemap (switch for a demo without network). If the tile server is unreachable, maps drop the basemap on their own. See [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md#map-tiles-and-offline-use) |
 | `MAP_TILE_ATTRIBUTION` | Attribution HTML shown on the maps | no | default OpenStreetMap; set it to match the tile source |
 | `MAP_TILE_MAX_ZOOM` | Highest zoom level of the maps | no | default `18`; match it to the tile server |
-| `SENTRY_DSN` | Sentry DSN | yes | default empty: Sentry is off |
+| `SENTRY_DSN` | Sentry DSN | yes | default empty: Sentry is off; when set, also the target of the browser tunnel and of CSP reports (`/monitoring/tunnel`, `/monitoring/csp-report`, #974) |
 | `SENTRY_ENVIRONMENT` | Sentry environment | no | default empty: `APP_ENV` |
 | `SENTRY_RELEASE` | Sentry release | no | default empty: `App\Kernel::APP_VERSION` |
 | `SENTRY_TRACES_SAMPLE_RATE` | Trace sampling rate | no | `0.0`–`1.0`, default `0.2` |
 | `SENTRY_ENABLE_LOGS` | Structured logs | no | `true` (default) / `false` |
-| `SENTRY_CSP_REPORT_URI` | Sentry CSP report endpoint | yes (contains the key) | default empty; prod only; adds `report-uri` when set (see [content-security-policy.md](../05-operations/content-security-policy.md)) |
 | `SENTRY_DATA_LOCATION` | Where Sentry stores the data, named in the cookie consent | no | `eu`, `us` or `self_hosted`; default empty: derived from the DSN host |
 | `STORAGE_BUDGET_BYTES` | Storage budget in bytes, the default capacity reference | no | default `0`: no budget (level `unknown`). See [Storage monitoring](#storage-monitoring) |
 | `STORAGE_CAPACITY_SOURCE` | Capacity reference | no | `budget` (default) or `filesystem` (only on a dedicated server or VPS) |

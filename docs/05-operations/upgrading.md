@@ -192,6 +192,21 @@ data. The new daily job `import_raw_data_retention` is off (`app.import.raw_data
 records `skip_reason: disabled`. Nothing to run now. Turn it on with v1.0 as described in
 [import-raw-data-retention.md](import-raw-data-retention.md#turning-it-on).
 
+### Deploy: CSP reports and browser events through the application (#974)
+
+CSP violation reports no longer go from the browser to Sentry directly. While `SENTRY_DSN` is set, the CSP header
+names the application's endpoint `/monitoring/csp-report`, which forwards the reports to Sentry
+([content-security-policy.md](content-security-policy.md#reports-through-the-application-974)); the browser SDK uses
+`/monitoring/tunnel` the same way ([observability-sentry.md](observability-sentry.md#browser-tunnel-and-csp-reports)).
+
+1. Remove `SENTRY_CSP_REPORT_URI` from `shared/.env.local`; it is no longer read.
+2. The server must reach the Sentry host of `SENTRY_DSN` over HTTPS (it already does for backend errors).
+3. In Sentry, turn on **Project Settings → Security & Privacy → Prevent Storing of IP Addresses**: forwarded events
+   carry the server's address instead of the visitor's.
+4. After the deploy: `curl -sI https://<APP_URL>/statistics/ | grep -i content-security-policy` shows
+   `report-uri /monitoring/csp-report`, and a test violation ([content-security-policy.md](content-security-policy.md#manual-violation-browser-console))
+   appears in Sentry.
+
 ### Console commands: removed one-time commands (#953)
 
 These commands served upgrades and repairs that are complete on every supported installation. They are removed
