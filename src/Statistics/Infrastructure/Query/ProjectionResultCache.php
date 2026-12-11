@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query;
 
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Psr\Cache\CacheItemPoolInterface;
@@ -38,6 +40,7 @@ final readonly class ProjectionResultCache
         private TableWriteVersion $tableWriteVersion,
         #[Autowire(service: 'cache.statistics.projection_results')]
         private CacheInterface&CacheItemPoolInterface $cache,
+        private ?OperationalMetrics $metrics = null,
     ) {
     }
 
@@ -59,11 +62,20 @@ final readonly class ProjectionResultCache
             $keyParts,
         ]));
 
-        return $this->cache->get($key, static function (ItemInterface $item) use ($compute): mixed {
+        $miss = false;
+        $result = $this->cache->get($key, static function (ItemInterface $item) use ($compute, &$miss): mixed {
             $item->expiresAfter(self::TTL_SECONDS);
+            $miss = true;
 
             return $compute();
         });
+        // Hit rate per query (#974): the part of the name before the first dot, e.g. `scope_cases`.
+        $this->metrics?->count(MetricCatalog::STATISTICS_PROJECTION_CACHE, [
+            'query' => explode('.', $name, 2)[0],
+            'result' => $miss ? 'miss' : 'hit',
+        ]);
+
+        return $result;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http\Controller;
 
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Application\PersonalData\PersonalDataCategory;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Query\PersonalDataOverviewQuery;
@@ -29,6 +30,7 @@ final class PersonalDataController extends AbstractController
     public function __construct(
         private readonly PersonalDataOverviewQuery $overview,
         private readonly ClockInterface $clock,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -55,6 +57,7 @@ final class PersonalDataController extends AbstractController
             ], $this->overview->forAccount($userId)),
         ]);
         $response->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        $this->exportMetrics?->count(ExportMetrics::PERSONAL_DATA, ExportMetrics::DELIVERED);
 
         return $this->attachment($response, 'personal-data-'.$now->format('Y-m-d').'.json');
     }

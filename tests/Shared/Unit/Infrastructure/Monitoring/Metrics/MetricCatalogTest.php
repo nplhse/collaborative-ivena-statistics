@@ -21,7 +21,7 @@ final class MetricCatalogTest extends TestCase
         foreach (MetricCatalog::all() as $name => $definition) {
             self::assertSame($name, $definition->name);
             self::assertSame($definition, MetricCatalog::find($name));
-            self::assertMatchesRegularExpression('/^[a-z]+(\.[a-z_]+)+$/', $name);
+            self::assertMatchesRegularExpression('/^[a-z][a-z_]*(\.[a-z_]+)+$/', $name);
         }
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Shared\Application\RateLimit\ClientRateLimit;
+use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\TopList\TopListDefinitionInterface;
 use App\Statistics\Application\TopList\TopListDefinitionRegistry;
@@ -33,6 +34,7 @@ final class TopListsExportController extends AbstractController
         private readonly AnalysisExportServiceInterface $exportService,
         private readonly StatisticsPageViewModelFactory $statisticsPageViewModelFactory,
         private readonly OverviewPeriodViewModelFactory $overviewPeriodViewModelFactory,
+        private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
 
@@ -113,7 +115,7 @@ final class TopListsExportController extends AbstractController
             $resolved->comparisonWithheld,
         );
 
-        return $this->exportService->exportTable(
+        $response = $this->exportService->exportTable(
             $document,
             'csv',
             $this->topListExportBuilder->filenameTitle(
@@ -122,5 +124,7 @@ final class TopListsExportController extends AbstractController
                 $topListsRequest->compare,
             ),
         );
+
+        return $this->exportMetrics?->trackStream($response, ExportMetrics::TOP_LIST) ?? $response;
     }
 }
