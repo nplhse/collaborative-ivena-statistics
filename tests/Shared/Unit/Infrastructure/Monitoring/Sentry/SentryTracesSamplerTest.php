@@ -110,6 +110,8 @@ final class SentryTracesSamplerTest extends TestCase
         yield 'XML sitemap' => ['GET app_xml_sitemap', null, 0.0];
         yield 'HTML sitemap' => ['GET app_sitemap', null, 0.0];
         yield 'media file, HEAD request' => ['HEAD app_media_file', null, 0.0];
+        yield 'Sentry tunnel' => ['POST app_monitoring_tunnel', true, 0.0];
+        yield 'CSP report' => ['POST app_monitoring_csp_report', null, 0.0];
         yield 'statistics page is sampled' => ['GET app_stats_dashboard', null, 1.0];
         yield 'unrouted request is sampled' => ['GET https://example.test/app_health', null, 1.0];
         yield 'name without a method is sampled' => ['app_health', null, 1.0];
