@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -188,6 +189,23 @@ final class MaintenanceModeListenerTest extends TestCase
         $this->listener()($event);
 
         self::assertSame(503, $event->getResponse()?->getStatusCode());
+    }
+
+    /** A stateless route must not use the session (#2452), so even an administrator's token is not looked at. */
+    public function testOnAStatelessRouteTheTokenIsNotRead(): void
+    {
+        $tokenStorage = $this->createMock(TokenStorageInterface::class);
+        $tokenStorage->expects(self::never())->method('getToken');
+        $request = self::request('app_monitoring_csp_report', Request::METHOD_POST, previousSession: true);
+        $request->attributes->set('_stateless', true);
+        $event = $this->event($request);
+        $mode = new MaintenanceMode($this->flagFile);
+        $mode->enable();
+
+        new MaintenanceModeListener($mode, $tokenStorage, new Environment(new ArrayLoader()))($event);
+
+        self::assertSame(503, $event->getResponse()?->getStatusCode());
+        self::assertSame('', $event->getResponse()->getContent());
     }
 
     private function listener(bool $enabled = true): MaintenanceModeListener
