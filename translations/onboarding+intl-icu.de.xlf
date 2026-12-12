@@ -223,11 +223,11 @@
       </trans-unit>
       <trans-unit id="WhatsNewDeV0404" resname="whats_new.items.personal_data.title">
         <source>whats_new.items.personal_data.title</source>
-        <target>Ihre Daten im Überblick und Löschen Ihres Kontos</target>
+        <target>Mehr Datenschutz in Ihrem Konto</target>
       </trans-unit>
       <trans-unit id="WhatsNewDeV0405" resname="whats_new.items.personal_data.description">
         <source>whats_new.items.personal_data.description</source>
-        <target>Unter Einstellungen → Datenschutz sehen Sie, welche personenbezogenen Daten die Plattform über Sie speichert, und können sie herunterladen. Dort finden Sie auch, wie Sie Ihr Konto löschen lassen.</target>
+        <target>Unter Einstellungen → Datenschutz sehen Sie jetzt, welche personenbezogenen Daten die Plattform über Sie speichert und wofür, und können sie herunterladen.</target>
       </trans-unit>
       <trans-unit id="WhatsNewDeV0406" resname="whats_new.items.personal_data.action">
         <source>whats_new.items.personal_data.action</source>

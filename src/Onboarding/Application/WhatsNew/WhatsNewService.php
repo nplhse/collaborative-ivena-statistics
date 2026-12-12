@@ -161,7 +161,7 @@ final readonly class WhatsNewService
             WhatsNewItemKey::TwoFactor => $this->twoFactorAvailability->isAvailable(),
             // The submission rhythm (#2101) is chosen per hospital by its owner.
             WhatsNewItemKey::SubmissionRhythm => [] !== $this->stepCatalog->ownedEditableHospitals($user),
-            // The personal data overview and the account removal (#1576, #1575) concern every account.
+            // The personal data overview (#1576) concerns every account.
             WhatsNewItemKey::PersonalData => true,
         };
     }
