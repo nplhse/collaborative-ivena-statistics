@@ -5053,6 +5053,10 @@
         <source>encounter.data_prep.changelog.1_6_0.routine_start</source>
         <target>Mit gemerktem Schlüssel und gemerkten Zuordnungen beginnt das Tool beim Export und prüft ihn, sobald er geladen ist; beim ersten Mal wird das Erstellen der Schlüsseldatei direkt angeboten.</target>
       </trans-unit>
+      <trans-unit id="EncEC4075DB" resname="encounter.data_prep.changelog.1_6_0.key_change">
+        <source>encounter.data_prep.changelog.1_6_0.key_change</source>
+        <target>Wird nach der Prüfung ein anderer Schlüssel geladen, verwirft das Tool das Ergebnis und prüft erneut; zuvor konnte die Datei mit den Pseudonymen des vorherigen Schlüssels gespeichert werden.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -5053,6 +5053,10 @@
         <source>encounter.data_prep.changelog.1_6_0.routine_start</source>
         <target>With a remembered key and mappings the tool starts at the export and checks it as soon as it is loaded; creating the key file is offered directly the first time.</target>
       </trans-unit>
+      <trans-unit id="EncEC4075DB" resname="encounter.data_prep.changelog.1_6_0.key_change">
+        <source>encounter.data_prep.changelog.1_6_0.key_change</source>
+        <target>Loading another key after the check discards the result and checks again; before, the file could be saved with the pseudonyms of the previous key.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

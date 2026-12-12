@@ -22,6 +22,7 @@ final class DataPrepChangelog
             'notes' => [
                 'encounter.data_prep.changelog.1_6_0.guided_steps',
                 'encounter.data_prep.changelog.1_6_0.routine_start',
+                'encounter.data_prep.changelog.1_6_0.key_change',
             ],
         ],
         [
