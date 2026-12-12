@@ -22,8 +22,9 @@ the permission model: an approval creates an ordinary hospital access grant or m
   exact label still selects the hospital.
 - Reasons: emergency department leadership, hospital management, data submission, other (with a required
   explanation); a comment is optional (both at most 2000 characters).
-- Optional checkbox "I am authorised to upload data for this hospital." (#1565): stored on the request with the time
-  and the terms version in force (`upload_authority_confirmed_at`, `upload_authority_terms_version`).
+- Optional checkbox "I am authorised to upload data for this hospital." (#1565): stored on the request with the time,
+  the terms version in force and the language the form was shown in (`upload_authority_confirmed_at`,
+  `upload_authority_terms_version`, `upload_authority_locale`, #2453).
 - Refused: hospitals the participant can already see (`HospitalPermission::View`, so also hospitals they own) and a
   second pending request for the same hospital (also enforced by a partial unique index).
 - Users without participation cannot request; participant approval and hospital assignment stay separate.
@@ -50,7 +51,8 @@ and users with access, reason, explanation and comment, and the decision forms:
 
 The detail page also shows whether the requester confirmed the upload authority. An approval with the import permission
 (an access grant whose mask contains IMPORT, or ownership) stores that confirmation as the requester's upload
-authority for the hospital, with the time and terms version of the request; the upload form then does not ask again
+authority for the hospital, with the time, terms version and language of the request (requests from before #2453
+have no language and use the requester's account language, otherwise English); the upload form then does not ask again
 ([import-pipeline.md](../import/import-pipeline.md#who-may-upload)). Without the checkbox, or with an approval without
 IMPORT, nothing is stored and the person confirms before their first upload.
 

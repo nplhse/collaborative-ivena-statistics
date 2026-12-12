@@ -53,7 +53,7 @@ final class NewHospitalAssignmentRequestController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $this->requestService->submit($user, $submission);
+                $this->requestService->submit($user, $submission, $request->getLocale());
             } catch (HospitalAssignmentRequestRefused $refused) {
                 $this->addFlash('error', new TranslatableMessage($refused->reason, domain: 'allocation'));
 

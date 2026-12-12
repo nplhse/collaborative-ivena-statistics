@@ -15,6 +15,7 @@ use App\Allocation\Domain\Enum\PreviousOwnerAccess;
 use App\Allocation\Domain\Exception\HospitalAssignmentRequestException;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
+use App\Shared\Application\Locale\LocaleResolver;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
@@ -44,6 +45,7 @@ final readonly class HospitalAssignmentRequestDecider
         private EventDispatcherInterface $eventDispatcher,
         private ClockInterface $clock,
         private UploadAuthority $uploadAuthority,
+        private LocaleResolver $localeResolver,
         private ?OperationalMetrics $metrics = null,
     ) {
     }
@@ -165,7 +167,10 @@ final readonly class HospitalAssignmentRequestDecider
         $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'hospital_assignment_request', 'action' => 'approve_as_ownership']);
     }
 
-    /** The upload authority from the request (#1565), with the time and terms version of the request. */
+    /**
+     * The upload authority from the request (#1565), with the time, terms version and language of the request.
+     * Requests from before the language was stored (#2453) use the requester's account language, otherwise English.
+     */
     private function storeUploadAuthority(HospitalAssignmentRequest $request, Hospital $hospital): void
     {
         $confirmedAt = $request->getUploadAuthorityConfirmedAt();
@@ -174,7 +179,8 @@ final readonly class HospitalAssignmentRequestDecider
         }
 
         $requester = $request->getRequester();
-        $this->uploadAuthority->confirm($requester, $hospital, $requester->getLocale() ?? 'de', $confirmedAt, $request->getUploadAuthorityTermsVersion());
+        $locale = $request->getUploadAuthorityLocale() ?? $this->localeResolver->resolveForUser($requester);
+        $this->uploadAuthority->confirm($requester, $hospital, $locale, $confirmedAt, $request->getUploadAuthorityTermsVersion());
     }
 
     /**
