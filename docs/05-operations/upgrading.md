@@ -12,6 +12,26 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.3.4-beta → v0.3.5-beta
+
+Security hotfix: nelmio/security-bundle 3.9.1 for the advisories of 2026-12-08. No configuration changes, no
+migrations and no one-time commands.
+
+### Before the deploy
+
+**Back up** the database and files ([backup-restore.md](backup-restore.md)).
+
+### Deploy
+
+Deploy as usual.
+
+### Check
+
+- `GET /health` reports `ok` and the footer shows `v0.3.5-beta`.
+- The response headers of a page still contain `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` and
+  `Content-Security-Policy-Report-Only`.
+
 ## v0.3.3-beta → v0.3.4-beta
 
 Security hotfix: spomky-labs/otphp 11.5.2 for the advisory of 2026-12-05, and two npm security updates. No
