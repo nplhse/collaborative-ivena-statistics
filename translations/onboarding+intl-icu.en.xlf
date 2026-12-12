@@ -209,6 +209,30 @@
         <source>whats_new.items.settings_overview.action</source>
         <target>Open settings</target>
       </trans-unit>
+      <trans-unit id="WhatsNewEnV0401" resname="whats_new.items.submission_rhythm.title">
+        <source>whats_new.items.submission_rhythm.title</source>
+        <target>Choose how often your hospital submits data</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0402" resname="whats_new.items.submission_rhythm.description">
+        <source>whats_new.items.submission_rhythm.description</source>
+        <target>As the owner, choose the submission rhythm of your hospital: monthly, quarterly or yearly. The data quality hint "Data up to date" follows it.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0403" resname="whats_new.items.submission_rhythm.action">
+        <source>whats_new.items.submission_rhythm.action</source>
+        <target>Choose the rhythm</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0404" resname="whats_new.items.personal_data.title">
+        <source>whats_new.items.personal_data.title</source>
+        <target>Your data at a glance and deleting your account</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0405" resname="whats_new.items.personal_data.description">
+        <source>whats_new.items.personal_data.description</source>
+        <target>Under Settings → Privacy you see which personal data the platform stores about you and can download it. There you also find how to have your account deleted.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0406" resname="whats_new.items.personal_data.action">
+        <source>whats_new.items.personal_data.action</source>
+        <target>Open privacy settings</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

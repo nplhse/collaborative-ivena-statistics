@@ -182,6 +182,8 @@ final class OpenWhatsNewItemControllerTest extends WebTestCase
             $entityManager->persist(new WhatsNewRelease('v0.3', new \DateTimeImmutable('2026-11-21 00:00:00')));
         }
 
+        // Only v0.3 here: the migration of v0.4 installs it when the test database is built.
+        $entityManager->getConnection()->executeStatement("DELETE FROM whats_new_release WHERE release_key <> 'v0.3'");
         $entityManager->flush();
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Onboarding\Integration\Application\WhatsNew;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Onboarding\Application\Dto\WhatsNewCardView;
 use App\Onboarding\Application\Dto\WhatsNewItemView;
@@ -36,6 +37,8 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         self::mockTime('2026-11-22 10:00:00');
         self::bootKernel();
         $this->installRelease('v0.3', self::INSTALLED_AT);
+        // The v0.4 tests install v0.4 themselves; its migration installs it when the test database is built.
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement("DELETE FROM whats_new_release WHERE release_key = 'v0.4'");
     }
 
     public function testAccountOlderThanTheUpdateSeesTheCard(): void
@@ -233,6 +236,79 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         self::assertTrue($this->service()->isDone($user, WhatsNewItemKey::DisplayName));
         self::assertNull($this->service()->isDone($user, WhatsNewItemKey::SettingsOverview));
         self::assertFalse($this->service()->appliesTo($user, WhatsNewItemKey::MyHospitals));
+    }
+
+    /**
+     * v0.4 (#2477) is installed on 2026-12-15; now is 2026-12-20. An owner of one hospital without a rhythm is sent to
+     * the hospital's participation page.
+     */
+    public function testOwnerWithoutRhythmSeesTheRhythmAndThePrivacyItem(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $hospital = HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
+
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertSame('v0.4', $card?->releaseKey);
+        self::assertSame([WhatsNewItemKey::SubmissionRhythm, WhatsNewItemKey::PersonalData], $this->itemKeys($card->items));
+        self::assertSame(\sprintf('/hospitals/%d/edit/participation', $hospital->getId()), $card->items[0]->actionUrl);
+        self::assertSame('/settings/personal-data', $card->items[1]->actionUrl);
+        self::assertFalse($this->service()->isDone($owner, WhatsNewItemKey::SubmissionRhythm));
+    }
+
+    public function testRhythmItemDisappearsOnceEveryOwnedHospitalHasARhythm(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => SubmissionRhythm::Monthly]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => SubmissionRhythm::Yearly]);
+
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertSame([WhatsNewItemKey::PersonalData], $this->itemKeys($card->items ?? []));
+        self::assertTrue($this->service()->appliesTo($owner, WhatsNewItemKey::SubmissionRhythm));
+        self::assertTrue($this->service()->isDone($owner, WhatsNewItemKey::SubmissionRhythm));
+    }
+
+    public function testOwnerOfSeveralHospitalsIsSentToMyHospitals(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => SubmissionRhythm::Quarterly]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
+
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertSame(WhatsNewItemKey::SubmissionRhythm, $card?->items[0]->key);
+        self::assertSame('/hospitals', $card->items[0]->actionUrl);
+    }
+
+    public function testUserWithoutHospitalSeesOnlyThePrivacyItem(): void
+    {
+        $this->installV04();
+        $user = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+
+        $card = $this->service()->buildCardForUser($user);
+
+        self::assertSame('v0.4', $card?->releaseKey);
+        self::assertSame([WhatsNewItemKey::PersonalData], $this->itemKeys($card->items));
+        self::assertFalse($this->service()->appliesTo($user, WhatsNewItemKey::SubmissionRhythm));
+    }
+
+    public function testAccountCreatedAfterTheV04RowSeesNoCard(): void
+    {
+        $this->installV04();
+        $owner = $this->userCreatedAt('2026-12-16 08:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
+
+        self::assertNull($this->service()->buildCardForUser($owner));
+    }
+
+    private function installV04(): void
+    {
+        self::mockTime('2026-12-20 10:00:00');
+        $this->installRelease('v0.4', '2026-12-15 00:00:00');
     }
 
     private function service(): WhatsNewService

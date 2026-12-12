@@ -186,6 +186,13 @@ Onboarding steps* is replaced by *Users → Onboarding*
 ([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md)). The privacy policy in the CMS should
 mention the new records (proposal in the pull request).
 
+### Deploy: What's new card for v0.4 (#2477)
+
+The migration inserts the row `v0.4` into `whats_new_release` with the time it runs. Accounts created before that see
+the card "What's new for you" for 60 days with the items submission rhythm (owners whose hospital has no rhythm yet)
+and personal data overview; accounts created later do not. Nothing to run. Deploy only once this release is meant to
+reach the users, since the time of the migration starts the card ([whats-new.md](../04-features/onboarding/whats-new.md#items-of-v04)).
+
 ### After the deploy: IP addresses and user agents leave old audit entries (#1573)
 
 The new daily job `audit_connection_data_retention` (04:35, on `async_priority_low`) removes `clientIp` and
