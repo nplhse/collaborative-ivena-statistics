@@ -1299,7 +1299,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData27" resname="personal_data.category.settings.purpose">
         <source>personal_data.category.settings.purpose</source>
-        <target>To keep the platform as you set it up: notifications, table settings, saved views and favourites, onboarding progress, reactions and help votes.</target>
+        <target>To keep the platform as you set it up: notifications, table settings, saved views and favourites, onboarding progress, reactions and help votes. Opened items of the "What's new" card show which new features are used.</target>
       </trans-unit>
       <trans-unit id="userPersonalData28" resname="personal_data.category.settings.removal">
         <source>personal_data.category.settings.removal</source>
@@ -1520,6 +1520,10 @@
       <trans-unit id="userPersonalDataType16" resname="personal_data.type.onboarding">
         <source>personal_data.type.onboarding</source>
         <target>{count, plural, one {# onboarding step} other {# onboarding steps}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataTypeWhatsNewItems" resname="personal_data.type.whats_new_items">
+        <source>personal_data.type.whats_new_items</source>
+        <target>{count, plural, one {# opened item of the What's new card} other {# opened items of the What's new card}}</target>
       </trans-unit>
       <trans-unit id="userPersonalDataType17" resname="personal_data.type.activity">
         <source>personal_data.type.activity</source>

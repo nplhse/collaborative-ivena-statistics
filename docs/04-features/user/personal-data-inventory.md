@@ -80,7 +80,7 @@ These rows are also what a hard delete may take with an account; every other ref
 | `data_table_preference` | table settings | **D** |
 | `user_notification_preference` | notification channels | **D** |
 | `notification`, `notification_recipient_state`, `notification_deduplication` | the person's inbox | **D** |
-| `user_onboarding_step`, `user_whats_new_dismissal` | onboarding progress | **D** |
+| `user_onboarding_step`, `user_whats_new_dismissal`, `user_whats_new_item_click` | onboarding progress; opened items of the "What's new for you" card (#2476) | **D** |
 | `user_import_milestone` | first-import milestones | **D** |
 | `user_activity` | activity projection for the profile (ADR 014), `metadata` | **D** |
 | `saved_explorer_view_favorite` | favourites | **D** |

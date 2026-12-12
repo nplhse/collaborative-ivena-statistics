@@ -11,6 +11,7 @@ use App\Onboarding\Domain\Entity\UserWhatsNewDismissal;
 use App\Onboarding\Domain\Entity\WhatsNewRelease;
 use App\Onboarding\Domain\Enum\WhatsNewItemKey;
 use App\Onboarding\Infrastructure\Repository\UserWhatsNewDismissalRepository;
+use App\Onboarding\Infrastructure\Repository\UserWhatsNewItemClickRepository;
 use App\Onboarding\Infrastructure\Repository\WhatsNewReleaseRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
@@ -46,6 +47,14 @@ final readonly class WhatsNewService
 
     public const int DISPLAY_DAYS = 60;
 
+    /**
+     * Releases whose card was shown before opened items were recorded (#2476); the onboarding overview shows "not
+     * recorded" for their clicks instead of incomplete numbers.
+     *
+     * @var list<string>
+     */
+    public const array RELEASES_WITHOUT_CLICK_RECORDS = ['v0.3'];
+
     /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private WhatsNewReleaseRepository $releases,
@@ -55,6 +64,7 @@ final readonly class WhatsNewService
         private ClockInterface $clock,
         private RoleHierarchyInterface $roleHierarchy,
         private TwoFactorAvailability $twoFactorAvailability,
+        private UserWhatsNewItemClickRepository $clicks,
     ) {
     }
 
@@ -95,6 +105,69 @@ final readonly class WhatsNewService
         $this->dismissals->save(new UserWhatsNewDismissal($user, $releaseKey, $this->clock->now()));
     }
 
+    /**
+     * Records that the user opened an item of a release's card (once per user, release and item) and returns the
+     * item's own action URL, so the redirect never leaves the application (#2476).
+     */
+    public function open(User $user, string $releaseKey, string $itemKey): string
+    {
+        $key = WhatsNewItemKey::tryFrom($itemKey);
+        $release = $this->releases->findOneByKey($releaseKey);
+        if (!$key instanceof WhatsNewItemKey
+            || !\in_array($key, self::RELEASES[$releaseKey] ?? [], true)
+            || !$release instanceof WhatsNewRelease
+            || !$this->isReached($user, $release)) {
+            throw new NotFoundHttpException('Unknown item.');
+        }
+
+        $item = $this->buildItem($user, $key);
+        if (!$item instanceof WhatsNewItemView) {
+            throw new NotFoundHttpException('The item does not apply to this user.');
+        }
+
+        $this->clicks->recordOnce($user, $releaseKey, $key, $this->clock->now());
+
+        return $item->actionUrl;
+    }
+
+    /**
+     * The card of the release is meant for the account: it existed before the release was installed. Hiding the card
+     * and the end of the display window do not change this.
+     */
+    public function isReached(User $user, WhatsNewRelease $release): bool
+    {
+        return $user->getCreatedAt() < $release->getInstalledAt();
+    }
+
+    /**
+     * Whether the item concerns the user, also once they have done what it asks for.
+     */
+    public function appliesTo(User $user, WhatsNewItemKey $itemKey): bool
+    {
+        return match ($itemKey) {
+            WhatsNewItemKey::DisplayName, WhatsNewItemKey::SettingsOverview => true,
+            WhatsNewItemKey::MyHospitals => $this->stepCatalog->hasClinicAccess($user),
+            // The export moved from the header into Tools (#1633); only for users who may export.
+            WhatsNewItemKey::AllocationExport => $this->stepCatalog->hasExportPermission($user),
+            // Glossary and data catalog in the help section (#1529) need the participant role.
+            WhatsNewItemKey::HelpGlossary => $this->isParticipant($user),
+            // Two-factor sign-in (#1357), only where it can be set up.
+            WhatsNewItemKey::TwoFactor => $this->twoFactorAvailability->isAvailable(),
+        };
+    }
+
+    /**
+     * Whether the account shows that the user did what the item asks for; null where only a click could tell.
+     */
+    public function isDone(User $user, WhatsNewItemKey $itemKey): ?bool
+    {
+        return match ($itemKey) {
+            WhatsNewItemKey::DisplayName => null !== $user->getDisplayName(),
+            WhatsNewItemKey::TwoFactor => $user->isTotpAuthenticationEnabled(),
+            WhatsNewItemKey::MyHospitals, WhatsNewItemKey::AllocationExport, WhatsNewItemKey::HelpGlossary, WhatsNewItemKey::SettingsOverview => null,
+        };
+    }
+
     private function visibleRelease(User $user, string $releaseKey): ?WhatsNewRelease
     {
         $release = $this->releases->findOneByKey($releaseKey);
@@ -102,10 +175,11 @@ final readonly class WhatsNewService
             return null;
         }
 
-        $installedAt = $release->getInstalledAt();
-        if ($user->getCreatedAt() >= $installedAt) {
+        if (!$this->isReached($user, $release)) {
             return null;
         }
+
+        $installedAt = $release->getInstalledAt();
 
         if ($this->clock->now() >= $installedAt->modify(sprintf('+%d days', self::DISPLAY_DAYS))) {
             return null;
@@ -116,23 +190,19 @@ final readonly class WhatsNewService
 
     private function buildItem(User $user, WhatsNewItemKey $itemKey): ?WhatsNewItemView
     {
+        if (!$this->appliesTo($user, $itemKey)) {
+            return null;
+        }
+
         return match ($itemKey) {
             WhatsNewItemKey::DisplayName => $this->displayNameItem($user),
-            WhatsNewItemKey::MyHospitals => $this->stepCatalog->hasClinicAccess($user)
-                ? $this->item($itemKey, 'my_hospitals', 'app_hospitals_index')
-                : null,
-            // The export moved from the header into Tools (#1633); only for users who may export.
-            WhatsNewItemKey::AllocationExport => $this->stepCatalog->hasExportPermission($user)
-                ? $this->item($itemKey, 'allocation_export', 'app_tools_allocation_export')
-                : null,
-            // Glossary and data catalog in the help section (#1529) need the participant role.
-            WhatsNewItemKey::HelpGlossary => $this->isParticipant($user)
-                ? $this->item($itemKey, 'help_glossary', 'app_help_glossary_index')
-                : null,
-            // Two-factor sign-in (#1357), only where it can be set up and is not in use yet.
-            WhatsNewItemKey::TwoFactor => $this->twoFactorAvailability->isAvailable() && !$user->isTotpAuthenticationEnabled()
-                ? $this->item($itemKey, 'two_factor', 'app_settings_two_factor')
-                : null,
+            WhatsNewItemKey::MyHospitals => $this->item($itemKey, 'my_hospitals', 'app_hospitals_index'),
+            WhatsNewItemKey::AllocationExport => $this->item($itemKey, 'allocation_export', 'app_tools_allocation_export'),
+            WhatsNewItemKey::HelpGlossary => $this->item($itemKey, 'help_glossary', 'app_help_glossary_index'),
+            // Leaves the card once two-factor sign-in is in use.
+            WhatsNewItemKey::TwoFactor => true === $this->isDone($user, $itemKey)
+                ? null
+                : $this->item($itemKey, 'two_factor', 'app_settings_two_factor'),
             WhatsNewItemKey::SettingsOverview => $this->item($itemKey, 'settings_overview', 'app_settings_index'),
         };
     }

@@ -376,13 +376,21 @@ deptrac:
       - App\Allocation\Application\Allocations\AllocationListHospitalScopeResolver
       - App\Allocation\Application\Service\HospitalPermissionAccess
       - App\Allocation\Infrastructure\Repository\HospitalAssignmentRequestRepository # #1102 reads a repository of another context (no rule for foreign infrastructure)
+    App\Onboarding\Application\Overview\OnboardingOverviewService:
+      - App\Onboarding\Infrastructure\Query\OnboardingOverviewQuery # #2476 application uses own query/repository (ADR 009)
+    App\Onboarding\Application\WhatsNew\WhatsNewOverviewService:
+      - App\Onboarding\Infrastructure\Query\OnboardingOverviewQuery # #2476 application uses own query/repository (ADR 009)
+      - App\Onboarding\Infrastructure\Repository\WhatsNewReleaseRepository # #2476 application uses own query/repository (ADR 009)
     App\Onboarding\Application\WhatsNew\WhatsNewService:
       - App\Onboarding\Infrastructure\Repository\UserWhatsNewDismissalRepository # #1102 application uses own query/repository (ADR 009)
+      - App\Onboarding\Infrastructure\Repository\UserWhatsNewItemClickRepository # #2476 application uses own query/repository (ADR 009)
       - App\Onboarding\Infrastructure\Repository\WhatsNewReleaseRepository # #1102 application uses own query/repository (ADR 009)
     App\Onboarding\Domain\Entity\UserOnboardingStep:
       - App\Onboarding\Infrastructure\Repository\UserOnboardingStepRepository
     App\Onboarding\Domain\Entity\UserWhatsNewDismissal:
       - App\Onboarding\Infrastructure\Repository\UserWhatsNewDismissalRepository # #1102 entity repositoryClass (ADR 008)
+    App\Onboarding\Domain\Entity\UserWhatsNewItemClick:
+      - App\Onboarding\Infrastructure\Repository\UserWhatsNewItemClickRepository # #2476 entity repositoryClass (ADR 008)
     App\Onboarding\Domain\Entity\WhatsNewRelease:
       - App\Onboarding\Infrastructure\Repository\WhatsNewReleaseRepository # #1102 entity repositoryClass (ADR 008)
     App\Statistics\Application\ClinicalFeaturesProvider:

@@ -38,6 +38,20 @@ the release notes.
 Requesting hospital access is not an item: participants without access already see it in the first dashboard tile
 and in onboarding step 1 ([participant onboarding](participant-onboarding.md#step-1-and-the-assignment-request)).
 
+## Opened items
+
+Each item's button is a small form that posts to `POST /whats-new/{releaseKey}/items/{itemKey}/open` (CSRF
+`whats_new_open_<release>_<item>`). The endpoint records the first click per user, release and item in
+`user_whats_new_item_click` (later clicks change nothing) and redirects to the item's own page. The target comes from
+the item as `WhatsNewService` builds it for the user, never from the request, so the endpoint cannot redirect
+elsewhere; an unknown item, an item of another release, an item that does not apply to the user, or an account created
+after the release gets 404 and nothing is recorded.
+
+The records are read only by the [onboarding overview](onboarding-overview.md) of the administrators. They count as
+personal state: the personal data overview lists them (`whats_new_items`), the account removal deletes them
+([personal-data-inventory.md](../user/personal-data-inventory.md)). Clicks are recorded since v0.4-beta; the v0.3 card
+was shown before that (`WhatsNewService::RELEASES_WITHOUT_CLICK_RECORDS`).
+
 ## Adding a release
 
 1. Add the release key and its items to `WhatsNewService::RELEASES` (newest first); new item kinds go into
@@ -46,6 +60,7 @@ and in onboarding step 1 ([participant onboarding](participant-onboarding.md#ste
 2. Add a migration that inserts the release row:
    `INSERT INTO whats_new_release (release_key, installed_at) VALUES ('v0.4', LOCALTIMESTAMP(0))`.
    Without it the card of that release is never shown.
+3. Name the items for the admin overview: `onboarding_overview.whats_new.item.<key>` in the `admin` domain (EN and DE).
 
 ## Code locations
 
@@ -55,3 +70,5 @@ and in onboarding step 1 ([participant onboarding](participant-onboarding.md#ste
 | Entities | `src/Onboarding/Domain/Entity/WhatsNewRelease.php`, `UserWhatsNewDismissal.php` |
 | Dashboard card | `src/Content/UI/Twig/templates/dashboard/_whats_new_card.html.twig` |
 | Hide endpoint | `POST /whats-new/{releaseKey}/dismiss` (CSRF `whats_new_dismiss_<key>`) |
+| Open endpoint | `POST /whats-new/{releaseKey}/items/{itemKey}/open` (CSRF `whats_new_open_<release>_<item>`) |
+| Opened items | `src/Onboarding/Domain/Entity/UserWhatsNewItemClick.php` (`user_whats_new_item_click`) |

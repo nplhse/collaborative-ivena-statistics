@@ -197,9 +197,10 @@ migration `Version20261111213946`:
 
 ## Onboarding
 
-Onboarding is not analysed in the admin backend (#950). The onboarding steps and their progress
-(`user_onboarding_step`) work as before, but completing a step records no usage event, and there is
-no onboarding funnel or time-to-first report. The former events `onboarding.step.completed` and
+Usage analytics does not cover onboarding (#950): completing a step records no usage event, and there is
+no time-to-first report. Progress per participant, the funnel per step and the adoption of the "What's new for you"
+card are shown on the admin page *Users → Onboarding*, read from the onboarding tables themselves
+([onboarding-overview.md](../onboarding/onboarding-overview.md), #2476). The former events `onboarding.step.completed` and
 `user.email_confirmed` are no longer recorded; stored rows were deleted by migration
 `Version20261101201114`.
 

@@ -41,7 +41,7 @@ final class DismissWhatsNewControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="whats-new-item-display_name"]', 'Your display name: Erika Muster');
-        self::assertSelectorExists('[data-testid="whats-new-item-settings_overview"] a[href="/settings"]');
+        self::assertSelectorExists('[data-testid="whats-new-item-settings_overview"] form[action="/whats-new/v0.3/items/settings_overview/open"]');
 
         $client->submit($crawler->filter('[data-testid="whats-new-dismiss"]')->form());
 

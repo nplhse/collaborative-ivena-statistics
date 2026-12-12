@@ -34,7 +34,6 @@ use App\Import\Domain\Entity\ImportBatchRun;
 use App\Import\Domain\Entity\ImportBatchRunItem;
 use App\Import\Domain\Entity\ImportReject;
 use App\Import\Infrastructure\Factory\ImportFactory;
-use App\Onboarding\Infrastructure\Factory\UserOnboardingStepFactory;
 use App\Shared\Domain\Entity\CookieConsent;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\User\Domain\Factory\UserFactory;
@@ -104,7 +103,6 @@ final class AdminCrudTranslationTest extends WebTestCase
         yield 'cookie consent' => ['cookie-consent', static fn (): object => self::persist(new CookieConsent('subject-1')), 'Cookie-Einwilligungen', 'Cookie-Einwilligung'];
         yield 'monthly reminder dispatch' => ['monthly-reminder-dispatch', self::reminderDispatch(...), 'Versände der Erinnerung an Datenimport', 'Erinnerung an Datenimport'];
         yield 'user' => ['user', static fn (): object => UserFactory::createOne(), 'Benutzer', 'Benutzer'];
-        yield 'user onboarding step' => ['user-onboarding-step', static fn (): object => UserOnboardingStepFactory::createOne(), 'Onboarding-Schritte', 'Onboarding-Schritt'];
         yield 'saved explorer view' => ['saved-explorer-view', static fn (): object => self::persist(new SavedExplorerView('translation-view', 'Translation view', 'allocations', ['metric' => 'count'], 'Description', true)), 'Explorer-Ansichten', 'Explorer-Ansicht'];
         yield 'media' => ['media', static fn (): object => MediaFactory::createOne(), 'Medienbibliothek', 'Mediendatei'];
         yield 'indication normalized' => ['indication-normalized', static fn (): object => IndicationNormalizedFactory::createOne(), 'Indikationen (normalisiert)', 'Indikation (normalisiert)'];

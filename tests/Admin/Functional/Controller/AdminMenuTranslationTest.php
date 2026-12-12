@@ -19,7 +19,6 @@ final class AdminMenuTranslationTest extends WebTestCase
         'Back to frontend',
         'Management',
         'Hospital Access',
-        'Onboarding steps',
         'Allocations',
         'Assignments',
         'Dispatch Areas',

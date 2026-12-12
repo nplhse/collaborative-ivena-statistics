@@ -35,6 +35,7 @@ final readonly class AccountHistoryQuery
         'user_notification_preference.user_id',
         'user_onboarding_step.user_id',
         'user_whats_new_dismissal.user_id',
+        'user_whats_new_item_click.user_id',
     ];
 
     public function __construct(

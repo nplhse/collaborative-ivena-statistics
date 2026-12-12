@@ -1299,7 +1299,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData27De" resname="personal_data.category.settings.purpose">
         <source>personal_data.category.settings.purpose</source>
-        <target>Um die Plattform so zu halten, wie Sie sie eingerichtet haben: Benachrichtigungen, Tabelleneinstellungen, gespeicherte Ansichten und Favoriten, Einstiegsschritte, Reaktionen und Hilfe-Bewertungen.</target>
+        <target>Um die Plattform so zu halten, wie Sie sie eingerichtet haben: Benachrichtigungen, Tabelleneinstellungen, gespeicherte Ansichten und Favoriten, Einstiegsschritte, Reaktionen und Hilfe-Bewertungen. Geöffnete Einträge der Karte „Neu für Sie“ zeigen, welche neuen Funktionen genutzt werden.</target>
       </trans-unit>
       <trans-unit id="userPersonalData28De" resname="personal_data.category.settings.removal">
         <source>personal_data.category.settings.removal</source>
@@ -1520,6 +1520,10 @@
       <trans-unit id="userPersonalDataType16De" resname="personal_data.type.onboarding">
         <source>personal_data.type.onboarding</source>
         <target>{count, plural, one {# Einstiegsschritt} other {# Einstiegsschritte}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataTypeWhatsNewItemsDe" resname="personal_data.type.whats_new_items">
+        <source>personal_data.type.whats_new_items</source>
+        <target>{count, plural, one {# geöffneter Eintrag der Karte „Neu für Sie“} other {# geöffnete Einträge der Karte „Neu für Sie“}}</target>
       </trans-unit>
       <trans-unit id="userPersonalDataType17De" resname="personal_data.type.activity">
         <source>personal_data.type.activity</source>

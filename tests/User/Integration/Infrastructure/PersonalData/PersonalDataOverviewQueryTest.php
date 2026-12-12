@@ -43,6 +43,7 @@ final class PersonalDataOverviewQueryTest extends DatabaseKernelTestCase
         foreach (['imports', 'allocations'] as $table) {
             $connection->insert('data_table_preference', ['user_id' => $aliceId, 'table_key' => $table, 'configuration' => '{}', 'created_at' => '2026-11-03 10:00:00', 'updated_at' => '2026-11-03 10:00:00']);
         }
+        $connection->insert('user_whats_new_item_click', ['user_id' => $aliceId, 'release_key' => 'v0.3', 'item_key' => 'two_factor', 'clicked_at' => '2026-11-03 11:00:00']);
 
         $categories = [];
         foreach (self::getContainer()->get(PersonalDataOverviewQuery::class)->forAccount($aliceId) as $category) {
@@ -72,7 +73,7 @@ final class PersonalDataOverviewQueryTest extends DatabaseKernelTestCase
 
         self::assertSame([['kind' => 'terms', 'version' => '2', 'accepted_at' => '2026-11-03 10:00:00', 'hospital' => null]], $categories['consents']->values['terms']);
         self::assertSame(['terms' => 1], $categories['consents']->records);
-        self::assertSame(['table_settings' => 2], $categories['settings']->records, 'the two table settings');
+        self::assertSame(['table_settings' => 2, 'whats_new_items' => 1], $categories['settings']->records, 'the two table settings and the opened item of the What\'s new card');
         self::assertSame(PersonalDataTreatment::Kept, $categories['contributions']->treatment);
     }
 

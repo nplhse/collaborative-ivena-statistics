@@ -178,6 +178,14 @@ The migration adds the nullable column `redacted_at` to `post_comment` and `data
 data. Nothing to run. Administrators redact personal details from a comment on request
 ([account-removal.md](../04-features/user/account-removal.md#redacting-comments-on-request)).
 
+### Deploy: onboarding overview and opened items of the What's new card (#2476)
+
+The migration adds the table `user_whats_new_item_click`; it changes no data. From now on the buttons of the "What's
+new for you" card record the first click per user, release and item. Nothing to run. The admin menu entry *Users →
+Onboarding steps* is replaced by *Users → Onboarding*
+([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md)). The privacy policy in the CMS should
+mention the new records (proposal in the pull request).
+
 ### After the deploy: IP addresses and user agents leave old audit entries (#1573)
 
 The new daily job `audit_connection_data_retention` (04:35, on `async_priority_low`) removes `clientIp` and

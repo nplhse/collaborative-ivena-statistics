@@ -94,6 +94,7 @@ final class AccountRemoverTest extends DatabaseKernelTestCase
         $this->entityManager->persist(new TermsAcceptance($alice, TermsAcceptanceKind::UploadAuthority, '2026-11', 'de', str_repeat('a', 64), new \DateTimeImmutable('2026-11-02 10:00:00'), $hospital));
         $this->entityManager->flush();
         $this->connection->insert('data_table_preference', ['user_id' => $aliceId, 'table_key' => 'imports', 'configuration' => '{}', 'created_at' => '2026-11-03 10:00:00', 'updated_at' => '2026-11-03 10:00:00']);
+        $this->connection->insert('user_whats_new_item_click', ['user_id' => $aliceId, 'release_key' => 'v0.3', 'item_key' => 'settings_overview', 'clicked_at' => '2026-11-03 11:00:00']);
         $this->connection->insert('feedback', [
             'category' => 'other', 'message' => 'Please add a filter.', 'status' => 'new', 'submitted_by_id' => $aliceId,
             'page_url' => '/explore', 'user_agent' => 'Firefox/140.0', 'created_at' => '2026-11-04 10:00:00',
@@ -104,6 +105,7 @@ final class AccountRemoverTest extends DatabaseKernelTestCase
         self::assertSame(0, $this->rows('hospital_access_grant WHERE user_id = '.$aliceId));
         self::assertSame(0, $this->rows('notification WHERE recipient_id = '.$aliceId));
         self::assertSame(0, $this->rows('data_table_preference WHERE user_id = '.$aliceId));
+        self::assertSame(0, $this->rows('user_whats_new_item_click WHERE user_id = '.$aliceId));
         self::assertSame(0, $this->rows("terms_acceptance WHERE kind = 'terms'"));
         // The upload authority stays as proof of the hospital's uploads, with the pseudonymous account id.
         self::assertSame(1, $this->rows("terms_acceptance WHERE kind = 'upload_authority' AND user_id = ".$aliceId));

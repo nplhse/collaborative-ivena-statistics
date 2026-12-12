@@ -1,0 +1,112 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{# Onboarding of one account (#2476): every step with its state and the "What's new for you" card per release. #}
+
+{% block content_title %}{{ 'onboarding_overview.detail.title'|trans({name: detail.displayName ?? detail.username}, 'admin') }}{% endblock %}
+
+{% block page_actions %}
+    <twig:ea:Button htmlElement="a" variant="outline" icon="fas fa-arrow-left" href="{{ path('app_admin_dashboard_users_onboarding_index') }}">{{ 'onboarding_overview.detail.back'|trans({}, 'admin') }}</twig:ea:Button>
+    <twig:ea:Button htmlElement="a" variant="outline" icon="fas fa-user" href="{{ ea_url().unsetAll().setController('App\\Admin\\UI\\Http\\Controller\\User\\UserCrudController').setAction('detail').setEntityId(detail.userId) }}" data-testid="onboarding-detail-account">{{ 'onboarding_overview.detail.account'|trans({}, 'admin') }}</twig:ea:Button>
+{% endblock %}
+
+{% block main %}
+    {% set state_colors = {done: 'success', auto_done: 'success', open: 'primary', locked_earlier_step: 'secondary', locked_permission: 'warning'} %}
+
+    {% set account_data = {
+        ('onboarding_overview.detail.username'|trans({}, 'admin')): detail.username,
+        ('onboarding_overview.detail.email'|trans({}, 'admin')): detail.email,
+        ('onboarding_overview.table.registered'|trans({}, 'admin')): detail.registeredAt|date('d.m.Y H:i'),
+    }|merge(detail.row ? {
+        ('onboarding_overview.table.progress'|trans({}, 'admin')): detail.row.completedSteps ~ '/' ~ detail.row.totalSteps ~ ' · ' ~ ('onboarding_overview.kpi.' ~ detail.row.status.value)|trans({}, 'admin'),
+    } : {}) %}
+    <div class="card mb-4" data-testid="onboarding-detail-account-data">
+        <table class="table datagrid mb-0">
+            <tbody>
+                {% for label, value in account_data %}
+                    <tr>
+                        <th scope="row" class="w-25 text-secondary fw-normal">{{ label }}</th>
+                        <td{% if loop.index == 4 %} data-testid="onboarding-detail-progress"{% endif %}>{{ value }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card mb-4" data-testid="onboarding-detail-steps">
+        <div class="card-header">{{ 'onboarding_overview.tab.progress'|trans({}, 'admin') }}</div>
+        {% if detail.row is null %}
+            <div class="card-body text-secondary">{{ 'onboarding_overview.detail.not_participant'|trans({}, 'admin') }}</div>
+        {% else %}
+            <div class="datagrid-scroll">
+                <table class="table datagrid mb-0">
+                    <thead>
+                        <tr>
+                            <th><span>{{ 'onboarding_overview.detail.step'|trans({}, 'admin') }}</span></th>
+                            <th><span>{{ 'onboarding_overview.detail.state'|trans({}, 'admin') }}</span></th>
+                            <th><span>{{ 'onboarding_overview.detail.completed_at'|trans({}, 'admin') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for step_view in detail.steps %}
+                            <tr data-onboarding-step="{{ step_view.key.value }}" data-onboarding-step-state="{{ step_view.state.value }}">
+                                <td>{{ step_view.key.position }}. {{ ('onboarding.steps.' ~ step_view.key.value ~ '.title')|trans({}, 'onboarding') }}</td>
+                                <td><twig:ea:Badge color="{{ state_colors[step_view.state.value] }}">{{ ('onboarding_overview.detail.state.' ~ step_view.state.value)|trans({}, 'admin') }}</twig:ea:Badge></td>
+                                <td class="text-nowrap">{{ step_view.completedAt ? step_view.completedAt|date('d.m.Y H:i') : '–' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <h2 class="h5 mb-3">{{ 'onboarding_overview.tab.whats_new'|trans({}, 'admin') }}</h2>
+    {% for release in releases %}
+        <div class="card mb-3" data-whats-new-release="{{ release.releaseKey }}">
+            <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                <span>{{ release.releaseKey }} · {{ 'onboarding_overview.detail.installed'|trans({installed: release.installedAt|date('d.m.Y')}, 'admin') }}</span>
+                <span>
+                    {% if not release.reached %}
+                        <twig:ea:Badge color="secondary" data-testid="whats-new-not-reached">{{ 'onboarding_overview.detail.not_reached'|trans({}, 'admin') }}</twig:ea:Badge>
+                    {% elseif release.dismissedAt %}
+                        <twig:ea:Badge color="secondary" data-testid="whats-new-hidden">{{ 'onboarding_overview.detail.hidden_at'|trans({at: release.dismissedAt|date('d.m.Y H:i')}, 'admin') }}</twig:ea:Badge>
+                    {% else %}
+                        <twig:ea:Badge color="info">{{ 'onboarding_overview.detail.reached'|trans({}, 'admin') }}</twig:ea:Badge>
+                    {% endif %}
+                </span>
+            </div>
+            {% if release.reached %}
+                <div class="datagrid-scroll">
+                    <table class="table datagrid mb-0">
+                        <thead>
+                            <tr>
+                                <th><span>{{ 'onboarding_overview.whats_new.items.item'|trans({}, 'admin') }}</span></th>
+                                <th><span>{{ 'onboarding_overview.detail.applies'|trans({}, 'admin') }}</span></th>
+                                <th><span>{{ 'onboarding_overview.detail.opened_at'|trans({}, 'admin') }}</span></th>
+                                <th><span>{{ 'onboarding_overview.whats_new.items.done'|trans({}, 'admin') }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in release.items %}
+                                <tr data-whats-new-item="{{ item.key.value }}">
+                                    <td>{{ ('onboarding_overview.whats_new.item.' ~ item.key.value)|trans({}, 'admin') }}</td>
+                                    <td>{{ (item.applies ? 'onboarding_overview.detail.yes' : 'onboarding_overview.detail.no')|trans({}, 'admin') }}</td>
+                                    <td data-whats-new-opened-at>
+                                        {% if not release.clicksRecorded %}
+                                            <span class="text-secondary">{{ 'onboarding_overview.whats_new.not_recorded'|trans({}, 'admin') }}</span>
+                                        {% else %}
+                                            {{ item.openedAt ? item.openedAt|date('d.m.Y H:i') : '–' }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item.done is null ? '–' : (item.done ? 'onboarding_overview.detail.yes' : 'onboarding_overview.detail.no')|trans({}, 'admin') }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="text-secondary">{{ 'onboarding_overview.whats_new.empty'|trans({}, 'admin') }}</p>
+    {% endfor %}
+{% endblock %}
