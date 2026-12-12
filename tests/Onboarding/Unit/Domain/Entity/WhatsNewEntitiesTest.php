@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Onboarding\Unit\Domain\Entity;
 
 use App\Onboarding\Domain\Entity\UserWhatsNewDismissal;
+use App\Onboarding\Domain\Entity\UserWhatsNewItemClick;
 use App\Onboarding\Domain\Entity\WhatsNewRelease;
+use App\Onboarding\Domain\Enum\WhatsNewItemKey;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Release rows and dismissals of the "What's new for you" card (#1485).
+ * Release rows, dismissals (#1485) and opened items (#2476) of the "What's new for you" card.
  */
 final class WhatsNewEntitiesTest extends TestCase
 {
@@ -34,5 +36,17 @@ final class WhatsNewEntitiesTest extends TestCase
         self::assertSame($user, $dismissal->getUser());
         self::assertSame('v0.3', $dismissal->getReleaseKey());
         self::assertEquals(new \DateTimeImmutable('2026-11-22 10:00:00'), $dismissal->getDismissedAt());
+    }
+
+    public function testOpenedItemKeepsUserReleaseItemAndTime(): void
+    {
+        $user = new User();
+        $click = new UserWhatsNewItemClick($user, 'v0.3', WhatsNewItemKey::SettingsOverview, new \DateTimeImmutable('2026-11-22 10:00:00'));
+
+        self::assertNull($click->getId());
+        self::assertSame($user, $click->getUser());
+        self::assertSame('v0.3', $click->getReleaseKey());
+        self::assertSame(WhatsNewItemKey::SettingsOverview, $click->getItemKey());
+        self::assertEquals(new \DateTimeImmutable('2026-11-22 10:00:00'), $click->getClickedAt());
     }
 }
