@@ -48,7 +48,13 @@ final class DataPrepToolRendererTest extends KernelTestCase
     public function testThePageLoadsNoExternalResources(): void
     {
         self::assertDoesNotMatchRegularExpression('/<(script|link|img|iframe)[^>]+(src|href)=/i', $this->html, 'no external resources');
-        self::assertSame(2, preg_match_all('/https?:\/\//', strip_tags($this->html)), 'the update check and the MTS catalog are the only URLs');
+        self::assertSame(3, preg_match_all('/https?:\/\//', strip_tags($this->html)), 'the update check, the MTS catalog and the shown upload address are the only URLs');
+    }
+
+    public function testTheUploadStepLinksTheUploadPageWithoutAllowingARequestToIt(): void
+    {
+        self::assertStringContainsString('<a id="upload-link" class="button" href="http://localhost/import/new" target="_blank" rel="noopener noreferrer">', $this->html, 'the upload step links the upload page of the application (#2467)');
+        self::assertStringNotContainsString('connect-src http://localhost/import/new', $this->html, 'the tool sends nothing to the upload page');
     }
 
     public function testTheCoreScriptAndTheSchemaModuleAreInlined(): void

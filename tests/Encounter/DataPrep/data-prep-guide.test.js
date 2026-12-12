@@ -160,7 +160,7 @@ describe('guide', () => {
             save: 'done',
             upload: 'active',
         });
-        assert.deepEqual(state.next, { message: 'upload', action: null, secondary: null });
+        assert.deepEqual(state.next, { message: 'upload', action: 'openUpload', secondary: null });
     });
 
     it('goes to the upload after saving anyway with unmapped values', () => {
