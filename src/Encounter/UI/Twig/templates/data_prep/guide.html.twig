@@ -2,6 +2,12 @@
 
 {%- set g = 'encounter.data_prep.guide.' -%}
 
+{%- import _self as guide -%}
+
+{%- macro step_number(number, once = false) -%}
+    <span class="avatar avatar-sm rounded-circle {{ once ? 'bg-secondary-lt' : 'bg-primary-lt' }} me-3 flex-shrink-0" aria-hidden="true">{{ number }}</span>
+{%- endmacro -%}
+
 {% block title %}{{ (g ~ 'title')|trans({}, 'encounter') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
@@ -18,14 +24,46 @@
 {% block page_content %}
     <div class="row row-cards">
         <div class="col-lg-8">
+            {#- The same steps and numbers as the tool (#2467): grants beforehand, 1–2 set up once, 3–6 for every delivery. -#}
             <div class="card" data-test="data-prep-steps">
                 <div class="card-header">
                     <h3 class="card-title">{{ (g ~ 'steps.title')|trans({}, 'encounter') }}</h3>
                 </div>
                 <div class="card-body">
-                    <ol class="mb-0">
-                        <li class="mb-3" data-test="data-prep-step-grants">
-                            <strong>{{ (g ~ 'steps.grants.title')|trans({}, 'encounter') }}</strong>
+                    <div class="row g-3 mb-4" role="img" aria-label="{{ (g ~ 'steps.flow_label')|trans({}, 'encounter') }}" data-test="data-prep-flow">
+                        <div class="col-md-6">
+                            <div class="bg-secondary-lt rounded p-3 h-100">
+                                <div class="fw-bold mb-2">{{ (g ~ 'steps.once')|trans({}, 'encounter') }}</div>
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    <span class="badge bg-white text-body border">{{ (g ~ 'steps.grants.title')|trans({}, 'encounter') }}</span>
+                                    <twig:ux:icon name="tabler:arrow-right" class="icon text-secondary" />
+                                    <span class="badge bg-white text-body border border-primary">1 {{ (g ~ 'steps.key.title')|trans({}, 'encounter') }}</span>
+                                    <twig:ux:icon name="tabler:arrow-right" class="icon text-secondary" />
+                                    <span class="badge bg-white text-body border border-primary">2 {{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</span>
+                                </div>
+                                <div class="text-secondary small mt-2">{{ (g ~ 'steps.once_hint')|trans({}, 'encounter') }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="bg-primary-lt rounded p-3 h-100">
+                                <div class="fw-bold mb-2">{{ (g ~ 'steps.each')|trans({}, 'encounter') }}</div>
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    {%- for item in ['export', 'check', 'save'] %}
+                                    <span class="badge bg-white text-body border border-primary">{{ loop.index + 2 }} {{ (g ~ 'steps.' ~ item ~ '.title')|trans({}, 'encounter') }}</span>
+                                    <twig:ux:icon name="tabler:arrow-right" class="icon text-secondary" />
+                                    {%- endfor %}
+                                    <span class="badge bg-white text-body border">6 {{ (g ~ 'steps.upload.title')|trans({}, 'encounter') }}</span>
+                                </div>
+                                <div class="text-secondary small mt-2">{{ (g ~ 'steps.each_hint')|trans({}, 'encounter') }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4 class="text-secondary">{{ (g ~ 'steps.once')|trans({}, 'encounter') }}</h4>
+                    <div class="d-flex mb-3" data-test="data-prep-step-grants">
+                        <span class="avatar avatar-sm rounded-circle bg-secondary-lt me-3 flex-shrink-0" aria-hidden="true"><twig:ux:icon name="tabler:shield-check" class="icon" /></span>
+                        <div class="flex-fill">
+                            <strong>{{ (g ~ 'steps.grants.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.grants.when')|trans({}, 'encounter') }}</span>
                             <p class="mb-2">{{ (g ~ 'steps.grants.text')|trans({}, 'encounter') }}</p>
                             <ul class="mb-2">
                                 <li>{{ 'encounter.grant.action.upload'|trans({}, 'encounter') }}: {{ 'encounter.grant.action.upload_help'|trans({}, 'encounter') }}</li>
@@ -64,8 +102,27 @@
                                 </div>
                             {% endif %}
                             <p class="text-secondary small mt-2 mb-0">{{ (g ~ 'steps.grants.who_assigns')|trans({}, 'encounter') }}</p>
-                        </li>
-                        <li class="mb-3">
+                        </div>
+                    </div>
+                    <div class="d-flex mb-3" data-test="data-prep-step-key">
+                        {{ guide.step_number(1, true) }}
+                        <div>
+                            <strong>{{ (g ~ 'steps.key.title')|trans({}, 'encounter') }}</strong>
+                            <p class="mb-0">{{ (g ~ 'steps.key.text')|trans({}, 'encounter') }} <a href="{{ path('app_tools_data_prep_key') }}">{{ (g ~ 'key.more')|trans({}, 'encounter') }}</a></p>
+                        </div>
+                    </div>
+                    <div class="d-flex mb-4" data-test="data-prep-step-map">
+                        {{ guide.step_number(2, true) }}
+                        <div>
+                            <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.when')|trans({}, 'encounter') }}</span>
+                            <p class="mb-0">{{ (g ~ 'steps.map.text')|trans({}, 'encounter') }} <a href="{{ path('app_tools_data_prep_local_map_help') }}">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a></p>
+                        </div>
+                    </div>
+
+                    <h4 class="text-secondary">{{ (g ~ 'steps.each')|trans({}, 'encounter') }}</h4>
+                    <div class="d-flex mb-3" data-test="data-prep-step-export">
+                        {{ guide.step_number(3) }}
+                        <div>
                             <strong>{{ (g ~ 'steps.export.title')|trans({}, 'encounter') }}</strong>
                             <p class="mb-1">{{ (g ~ 'steps.export.orbis')|trans({}, 'encounter') }}</p>
                             <ul class="mb-1">
@@ -74,20 +131,25 @@
                                 {% endfor %}
                             </ul>
                             <p class="text-secondary mb-0">{{ (g ~ 'steps.export.generic')|trans({}, 'encounter') }}</p>
-                        </li>
-                        <li class="mb-3">
-                            <strong>{{ (g ~ 'steps.key.title')|trans({}, 'encounter') }}</strong>
-                            <p class="mb-0">{{ (g ~ 'steps.key.text')|trans({}, 'encounter') }}</p>
-                        </li>
-                        <li class="mb-3">
-                            <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong>
-                            <p class="mb-0">{{ (g ~ 'steps.map.text')|trans({}, 'encounter') }}</p>
-                        </li>
-                        <li class="mb-3">
-                            <strong>{{ (g ~ 'steps.run.title')|trans({}, 'encounter') }}</strong>
-                            <p class="mb-0">{{ (g ~ 'steps.run.text')|trans({}, 'encounter') }}</p>
-                        </li>
-                        <li>
+                        </div>
+                    </div>
+                    <div class="d-flex mb-3" data-test="data-prep-step-check">
+                        {{ guide.step_number(4) }}
+                        <div>
+                            <strong>{{ (g ~ 'steps.check.title')|trans({}, 'encounter') }}</strong>
+                            <p class="mb-0">{{ (g ~ 'steps.check.text')|trans({}, 'encounter') }}</p>
+                        </div>
+                    </div>
+                    <div class="d-flex mb-3" data-test="data-prep-step-save">
+                        {{ guide.step_number(5) }}
+                        <div>
+                            <strong>{{ (g ~ 'steps.save.title')|trans({}, 'encounter') }}</strong>
+                            <p class="mb-0">{{ (g ~ 'steps.save.text')|trans({}, 'encounter') }}</p>
+                        </div>
+                    </div>
+                    <div class="d-flex" data-test="data-prep-step-upload">
+                        {{ guide.step_number(6) }}
+                        <div>
                             <strong>{{ (g ~ 'steps.upload.title')|trans({}, 'encounter') }}</strong>
                             <p class="mb-2">{{ (g ~ 'steps.upload.text')|trans({}, 'encounter') }}</p>
                             {% if can_upload %}
@@ -96,8 +158,8 @@
                             {% if review_url is not null %}
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ review_url }}">{{ 'encounter.review.title'|trans({}, 'encounter') }}</a>
                             {% endif %}
-                        </li>
-                    </ol>
+                        </div>
+                    </div>
                 </div>
             </div>
 

@@ -24,6 +24,7 @@ final class DataPrepChangelog
                 'encounter.data_prep.changelog.1_6_0.routine_start',
                 'encounter.data_prep.changelog.1_6_0.result_summary',
                 'encounter.data_prep.changelog.1_6_0.save_and_upload',
+                'encounter.data_prep.changelog.1_6_0.texts',
             ],
         ],
         [
