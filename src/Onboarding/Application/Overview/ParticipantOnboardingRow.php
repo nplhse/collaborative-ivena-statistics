@@ -23,6 +23,7 @@ final readonly class ParticipantOnboardingRow
         public int $totalSteps,
         public ?OnboardingStepKey $currentStep,
         public ?\DateTimeImmutable $lastActivityAt,
+        public string $email = '',
     ) {
     }
 
@@ -38,5 +39,16 @@ final readonly class ParticipantOnboardingRow
     public function name(): string
     {
         return $this->displayName ?? $this->username;
+    }
+
+    /**
+     * Whether the search term is part of the name, username or e-mail address, ignoring case.
+     */
+    public function matches(string $search): bool
+    {
+        return array_any(
+            [$this->displayName ?? '', $this->username, $this->email],
+            static fn (string $value): bool => false !== mb_stripos($value, $search),
+        );
     }
 }

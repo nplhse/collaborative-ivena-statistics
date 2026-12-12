@@ -18,6 +18,7 @@ use App\Onboarding\Infrastructure\Repository\WhatsNewReleaseRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -88,6 +89,42 @@ final class WhatsNewOverviewServiceTest extends DatabaseKernelTestCase
         self::assertNull($overview->percentOfReached($overview->openedAny));
         self::assertSame(1, $overview->dismissed);
         self::assertSame([3, null, 1], $this->items($overview->items)['display_name']);
+    }
+
+    /**
+     * ute's records of v0.3 on the detail page: reached, hidden, opened items with their first click; xaver was not
+     * reached.
+     */
+    public function testRecordsOfOneAccount(): void
+    {
+        $this->fixture();
+        $service = $this->serviceRecordingClicksForEveryRelease();
+
+        [$ute] = $service->forUser($this->userId('ute'));
+        self::assertSame(['v0.3', true, '2026-11-05 10:00', true], [$ute->releaseKey, $ute->reached, $ute->dismissedAt?->format('Y-m-d H:i'), $ute->clicksRecorded]);
+        $items = [];
+        foreach ($ute->items as $item) {
+            $items[$item->key->value] = [$item->applies, $item->openedAt?->format('Y-m-d H:i'), $item->done];
+        }
+
+        self::assertSame([
+            'display_name' => [true, '2026-11-02 10:00', true],
+            'my_hospitals' => [false, null, null],
+            'allocation_export' => [false, null, null],
+            'help_glossary' => [false, null, null],
+            'two_factor' => [true, null, false],
+            'settings_overview' => [true, '2026-11-02 10:05', null],
+        ], $items);
+
+        [$xaver] = $service->forUser($this->userId('xaver'));
+        self::assertFalse($xaver->reached);
+        self::assertFalse(self::getContainer()->get(WhatsNewOverviewService::class)->forUser($this->userId('ute'))[0]->clicksRecorded);
+        self::assertSame([], $service->forUser(987654));
+    }
+
+    private function userId(string $username): int
+    {
+        return (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM "user" WHERE username = ?', [$username]);
     }
 
     public function testInstalledReleasesAreListedNewestFirst(): void

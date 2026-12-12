@@ -7,6 +7,7 @@ namespace App\Onboarding\Application\WhatsNew;
 use App\Onboarding\Domain\Entity\WhatsNewRelease;
 use App\Onboarding\Infrastructure\Query\OnboardingOverviewQuery;
 use App\Onboarding\Infrastructure\Repository\WhatsNewReleaseRepository;
+use App\User\Domain\Entity\User;
 
 /**
  * Adoption of the "What's new for you" card per release for the administrators (#2476), with the card's own rules
@@ -108,5 +109,46 @@ final readonly class WhatsNewOverviewService
             dismissed: \count(array_intersect_key($dismissed, $reached)),
             items: $items,
         );
+    }
+
+    /**
+     * Every installed release for one account, newest first; empty for a removed or unknown account.
+     *
+     * @return list<WhatsNewUserRelease>
+     */
+    public function forUser(int $userId): array
+    {
+        $user = $this->query->account($userId);
+        if (!$user instanceof User) {
+            return [];
+        }
+
+        $opened = $this->query->openedItemsOf($userId);
+        $dismissed = $this->query->dismissalsOf($userId);
+        $releases = [];
+        foreach ($this->installedReleases() as $release) {
+            $releaseKey = $release->getReleaseKey();
+            $items = [];
+            foreach (WhatsNewService::RELEASES[$releaseKey] ?? [] as $itemKey) {
+                $items[] = new WhatsNewUserItem(
+                    key: $itemKey,
+                    applies: $this->whatsNewService->appliesTo($user, $itemKey),
+                    openedAt: $opened[$releaseKey][$itemKey->value] ?? null,
+                    done: $this->whatsNewService->isDone($user, $itemKey),
+                );
+            }
+
+            $releases[] = new WhatsNewUserRelease(
+                releaseKey: $releaseKey,
+                installedAt: $release->getInstalledAt(),
+                reached: $this->whatsNewService->isReached($user, $release)
+                    && [] !== array_filter($items, static fn (WhatsNewUserItem $item): bool => $item->applies),
+                dismissedAt: $dismissed[$releaseKey] ?? null,
+                clicksRecorded: !\in_array($releaseKey, $this->releasesWithoutClickRecords, true),
+                items: $items,
+            );
+        }
+
+        return $releases;
     }
 }

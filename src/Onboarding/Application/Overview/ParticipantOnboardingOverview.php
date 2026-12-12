@@ -57,15 +57,24 @@ final readonly class ParticipantOnboardingOverview
     }
 
     /**
-     * Participants with the status (all with null), sorted by one of SORTS; ties keep the order by user id.
+     * Participants that match the filters (null and '' match all), sorted by one of SORTS; ties keep the order by
+     * user id. $currentStep matches participants whose first open step it is.
      *
      * @return list<ParticipantOnboardingRow>
      */
-    public function rows(?OnboardingProgressStatus $status, string $sort, bool $descending): array
-    {
+    public function rows(
+        ?OnboardingProgressStatus $status,
+        ?OnboardingStepKey $currentStep,
+        string $search,
+        string $sort,
+        bool $descending,
+    ): array {
+        $search = trim($search);
         $rows = array_values(array_filter(
             $this->participants,
-            static fn (ParticipantOnboardingRow $row): bool => !$status instanceof OnboardingProgressStatus || $row->status() === $status,
+            static fn (ParticipantOnboardingRow $row): bool => (!$status instanceof OnboardingProgressStatus || $row->status() === $status)
+                && (!$currentStep instanceof OnboardingStepKey || $row->currentStep === $currentStep)
+                && ('' === $search || $row->matches($search)),
         ));
 
         usort($rows, static function (ParticipantOnboardingRow $a, ParticipantOnboardingRow $b) use ($sort, $descending): int {

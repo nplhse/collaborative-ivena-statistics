@@ -42,14 +42,33 @@ final readonly class OnboardingOverviewQuery
     }
 
     /**
-     * Stored step completions as user id => step key => completion time.
+     * One account that is not removed (ADR 052).
+     */
+    public function account(int $userId): ?User
+    {
+        $user = $this->entityManager->createQueryBuilder()
+            ->select('u')
+            ->from(User::class, 'u')
+            ->andWhere('u.id = :id')
+            ->andWhere('u.deletedAt IS NULL')
+            ->setParameter('id', $userId)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $user instanceof User ? $user : null;
+    }
+
+    /**
+     * Stored step completions as user id => step key => completion time, of all accounts or of one.
      *
      * @return array<int, array<string, \DateTimeImmutable>>
      */
-    public function storedCompletions(): array
+    public function storedCompletions(?int $userId = null): array
     {
         /** @var list<array{user_id: int|string, step_key: string, completed_at: string}> $rows */
-        $rows = $this->connection->fetchAllAssociative('SELECT user_id, step_key, completed_at FROM user_onboarding_step');
+        $rows = null === $userId
+            ? $this->connection->fetchAllAssociative('SELECT user_id, step_key, completed_at FROM user_onboarding_step')
+            : $this->connection->fetchAllAssociative('SELECT user_id, step_key, completed_at FROM user_onboarding_step WHERE user_id = :user', ['user' => $userId]);
 
         $completions = [];
         foreach ($rows as $row) {
@@ -94,5 +113,47 @@ final readonly class OnboardingOverviewQuery
         }
 
         return $opened;
+    }
+
+    /**
+     * Opened items of one account as release key => item key => time of the first click.
+     *
+     * @return array<string, array<string, \DateTimeImmutable>>
+     */
+    public function openedItemsOf(int $userId): array
+    {
+        /** @var list<array{release_key: string, item_key: string, clicked_at: string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT release_key, item_key, clicked_at FROM user_whats_new_item_click WHERE user_id = :user',
+            ['user' => $userId],
+        );
+
+        $opened = [];
+        foreach ($rows as $row) {
+            $opened[$row['release_key']][$row['item_key']] = new \DateTimeImmutable($row['clicked_at']);
+        }
+
+        return $opened;
+    }
+
+    /**
+     * Hidden cards of one account as release key => time.
+     *
+     * @return array<string, \DateTimeImmutable>
+     */
+    public function dismissalsOf(int $userId): array
+    {
+        /** @var list<array{release_key: string, dismissed_at: string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT release_key, dismissed_at FROM user_whats_new_dismissal WHERE user_id = :user',
+            ['user' => $userId],
+        );
+
+        $dismissed = [];
+        foreach ($rows as $row) {
+            $dismissed[$row['release_key']] = new \DateTimeImmutable($row['dismissed_at']);
+        }
+
+        return $dismissed;
     }
 }

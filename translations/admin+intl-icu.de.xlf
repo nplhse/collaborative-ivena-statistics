@@ -4129,10 +4129,6 @@
         <source>onboarding_overview.title</source>
         <target>Onboarding</target>
       </trans-unit>
-      <trans-unit id="onbOverview02De" resname="onboarding_overview.participants.title">
-        <source>onboarding_overview.participants.title</source>
-        <target>Onboarding der Teilnehmenden</target>
-      </trans-unit>
       <trans-unit id="onbOverview03De" resname="onboarding_overview.participants.intro">
         <source>onboarding_overview.participants.intro</source>
         <target>{count, plural, one {# teilnehmende Person} other {# Teilnehmende}} mit je {steps} Schritten, gezählt wie die Dashboard-Karte: die Rolle Teilnehmende über die Rollenhierarchie (auch Administratoren), Schritt 1 erledigt durch den Zugang zum Krankenhaus. Entfernte Konten zählen nicht.</target>
@@ -4165,18 +4161,6 @@
         <source>onboarding_overview.funnel.footnote</source>
         <target>Ein Schritt zählt, wenn er erledigt ist, auch wenn ein früherer Schritt wieder offen ist (etwa nachdem der Zugang zum Krankenhaus entzogen wurde).</target>
       </trans-unit>
-      <trans-unit id="onbOverview11De" resname="onboarding_overview.filter.label">
-        <source>onboarding_overview.filter.label</source>
-        <target>Nach Status filtern</target>
-      </trans-unit>
-      <trans-unit id="onbOverview12De" resname="onboarding_overview.filter.all">
-        <source>onboarding_overview.filter.all</source>
-        <target>Alle</target>
-      </trans-unit>
-      <trans-unit id="onbOverview13De" resname="onboarding_overview.table.title">
-        <source>onboarding_overview.table.title</source>
-        <target>Teilnehmende</target>
-      </trans-unit>
       <trans-unit id="onbOverview14De" resname="onboarding_overview.table.empty">
         <source>onboarding_overview.table.empty</source>
         <target>Keine Teilnehmenden mit diesem Status.</target>
@@ -4204,10 +4188,6 @@
       <trans-unit id="onbOverview20De" resname="onboarding_overview.table.all_done">
         <source>onboarding_overview.table.all_done</source>
         <target>Alle Schritte erledigt</target>
-      </trans-unit>
-      <trans-unit id="onbOverview21De" resname="onboarding_overview.whats_new.title">
-        <source>onboarding_overview.whats_new.title</source>
-        <target>Neu für Sie</target>
       </trans-unit>
       <trans-unit id="onbOverview22De" resname="onboarding_overview.whats_new.release">
         <source>onboarding_overview.whats_new.release</source>
@@ -4292,6 +4272,142 @@
       <trans-unit id="onbOverview42De" resname="onboarding_overview.whats_new.item.settings_overview">
         <source>onboarding_overview.whats_new.item.settings_overview</source>
         <target>Einstellungsübersicht</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV201De" resname="onboarding_overview.tab.progress">
+        <source>onboarding_overview.tab.progress</source>
+        <target>Onboarding-Fortschritt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV202De" resname="onboarding_overview.tab.whats_new">
+        <source>onboarding_overview.tab.whats_new</source>
+        <target>Neu für Sie</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV203De" resname="onboarding_overview.filter.search">
+        <source>onboarding_overview.filter.search</source>
+        <target>Name, Benutzername oder E-Mail suchen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV204De" resname="onboarding_overview.filter.status">
+        <source>onboarding_overview.filter.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV205De" resname="onboarding_overview.filter.all_statuses">
+        <source>onboarding_overview.filter.all_statuses</source>
+        <target>Alle Status</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV206De" resname="onboarding_overview.filter.step">
+        <source>onboarding_overview.filter.step</source>
+        <target>Aktueller Schritt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV207De" resname="onboarding_overview.filter.all_steps">
+        <source>onboarding_overview.filter.all_steps</source>
+        <target>Alle Schritte</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV208De" resname="onboarding_overview.filter.apply">
+        <source>onboarding_overview.filter.apply</source>
+        <target>Filtern</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV209De" resname="onboarding_overview.filter.reset">
+        <source>onboarding_overview.filter.reset</source>
+        <target>Zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV210De" resname="onboarding_overview.table.actions">
+        <source>onboarding_overview.table.actions</source>
+        <target>Aktionen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV211De" resname="onboarding_overview.table.show">
+        <source>onboarding_overview.table.show</source>
+        <target>Anzeigen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV212De" resname="onboarding_overview.detail.title">
+        <source>onboarding_overview.detail.title</source>
+        <target>Onboarding von {name}</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV213De" resname="onboarding_overview.detail.back">
+        <source>onboarding_overview.detail.back</source>
+        <target>Zurück zur Übersicht</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV214De" resname="onboarding_overview.detail.account">
+        <source>onboarding_overview.detail.account</source>
+        <target>Benutzerkonto</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV215De" resname="onboarding_overview.detail.username">
+        <source>onboarding_overview.detail.username</source>
+        <target>Benutzername</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV216De" resname="onboarding_overview.detail.email">
+        <source>onboarding_overview.detail.email</source>
+        <target>E-Mail</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV217De" resname="onboarding_overview.detail.not_participant">
+        <source>onboarding_overview.detail.not_participant</source>
+        <target>Dieses Konto hat keine Teilnehmenden-Rolle und deshalb keine Onboarding-Schritte.</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV218De" resname="onboarding_overview.detail.step">
+        <source>onboarding_overview.detail.step</source>
+        <target>Schritt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV219De" resname="onboarding_overview.detail.state">
+        <source>onboarding_overview.detail.state</source>
+        <target>Stand</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV220De" resname="onboarding_overview.detail.completed_at">
+        <source>onboarding_overview.detail.completed_at</source>
+        <target>Als erledigt markiert</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV221De" resname="onboarding_overview.detail.state.done">
+        <source>onboarding_overview.detail.state.done</source>
+        <target>Erledigt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV222De" resname="onboarding_overview.detail.state.auto_done">
+        <source>onboarding_overview.detail.state.auto_done</source>
+        <target>Erledigt durch Zugang zum Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV223De" resname="onboarding_overview.detail.state.open">
+        <source>onboarding_overview.detail.state.open</source>
+        <target>Offen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV224De" resname="onboarding_overview.detail.state.locked_earlier_step">
+        <source>onboarding_overview.detail.state.locked_earlier_step</source>
+        <target>Gesperrt: ein früherer Schritt ist offen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV225De" resname="onboarding_overview.detail.state.locked_permission">
+        <source>onboarding_overview.detail.state.locked_permission</source>
+        <target>Gesperrt: Berechtigung fehlt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV226De" resname="onboarding_overview.detail.installed">
+        <source>onboarding_overview.detail.installed</source>
+        <target>installiert am {installed}</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV227De" resname="onboarding_overview.detail.not_reached">
+        <source>onboarding_overview.detail.not_reached</source>
+        <target>Nicht erreicht (Konto später angelegt)</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV228De" resname="onboarding_overview.detail.hidden_at">
+        <source>onboarding_overview.detail.hidden_at</source>
+        <target>Ausgeblendet am {at}</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV229De" resname="onboarding_overview.detail.reached">
+        <source>onboarding_overview.detail.reached</source>
+        <target>Erreicht</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV230De" resname="onboarding_overview.detail.applies">
+        <source>onboarding_overview.detail.applies</source>
+        <target>Gilt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV231De" resname="onboarding_overview.detail.opened_at">
+        <source>onboarding_overview.detail.opened_at</source>
+        <target>Geöffnet</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV232De" resname="onboarding_overview.detail.yes">
+        <source>onboarding_overview.detail.yes</source>
+        <target>Ja</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV233De" resname="onboarding_overview.detail.no">
+        <source>onboarding_overview.detail.no</source>
+        <target>Nein</target>
+      </trans-unit>
+      <trans-unit id="admUserOnboardingActionDe" resname="admin.user.action.onboarding">
+        <source>admin.user.action.onboarding</source>
+        <target>Onboarding</target>
       </trans-unit>
     </body>
   </file>

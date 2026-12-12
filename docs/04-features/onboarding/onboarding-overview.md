@@ -5,6 +5,10 @@ finished the onboarding, where the others stand, and whether existing users acte
 ["What's new for you" card](whats-new.md). It replaces the former list of single onboarding steps
 (`UserOnboardingStepCrudController`). Nothing on it changes a number shown to users.
 
+The page has two tabs (EasyAdmin `ea:Tabs`): *Onboarding progress* and *What's new for you*; `?tab=whats-new` opens the
+second one. Each account has a detail page (`/admin/users/onboarding/{id}`), linked from the list and from the action
+*Onboarding* on the user's detail page in the admin.
+
 ## Participant onboarding
 
 **Population:** every account that is not removed (`deleted_at IS NULL`, ADR 052) and holds `ROLE_PARTICIPANT` through
@@ -20,7 +24,19 @@ access grant with `VIEW`; administrators see every hospital), every other step t
 |---|---|
 | KPI cards | **completed** (all steps done), **in progress** (at least one step, not all), **not started** (no step), each with the share of all participants; a card filters the table |
 | Funnel | participants per step who have done it; a step counts also when an earlier step is open again (for example after the access was removed) |
-| Table | name (link to the user in the admin), registered, progress *x*/*n* with bar, current step (the first one not done), last activity (latest stored completion of a step that counts); filter by status, sortable by name, registration, progress and last activity |
+| List | name (link to the detail page), registered, progress *x*/*n* with bar, current step (the first one not done), last activity (latest stored completion of a step that counts); search in name, username and e-mail, filter by status and current step, sortable by name, registration, progress and last activity, 20 rows per page with the EasyAdmin pagination (`ea:Pagination`) and table markup |
+
+The list is computed in PHP with the card's rules, not in SQL, so it is not an EasyAdmin CRUD list: EasyAdmin could
+neither sort nor filter by values that are not columns. It uses the same markup and components instead.
+
+### Detail page
+
+Every step with its state and the stored completion time: *done*, *done through clinic access* (step 1), *open*,
+*locked: an earlier step is open* or *locked: permission missing* (all earlier steps are done, but the participant lacks
+the clinic access, the allocation import or the statistics permission the step needs). A stored step 1 from before
+#1483 shows its time but stays open while the participant has no access. An account without the participant role has no
+steps. Below, per installed release of the "What's new for you" card: reached or not, hidden when, and per item whether
+it applies, when it was first opened ("not recorded" for v0.3) and whether the account shows it done.
 
 ## What's new (per release)
 

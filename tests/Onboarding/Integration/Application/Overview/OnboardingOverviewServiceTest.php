@@ -10,6 +10,7 @@ use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Onboarding\Application\Overview\OnboardingOverviewService;
 use App\Onboarding\Application\Overview\OnboardingProgressStatus;
+use App\Onboarding\Application\Overview\ParticipantOnboardingDetail;
 use App\Onboarding\Application\Overview\ParticipantOnboardingRow;
 use App\Onboarding\Domain\Entity\UserOnboardingStep;
 use App\Onboarding\Domain\Enum\OnboardingStepKey;
@@ -17,6 +18,7 @@ use App\Onboarding\Infrastructure\Repository\UserOnboardingStepRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -80,9 +82,9 @@ final class OnboardingOverviewServiceTest extends DatabaseKernelTestCase
 
         $names = static fn (array $rows): array => array_map(static fn (ParticipantOnboardingRow $row): string => $row->username, $rows);
 
-        self::assertSame(['bernd', 'clara', 'erika'], $names($overview->rows(OnboardingProgressStatus::InProgress, 'name', false)));
-        self::assertSame(['anna', 'bernd', 'clara', 'erika', 'dieter'], $names($overview->rows(null, 'progress', true)), 'ties by account');
-        self::assertSame(['dieter'], $names($overview->rows(OnboardingProgressStatus::NotStarted, 'registered', true)));
+        self::assertSame(['bernd', 'clara', 'erika'], $names($overview->rows(OnboardingProgressStatus::InProgress, null, '', 'name', false)));
+        self::assertSame(['anna', 'bernd', 'clara', 'erika', 'dieter'], $names($overview->rows(null, null, '', 'progress', true)), 'ties by account');
+        self::assertSame(['dieter'], $names($overview->rows(OnboardingProgressStatus::NotStarted, null, '', 'registered', true)));
     }
 
     public function testNoParticipantsGiveNoShares(): void
@@ -91,6 +93,67 @@ final class OnboardingOverviewServiceTest extends DatabaseKernelTestCase
 
         self::assertSame(0, $overview->participantCount());
         self::assertNull($overview->percent(OnboardingProgressStatus::Completed));
+    }
+
+    /**
+     * bernd owns a hospital and stored step 2; clara has a VIEW grant only, so once she stored step 2 the import step
+     * is locked by the missing permission; dieter's stored step 1 from before #1483 is shown with its time but open.
+     */
+    public function testTheDetailShowsEveryStepWithItsState(): void
+    {
+        $this->fixture();
+        $clara = $this->user('clara');
+        $this->store($clara, OnboardingStepKey::VerifyOwnClinic, '2026-11-09 09:00');
+
+        self::assertSame([
+            'request_clinic_access' => ['auto_done', null],
+            'verify_own_clinic' => ['done', '2026-11-03 09:00'],
+            'start_first_import' => ['open', null],
+            'view_explore_data' => ['locked_earlier_step', null],
+            'view_overview_statistics' => ['locked_earlier_step', null],
+        ], $this->states('bernd'));
+        self::assertSame(['auto_done', 'done', 'locked_permission', 'locked_earlier_step', 'locked_earlier_step'], array_column($this->states('clara'), 0));
+        self::assertSame(['open', '2026-10-01 09:00'], $this->states('dieter')['request_clinic_access']);
+        self::assertSame('2/5', $this->detail('bernd')->row?->completedSteps.'/'.$this->detail('bernd')->row?->totalSteps);
+    }
+
+    public function testTheDetailOfANonParticipantHasNoStepsAndARemovedAccountNone(): void
+    {
+        $this->fixture();
+
+        $frank = $this->detail('frank');
+        self::assertNull($frank->row);
+        self::assertSame([], $frank->steps);
+        self::assertNull($this->service()->participant((int) $this->user('gisela')->getId()));
+    }
+
+    /**
+     * @return array<string, array{string, string|null}>
+     */
+    private function states(string $username): array
+    {
+        $states = [];
+        foreach ($this->detail($username)->steps as $step) {
+            $states[$step->key->value] = [$step->state->value, $step->completedAt?->format('Y-m-d H:i')];
+        }
+
+        return $states;
+    }
+
+    private function detail(string $username): ParticipantOnboardingDetail
+    {
+        $detail = $this->service()->participant((int) $this->user($username)->getId());
+        self::assertInstanceOf(ParticipantOnboardingDetail::class, $detail);
+
+        return $detail;
+    }
+
+    private function user(string $username): User
+    {
+        $user = self::getContainer()->get(UserRepository::class)->findOneBy(['username' => $username]);
+        self::assertInstanceOf(User::class, $user);
+
+        return $user;
     }
 
     private function fixture(): void

@@ -72,7 +72,7 @@ final class OnboardingOverviewControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-onboarding-step="request_clinic_access"] [data-onboarding-step-count]', '2 of 2 · 100 %');
         self::assertSelectorTextContains('[data-onboarding-step="verify_own_clinic"] [data-onboarding-step-count]', '1 of 2 · 50 %');
         self::assertSelectorTextContains(\sprintf('[data-onboarding-participant="%d"] [data-onboarding-progress]', $owner->getId()), '5/5');
-        self::assertSelectorExists(\sprintf('[data-onboarding-participant="%d"] a[href$="/admin/user/%d"]', $owner->getId(), $owner->getId()));
+        self::assertSelectorExists(\sprintf('[data-onboarding-participant="%d"] a[href$="/admin/users/onboarding/%d"]', $owner->getId(), $owner->getId()));
 
         $crawler = $client->request(Request::METHOD_GET, self::URL.'?status=in_progress');
 
@@ -98,6 +98,72 @@ final class OnboardingOverviewControllerTest extends WebTestCase
         self::assertSame('–', trim($crawler->filter('[data-kpi-card="whats_new_opened"] [data-kpi-value]')->text()));
         self::assertSelectorTextContains('[data-whats-new-item="my_hospitals"] [data-whats-new-opened]', 'not recorded');
         self::assertSelectorTextContains('[data-whats-new-item="display_name"] [data-whats-new-done]', '0');
+    }
+
+    /**
+     * 22 participants with the administrator and the owner: 20 on page 1, 2 on page 2, as in the EasyAdmin lists.
+     */
+    public function testTheListIsPaginatedAndSearchable(): void
+    {
+        $client = $this->adminClient();
+        $this->ownerWithAllSteps();
+        for ($i = 1; $i <= 20; ++$i) {
+            UserFactory::createOne(['username' => \sprintf('teilnehmer-%02d', $i), 'email' => \sprintf('t%02d@klinik.test', $i), 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        }
+
+        $crawler = $client->request(Request::METHOD_GET, self::URL.'?sort=name&direction=asc');
+        self::assertCount(20, $crawler->filter('[data-onboarding-participant]'));
+        self::assertSelectorExists('.list-pagination a[href*="page=2"]');
+
+        $crawler = $client->request(Request::METHOD_GET, self::URL.'?sort=name&direction=asc&page=2');
+        self::assertCount(2, $crawler->filter('[data-onboarding-participant]'));
+
+        $crawler = $client->request(Request::METHOD_GET, self::URL.'?query=t07@klinik');
+        self::assertSame(['teilnehmer-07'], $crawler->filter('[data-onboarding-participant] td:first-child a')->each(static fn ($link): string => trim($link->text())));
+
+        $crawler = $client->request(Request::METHOD_GET, self::URL.'?step=request_clinic_access');
+        self::assertCount(20, $crawler->filter('[data-onboarding-participant]'), 'only the 20 without clinic access are at step 1');
+    }
+
+    public function testTheWhatsNewTabIsSelectedByTheQuery(): void
+    {
+        $client = $this->adminClient();
+
+        $client->request(Request::METHOD_GET, self::URL.'?tab=whats-new');
+
+        self::assertSelectorExists('#onboarding-whats-new.tab-pane.active');
+        self::assertSelectorNotExists('#onboarding-progress.tab-pane.active');
+        self::assertSelectorExists('a#tablist-onboarding-whats-new.active');
+    }
+
+    public function testTheDetailShowsStepsAndWhatsNewAndIsLinkedFromTheAccount(): void
+    {
+        $client = $this->adminClient();
+        $owner = $this->ownerWithAllSteps();
+        self::getContainer()->get(UserWhatsNewItemClickRepository::class)->recordOnce($owner, 'v0.3', WhatsNewItemKey::MyHospitals, new \DateTimeImmutable('2026-11-04 10:00:00'));
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/user/'.$owner->getId());
+        $link = $crawler->filter(\sprintf('a[href$="/admin/users/onboarding/%d"]', $owner->getId()));
+        self::assertCount(1, $link, 'the account detail links the onboarding');
+
+        $crawler = $client->click($link->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['auto_done', 'done', 'done', 'done', 'done'],
+            $crawler->filter('[data-onboarding-step-state]')->each(static fn ($row): string => (string) $row->attr('data-onboarding-step-state')),
+        );
+        self::assertSelectorTextContains('[data-testid="onboarding-detail-progress"]', '5/5');
+        self::assertSelectorTextContains('[data-whats-new-release="v0.3"] [data-whats-new-item="my_hospitals"] [data-whats-new-opened-at]', 'not recorded');
+    }
+
+    public function testTheDetailOfAnUnknownAccountIsNotFound(): void
+    {
+        $client = $this->adminClient();
+
+        $client->request(Request::METHOD_GET, self::URL.'/987654');
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     private function adminClient(): KernelBrowser
