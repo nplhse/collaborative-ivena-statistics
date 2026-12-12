@@ -251,7 +251,7 @@
       </trans-unit>
       <trans-unit id="EncF1F88301" resname="encounter.data_prep.tool.save_hint">
         <source>encounter.data_prep.tool.save_hint</source>
-        <target>Saves the pseudonymised file (UTF-8 CSV) for the upload on the encounter page.</target>
+        <target>Save the exchange file for the upload, and your mappings when they changed. The browser may ask where to save each file.</target>
       </trans-unit>
       <trans-unit id="Enc432BC8B7" resname="encounter.data_prep.tool.content_ack">
         <source>encounter.data_prep.tool.content_ack</source>
@@ -259,7 +259,7 @@
       </trans-unit>
       <trans-unit id="EncF46283E9" resname="encounter.data_prep.tool.save">
         <source>encounter.data_prep.tool.save</source>
-        <target>Save file</target>
+        <target>Save exchange file</target>
       </trans-unit>
       <trans-unit id="EncD46C92F3" resname="encounter.data_prep.tool.footer">
         <source>encounter.data_prep.tool.footer</source>
@@ -521,14 +521,6 @@
         <source>encounter.data_prep.js.invalid_timestamp</source>
         <target>not a timestamp</target>
       </trans-unit>
-      <trans-unit id="EncD9F57C63" resname="encounter.data_prep.js.report_unmapped_title">
-        <source>encounter.data_prep.js.report_unmapped_title</source>
-        <target>Unmapped values</target>
-      </trans-unit>
-      <trans-unit id="EncC06EF95C" resname="encounter.data_prep.js.report_unmapped_hint">
-        <source>encounter.data_prep.js.report_unmapped_hint</source>
-        <target>These values have no canonical code and are written as empty (care level: unknown). They are shown only here and are not part of the output. Extend the local map if needed.</target>
-      </trans-unit>
       <trans-unit id="Enc23A704D9" resname="encounter.data_prep.js.none">
         <source>encounter.data_prep.js.none</source>
         <target>None.</target>
@@ -563,7 +555,7 @@
       </trans-unit>
       <trans-unit id="Enc4509AC6F" resname="encounter.data_prep.js.saved">
         <source>encounter.data_prep.js.saved</source>
-        <target>File saved. Upload it on the encounter page.</target>
+        <target>Exchange file saved. Upload it in the application.</target>
       </trans-unit>
       <trans-unit id="Enc5F6D3010" resname="encounter.data_prep.js.report_unlisted_title">
         <source>encounter.data_prep.js.report_unlisted_title</source>
@@ -3051,7 +3043,7 @@
       </trans-unit>
       <trans-unit id="EncF63695A7" resname="encounter.data_prep.tool.map_save">
         <source>encounter.data_prep.tool.map_save</source>
-        <target>Save map</target>
+        <target>Save mappings</target>
       </trans-unit>
       <trans-unit id="EncDFA532F8" resname="encounter.data_prep.tool.map_editor_hint">
         <source>encounter.data_prep.tool.map_editor_hint</source>
@@ -3059,7 +3051,7 @@
       </trans-unit>
       <trans-unit id="Enc59222E41" resname="encounter.data_prep.js.map_unsaved">
         <source>encounter.data_prep.js.map_unsaved</source>
-        <target>Not saved yet: use "Save map" to keep the assignments for the next run</target>
+        <target>Not saved yet: use "Save mappings" to keep them for the next run</target>
       </trans-unit>
       <trans-unit id="EncC69693D1" resname="encounter.data_prep.js.map_saved">
         <source>encounter.data_prep.js.map_saved</source>
@@ -3107,7 +3099,7 @@
       </trans-unit>
       <trans-unit id="Enc76004608" resname="encounter.data_prep.js.map_apply">
         <source>encounter.data_prep.js.map_apply</source>
-        <target>Add to map and run again</target>
+        <target>Add to mappings and check again</target>
       </trans-unit>
       <trans-unit id="Enc5536BD30" resname="encounter.data_prep.js.map_applied">
         <source>encounter.data_prep.js.map_applied</source>
@@ -4823,7 +4815,7 @@
       </trans-unit>
       <trans-unit id="EncFED2739A" resname="encounter.data_prep.tool.upload_hint">
         <source>encounter.data_prep.tool.upload_hint</source>
-        <target>The tool uploads nothing. Upload the saved file on the encounter page of the application.</target>
+        <target>The tool uploads nothing; the link opens the application in your browser, where you sign in as usual.</target>
       </trans-unit>
       <trans-unit id="EncF4A72A7E" resname="encounter.data_prep.js.step_of">
         <source>encounter.data_prep.js.step_of</source>
@@ -4963,7 +4955,7 @@
       </trans-unit>
       <trans-unit id="EncC631A8C7" resname="encounter.data_prep.js.next.unmapped.why">
         <source>encounter.data_prep.js.next.unmapped.why</source>
-        <target>Recommended: assign them in the report; the tool then checks again. Without mappings these values stay empty in the file.</target>
+        <target>Recommended: assign them below in step 4a; the tool then checks again. Without mappings these values stay empty in the file.</target>
       </trans-unit>
       <trans-unit id="Enc85CDC5DE" resname="encounter.data_prep.js.next.map_unsaved.what">
         <source>encounter.data_prep.js.next.map_unsaved.what</source>
@@ -4987,7 +4979,7 @@
       </trans-unit>
       <trans-unit id="EncD0EF8EA5" resname="encounter.data_prep.js.next.upload.why">
         <source>encounter.data_prep.js.next.upload.why</source>
-        <target>The tool uploads nothing. Upload the saved file on the encounter page.</target>
+        <target>The tool uploads nothing. Open the upload page and choose the saved file.</target>
       </trans-unit>
       <trans-unit id="Enc9525CABF" resname="encounter.data_prep.js.action.load_key">
         <source>encounter.data_prep.js.action.load_key</source>
@@ -5052,6 +5044,154 @@
       <trans-unit id="Enc3E0736A2" resname="encounter.data_prep.changelog.1_6_0.routine_start">
         <source>encounter.data_prep.changelog.1_6_0.routine_start</source>
         <target>With a remembered key and mappings the tool starts at the export and checks it as soon as it is loaded; creating the key file is offered directly the first time.</target>
+      </trans-unit>
+      <trans-unit id="Enc7DFDBE81" resname="encounter.data_prep.tool.map_banner">
+        <source>encounter.data_prep.tool.map_banner</source>
+        <target>Mappings changed, not saved yet.</target>
+      </trans-unit>
+      <trans-unit id="EncBAC236BD" resname="encounter.data_prep.tool.map_banner_hint">
+        <source>encounter.data_prep.tool.map_banner_hint</source>
+        <target>Without saving, the new mappings are missing next time.</target>
+      </trans-unit>
+      <trans-unit id="EncA979BBDA" resname="encounter.data_prep.tool.decision_assign_hint">
+        <source>encounter.data_prep.tool.decision_assign_hint</source>
+        <target>Otherwise these values stay empty in the file. The tool checks again after assigning.</target>
+      </trans-unit>
+      <trans-unit id="EncF94F199F" resname="encounter.data_prep.tool.decision_assign">
+        <source>encounter.data_prep.tool.decision_assign</source>
+        <target>Assign values</target>
+      </trans-unit>
+      <trans-unit id="Enc16E696C2" resname="encounter.data_prep.tool.decision_save_title">
+        <source>encounter.data_prep.tool.decision_save_title</source>
+        <target>Save anyway</target>
+      </trans-unit>
+      <trans-unit id="Enc2B9852EE" resname="encounter.data_prep.tool.decision_save_hint">
+        <source>encounter.data_prep.tool.decision_save_hint</source>
+        <target>The values are written empty. You can assign them next time.</target>
+      </trans-unit>
+      <trans-unit id="Enc6AB824B5" resname="encounter.data_prep.tool.decision_save">
+        <source>encounter.data_prep.tool.decision_save</source>
+        <target>Save exchange file without assigning</target>
+      </trans-unit>
+      <trans-unit id="Enc37754D65" resname="encounter.data_prep.tool.assign_title">
+        <source>encounter.data_prep.tool.assign_title</source>
+        <target>4a. Assign values</target>
+      </trans-unit>
+      <trans-unit id="Enc57CD54A2" resname="encounter.data_prep.tool.assign_hint">
+        <source>encounter.data_prep.tool.assign_hint</source>
+        <target>These values have no code yet and are written empty; they are only shown here. Choose what they stand for; the tool adds them to your mappings and checks again. Values marked as needing a new profile version cannot be assigned here.</target>
+      </trans-unit>
+      <trans-unit id="EncECC224DF" resname="encounter.data_prep.tool.save_map_title">
+        <source>encounter.data_prep.tool.save_map_title</source>
+        <target>Mappings</target>
+      </trans-unit>
+      <trans-unit id="Enc4A1B7ECC" resname="encounter.data_prep.tool.save_map_hint">
+        <source>encounter.data_prep.tool.save_map_hint</source>
+        <target>· for the team folder, next to the key file; never upload</target>
+      </trans-unit>
+      <trans-unit id="EncC0A1156E" resname="encounter.data_prep.tool.save_file_title">
+        <source>encounter.data_prep.tool.save_file_title</source>
+        <target>Exchange file</target>
+      </trans-unit>
+      <trans-unit id="EncA5D8BD3D" resname="encounter.data_prep.tool.save_file_hint">
+        <source>encounter.data_prep.tool.save_file_hint</source>
+        <target>· for the upload</target>
+      </trans-unit>
+      <trans-unit id="Enc0EF586E6" resname="encounter.data_prep.tool.upload_step_upload">
+        <source>encounter.data_prep.tool.upload_step_upload</source>
+        <target>Open the upload page and upload the saved file as "Encounter data (beta)" for your hospital.</target>
+      </trans-unit>
+      <trans-unit id="EncB2B3F4DE" resname="encounter.data_prep.tool.upload_step_review">
+        <source>encounter.data_prep.tool.upload_step_review</source>
+        <target>After the import, review the suggested links to IVENA allocations.</target>
+      </trans-unit>
+      <trans-unit id="EncDEB8AFD4" resname="encounter.data_prep.tool.upload_open">
+        <source>encounter.data_prep.tool.upload_open</source>
+        <target>Open the upload page</target>
+      </trans-unit>
+      <trans-unit id="EncEED71F14" resname="encounter.data_prep.tool.keep_title">
+        <source>encounter.data_prep.tool.keep_title</source>
+        <target>Where to keep the files</target>
+      </trans-unit>
+      <trans-unit id="Enc837B8FAE" resname="encounter.data_prep.tool.keep_file">
+        <source>encounter.data_prep.tool.keep_file</source>
+        <target>File</target>
+      </trans-unit>
+      <trans-unit id="EncA94EEFCC" resname="encounter.data_prep.tool.keep_where">
+        <source>encounter.data_prep.tool.keep_where</source>
+        <target>Where</target>
+      </trans-unit>
+      <trans-unit id="EncAF07B557" resname="encounter.data_prep.tool.keep.key.file">
+        <source>encounter.data_prep.tool.keep.key.file</source>
+        <target>Key file</target>
+      </trans-unit>
+      <trans-unit id="Enc1D78CF4F" resname="encounter.data_prep.tool.keep.key.where">
+        <source>encounter.data_prep.tool.keep.key.where</source>
+        <target>Team folder. Never send it, never upload it.</target>
+      </trans-unit>
+      <trans-unit id="Enc838DDAE1" resname="encounter.data_prep.tool.keep.map.file">
+        <source>encounter.data_prep.tool.keep.map.file</source>
+        <target>Mappings (encounter-local-map-….json)</target>
+      </trans-unit>
+      <trans-unit id="Enc3BD72C92" resname="encounter.data_prep.tool.keep.map.where">
+        <source>encounter.data_prep.tool.keep.map.where</source>
+        <target>Team folder, next to the key file. Never upload it.</target>
+      </trans-unit>
+      <trans-unit id="Enc3859BC18" resname="encounter.data_prep.tool.keep.exchange.file">
+        <source>encounter.data_prep.tool.keep.exchange.file</source>
+        <target>Exchange file (….csv)</target>
+      </trans-unit>
+      <trans-unit id="Enc825BB736" resname="encounter.data_prep.tool.keep.exchange.where">
+        <source>encounter.data_prep.tool.keep.exchange.where</source>
+        <target>Upload it; afterwards delete it or keep it as your hospital's rules say.</target>
+      </trans-unit>
+      <trans-unit id="Enc4088F0E1" resname="encounter.data_prep.tool.keep.export.file">
+        <source>encounter.data_prep.tool.keep.export.file</source>
+        <target>Export of the hospital information system</target>
+      </trans-unit>
+      <trans-unit id="EncF8C4CAFB" resname="encounter.data_prep.tool.keep.export.where">
+        <source>encounter.data_prep.tool.keep.export.where</source>
+        <target>Contains names and case numbers: handle and delete it as your hospital's rules say.</target>
+      </trans-unit>
+      <trans-unit id="Enc43EACA6C" resname="encounter.data_prep.js.tile_written">
+        <source>encounter.data_prep.js.tile_written</source>
+        <target>visits taken over</target>
+      </trans-unit>
+      <trans-unit id="EncABBBE7A2" resname="encounter.data_prep.js.tile_skipped">
+        <source>encounter.data_prep.js.tile_skipped</source>
+        <target>rows skipped</target>
+      </trans-unit>
+      <trans-unit id="EncE6010664" resname="encounter.data_prep.js.tile_unmapped">
+        <source>encounter.data_prep.js.tile_unmapped</source>
+        <target>values not mapped</target>
+      </trans-unit>
+      <trans-unit id="EncE0175B96" resname="encounter.data_prep.js.tile_content_passed">
+        <source>encounter.data_prep.js.tile_content_passed</source>
+        <target>content check passed</target>
+      </trans-unit>
+      <trans-unit id="EncD28CCC3B" resname="encounter.data_prep.js.tile_content_failed">
+        <source>encounter.data_prep.js.tile_content_failed</source>
+        <target>content check: findings</target>
+      </trans-unit>
+      <trans-unit id="Enc56881556" resname="encounter.data_prep.js.decision_assign_title">
+        <source>encounter.data_prep.js.decision_assign_title</source>
+        <target>Assign {count} values now (recommended)</target>
+      </trans-unit>
+      <trans-unit id="Enc5AA7CDF6" resname="encounter.data_prep.js.upload_saved">
+        <source>encounter.data_prep.js.upload_saved</source>
+        <target>Saved: {file} ({rows} visits)</target>
+      </trans-unit>
+      <trans-unit id="EncC756D90A" resname="encounter.data_prep.js.action.open_upload">
+        <source>encounter.data_prep.js.action.open_upload</source>
+        <target>Open the upload page</target>
+      </trans-unit>
+      <trans-unit id="Enc878CD13A" resname="encounter.data_prep.changelog.1_6_0.result_summary">
+        <source>encounter.data_prep.changelog.1_6_0.result_summary</source>
+        <target>The check starts with a summary (visits taken over, rows skipped, unmapped values, content check) and a clear choice: assign unmapped values now, or save anyway.</target>
+      </trans-unit>
+      <trans-unit id="Enc6EE2B746" resname="encounter.data_prep.changelog.1_6_0.save_and_upload">
+        <source>encounter.data_prep.changelog.1_6_0.save_and_upload</source>
+        <target>Changed mappings stay flagged until they are saved; the save step offers the mappings and the exchange file side by side, and the last step links the upload page and says where to keep which file.</target>
       </trans-unit>
     </body>
   </file>

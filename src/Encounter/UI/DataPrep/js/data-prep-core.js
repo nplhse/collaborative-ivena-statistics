@@ -1150,7 +1150,7 @@
         } else if (!s.saved) {
             next = { message: 'save', action: 'save', step: 'save' };
         } else {
-            next = { message: 'upload', action: null, step: 'upload' };
+            next = { message: 'upload', action: 'openUpload', step: 'upload' };
         }
 
         const done = {
