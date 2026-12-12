@@ -6,6 +6,7 @@ namespace App\Onboarding\Application;
 
 use App\Allocation\Application\Allocations\AllocationListHospitalScopeResolver;
 use App\Allocation\Application\Service\HospitalPermissionAccess;
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
 use App\Allocation\Domain\Enum\HospitalAssignmentRequestStatus;
 use App\Allocation\Domain\Enum\HospitalPermission;
@@ -104,6 +105,20 @@ final readonly class OnboardingStepCatalog
             $user,
             HospitalPermission::View,
         );
+    }
+
+    /**
+     * Hospitals the user owns and may edit (HospitalVoter::EDIT), for the submission rhythm item of the "What's new
+     * for you" card (#2477).
+     *
+     * @return list<Hospital>
+     */
+    public function ownedEditableHospitals(User $user): array
+    {
+        return array_values(array_filter(
+            $user->getHospitals()->toArray(),
+            fn (Hospital $hospital): bool => $this->hospitalPermissionAccess->canEditHospital($user, $hospital),
+        ));
     }
 
     public function hasExportPermission(User $user): bool

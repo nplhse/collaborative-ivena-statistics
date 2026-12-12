@@ -4393,6 +4393,14 @@
         <source>admin.user.action.onboarding</source>
         <target>Onboarding</target>
       </trans-unit>
+      <trans-unit id="onbOverviewItemRhythmDe" resname="onboarding_overview.whats_new.item.submission_rhythm">
+        <source>onboarding_overview.whats_new.item.submission_rhythm</source>
+        <target>Lieferrhythmus</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemPersonalDataDe" resname="onboarding_overview.whats_new.item.personal_data">
+        <source>onboarding_overview.whats_new.item.personal_data</source>
+        <target>Datenschutz-Übersicht</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

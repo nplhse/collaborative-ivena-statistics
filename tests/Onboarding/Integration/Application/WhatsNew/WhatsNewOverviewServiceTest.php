@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Onboarding\Integration\Application\WhatsNew;
 
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Onboarding\Application\WhatsNew\WhatsNewItemOverview;
 use App\Onboarding\Application\WhatsNew\WhatsNewOverviewService;
@@ -52,6 +53,8 @@ final class WhatsNewOverviewServiceTest extends DatabaseKernelTestCase
             $entityManager->persist(new WhatsNewRelease('v0.3', new \DateTimeImmutable('2026-11-01 00:00:00')));
         }
 
+        // Only v0.3 here: the migration of v0.4 installs it when the test database is built.
+        $entityManager->getConnection()->executeStatement("DELETE FROM whats_new_release WHERE release_key <> 'v0.3'");
         $entityManager->flush();
     }
 
@@ -135,6 +138,38 @@ final class WhatsNewOverviewServiceTest extends DatabaseKernelTestCase
         );
 
         self::assertSame(['v0.3'], $keys);
+    }
+
+    /**
+     * v0.4 (#2477), installed on 2026-12-15, records clicks from the start. olga owns a hospital without a rhythm and
+     * opens the rhythm item through the card; rita's hospital has a rhythm; ute opens the privacy item.
+     * Reached 3, opened 2; rhythm applies 2, opened 1, done 1; privacy applies 3, opened 1.
+     */
+    public function testClicksOnBothItemsOfV04AppearInTheOverview(): void
+    {
+        self::mockTime('2026-12-20 10:00:00');
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new WhatsNewRelease('v0.4', new \DateTimeImmutable('2026-12-15 00:00:00')));
+        $entityManager->flush();
+        $olga = $this->user('olga', '2026-12-01 08:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $olga, 'createdBy' => $olga, 'submissionRhythm' => null]);
+        $rita = $this->user('rita', '2026-12-02 08:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $rita, 'createdBy' => $rita, 'submissionRhythm' => SubmissionRhythm::Monthly]);
+        $ute = $this->user('ute', '2026-10-01 08:00:00');
+        $whatsNew = self::getContainer()->get(WhatsNewService::class);
+        $whatsNew->open($olga, 'v0.4', 'submission_rhythm');
+        $whatsNew->open($ute, 'v0.4', 'personal_data');
+
+        $service = self::getContainer()->get(WhatsNewOverviewService::class);
+        $releases = $service->installedReleases();
+        $overview = $service->forRelease($releases[0]);
+
+        self::assertSame(['v0.4', 'v0.3'], array_map(static fn (WhatsNewRelease $release): string => $release->getReleaseKey(), $releases));
+        self::assertSame([3, 2, 0], [$overview->reached, $overview->openedAny, $overview->dismissed]);
+        self::assertSame([
+            'submission_rhythm' => [2, 1, 1],
+            'personal_data' => [3, 1, null],
+        ], $this->items($overview->items));
     }
 
     private function fixture(): void

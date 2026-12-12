@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Onboarding\Application\WhatsNew;
 
+use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Onboarding\Application\Dto\WhatsNewCardView;
 use App\Onboarding\Application\Dto\WhatsNewItemView;
 use App\Onboarding\Application\OnboardingStepCatalog;
@@ -35,6 +37,10 @@ final readonly class WhatsNewService
      * @var array<string, list<WhatsNewItemKey>>
      */
     public const array RELEASES = [
+        'v0.4' => [
+            WhatsNewItemKey::SubmissionRhythm,
+            WhatsNewItemKey::PersonalData,
+        ],
         'v0.3' => [
             WhatsNewItemKey::DisplayName,
             WhatsNewItemKey::MyHospitals,
@@ -153,6 +159,10 @@ final readonly class WhatsNewService
             WhatsNewItemKey::HelpGlossary => $this->isParticipant($user),
             // Two-factor sign-in (#1357), only where it can be set up.
             WhatsNewItemKey::TwoFactor => $this->twoFactorAvailability->isAvailable(),
+            // The submission rhythm (#2101) is chosen per hospital by its owner.
+            WhatsNewItemKey::SubmissionRhythm => [] !== $this->stepCatalog->ownedEditableHospitals($user),
+            // The personal data overview and the account removal (#1576, #1575) concern every account.
+            WhatsNewItemKey::PersonalData => true,
         };
     }
 
@@ -164,7 +174,8 @@ final readonly class WhatsNewService
         return match ($itemKey) {
             WhatsNewItemKey::DisplayName => null !== $user->getDisplayName(),
             WhatsNewItemKey::TwoFactor => $user->isTotpAuthenticationEnabled(),
-            WhatsNewItemKey::MyHospitals, WhatsNewItemKey::AllocationExport, WhatsNewItemKey::HelpGlossary, WhatsNewItemKey::SettingsOverview => null,
+            WhatsNewItemKey::SubmissionRhythm => [] === $this->hospitalsWithoutRhythm($user),
+            WhatsNewItemKey::MyHospitals, WhatsNewItemKey::AllocationExport, WhatsNewItemKey::HelpGlossary, WhatsNewItemKey::SettingsOverview, WhatsNewItemKey::PersonalData => null,
         };
     }
 
@@ -204,7 +215,40 @@ final readonly class WhatsNewService
                 ? null
                 : $this->item($itemKey, 'two_factor', 'app_settings_two_factor'),
             WhatsNewItemKey::SettingsOverview => $this->item($itemKey, 'settings_overview', 'app_settings_index'),
+            // Leaves the card once every owned hospital has a rhythm.
+            WhatsNewItemKey::SubmissionRhythm => $this->submissionRhythmItem($user),
+            WhatsNewItemKey::PersonalData => $this->item($itemKey, 'personal_data', 'app_settings_personal_data'),
         };
+    }
+
+    /**
+     * Owned hospitals without a chosen submission rhythm.
+     *
+     * @return list<Hospital>
+     */
+    private function hospitalsWithoutRhythm(User $user): array
+    {
+        return array_values(array_filter(
+            $this->stepCatalog->ownedEditableHospitals($user),
+            static fn (Hospital $hospital): bool => !$hospital->getSubmissionRhythm() instanceof SubmissionRhythm,
+        ));
+    }
+
+    /**
+     * Leads to the participation page of the hospital, or to My Hospitals for owners of several hospitals.
+     */
+    private function submissionRhythmItem(User $user): ?WhatsNewItemView
+    {
+        if ([] === $this->hospitalsWithoutRhythm($user)) {
+            return null;
+        }
+
+        $owned = $this->stepCatalog->ownedEditableHospitals($user);
+        if (1 === \count($owned)) {
+            return $this->item(WhatsNewItemKey::SubmissionRhythm, 'submission_rhythm', 'app_hospitals_edit_participation', routeParameters: ['id' => $owned[0]->getId()]);
+        }
+
+        return $this->item(WhatsNewItemKey::SubmissionRhythm, 'submission_rhythm', 'app_hospitals_index');
     }
 
     private function isParticipant(User $user): bool
@@ -224,15 +268,16 @@ final readonly class WhatsNewService
     }
 
     /**
-     * @param array<string, string> $parameters
+     * @param array<string, string>   $parameters
+     * @param array<string, int|null> $routeParameters
      */
-    private function item(WhatsNewItemKey $key, string $textKey, string $route, array $parameters = []): WhatsNewItemView
+    private function item(WhatsNewItemKey $key, string $textKey, string $route, array $parameters = [], array $routeParameters = []): WhatsNewItemView
     {
         return new WhatsNewItemView(
             key: $key,
             title: new TranslatableMessage(sprintf('whats_new.items.%s.title', $textKey), $parameters, 'onboarding'),
             description: new TranslatableMessage(sprintf('whats_new.items.%s.description', $textKey), $parameters, 'onboarding'),
-            actionUrl: $this->urlGenerator->generate($route),
+            actionUrl: $this->urlGenerator->generate($route, $routeParameters),
             actionLabel: new TranslatableMessage(sprintf('whats_new.items.%s.action', $textKey), $parameters, 'onboarding'),
         );
     }

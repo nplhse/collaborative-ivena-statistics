@@ -40,14 +40,14 @@ it applies, when it was first opened ("not recorded" for v0.3) and whether the a
 
 ## What's new (per release)
 
-A release is selectable once its row in `whats_new_release` exists; the newest is shown first.
+A release is selectable once its row in `whats_new_release` exists; the newest is shown first (v0.4, then v0.3).
 
 | Element | Content |
 |---|---|
 | **Reached** | accounts that are not removed, were created before the release was installed and have at least one item that applies (`WhatsNewService::isReached()`, `appliesTo()`), whether or not they hid the card or the display window is over |
 | **At least one item opened** | reached accounts with a record in `user_whats_new_item_click` for the release; "not recorded" for releases shown before clicks were recorded (v0.3) |
 | **Card hidden** | reached accounts with a row in `user_whats_new_dismissal` for the release |
-| Items | per item: reached accounts it applies to, accounts who opened it (bar), and accounts whose state shows it done (`WhatsNewService::isDone()`: display name set, two-factor sign-in active), "–" where the account cannot tell |
+| Items | per item: reached accounts it applies to, accounts who opened it (bar), and accounts whose state shows it done (`WhatsNewService::isDone()`: display name set, two-factor sign-in active, every owned hospital has a submission rhythm), "–" where the account cannot tell |
 
 "Applies" is the item's audience, also once the user has done what it asks: the two-factor item applies wherever
 two-factor sign-in is available, although the card hides it once it is set up.
