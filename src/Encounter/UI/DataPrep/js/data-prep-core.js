@@ -1062,6 +1062,139 @@
         return compareVersions(ownVersion, latest.version) < 0 ? 'update' : 'current';
     }
 
+    // ------------------------------------------------------------------ guide (#2467)
+
+    /** The steps of the tool, in order; `upload` happens in the application, not in the tool. */
+    const GUIDE_STEPS = Object.freeze(['key', 'map', 'source', 'check', 'save', 'upload']);
+
+    /**
+     * Status of each step and the one next action, from a snapshot of the page. Pure: the page passes
+     * what it knows, this decides what the user sees as done, active and next.
+     *
+     * snapshot: `blocked` (tool below minVersion), `key` (a key is loaded), `map` ('none', 'loaded',
+     * 'unsaved'), `source` ('none', 'error', 'loaded'), `check` ('none', 'running', 'failed', 'done'),
+     * `rows` (rows written), `unmapped` (unmapped values), `contentPassed`, `acknowledged` (content
+     * findings confirmed), `saved` (exchange file of this result saved), `remembered` (key from browser
+     * storage).
+     *
+     * Returns `steps` (step → 'done', 'active', 'open', 'optional', 'warning'), `active` (step id or
+     * null), `next` ({ message, action, secondary }: message suffix and the actions of the "What now?"
+     * box) and `missing` ({ run, save }: why the button is disabled, or null).
+     */
+    function guide(snapshot) {
+        const s = {
+            blocked: false,
+            key: false,
+            map: 'none',
+            source: 'none',
+            check: 'none',
+            rows: 0,
+            unmapped: 0,
+            contentPassed: true,
+            acknowledged: false,
+            saved: false,
+            remembered: false,
+            ...snapshot,
+        };
+        const checked = s.check === 'done';
+        const missingRun = s.blocked
+            ? 'blocked'
+            : !s.key
+              ? 'key'
+              : s.source !== 'loaded'
+                ? 'source'
+                : null;
+        let missingSave = missingRun;
+        if (missingSave === null) {
+            if (!checked) {
+                missingSave = 'check';
+            } else if (s.rows === 0) {
+                missingSave = 'rows';
+            } else if (!s.contentPassed && !s.acknowledged) {
+                missingSave = 'acknowledge';
+            }
+        }
+
+        let next;
+        if (s.blocked) {
+            next = { message: 'blocked', action: 'update', step: null };
+        } else if (!s.key) {
+            next = { message: 'key', action: 'loadKey', step: 'key' };
+        } else if (s.source === 'error') {
+            next = { message: 'sourceError', action: 'loadSource', step: 'source' };
+        } else if (s.source !== 'loaded') {
+            next = {
+                message: s.remembered ? 'sourceRemembered' : 'source',
+                action: 'loadSource',
+                step: 'source',
+            };
+        } else if (s.check === 'running') {
+            next = { message: 'running', action: null, step: 'check' };
+        } else if (s.check === 'failed') {
+            next = { message: 'checkFailed', action: 'loadSource', step: 'check' };
+        } else if (!checked) {
+            next = { message: 'check', action: 'run', step: 'check' };
+        } else if (s.rows === 0) {
+            next = { message: 'noRows', action: 'loadSource', step: 'check' };
+        } else if (!s.contentPassed && !s.acknowledged) {
+            next = { message: 'content', action: 'acknowledge', step: 'check' };
+        } else if (!s.saved && s.unmapped > 0) {
+            next = { message: 'unmapped', action: 'assign', secondary: 'save', step: 'check' };
+        } else if (s.map === 'unsaved') {
+            next = {
+                message: 'mapUnsaved',
+                action: 'saveMap',
+                secondary: s.saved ? null : 'save',
+                step: 'save',
+            };
+        } else if (!s.saved) {
+            next = { message: 'save', action: 'save', step: 'save' };
+        } else {
+            next = { message: 'upload', action: 'openUpload', step: 'upload' };
+        }
+
+        const done = {
+            key: s.key,
+            map: s.map === 'loaded',
+            source: s.source === 'loaded',
+            check: checked && s.rows > 0 && s.unmapped === 0 && s.contentPassed,
+            save: s.saved,
+            upload: false,
+        };
+        const warning = {
+            map: s.map === 'unsaved',
+            source: s.source === 'error',
+            check:
+                s.check === 'failed' ||
+                (checked && (s.rows === 0 || s.unmapped > 0 || !s.contentPassed)),
+        };
+        const steps = Object.fromEntries(
+            GUIDE_STEPS.map((step) => {
+                if (warning[step]) {
+                    return [step, 'warning'];
+                }
+                if (step === next.step) {
+                    return [step, 'active'];
+                }
+                if (done[step]) {
+                    return [step, 'done'];
+                }
+                return [step, step === 'map' ? 'optional' : 'open'];
+            }),
+        );
+
+        return Object.freeze({
+            steps: Object.freeze(steps),
+            active: next.step,
+            next: Object.freeze({
+                message: next.message,
+                action: next.action,
+                secondary: next.secondary ?? null,
+            }),
+            missing: Object.freeze({ run: missingRun, save: missingSave }),
+        });
+    }
+
     // Shared helpers for schema modules.
     const helpers = Object.freeze({
         normalizeText,
@@ -1114,5 +1247,7 @@
         exchangeFileName,
         compareVersions,
         updateState,
+        GUIDE_STEPS,
+        guide,
     });
 })(globalThis);

@@ -17,6 +17,19 @@ final class DataPrepChangelog
      */
     private const array ENTRIES = [
         [
+            'version' => '1.6.0',
+            'released_at' => '2026-12-12',
+            'notes' => [
+                'encounter.data_prep.changelog.1_6_0.guided_steps',
+                'encounter.data_prep.changelog.1_6_0.routine_start',
+                'encounter.data_prep.changelog.1_6_0.result_summary',
+                'encounter.data_prep.changelog.1_6_0.save_and_upload',
+                'encounter.data_prep.changelog.1_6_0.texts',
+                'encounter.data_prep.changelog.1_6_0.key_change',
+                'encounter.data_prep.changelog.1_6_0.remember_before_load',
+            ],
+        ],
+        [
             'version' => '1.5.0',
             'released_at' => '2026-12-01',
             'notes' => [

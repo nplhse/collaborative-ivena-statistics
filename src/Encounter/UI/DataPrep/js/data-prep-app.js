@@ -6,6 +6,10 @@
  * `config.catalogUrls` (#1157), the only URLs the Content Security Policy allows. Without an answer the
  * bundled catalogs (`config.catalogs`) are used. The schema of a run follows from the detected profile
  * (`config.schemas`, #1301). Values from the source file are only ever set as text content.
+ *
+ * Guide (#2467): `prep.guide()` decides from a snapshot of `state` which step is done, active or
+ * open and the one next action; `renderGuide()` shows it in the step bar, the "What now?" box and
+ * the sections (only the active step and steps the user opened are expanded).
  */
 (function (root) {
     'use strict';
@@ -29,6 +33,20 @@
         localMapData: null,
         localMapName: null,
         mapDirty: false,
+        // Check value of the key the current result was built with: a result of another key is never saved.
+        resultKeyCheck: null,
+        // Guide (#2467): the key came from browser storage, file name and state of the export and run.
+        keyRemembered: false,
+        restoring: true,
+        sourceName: null,
+        sourceError: false,
+        running: false,
+        runFailed: false,
+        saved: false,
+        // Steps the user expanded besides the active one; cleared when the active step changes.
+        opened: new Set(),
+        lastAnnounced: null,
+        lastActive: null,
         profile: null,
         table: null,
         result: null,
@@ -260,6 +278,7 @@
             state.key = await prep.loadKey(content);
         } catch (error) {
             state.key = null;
+            state.keyRemembered = false;
             status(
                 'key-status',
                 config.messages[`keyError_${error.message}`] ?? t('keyInvalid'),
@@ -274,9 +293,19 @@
             `${remembered ? t('keyRemembered') : t('keyLoaded')}: ${label} (${state.key.created}), ${t('keyCheck')} ${state.key.check.slice(0, 12)}…`,
             'success',
         );
-        $('key-remember').checked = remembered;
-        show('key-forget', remembered);
+        // A remembered key ticks the box; a loaded or created key leaves it as the user set it, so that
+        // ticking it before loading remembers the key (onKeyFile, onGenerateKey).
+        if (remembered) {
+            $('key-remember').checked = true;
+            show('key-forget', true);
+        }
+        state.keyRemembered = remembered;
+        // A result built with another key has other pseudonyms: discard it and check again.
+        if (state.result !== null && state.resultKeyCheck !== state.key.check) {
+            invalidateResult();
+        }
         refresh();
+        await runWhenReady();
     }
 
     async function onGenerateKey() {
@@ -294,6 +323,14 @@
         );
         await useKey(file);
         status('key-status', `${t('keyGenerated')} ${$('key-status').textContent}`, 'success');
+        await rememberIfChecked();
+    }
+
+    /** Stores the loaded key when "Remember on this computer" is ticked. */
+    async function rememberIfChecked() {
+        if ($('key-remember').checked && state.key && (await rememberKey(state.key.file))) {
+            show('key-forget', true);
+        }
     }
 
     async function onKeyFile(event) {
@@ -302,9 +339,7 @@
             return;
         }
         await useKey(prep.decodeBytes(file.bytes).text);
-        if ($('key-remember').checked && state.key) {
-            await rememberKey(state.key.file);
-        }
+        await rememberIfChecked();
     }
 
     async function onRememberChange(event) {
@@ -399,19 +434,21 @@
         }
         invalidateResult();
         refresh();
+        await runWhenReady();
+    }
+
+    /** File name of the mappings: hospital (or key label) and today's date. */
+    function mapFileName() {
+        const label = state.localMapData?.hospital || state.key?.label || '';
+        const slug = prep.catalogCode(label).replace(/_/g, '-') || 'hospital';
+        return `encounter-local-map-${slug}-${today()}.json`;
     }
 
     function onSaveMap() {
         if (state.localMapData === null) {
             return;
         }
-        const label = state.localMapData.hospital || state.key?.label || '';
-        const slug = prep.catalogCode(label).replace(/_/g, '-') || 'hospital';
-        download(
-            prep.serializeLocalMap(state.localMapData),
-            `encounter-local-map-${slug}-${today()}.json`,
-            'application/json',
-        );
+        download(prep.serializeLocalMap(state.localMapData), mapFileName(), 'application/json');
         state.mapDirty = false;
         renderMapStatus();
         status('map-edit-status', t('mapSaved'), 'success');
@@ -659,6 +696,8 @@
         const file = await readFile(event.target);
         state.profile = null;
         state.table = null;
+        state.sourceName = file?.name ?? null;
+        state.sourceError = false;
         invalidateResult();
         replace('column-preview');
         if (file === null) {
@@ -681,6 +720,7 @@
                       ),
                 'error',
             );
+            state.sourceError = true;
             refresh();
             return;
         }
@@ -694,6 +734,7 @@
         );
         renderColumnPlan(prep.columnPlan(state.table.header, profile, schemaFor(profile)));
         refresh();
+        await runWhenReady();
     }
 
     function renderColumnPlan(plan) {
@@ -724,12 +765,16 @@
 
     function invalidateResult() {
         state.result = null;
+        state.resultKeyCheck = null;
+        state.saved = false;
+        state.runFailed = false;
         $('content-ack').checked = false;
         replace('report');
         replace('content-check');
         replace('output-preview');
         status('map-edit-status', '', 'info');
         show('result-section', false);
+        show('upload-saved', false);
     }
 
     async function onRun() {
@@ -737,22 +782,37 @@
             return;
         }
         $('run').disabled = true;
+        state.running = true;
+        state.runFailed = false;
+        refresh();
         status('run-status', t('running'), 'info');
+        const key = state.key;
         try {
             state.result = await prep.transform(state.table, {
                 profile: state.profile,
                 schema: schemaFor(state.profile),
-                key: state.key,
+                key,
                 localMap: state.localMap ?? prep.emptyLocalMap(),
                 catalogs: state.catalogs,
             });
+            state.resultKeyCheck = key.check;
             status('run-status', '', 'info');
             renderResult(state.result);
         } catch (error) {
             state.result = null;
+            state.runFailed = true;
             status('run-status', `${t('runFailed')}: ${error.message}`, 'error');
         }
+        state.running = false;
+        state.saved = false;
         refresh();
+    }
+
+    /** Checks the export as soon as key and export are there and it has not been checked (#2467). */
+    async function runWhenReady() {
+        if (canRun() && state.result === null && !state.running && !state.runFailed) {
+            await onRun();
+        }
     }
 
     function renderResult({ header, rows, report, content }) {
@@ -796,11 +856,6 @@
                       emptied,
                   )
                 : element('p', { text: t('none') }),
-            element('h3', { text: t('reportUnmappedTitle') }),
-            element('p', { className: 'hint', text: t('reportUnmappedHint') }),
-            ...(Object.keys(report.unmapped).length
-                ? unmappedTable(report.unmapped)
-                : [element('p', { text: t('none') })]),
             element('h3', { text: t('reportUnlistedTitle') }),
             element('p', { className: 'hint', text: t('reportUnlistedHint') }),
             unlisted.length
@@ -812,6 +867,12 @@
                 ? table([t('reportField'), t('reportValue'), t('reportCount')], aliases)
                 : element('p', { text: t('none') }),
         );
+
+        // Mapping loop (#2467): unmapped values get their own sub-step; assigning reruns the check.
+        const hasUnmapped = Object.keys(report.unmapped).length > 0;
+        replace('assign-table', ...(hasUnmapped ? unmappedTable(report.unmapped) : []));
+        show('assign', hasUnmapped);
+        renderSummary(report, content);
 
         replace(
             'content-check',
@@ -857,6 +918,30 @@
         show('result-section', true);
     }
 
+    /** The result as a summary first (#2467): visits written, rows skipped, unmapped values, content check. */
+    function renderSummary(report, content) {
+        const skipped = Object.values(report.skipped).reduce((sum, n) => sum + n, 0);
+        const unmapped = unmappedCount();
+        const tile = (value, label, kind = '') =>
+            element('div', { className: 'tile', attrs: kind ? { 'data-kind': kind } : {} }, [
+                element('b', { text: value }),
+                element('span', { text: label }),
+            ]);
+        replace(
+            'result-summary',
+            tile(
+                number(report.rowsWritten),
+                t('tileWritten'),
+                report.rowsWritten > 0 ? 'success' : 'error',
+            ),
+            tile(number(skipped), t('tileSkipped')),
+            tile(number(unmapped), t('tileUnmapped'), unmapped > 0 ? 'warning' : 'success'),
+            content.passed
+                ? tile('\u2713', t('tileContentPassed'), 'success')
+                : tile('!', t('tileContentFailed'), 'error'),
+        );
+    }
+
     function onSave() {
         if (!canSave()) {
             return;
@@ -873,6 +958,12 @@
             'text/csv;charset=utf-8',
         );
         status('save-status', t('saved'), 'success');
+        state.saved = true;
+        $('upload-saved').textContent = t('uploadSaved')
+            .replace('{file}', prep.exchangeFileName(state.result, state.profile))
+            .replace('{rows}', number(state.result.rows.length));
+        show('upload-saved', true);
+        refresh();
     }
 
     // ------------------------------------------------------------------ state
@@ -887,6 +978,7 @@
         return (
             canRun() &&
             state.result !== null &&
+            state.resultKeyCheck === state.key.check &&
             state.result.rows.length > 0 &&
             (state.result.content.passed || $('content-ack').checked)
         );
@@ -896,6 +988,233 @@
         $('run').disabled = !canRun();
         $('save').disabled = !canSave();
         $('map-save').disabled = state.localMapData === null;
+        renderGuide();
+    }
+
+    // ------------------------------------------------------------------ guide (#2467)
+
+    const number = (n) => Number(n).toLocaleString(doc.documentElement.lang || undefined);
+
+    /**
+     * Number of distinct unmapped values of the current result; with `assignable`, only those of fields the
+     * mappings can cover (the others need a new profile version and stay in the report).
+     */
+    function unmappedCount({ assignable = false } = {}) {
+        const sections = state.profile ? prep.localMapSections(state.profile) : {};
+        return Object.entries(state.result?.report.unmapped ?? {})
+            .filter(([field]) => !assignable || sections[field] !== undefined)
+            .reduce((sum, [, values]) => sum + Object.keys(values).length, 0);
+    }
+
+    function guideState() {
+        const checked = state.result !== null;
+        return prep.guide({
+            blocked: state.blocked,
+            key: state.key !== null,
+            remembered: state.keyRemembered,
+            map: state.localMap === null ? 'none' : state.mapDirty ? 'unsaved' : 'loaded',
+            source: state.sourceError ? 'error' : state.table !== null ? 'loaded' : 'none',
+            check: state.running
+                ? 'running'
+                : state.runFailed
+                  ? 'failed'
+                  : checked
+                    ? 'done'
+                    : 'none',
+            rows: state.result?.rows.length ?? 0,
+            unmapped: unmappedCount({ assignable: true }),
+            contentPassed: state.result?.content.passed ?? true,
+            acknowledged: $('content-ack').checked,
+            saved: state.saved,
+        });
+    }
+
+    function stepSummary(step) {
+        if (step === 'key') {
+            return state.key ? $('key-status').textContent : '';
+        }
+        if (step === 'map') {
+            return state.localMap ? $('map-status').textContent : t('summaryMapNone');
+        }
+        if (step === 'source') {
+            return state.table
+                ? `${state.sourceName ?? ''} · ${$('source-status').textContent}`
+                : '';
+        }
+        if (step === 'check' && state.result) {
+            const { report } = state.result;
+            const skipped = Object.values(report.skipped).reduce((sum, n) => sum + n, 0);
+            return t('summaryCheck')
+                .replace('{written}', number(report.rowsWritten))
+                .replace('{skipped}', number(skipped))
+                .replace('{unmapped}', number(unmappedCount()));
+        }
+        if (step === 'save' && state.saved) {
+            return t('summarySaved').replace(
+                '{file}',
+                prep.exchangeFileName(state.result, state.profile),
+            );
+        }
+        return '';
+    }
+
+    const NEXT_KIND = {
+        blocked: 'error',
+        checkFailed: 'error',
+        sourceError: 'warning',
+        noRows: 'warning',
+        content: 'warning',
+        unmapped: 'warning',
+        mapUnsaved: 'warning',
+        upload: 'success',
+    };
+
+    function renderGuide() {
+        if (state.restoring) {
+            return;
+        }
+        const g = guideState();
+        if (g.active !== state.lastActive) {
+            // Finished steps collapse on their own; the user's opened steps close with them.
+            state.opened.clear();
+            state.lastActive = g.active;
+        }
+        prep.GUIDE_STEPS.forEach((step, index) => {
+            const stepState = g.steps[step];
+            const active = step === g.active;
+            const expanded = active || state.opened.has(step);
+            const bar = doc.querySelector(`#stepbar [data-step-target="${step}"]`);
+            bar.dataset.state = stepState;
+            if (active) {
+                bar.setAttribute('aria-current', 'step');
+            } else {
+                bar.removeAttribute('aria-current');
+            }
+            const label =
+                active && stepState !== 'warning'
+                    ? 'active'
+                    : step === 'upload' && stepState === 'open'
+                      ? 'outside'
+                      : stepState;
+            bar.querySelector('.state').textContent = t(`stepState_${label}`);
+            bar.querySelector('.ico').textContent =
+                stepState === 'done' ? '\u2713' : stepState === 'warning' ? '!' : String(index + 1);
+
+            const section = $(`step-${step}`);
+            section.dataset.state = stepState;
+            section.dataset.active = String(active);
+            section.dataset.collapsed = String(!expanded);
+            $(`${step}-body`).hidden = !expanded;
+            const summary = $(`${step}-summary`);
+            if (summary) {
+                summary.textContent = expanded ? '' : stepSummary(step);
+            }
+            const toggle = section.querySelector('.step-toggle');
+            toggle.hidden = active;
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.textContent = expanded
+                ? t('stepHide')
+                : stepState === 'done' || stepState === 'warning'
+                  ? t('stepChange')
+                  : t('stepShow');
+        });
+        show('map-first', state.localMap === null);
+
+        const { message, action, secondary } = g.next;
+        const what = t(`next_${message}_what`).replace(
+            '{count}',
+            number(unmappedCount({ assignable: true })),
+        );
+        $('next').dataset.kind = NEXT_KIND[message] ?? 'info';
+        $('next-what').textContent = what;
+        $('next-why').textContent = t(`next_${message}_why`);
+        const primary = $('next-action');
+        primary.hidden = action === null;
+        primary.dataset.action = action ?? '';
+        primary.textContent = action === null ? '' : t(`action_${action}`);
+        const other = $('next-secondary');
+        other.hidden = secondary === null;
+        other.dataset.action = secondary ?? '';
+        other.textContent = secondary === null ? '' : t(`action_${secondary}`);
+        show('next', true);
+
+        // Result decision, notice and the files of the save step (#2467).
+        const assignable = unmappedCount({ assignable: true });
+        show('result-decision', state.result !== null && assignable > 0 && !state.saved);
+        $('decision-assign-title').textContent = t('decisionAssignTitle').replace(
+            '{count}',
+            number(assignable),
+        );
+        $('decision-save').disabled = !canSave();
+        show('map-banner', state.mapDirty);
+        show('save-map-row', state.mapDirty);
+        $('save-map-name').textContent = state.localMapData === null ? '' : mapFileName();
+        $('save-file-name').textContent =
+            state.result && state.profile ? prep.exchangeFileName(state.result, state.profile) : '';
+
+        $('run-missing').textContent = g.missing.run ? t(`missing_${g.missing.run}`) : '';
+        $('save-missing').textContent = g.missing.save ? t(`missing_${g.missing.save}`) : '';
+
+        // Announce a new step or next action once, not on every refresh.
+        const announced = `${g.active}|${message}`;
+        if (announced !== state.lastAnnounced) {
+            state.lastAnnounced = announced;
+            const index = prep.GUIDE_STEPS.indexOf(g.active);
+            const step =
+                index < 0
+                    ? ''
+                    : `${t('stepOf')
+                          .replace('{n}', String(index + 1))
+                          .replace('{total}', String(prep.GUIDE_STEPS.length))
+                          .replace(
+                              '{name}',
+                              doc.querySelector(`#stepbar [data-step-target="${g.active}"] .name`)
+                                  .textContent,
+                          )}. `;
+            $('announce').textContent = `${step}${what}`;
+        }
+    }
+
+    /** Expands a step and moves the focus to its heading. */
+    function openStep(step) {
+        state.opened.add(step);
+        renderGuide();
+        $(`step-${step}`).querySelector('h2').focus();
+    }
+
+    function onToggleStep(event) {
+        const step = event.target.closest('section.step').dataset.step;
+        if (state.opened.has(step)) {
+            state.opened.delete(step);
+            renderGuide();
+        } else {
+            openStep(step);
+        }
+    }
+
+    function focusControl(step, control) {
+        state.opened.add(step);
+        renderGuide();
+        if (control) {
+            control.scrollIntoView({ block: 'center' });
+            control.focus();
+        }
+    }
+
+    const ACTIONS = {
+        loadKey: () => $('key-file').click(),
+        loadSource: () => $('source-file').click(),
+        run: onRun,
+        acknowledge: () => focusControl('save', $('content-ack')),
+        assign: () => focusControl('check', doc.querySelector('#unmapped-table .map-edit')),
+        saveMap: onSaveMap,
+        save: onSave,
+        update: () => $('update-link').click(),
+        openUpload: () => $('upload-link').click(),
+    };
+
+    function onNextAction(event) {
+        ACTIONS[event.currentTarget.dataset.action]?.();
     }
 
     function init() {
@@ -911,9 +1230,24 @@
         $('run').addEventListener('click', onRun);
         $('save').addEventListener('click', onSave);
         $('content-ack').addEventListener('change', refresh);
+        $('next-action').addEventListener('click', onNextAction);
+        $('decision-assign').addEventListener('click', ACTIONS.assign);
+        $('decision-save').addEventListener('click', onSave);
+        $('map-banner-save').addEventListener('click', onSaveMap);
+        $('save-map').addEventListener('click', onSaveMap);
+        $('next-secondary').addEventListener('click', onNextAction);
+        doc.querySelectorAll('.step-toggle').forEach((toggle) =>
+            toggle.addEventListener('click', onToggleStep),
+        );
+        doc.querySelectorAll('#stepbar [data-step-target]').forEach((bar) =>
+            bar.addEventListener('click', () => openStep(bar.dataset.stepTarget)),
+        );
         refresh();
-        restoreKey();
-        restoreMap();
+        // The guide waits for remembered key and map: a routine run starts at the export (#2467).
+        Promise.all([restoreKey(), restoreMap()]).finally(() => {
+            state.restoring = false;
+            refresh();
+        });
         checkForUpdate();
         loadCatalog();
     }

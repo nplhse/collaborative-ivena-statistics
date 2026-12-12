@@ -70,13 +70,13 @@ final class DataPrepGuideControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Encounter data preparation', trim($crawler->filter('.breadcrumb-item.active')->text()));
-        self::assertSame('1.5.0', trim($crawler->filter('[data-test="data-prep-version"]')->text()));
-        self::assertSame('2026-12-01', trim($crawler->filter('[data-test="data-prep-released-at"]')->text()));
+        self::assertSame('1.6.0', trim($crawler->filter('[data-test="data-prep-version"]')->text()));
+        self::assertSame('2026-12-12', trim($crawler->filter('[data-test="data-prep-released-at"]')->text()));
         self::assertSame('1.0.0', trim($crawler->filter('[data-test="data-prep-min-version"]')->text()));
         $download = $crawler->filter('[data-test="data-prep-download"]');
         self::assertSame('/tools/data-prep/download', $download->attr('href'));
-        self::assertSame('encounter-data-prep-1.5.0.html', $download->attr('download'));
-        self::assertSame(['1.5.0', '1.4.0', '1.3.0', '1.2.0', '1.1.0', '1.0.2', '1.0.1', '1.0.0'], $crawler->filter('[data-test="data-prep-changelog-entry"]')->each(static fn ($entry): ?string => $entry->attr('data-version')));
+        self::assertSame('encounter-data-prep-1.6.0.html', $download->attr('download'));
+        self::assertSame(['1.6.0', '1.5.0', '1.4.0', '1.3.0', '1.2.0', '1.1.0', '1.0.2', '1.0.1', '1.0.0'], $crawler->filter('[data-test="data-prep-changelog-entry"]')->each(static fn ($entry): ?string => $entry->attr('data-version')));
         self::assertStringContainsString('ORBIS MTS export', $crawler->filter('[data-test="data-prep-profile"]')->text());
         self::assertSelectorExists('[data-test="data-prep-no-hospitals"]');
         self::assertSame('/tools/data-prep/key', $crawler->filter('[data-test="data-prep-key-link"]')->attr('href'));
@@ -168,7 +168,7 @@ final class DataPrepGuideControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/tools/data-prep/local-map');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Local map', trim($crawler->filter('.breadcrumb-item.active')->text()));
+        self::assertSame('Mappings', trim($crawler->filter('.breadcrumb-item.active')->text()));
         self::assertSame('/tools/data-prep/local-map-template.json', $crawler->filter('[data-test="data-prep-local-map-template"]')->attr('href'));
         self::assertSame(
             ['Innere Medizin', 'Unfallchirurgie'],
