@@ -4,7 +4,7 @@
 support hospitals.
 
 **Status:** v1 with the ORBIS MTS profile (#1051), 1.1.0 with the local map editor and the landing
-page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), 1.5.0 with the age as the source documents it (#1981), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
+page (#1130), 1.2.0 with the MTS catalog from the server (#1157), 1.4.0 with the department names as a selection (#1638), 1.5.0 with the age as the source documents it (#1981), 1.6.0 with guided steps (#2467), part of the encounter data pilot (#1043). What changed per version: `DataPrepChangelog`,
 shown on the landing page.
 
 Decisions: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md)
@@ -23,7 +23,7 @@ never leave the computer.
 
 | Part | Location |
 |---|---|
-| Core (parse, generic rule types, keys, export boundary, content check, local map storage; no DOM, no network) | `src/Encounter/UI/DataPrep/js/data-prep-core.js` |
+| Core (parse, generic rule types, keys, export boundary, content check, local map storage, the guide's step logic `guide()`; no DOM, no network) | `src/Encounter/UI/DataPrep/js/data-prep-core.js` |
 | `ed_visit` schema module (age and sex, vitals, dispositions and care levels, departments, MTS catalog format) | `plugins/ed-visit/data-prep/js/ed-visit.js` |
 | Page logic | `src/Encounter/UI/DataPrep/js/data-prep-app.js` |
 | Contributions | `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), registry `DataPrepContributions`; `EdVisitDataPrepContribution` (`plugins/ed-visit/src/UI/DataPrep/`), in tests `InpatientStayDataPrepContribution` |
@@ -214,16 +214,41 @@ Help for common problems is left for the help area.
 
 ## Flow
 
-1. Key file: load (or remembered key), or create once.
-2. Local map: optional.
+The tool shows six steps: **Key → Mappings → Export → Check → Save → Upload** (#2467). "Mappings" is the
+user-facing name of the local map (DE "Zuordnungen"). The last step happens in the application.
+
+1. Key: load the key file (or the remembered key), or create it once. Both options are shown side by side.
+2. Mappings: optional; loaded from a file or from browser storage. Without them the step stays "optional" and
+   the tool goes on to the export.
 3. Export: the profile is detected by its required header columns, and the profile decides the schema of
    the run. If several profiles match, the tool names them and stops: the order of the profiles never
    decides (there is no manual profile choice). UTF-8 if the bytes are valid
    UTF-8, otherwise Windows-1252; `;`, quoted cells. The column preview lists every source column as
    kept, transformed or dropped, with the target field or the reason.
-4. Prepare: transformation, report, content check and preview of the first ten rows.
+4. Check: runs on its own as soon as key and export are loaded (and again after mappings are loaded or
+   added); transformation, report, content check and preview of the first ten rows. "Check again" reruns it.
 5. Save: `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
    first ([exchange-format.md](exchange-format.md#file)).
+6. Upload: in the application; the tool uploads nothing.
+
+### Guide (1.6.0)
+
+`guide(snapshot)` in the core decides, without DOM, what the page shows; `data-prep-guide.test.js` covers it.
+The snapshot holds what the page knows (key loaded or remembered, mappings none / loaded / unsaved, export
+none / error / loaded, check none / running / failed / done, rows written, unmapped values the mappings can
+cover, content check passed or confirmed, exchange file saved).
+
+| Part | Behaviour |
+|---|---|
+| Step bar | one button per step with its status: done, active ("now"), open, optional (mappings), warning ("check": unrecognised export, failed check, unmapped values, content findings, unsaved mappings); the active step has `aria-current="step"`; a click expands that step |
+| "What now?" | exactly one primary action, plus a second one where there is a choice (unmapped values: assign, or save the exchange file anyway; unsaved mappings: save them, or save the exchange file) |
+| Sections | only the active step is expanded; others show a one-line summary and "Change" or "Show"; when the active step changes, steps the user opened collapse again |
+| Disabled buttons | "Check again" and "Save" say what is missing next to them (`aria-describedby`) |
+| Status changes | announced once per new step or next action through a `role="status"` region |
+| Start | the guide waits for the remembered key and mappings; with a remembered key the tool starts at the export ("routine"), without one at the key ("first time") |
+
+Unmapped values of fields no mapping section covers (they need a new profile version) stay in the report but
+do not keep the guide at "assign".
 
 ## Transformation rules
 
@@ -357,6 +382,8 @@ Profiles are data only: a new rule type needs a change to the core and a new too
   once with the ORBIS sample and once with the `inpatient_stay` PoC, and imports the stay file through the
   regular import; the ORBIS file must equal `orbis-mts-sample.ed_visit.csv`, whose import
   `DataPrepToolOutputImportTest` checks. Skipped without `node`.
+- `exchange-fixture.test.js` also pins the bytes of the reference file apart from the `tool=` version in the
+  manifest (SHA-256): a change to the page or the guide must not change the exchange file (#2467).
 - An export-boundary test feeds the ORBIS sample with an unknown column and a row whose age comes from the
   date of birth; case numbers, names, dates of birth and the unknown column must not reach the file.
 - Real exports are never used in tests or committed.
