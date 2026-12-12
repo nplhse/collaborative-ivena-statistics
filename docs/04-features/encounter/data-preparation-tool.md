@@ -135,9 +135,12 @@ folder. Format (JSON):
 ```
 
 The tool recomputes the check value on load and rejects a file whose value does not match. The check
-value goes into the manifest (`key_check`); the key itself never leaves the computer. "Remember on
+value goes into the manifest (`key_check`); the key itself never leaves the computer. A result is tied to the key it was
+built with: loading another key discards it and checks again, and the tool never saves a result with the check
+value of another key (#2467). "Remember on
 this computer" stores the key file in IndexedDB (database `encounter-data-prep`); this is convenience
-only, browsers may clear it, and the file stays the source of truth. "Forget key" deletes the entry.
+only, browsers may clear it, and the file stays the source of truth. The box can be ticked before or after the
+key file is loaded or created. "Forget key" deletes the entry.
 
 ## Local map (private, per hospital)
 

@@ -5269,6 +5269,14 @@
         <source>encounter.data_prep.changelog.1_6_0.texts</source>
         <target>Jeder Schritt sagt, wozu er dient und was Sie dafür brauchen; Fehlermeldungen sagen, was als Nächstes zu tun ist. Die lokale Zuordnung heißt überall „Zuordnungen“. Die Landingpage zeigt dieselben Schritte und Nummern wie das Tool.</target>
       </trans-unit>
+      <trans-unit id="EncEC4075DB" resname="encounter.data_prep.changelog.1_6_0.key_change">
+        <source>encounter.data_prep.changelog.1_6_0.key_change</source>
+        <target>Wird nach der Prüfung ein anderer Schlüssel geladen, verwirft das Tool das Ergebnis und prüft erneut; zuvor konnte die Datei mit den Pseudonymen des vorherigen Schlüssels gespeichert werden.</target>
+      </trans-unit>
+      <trans-unit id="Enc8F519C2C" resname="encounter.data_prep.changelog.1_6_0.remember_before_load">
+        <source>encounter.data_prep.changelog.1_6_0.remember_before_load</source>
+        <target>„Auf diesem Rechner merken“ wirkt auch, wenn es vor dem Laden oder Erstellen der Schlüsseldatei angehakt wird.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

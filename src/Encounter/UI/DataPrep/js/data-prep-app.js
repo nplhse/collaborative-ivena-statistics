@@ -33,6 +33,8 @@
         localMapData: null,
         localMapName: null,
         mapDirty: false,
+        // Check value of the key the current result was built with: a result of another key is never saved.
+        resultKeyCheck: null,
         // Guide (#2467): the key came from browser storage, file name and state of the export and run.
         keyRemembered: false,
         restoring: true,
@@ -291,9 +293,17 @@
             `${remembered ? t('keyRemembered') : t('keyLoaded')}: ${label} (${state.key.created}), ${t('keyCheck')} ${state.key.check.slice(0, 12)}…`,
             'success',
         );
-        $('key-remember').checked = remembered;
-        show('key-forget', remembered);
+        // A remembered key ticks the box; a loaded or created key leaves it as the user set it, so that
+        // ticking it before loading remembers the key (onKeyFile, onGenerateKey).
+        if (remembered) {
+            $('key-remember').checked = true;
+            show('key-forget', true);
+        }
         state.keyRemembered = remembered;
+        // A result built with another key has other pseudonyms: discard it and check again.
+        if (state.result !== null && state.resultKeyCheck !== state.key.check) {
+            invalidateResult();
+        }
         refresh();
         await runWhenReady();
     }
@@ -313,6 +323,14 @@
         );
         await useKey(file);
         status('key-status', `${t('keyGenerated')} ${$('key-status').textContent}`, 'success');
+        await rememberIfChecked();
+    }
+
+    /** Stores the loaded key when "Remember on this computer" is ticked. */
+    async function rememberIfChecked() {
+        if ($('key-remember').checked && state.key && (await rememberKey(state.key.file))) {
+            show('key-forget', true);
+        }
     }
 
     async function onKeyFile(event) {
@@ -321,9 +339,7 @@
             return;
         }
         await useKey(prep.decodeBytes(file.bytes).text);
-        if ($('key-remember').checked && state.key) {
-            await rememberKey(state.key.file);
-        }
+        await rememberIfChecked();
     }
 
     async function onRememberChange(event) {
@@ -749,6 +765,7 @@
 
     function invalidateResult() {
         state.result = null;
+        state.resultKeyCheck = null;
         state.saved = false;
         state.runFailed = false;
         $('content-ack').checked = false;
@@ -769,14 +786,16 @@
         state.runFailed = false;
         refresh();
         status('run-status', t('running'), 'info');
+        const key = state.key;
         try {
             state.result = await prep.transform(state.table, {
                 profile: state.profile,
                 schema: schemaFor(state.profile),
-                key: state.key,
+                key,
                 localMap: state.localMap ?? prep.emptyLocalMap(),
                 catalogs: state.catalogs,
             });
+            state.resultKeyCheck = key.check;
             status('run-status', '', 'info');
             renderResult(state.result);
         } catch (error) {
@@ -959,6 +978,7 @@
         return (
             canRun() &&
             state.result !== null &&
+            state.resultKeyCheck === state.key.check &&
             state.result.rows.length > 0 &&
             (state.result.content.passed || $('content-ack').checked)
         );
