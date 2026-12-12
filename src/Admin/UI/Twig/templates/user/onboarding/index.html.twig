@@ -1,0 +1,219 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{# Onboarding overview (#2476): participant onboarding and the "What's new for you" card per release. #}
+
+{% block content_title %}{{ 'onboarding_overview.title'|trans({}, 'admin') }}{% endblock %}
+
+{% macro percent(value) %}
+    {%- if value is null -%}–{%- else -%}{{ value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} %{%- endif -%}
+{% endmacro %}
+
+{% macro bar(count, total, testid) %}
+    {% set width = total > 0 ? (count * 100 / total)|round(1) : 0 %}
+    <div class="progress" style="height: .75rem;" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ count }}" data-testid="{{ testid }}">
+        <div class="progress-bar" style="width: {{ width }}%;"></div>
+    </div>
+{% endmacro %}
+
+{% block main %}
+    {% set base_query = {status: status ? status.value : null, sort: sort, direction: descending ? 'desc' : 'asc', release: whats_new ? whats_new.releaseKey : null}|filter(value => value is not null) %}
+    {% set total = participants.participantCount %}
+
+    <section class="mb-5" data-testid="onboarding-overview-participants">
+        <h2 class="h4 mb-1">{{ 'onboarding_overview.participants.title'|trans({}, 'admin') }}</h2>
+        <p class="text-secondary small">{{ 'onboarding_overview.participants.intro'|trans({count: total, steps: participants.steps|length}, 'admin') }}</p>
+
+        <div class="row">
+            {% set icons = {completed: 'fas fa-flag-checkered', in_progress: 'fas fa-person-walking', not_started: 'fas fa-hourglass-start'} %}
+            {% for card_status in statuses %}
+                {{ include('@Admin/dashboard/_kpi_card.html.twig', {
+                    key: 'onboarding_' ~ card_status.value,
+                    label: ('onboarding_overview.kpi.' ~ card_status.value)|trans({}, 'admin'),
+                    icon: icons[card_status.value],
+                    value: participants.count(card_status),
+                    is_percent: false,
+                    detail: 'onboarding_overview.kpi.of_participants'|trans({total: total, percent: _self.percent(participants.percent(card_status))}, 'admin'),
+                    change: null,
+                    url: path('app_admin_dashboard_users_onboarding_index', base_query|merge({status: card_status.value})),
+                }) }}
+            {% endfor %}
+        </div>
+
+        <div class="card mb-4" data-testid="onboarding-overview-funnel">
+            <div class="card-header">{{ 'onboarding_overview.funnel.title'|trans({}, 'admin') }}</div>
+            <div class="card-body">
+                {% for step in participants.steps %}
+                    {% set done = participants.completedForStep(step) %}
+                    <div class="row align-items-center g-2 mb-2" data-onboarding-step="{{ step.value }}">
+                        <div class="col-md-4 small">{{ step.position }}. {{ ('onboarding.steps.' ~ step.value ~ '.title')|trans({}, 'onboarding') }}</div>
+                        <div class="col-md-6">{{ _self.bar(done, total, 'onboarding-step-bar-' ~ step.value) }}</div>
+                        <div class="col-md-2 small text-md-end" data-onboarding-step-count>{{ 'onboarding_overview.funnel.count'|trans({count: done, total: total, percent: _self.percent(total > 0 ? done * 100 / total : null)}, 'admin') }}</div>
+                    </div>
+                {% endfor %}
+                <p class="text-secondary small mb-0 mt-3">{{ 'onboarding_overview.funnel.footnote'|trans({}, 'admin') }}</p>
+            </div>
+        </div>
+
+        <div class="card" data-testid="onboarding-overview-table">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>{{ 'onboarding_overview.table.title'|trans({}, 'admin') }}</span>
+                <div class="btn-group" role="group" aria-label="{{ 'onboarding_overview.filter.label'|trans({}, 'admin') }}">
+                    <twig:ea:Button htmlElement="a"
+                                    href="{{ path('app_admin_dashboard_users_onboarding_index', base_query|filter((value, key) => key != 'status')) }}"
+                                    color="{{ status is null ? 'primary' : 'default' }}"
+                                    size="sm"
+                                    aria-current="{{ status is null ? 'true' : 'false' }}">{{ 'onboarding_overview.filter.all'|trans({}, 'admin') }}</twig:ea:Button>
+                    {% for option in statuses %}
+                        <twig:ea:Button htmlElement="a"
+                                        href="{{ path('app_admin_dashboard_users_onboarding_index', base_query|merge({status: option.value})) }}"
+                                        color="{{ option == status ? 'primary' : 'default' }}"
+                                        size="sm"
+                                        aria-current="{{ option == status ? 'true' : 'false' }}">{{ ('onboarding_overview.kpi.' ~ option.value)|trans({}, 'admin') }}</twig:ea:Button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if rows is empty %}
+                <div class="card-body text-secondary">{{ 'onboarding_overview.table.empty'|trans({}, 'admin') }}</div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                {% for column in ['name', 'registered', 'progress'] %}
+                                    {{ _self.sort_header(column, sort, descending, base_query) }}
+                                {% endfor %}
+                                <th>{{ 'onboarding_overview.table.current_step'|trans({}, 'admin') }}</th>
+                                {{ _self.sort_header('last_activity', sort, descending, base_query) }}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr data-onboarding-participant="{{ row.userId }}" data-onboarding-status="{{ row.status.value }}">
+                                    <th scope="row" class="fw-normal">
+                                        <a href="{{ ea_url().unsetAll().setController('App\\Admin\\UI\\Http\\Controller\\User\\UserCrudController').setAction('detail').setEntityId(row.userId) }}">{{ row.name }}</a>
+                                        {% if row.displayName is not null %}<div class="small text-secondary">{{ row.username }}</div>{% endif %}
+                                    </th>
+                                    <td class="text-nowrap">{{ row.registeredAt|date('d.m.Y') }}</td>
+                                    <td style="min-width: 10rem;">
+                                        <div class="small" data-onboarding-progress>{{ row.completedSteps }}/{{ row.totalSteps }}</div>
+                                        {{ _self.bar(row.completedSteps, row.totalSteps, 'onboarding-progress-' ~ row.userId) }}
+                                    </td>
+                                    <td data-onboarding-current-step>
+                                        {% if row.currentStep is null %}
+                                            <span class="text-success">{{ 'onboarding_overview.table.all_done'|trans({}, 'admin') }}</span>
+                                        {% else %}
+                                            {{ row.currentStep.position }}. {{ ('onboarding.steps.' ~ row.currentStep.value ~ '.title')|trans({}, 'onboarding') }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-nowrap">{{ row.lastActivityAt ? row.lastActivityAt|date('d.m.Y H:i') : '–' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section data-testid="onboarding-overview-whats-new">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <h2 class="h4 m-0">{{ 'onboarding_overview.whats_new.title'|trans({}, 'admin') }}</h2>
+            {% if releases is not empty %}
+                <div class="btn-group" role="group" aria-label="{{ 'onboarding_overview.whats_new.release'|trans({}, 'admin') }}">
+                    {% for release in releases %}
+                        <twig:ea:Button htmlElement="a"
+                                        href="{{ path('app_admin_dashboard_users_onboarding_index', base_query|merge({release: release.releaseKey})) }}"
+                                        color="{{ whats_new and release.releaseKey == whats_new.releaseKey ? 'primary' : 'default' }}"
+                                        size="sm"
+                                        aria-current="{{ whats_new and release.releaseKey == whats_new.releaseKey ? 'true' : 'false' }}">{{ release.releaseKey }}</twig:ea:Button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        {% if whats_new is null %}
+            <p class="text-secondary">{{ 'onboarding_overview.whats_new.empty'|trans({}, 'admin') }}</p>
+        {% else %}
+            <p class="text-secondary small">{{ 'onboarding_overview.whats_new.intro'|trans({release: whats_new.releaseKey, installed: whats_new.installedAt|date('d.m.Y')}, 'admin') }}</p>
+            <div class="row">
+                {{ include('@Admin/dashboard/_kpi_card.html.twig', {
+                    key: 'whats_new_reached',
+                    label: 'onboarding_overview.whats_new.kpi.reached'|trans({}, 'admin'),
+                    icon: 'fas fa-bullhorn',
+                    value: whats_new.reached,
+                    is_percent: false,
+                    detail: 'onboarding_overview.whats_new.kpi.reached_detail'|trans({}, 'admin'),
+                    change: null,
+                    url: null,
+                }) }}
+                {{ include('@Admin/dashboard/_kpi_card.html.twig', {
+                    key: 'whats_new_opened',
+                    label: 'onboarding_overview.whats_new.kpi.opened'|trans({}, 'admin'),
+                    icon: 'fas fa-arrow-pointer',
+                    value: whats_new.openedAny,
+                    is_percent: false,
+                    detail: whats_new.openedAny is null
+                        ? 'onboarding_overview.whats_new.not_recorded'|trans({}, 'admin')
+                        : 'onboarding_overview.whats_new.kpi.of_reached'|trans({percent: _self.percent(whats_new.percentOfReached(whats_new.openedAny))}, 'admin'),
+                    change: null,
+                    url: null,
+                }) }}
+                {{ include('@Admin/dashboard/_kpi_card.html.twig', {
+                    key: 'whats_new_hidden',
+                    label: 'onboarding_overview.whats_new.kpi.hidden'|trans({}, 'admin'),
+                    icon: 'fas fa-eye-slash',
+                    value: whats_new.dismissed,
+                    is_percent: false,
+                    detail: 'onboarding_overview.whats_new.kpi.of_reached'|trans({percent: _self.percent(whats_new.percentOfReached(whats_new.dismissed))}, 'admin'),
+                    change: null,
+                    url: null,
+                }) }}
+            </div>
+
+            <div class="card" data-testid="onboarding-overview-whats-new-items">
+                <div class="card-header">{{ 'onboarding_overview.whats_new.items.title'|trans({}, 'admin') }}</div>
+                <div class="table-responsive">
+                    <table class="table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>{{ 'onboarding_overview.whats_new.items.item'|trans({}, 'admin') }}</th>
+                                <th class="text-end">{{ 'onboarding_overview.whats_new.items.applies'|trans({}, 'admin') }}</th>
+                                <th style="min-width: 14rem;">{{ 'onboarding_overview.whats_new.items.opened'|trans({}, 'admin') }}</th>
+                                <th class="text-end">{{ 'onboarding_overview.whats_new.items.done'|trans({}, 'admin') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in whats_new.items %}
+                                <tr data-whats-new-item="{{ item.key.value }}">
+                                    <th scope="row" class="fw-normal">{{ ('onboarding_overview.whats_new.item.' ~ item.key.value)|trans({}, 'admin') }}</th>
+                                    <td class="text-end" data-whats-new-applies>{{ item.applies }}</td>
+                                    <td data-whats-new-opened>
+                                        {% if item.opened is null %}
+                                            <span class="text-secondary">{{ 'onboarding_overview.whats_new.not_recorded'|trans({}, 'admin') }}</span>
+                                        {% else %}
+                                            <div class="small">{{ 'onboarding_overview.funnel.count'|trans({count: item.opened, total: item.applies, percent: _self.percent(item.applies > 0 ? item.opened * 100 / item.applies : null)}, 'admin') }}</div>
+                                            {{ _self.bar(item.opened, item.applies, 'whats-new-bar-' ~ item.key.value) }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end" data-whats-new-done>{{ item.done ?? '–' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="text-secondary small mt-2">{{ 'onboarding_overview.whats_new.footnote'|trans({}, 'admin') }}</p>
+        {% endif %}
+    </section>
+{% endblock %}
+
+{% macro sort_header(column, sort, descending, base_query) %}
+    {% set active = column == sort %}
+    {% set next_direction = active and descending ? 'asc' : 'desc' %}
+    <th{% if active %} aria-sort="{{ descending ? 'descending' : 'ascending' }}"{% endif %}>
+        <a class="text-reset text-decoration-none" href="{{ path('app_admin_dashboard_users_onboarding_index', base_query|merge({sort: column, direction: next_direction})) }}" data-onboarding-sort="{{ column }}">
+            {{ ('onboarding_overview.table.' ~ column)|trans({}, 'admin') }}
+            {% if active %}<i class="fas fa-sort-{{ descending ? 'down' : 'up' }}" aria-hidden="true"></i>{% endif %}
+        </a>
+    </th>
+{% endmacro %}

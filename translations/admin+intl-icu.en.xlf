@@ -93,9 +93,9 @@
         <source>menu.users.hospital_access</source>
         <target>Hospital Access</target>
       </trans-unit>
-      <trans-unit id="menuUsersOnboardingSteps" resname="menu.users.onboarding_steps">
-        <source>menu.users.onboarding_steps</source>
-        <target>Onboarding steps</target>
+      <trans-unit id="menuUsersOnboarding" resname="menu.users.onboarding">
+        <source>menu.users.onboarding</source>
+        <target>Onboarding</target>
       </trans-unit>
       <trans-unit id="menuFeedback" resname="menu.feedback">
         <source>menu.feedback</source>
@@ -2789,14 +2789,6 @@
         <source>admin.user.field.password_help</source>
         <target>On edit leave empty to keep the current password.</target>
       </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepFieldStep" resname="admin.user_onboarding_step.field.step">
-        <source>admin.user_onboarding_step.field.step</source>
-        <target>Step</target>
-      </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepFieldCompletedAt" resname="admin.user_onboarding_step.field.completed_at">
-        <source>admin.user_onboarding_step.field.completed_at</source>
-        <target>Completed at</target>
-      </trans-unit>
       <trans-unit id="admCrudSavedExplorerViewFieldConfigJson" resname="admin.saved_explorer_view.field.config_json">
         <source>admin.saved_explorer_view.field.config_json</source>
         <target>Config JSON</target>
@@ -2844,14 +2836,6 @@
       <trans-unit id="admCrudUserEntityPlural" resname="admin.user.entity.plural">
         <source>admin.user.entity.plural</source>
         <target>Users</target>
-      </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepEntitySingular" resname="admin.user_onboarding_step.entity.singular">
-        <source>admin.user_onboarding_step.entity.singular</source>
-        <target>User onboarding step</target>
-      </trans-unit>
-      <trans-unit id="admCrudUserOnboardingStepEntityPlural" resname="admin.user_onboarding_step.entity.plural">
-        <source>admin.user_onboarding_step.entity.plural</source>
-        <target>User onboarding steps</target>
       </trans-unit>
       <trans-unit id="admCrudSavedExplorerViewEntitySingular" resname="admin.saved_explorer_view.entity.singular">
         <source>admin.saved_explorer_view.entity.singular</source>
@@ -4140,6 +4124,174 @@
       <trans-unit id="adminRedaction04" resname="flash.admin.blog_comment.redacted">
         <source>flash.admin.blog_comment.redacted</source>
         <target>The comment was redacted.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview01" resname="onboarding_overview.title">
+        <source>onboarding_overview.title</source>
+        <target>Onboarding</target>
+      </trans-unit>
+      <trans-unit id="onbOverview02" resname="onboarding_overview.participants.title">
+        <source>onboarding_overview.participants.title</source>
+        <target>Participant onboarding</target>
+      </trans-unit>
+      <trans-unit id="onbOverview03" resname="onboarding_overview.participants.intro">
+        <source>onboarding_overview.participants.intro</source>
+        <target>{count, plural, one {# participant} other {# participants}} with {steps} steps each, counted like the dashboard card: the participant role through the role hierarchy (administrators too), step 1 done through clinic access. Removed accounts are not counted.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview04" resname="onboarding_overview.kpi.completed">
+        <source>onboarding_overview.kpi.completed</source>
+        <target>Completed</target>
+      </trans-unit>
+      <trans-unit id="onbOverview05" resname="onboarding_overview.kpi.in_progress">
+        <source>onboarding_overview.kpi.in_progress</source>
+        <target>In progress</target>
+      </trans-unit>
+      <trans-unit id="onbOverview06" resname="onboarding_overview.kpi.not_started">
+        <source>onboarding_overview.kpi.not_started</source>
+        <target>Not started</target>
+      </trans-unit>
+      <trans-unit id="onbOverview07" resname="onboarding_overview.kpi.of_participants">
+        <source>onboarding_overview.kpi.of_participants</source>
+        <target>of {total} participants · {percent}</target>
+      </trans-unit>
+      <trans-unit id="onbOverview08" resname="onboarding_overview.funnel.title">
+        <source>onboarding_overview.funnel.title</source>
+        <target>Participants per completed step</target>
+      </trans-unit>
+      <trans-unit id="onbOverview09" resname="onboarding_overview.funnel.count">
+        <source>onboarding_overview.funnel.count</source>
+        <target>{count} of {total} · {percent}</target>
+      </trans-unit>
+      <trans-unit id="onbOverview10" resname="onboarding_overview.funnel.footnote">
+        <source>onboarding_overview.funnel.footnote</source>
+        <target>A step counts when the participant has done it, also when an earlier step is open again (for example after the clinic access was removed).</target>
+      </trans-unit>
+      <trans-unit id="onbOverview11" resname="onboarding_overview.filter.label">
+        <source>onboarding_overview.filter.label</source>
+        <target>Filter by status</target>
+      </trans-unit>
+      <trans-unit id="onbOverview12" resname="onboarding_overview.filter.all">
+        <source>onboarding_overview.filter.all</source>
+        <target>All</target>
+      </trans-unit>
+      <trans-unit id="onbOverview13" resname="onboarding_overview.table.title">
+        <source>onboarding_overview.table.title</source>
+        <target>Participants</target>
+      </trans-unit>
+      <trans-unit id="onbOverview14" resname="onboarding_overview.table.empty">
+        <source>onboarding_overview.table.empty</source>
+        <target>No participants with this status.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview15" resname="onboarding_overview.table.name">
+        <source>onboarding_overview.table.name</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="onbOverview16" resname="onboarding_overview.table.registered">
+        <source>onboarding_overview.table.registered</source>
+        <target>Registered</target>
+      </trans-unit>
+      <trans-unit id="onbOverview17" resname="onboarding_overview.table.progress">
+        <source>onboarding_overview.table.progress</source>
+        <target>Progress</target>
+      </trans-unit>
+      <trans-unit id="onbOverview18" resname="onboarding_overview.table.current_step">
+        <source>onboarding_overview.table.current_step</source>
+        <target>Current step</target>
+      </trans-unit>
+      <trans-unit id="onbOverview19" resname="onboarding_overview.table.last_activity">
+        <source>onboarding_overview.table.last_activity</source>
+        <target>Last activity</target>
+      </trans-unit>
+      <trans-unit id="onbOverview20" resname="onboarding_overview.table.all_done">
+        <source>onboarding_overview.table.all_done</source>
+        <target>All steps done</target>
+      </trans-unit>
+      <trans-unit id="onbOverview21" resname="onboarding_overview.whats_new.title">
+        <source>onboarding_overview.whats_new.title</source>
+        <target>What's new for you</target>
+      </trans-unit>
+      <trans-unit id="onbOverview22" resname="onboarding_overview.whats_new.release">
+        <source>onboarding_overview.whats_new.release</source>
+        <target>Release</target>
+      </trans-unit>
+      <trans-unit id="onbOverview23" resname="onboarding_overview.whats_new.empty">
+        <source>onboarding_overview.whats_new.empty</source>
+        <target>No release of the What's new card is installed.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview24" resname="onboarding_overview.whats_new.intro">
+        <source>onboarding_overview.whats_new.intro</source>
+        <target>Release {release}, installed on {installed}. The card is meant for accounts created before that.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview25" resname="onboarding_overview.whats_new.kpi.reached">
+        <source>onboarding_overview.whats_new.kpi.reached</source>
+        <target>Reached</target>
+      </trans-unit>
+      <trans-unit id="onbOverview26" resname="onboarding_overview.whats_new.kpi.reached_detail">
+        <source>onboarding_overview.whats_new.kpi.reached_detail</source>
+        <target>accounts the card applies to</target>
+      </trans-unit>
+      <trans-unit id="onbOverview27" resname="onboarding_overview.whats_new.kpi.opened">
+        <source>onboarding_overview.whats_new.kpi.opened</source>
+        <target>At least one item opened</target>
+      </trans-unit>
+      <trans-unit id="onbOverview28" resname="onboarding_overview.whats_new.kpi.hidden">
+        <source>onboarding_overview.whats_new.kpi.hidden</source>
+        <target>Card hidden</target>
+      </trans-unit>
+      <trans-unit id="onbOverview29" resname="onboarding_overview.whats_new.kpi.of_reached">
+        <source>onboarding_overview.whats_new.kpi.of_reached</source>
+        <target>{percent} of reached</target>
+      </trans-unit>
+      <trans-unit id="onbOverview30" resname="onboarding_overview.whats_new.not_recorded">
+        <source>onboarding_overview.whats_new.not_recorded</source>
+        <target>not recorded</target>
+      </trans-unit>
+      <trans-unit id="onbOverview31" resname="onboarding_overview.whats_new.items.title">
+        <source>onboarding_overview.whats_new.items.title</source>
+        <target>Items</target>
+      </trans-unit>
+      <trans-unit id="onbOverview32" resname="onboarding_overview.whats_new.items.item">
+        <source>onboarding_overview.whats_new.items.item</source>
+        <target>Item</target>
+      </trans-unit>
+      <trans-unit id="onbOverview33" resname="onboarding_overview.whats_new.items.applies">
+        <source>onboarding_overview.whats_new.items.applies</source>
+        <target>Applies to</target>
+      </trans-unit>
+      <trans-unit id="onbOverview34" resname="onboarding_overview.whats_new.items.opened">
+        <source>onboarding_overview.whats_new.items.opened</source>
+        <target>Opened</target>
+      </trans-unit>
+      <trans-unit id="onbOverview35" resname="onboarding_overview.whats_new.items.done">
+        <source>onboarding_overview.whats_new.items.done</source>
+        <target>Done (account)</target>
+      </trans-unit>
+      <trans-unit id="onbOverview36" resname="onboarding_overview.whats_new.footnote">
+        <source>onboarding_overview.whats_new.footnote</source>
+        <target>Opened: users who used the item's button, counted once. Done (account): what the account shows, for example a display name or two-factor sign-in; – where the account cannot tell. Clicks are recorded since v0.4-beta.</target>
+      </trans-unit>
+      <trans-unit id="onbOverview37" resname="onboarding_overview.whats_new.item.display_name">
+        <source>onboarding_overview.whats_new.item.display_name</source>
+        <target>Display name</target>
+      </trans-unit>
+      <trans-unit id="onbOverview38" resname="onboarding_overview.whats_new.item.my_hospitals">
+        <source>onboarding_overview.whats_new.item.my_hospitals</source>
+        <target>My Hospitals</target>
+      </trans-unit>
+      <trans-unit id="onbOverview39" resname="onboarding_overview.whats_new.item.allocation_export">
+        <source>onboarding_overview.whats_new.item.allocation_export</source>
+        <target>Export in Tools</target>
+      </trans-unit>
+      <trans-unit id="onbOverview40" resname="onboarding_overview.whats_new.item.help_glossary">
+        <source>onboarding_overview.whats_new.item.help_glossary</source>
+        <target>Glossary and data catalog</target>
+      </trans-unit>
+      <trans-unit id="onbOverview41" resname="onboarding_overview.whats_new.item.two_factor">
+        <source>onboarding_overview.whats_new.item.two_factor</source>
+        <target>Two-factor sign-in</target>
+      </trans-unit>
+      <trans-unit id="onbOverview42" resname="onboarding_overview.whats_new.item.settings_overview">
+        <source>onboarding_overview.whats_new.item.settings_overview</source>
+        <target>Settings overview</target>
       </trans-unit>
     </body>
   </file>

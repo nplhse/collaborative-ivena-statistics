@@ -36,7 +36,6 @@ use App\Admin\UI\Http\Controller\JobRun\JobRunCrudController;
 use App\Admin\UI\Http\Controller\MciCase\MciCaseCrudController;
 use App\Admin\UI\Http\Controller\Media\MediaCrudController;
 use App\Admin\UI\Http\Controller\Occasion\OccasionCrudController;
-use App\Admin\UI\Http\Controller\Onboarding\UserOnboardingStepCrudController;
 use App\Admin\UI\Http\Controller\Page\HelpArticleCrudController;
 use App\Admin\UI\Http\Controller\Page\PageCrudController;
 use App\Admin\UI\Http\Controller\Page\PageTranslationCrudController;
@@ -313,7 +312,8 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(UserCrudController::class, new TranslatableMessage('menu.users.accounts', domain: 'admin'), 'fas fa-user'),
             $assignmentRequestMenu,
             MenuItem::linkTo(HospitalAccessGrantCrudController::class, new TranslatableMessage('menu.users.hospital_access', domain: 'admin'), 'fas fa-key'),
-            MenuItem::linkTo(UserOnboardingStepCrudController::class, new TranslatableMessage('menu.users.onboarding_steps', domain: 'admin'), 'fas fa-shoe-prints'),
+            // Onboarding overview (#2476): participant onboarding and the "What's new for you" card per release.
+            MenuItem::linkToRoute(new TranslatableMessage('menu.users.onboarding', domain: 'admin'), 'fas fa-shoe-prints', 'app_admin_dashboard_users_onboarding_index'),
         ]);
 
         $openFeedbackCount = $this->feedbackRepository->countOpen();

@@ -14,10 +14,14 @@
                     <li class="p-3{% if not loop.last %} border-bottom{% endif %}" data-testid="whats-new-item-{{ item.key.value }}">
                         <div class="fw-medium mb-1">{{ item.title|trans }}</div>
                         <p class="text-secondary small mb-2">{{ item.description|trans }}</p>
-                        <a href="{{ item.actionUrl }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
-                            {{ item.actionLabel|trans }}
-                            <twig:ux:icon name="tabler:arrow-right" style="height: 1.1em;" />
-                        </a>
+                        {# The action records that the item was opened (#2476) and forwards to the item's page. #}
+                        <form method="post" action="{{ path('app_whats_new_item_open', {releaseKey: whatsNewCard.releaseKey, itemKey: item.key.value}) }}" class="mb-0">
+                            <input type="hidden" name="_token" value="{{ csrf_token('whats_new_open_' ~ whatsNewCard.releaseKey ~ '_' ~ item.key.value) }}">
+                            <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" data-testid="whats-new-open-{{ item.key.value }}">
+                                {{ item.actionLabel|trans }}
+                                <twig:ux:icon name="tabler:arrow-right" style="height: 1.1em;" />
+                            </button>
+                        </form>
                     </li>
                 {% endfor %}
             </ul>

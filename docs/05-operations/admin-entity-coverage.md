@@ -18,7 +18,7 @@ Legend: **Full** = create/edit/delete; **Read** = index/detail only; **—** = n
 | ImportBatchRunItem | `ImportBatchRunItemCrudController` | Read | |
 | MonthlyReminderDispatch | `MonthlyReminderDispatchCrudController` | Read | recipient and delivery on detail; send reminder from index/detail |
 | SavedExplorerView | `SavedExplorerViewCrudController` | Read | timestamps and config JSON on detail |
-| UserOnboardingStep | `UserOnboardingStepCrudController` | Read | three-column index; no fieldsets |
+| UserOnboardingStep, UserWhatsNewItemClick | — | — | no CRUD; summarised on the page *Users → Onboarding* ([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md), #2476) |
 
 ## Reference data (full CRUD)
 
