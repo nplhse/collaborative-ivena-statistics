@@ -223,11 +223,11 @@
       </trans-unit>
       <trans-unit id="WhatsNewEnV0404" resname="whats_new.items.personal_data.title">
         <source>whats_new.items.personal_data.title</source>
-        <target>More privacy in your account</target>
+        <target>More transparency about your data</target>
       </trans-unit>
       <trans-unit id="WhatsNewEnV0405" resname="whats_new.items.personal_data.description">
         <source>whats_new.items.personal_data.description</source>
-        <target>Under Settings → Privacy you now see which personal data the platform stores about you, what it is used for, and you can download it.</target>
+        <target>See in your account which data the platform stores about you, and download it.</target>
       </trans-unit>
       <trans-unit id="WhatsNewEnV0406" resname="whats_new.items.personal_data.action">
         <source>whats_new.items.personal_data.action</source>
