@@ -168,7 +168,7 @@ final class DataPrepGuideControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/tools/data-prep/local-map');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Local map', trim($crawler->filter('.breadcrumb-item.active')->text()));
+        self::assertSame('Mappings', trim($crawler->filter('.breadcrumb-item.active')->text()));
         self::assertSame('/tools/data-prep/local-map-template.json', $crawler->filter('[data-test="data-prep-local-map-template"]')->attr('href'));
         self::assertSame(
             ['Innere Medizin', 'Unfallchirurgie'],
