@@ -15,6 +15,7 @@ use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -183,6 +184,55 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
             [WhatsNewItemKey::DisplayName, WhatsNewItemKey::SettingsOverview],
             $this->itemKeys($this->service()->buildCardForUser($user)->items ?? []),
         );
+    }
+
+    public function testOpeningAnItemIsRecordedOnceAndReturnsItsPage(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00');
+
+        self::assertSame('/settings', $this->service()->open($user, 'v0.3', 'settings_overview'));
+        self::mockTime('2026-11-23 09:00:00');
+        self::assertSame('/settings', $this->service()->open($user, 'v0.3', 'settings_overview'));
+
+        $rows = self::getContainer()->get(Connection::class)->fetchAllAssociative(
+            'SELECT release_key, item_key, clicked_at FROM user_whats_new_item_click WHERE user_id = ?',
+            [$user->getId()],
+        );
+        self::assertSame([['release_key' => 'v0.3', 'item_key' => 'settings_overview', 'clicked_at' => '2026-11-22 10:00:00']], $rows);
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function itemsThatCannotBeOpened(): iterable
+    {
+        yield 'unknown item' => ['2026-01-01 00:00:00', 'v0.3', 'unknown'];
+        yield 'unknown release' => ['2026-01-01 00:00:00', 'v9.9', 'settings_overview'];
+        yield 'item that does not apply' => ['2026-01-01 00:00:00', 'v0.3', 'my_hospitals'];
+        yield 'account created after the release' => ['2026-11-15 08:00:00', 'v0.3', 'settings_overview'];
+    }
+
+    #[DataProvider('itemsThatCannotBeOpened')]
+    public function testOnlyItemsOfTheUsersCardCanBeOpened(string $createdAt, string $releaseKey, string $itemKey): void
+    {
+        $user = $this->userCreatedAt($createdAt);
+
+        try {
+            $this->service()->open($user, $releaseKey, $itemKey);
+            self::fail('The item must not open.');
+        } catch (NotFoundHttpException) {
+        }
+
+        self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM user_whats_new_item_click WHERE user_id = ?', [$user->getId()]));
+    }
+
+    public function testAppliesAndDoneFollowTheAccount(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00', ['displayName' => 'Erika']);
+
+        self::assertTrue($this->service()->appliesTo($user, WhatsNewItemKey::TwoFactor));
+        self::assertFalse($this->service()->isDone($user, WhatsNewItemKey::TwoFactor));
+        self::assertTrue($this->service()->isDone($user, WhatsNewItemKey::DisplayName));
+        self::assertNull($this->service()->isDone($user, WhatsNewItemKey::SettingsOverview));
+        self::assertFalse($this->service()->appliesTo($user, WhatsNewItemKey::MyHospitals));
     }
 
     private function service(): WhatsNewService
