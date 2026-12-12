@@ -17,7 +17,7 @@ Existing installations: no extra steps, see the [upgrade guide](docs/05-operatio
 
 ### Dependencies
 
-- **deps:** Update nelmio/security-bundle to 3.9.1 for the security advisories of 2026-12-08
+- **deps:** Update nelmio/security-bundle to 3.9.1 for the security advisories of 2026-12-08 ([#2472](https://github.com/nplhse/collaborative-ivena-statistics/pull/2472))
 
 ## [0.3.4-beta] - 2026-12-07
 
