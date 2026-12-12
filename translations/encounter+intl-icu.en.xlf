@@ -159,7 +159,7 @@
       </trans-unit>
       <trans-unit id="EncEDF782B1" resname="encounter.data_prep.tool.key_title">
         <source>encounter.data_prep.tool.key_title</source>
-        <target>Key file</target>
+        <target>Key</target>
       </trans-unit>
       <trans-unit id="Enc1AAA1FB7" resname="encounter.data_prep.tool.key_hint">
         <source>encounter.data_prep.tool.key_hint</source>
@@ -199,7 +199,7 @@
       </trans-unit>
       <trans-unit id="Enc78CFAA47" resname="encounter.data_prep.tool.map_title">
         <source>encounter.data_prep.tool.map_title</source>
-        <target>Local map (optional)</target>
+        <target>Mappings</target>
       </trans-unit>
       <trans-unit id="EncFC392063" resname="encounter.data_prep.tool.map_hint">
         <source>encounter.data_prep.tool.map_hint</source>
@@ -211,7 +211,7 @@
       </trans-unit>
       <trans-unit id="Enc5A8F287B" resname="encounter.data_prep.tool.source_title">
         <source>encounter.data_prep.tool.source_title</source>
-        <target>Export file</target>
+        <target>Export</target>
       </trans-unit>
       <trans-unit id="EncAE53E045" resname="encounter.data_prep.tool.source_hint">
         <source>encounter.data_prep.tool.source_hint</source>
@@ -223,15 +223,15 @@
       </trans-unit>
       <trans-unit id="Enc71179F78" resname="encounter.data_prep.tool.run_title">
         <source>encounter.data_prep.tool.run_title</source>
-        <target>Prepare</target>
+        <target>Check</target>
       </trans-unit>
       <trans-unit id="EncAE4C87F6" resname="encounter.data_prep.tool.run_hint">
         <source>encounter.data_prep.tool.run_hint</source>
-        <target>Check the report and the content check before saving.</target>
+        <target>The tool checks the export as soon as key and export are loaded. Check the report and the content check before saving.</target>
       </trans-unit>
       <trans-unit id="EncD99B43A5" resname="encounter.data_prep.tool.run">
         <source>encounter.data_prep.tool.run</source>
-        <target>Prepare data</target>
+        <target>Check again</target>
       </trans-unit>
       <trans-unit id="Enc852F18E4" resname="encounter.data_prep.tool.content_title">
         <source>encounter.data_prep.tool.content_title</source>
@@ -4792,6 +4792,266 @@
       <trans-unit id="EncA673C523" resname="encounter.carry_over.ed_visit_counts">
         <source>encounter.carry_over.ed_visit_counts</source>
         <target>{replaced, plural, one {# visit with changed times kept its case} other {# visits with changed times kept their case}}: {restored, plural, one {# confirmed link} other {# confirmed links}} offered again for review, {dropped, plural, one {# decision} other {# decisions}} dropped. {ambiguous, plural, one {# visit was ambiguous and got a new case.} other {# visits were ambiguous and got a new case.}}</target>
+      </trans-unit>
+      <trans-unit id="Enc9C74D756" resname="encounter.data_prep.tool.steps_label">
+        <source>encounter.data_prep.tool.steps_label</source>
+        <target>Steps</target>
+      </trans-unit>
+      <trans-unit id="EncD870171E" resname="encounter.data_prep.tool.next_label">
+        <source>encounter.data_prep.tool.next_label</source>
+        <target>What now?</target>
+      </trans-unit>
+      <trans-unit id="EncDEFE916F" resname="encounter.data_prep.tool.optional">
+        <source>encounter.data_prep.tool.optional</source>
+        <target>(optional)</target>
+      </trans-unit>
+      <trans-unit id="EncE0C852D1" resname="encounter.data_prep.tool.key_have_title">
+        <source>encounter.data_prep.tool.key_have_title</source>
+        <target>Your hospital already has a key file</target>
+      </trans-unit>
+      <trans-unit id="Enc7AC1FB4E" resname="encounter.data_prep.tool.key_have_hint">
+        <source>encounter.data_prep.tool.key_have_hint</source>
+        <target>Ask your team before you create a new one.</target>
+      </trans-unit>
+      <trans-unit id="Enc031AFDB6" resname="encounter.data_prep.tool.upload_title">
+        <source>encounter.data_prep.tool.upload_title</source>
+        <target>Upload</target>
+      </trans-unit>
+      <trans-unit id="Enc821627FE" resname="encounter.data_prep.tool.upload_outside">
+        <source>encounter.data_prep.tool.upload_outside</source>
+        <target>(in the application)</target>
+      </trans-unit>
+      <trans-unit id="EncFED2739A" resname="encounter.data_prep.tool.upload_hint">
+        <source>encounter.data_prep.tool.upload_hint</source>
+        <target>The tool uploads nothing. Upload the saved file on the encounter page of the application.</target>
+      </trans-unit>
+      <trans-unit id="EncF4A72A7E" resname="encounter.data_prep.js.step_of">
+        <source>encounter.data_prep.js.step_of</source>
+        <target>Step {n} of {total}: {name}</target>
+      </trans-unit>
+      <trans-unit id="Enc10EC8C59" resname="encounter.data_prep.js.step_change">
+        <source>encounter.data_prep.js.step_change</source>
+        <target>Change</target>
+      </trans-unit>
+      <trans-unit id="Enc86D73DE9" resname="encounter.data_prep.js.step_show">
+        <source>encounter.data_prep.js.step_show</source>
+        <target>Show</target>
+      </trans-unit>
+      <trans-unit id="EncF24812C4" resname="encounter.data_prep.js.step_hide">
+        <source>encounter.data_prep.js.step_hide</source>
+        <target>Hide</target>
+      </trans-unit>
+      <trans-unit id="EncCB83F659" resname="encounter.data_prep.js.summary_map_none">
+        <source>encounter.data_prep.js.summary_map_none</source>
+        <target>No mappings loaded</target>
+      </trans-unit>
+      <trans-unit id="Enc03BB1D29" resname="encounter.data_prep.js.summary_check">
+        <source>encounter.data_prep.js.summary_check</source>
+        <target>{written} visits written · {skipped} rows skipped · {unmapped} values unmapped</target>
+      </trans-unit>
+      <trans-unit id="EncD0119D8C" resname="encounter.data_prep.js.summary_saved">
+        <source>encounter.data_prep.js.summary_saved</source>
+        <target>Saved: {file}</target>
+      </trans-unit>
+      <trans-unit id="EncAB4B4344" resname="encounter.data_prep.js.step_state.done">
+        <source>encounter.data_prep.js.step_state.done</source>
+        <target>done</target>
+      </trans-unit>
+      <trans-unit id="EncC7A22A59" resname="encounter.data_prep.js.step_state.active">
+        <source>encounter.data_prep.js.step_state.active</source>
+        <target>now</target>
+      </trans-unit>
+      <trans-unit id="Enc1685C8CB" resname="encounter.data_prep.js.step_state.open">
+        <source>encounter.data_prep.js.step_state.open</source>
+        <target>open</target>
+      </trans-unit>
+      <trans-unit id="Enc2AF73E9D" resname="encounter.data_prep.js.step_state.optional">
+        <source>encounter.data_prep.js.step_state.optional</source>
+        <target>optional</target>
+      </trans-unit>
+      <trans-unit id="EncC6655CA4" resname="encounter.data_prep.js.step_state.warning">
+        <source>encounter.data_prep.js.step_state.warning</source>
+        <target>check</target>
+      </trans-unit>
+      <trans-unit id="Enc65BAB955" resname="encounter.data_prep.js.step_state.outside">
+        <source>encounter.data_prep.js.step_state.outside</source>
+        <target>in the application</target>
+      </trans-unit>
+      <trans-unit id="Enc516FC074" resname="encounter.data_prep.js.next.blocked.what">
+        <source>encounter.data_prep.js.next.blocked.what</source>
+        <target>This version can no longer be used</target>
+      </trans-unit>
+      <trans-unit id="Enc895A539E" resname="encounter.data_prep.js.next.blocked.why">
+        <source>encounter.data_prep.js.next.blocked.why</source>
+        <target>Download the current version of the tool and open it instead of this file.</target>
+      </trans-unit>
+      <trans-unit id="EncD031CE24" resname="encounter.data_prep.js.next.key.what">
+        <source>encounter.data_prep.js.next.key.what</source>
+        <target>Load your hospital's key file, or create it once</target>
+      </trans-unit>
+      <trans-unit id="Enc3DD5FE13" resname="encounter.data_prep.js.next.key.why">
+        <source>encounter.data_prep.js.next.key.why</source>
+        <target>Without the key the tool cannot turn case numbers into pseudonyms. Everyone in your hospital uses the same key file.</target>
+      </trans-unit>
+      <trans-unit id="Enc2B3CAA5E" resname="encounter.data_prep.js.next.source.what">
+        <source>encounter.data_prep.js.next.source.what</source>
+        <target>Load the export</target>
+      </trans-unit>
+      <trans-unit id="Enc75D717AF" resname="encounter.data_prep.js.next.source.why">
+        <source>encounter.data_prep.js.next.source.why</source>
+        <target>The tool then checks it on its own. Mappings are optional; you can add them after the check.</target>
+      </trans-unit>
+      <trans-unit id="EncCF1B2220" resname="encounter.data_prep.js.next.source_remembered.what">
+        <source>encounter.data_prep.js.next.source_remembered.what</source>
+        <target>Load the export of the new delivery</target>
+      </trans-unit>
+      <trans-unit id="Enc9F0760E1" resname="encounter.data_prep.js.next.source_remembered.why">
+        <source>encounter.data_prep.js.next.source_remembered.why</source>
+        <target>The key and your mappings were loaded from this computer. The tool checks the export on its own.</target>
+      </trans-unit>
+      <trans-unit id="Enc2D6140DA" resname="encounter.data_prep.js.next.source_error.what">
+        <source>encounter.data_prep.js.next.source_error.what</source>
+        <target>The export was not recognised</target>
+      </trans-unit>
+      <trans-unit id="Enc3222C8C2" resname="encounter.data_prep.js.next.source_error.why">
+        <source>encounter.data_prep.js.next.source_error.why</source>
+        <target>Load a supported export with all columns. The message under Export says what is wrong.</target>
+      </trans-unit>
+      <trans-unit id="EncC4FC1E79" resname="encounter.data_prep.js.next.running.what">
+        <source>encounter.data_prep.js.next.running.what</source>
+        <target>Checking the export …</target>
+      </trans-unit>
+      <trans-unit id="Enc89BBB80E" resname="encounter.data_prep.js.next.running.why">
+        <source>encounter.data_prep.js.next.running.why</source>
+        <target>This takes a few seconds. No data leaves this computer.</target>
+      </trans-unit>
+      <trans-unit id="Enc7503728A" resname="encounter.data_prep.js.next.check_failed.what">
+        <source>encounter.data_prep.js.next.check_failed.what</source>
+        <target>The check failed</target>
+      </trans-unit>
+      <trans-unit id="Enc3FEF87A9" resname="encounter.data_prep.js.next.check_failed.why">
+        <source>encounter.data_prep.js.next.check_failed.why</source>
+        <target>The message under Check says why. Load a corrected export or ask the project team.</target>
+      </trans-unit>
+      <trans-unit id="EncD3104FFB" resname="encounter.data_prep.js.next.check.what">
+        <source>encounter.data_prep.js.next.check.what</source>
+        <target>Check the export</target>
+      </trans-unit>
+      <trans-unit id="Enc997FA229" resname="encounter.data_prep.js.next.check.why">
+        <source>encounter.data_prep.js.next.check.why</source>
+        <target>Key and export are loaded.</target>
+      </trans-unit>
+      <trans-unit id="Enc8D4D7CD9" resname="encounter.data_prep.js.next.no_rows.what">
+        <source>encounter.data_prep.js.next.no_rows.what</source>
+        <target>No visit could be taken over</target>
+      </trans-unit>
+      <trans-unit id="Enc2CCF1BC4" resname="encounter.data_prep.js.next.no_rows.why">
+        <source>encounter.data_prep.js.next.no_rows.why</source>
+        <target>The report under Check shows why rows were skipped. Load another export.</target>
+      </trans-unit>
+      <trans-unit id="EncE05432EF" resname="encounter.data_prep.js.next.content.what">
+        <source>encounter.data_prep.js.next.content.what</source>
+        <target>Review the findings of the content check</target>
+      </trans-unit>
+      <trans-unit id="Enc90DA040E" resname="encounter.data_prep.js.next.content.why">
+        <source>encounter.data_prep.js.next.content.why</source>
+        <target>Some values look like dates, names or free text. Save only when they are not personal data.</target>
+      </trans-unit>
+      <trans-unit id="EncF038E17F" resname="encounter.data_prep.js.next.unmapped.what">
+        <source>encounter.data_prep.js.next.unmapped.what</source>
+        <target>{count} values are not mapped</target>
+      </trans-unit>
+      <trans-unit id="EncC631A8C7" resname="encounter.data_prep.js.next.unmapped.why">
+        <source>encounter.data_prep.js.next.unmapped.why</source>
+        <target>Recommended: assign them in the report; the tool then checks again. Without mappings these values stay empty in the file.</target>
+      </trans-unit>
+      <trans-unit id="Enc85CDC5DE" resname="encounter.data_prep.js.next.map_unsaved.what">
+        <source>encounter.data_prep.js.next.map_unsaved.what</source>
+        <target>Save your changed mappings</target>
+      </trans-unit>
+      <trans-unit id="Enc8099DDE5" resname="encounter.data_prep.js.next.map_unsaved.why">
+        <source>encounter.data_prep.js.next.map_unsaved.why</source>
+        <target>Otherwise the new mappings are missing next time. Keep the file next to the key file; never upload it.</target>
+      </trans-unit>
+      <trans-unit id="Enc2279E81A" resname="encounter.data_prep.js.next.save.what">
+        <source>encounter.data_prep.js.next.save.what</source>
+        <target>Save the exchange file</target>
+      </trans-unit>
+      <trans-unit id="EncFCAC3C43" resname="encounter.data_prep.js.next.save.why">
+        <source>encounter.data_prep.js.next.save.why</source>
+        <target>The check is complete. The file contains only the agreed fields.</target>
+      </trans-unit>
+      <trans-unit id="EncB70D6B8E" resname="encounter.data_prep.js.next.upload.what">
+        <source>encounter.data_prep.js.next.upload.what</source>
+        <target>Upload the file in the application</target>
+      </trans-unit>
+      <trans-unit id="EncD0EF8EA5" resname="encounter.data_prep.js.next.upload.why">
+        <source>encounter.data_prep.js.next.upload.why</source>
+        <target>The tool uploads nothing. Upload the saved file on the encounter page.</target>
+      </trans-unit>
+      <trans-unit id="Enc9525CABF" resname="encounter.data_prep.js.action.load_key">
+        <source>encounter.data_prep.js.action.load_key</source>
+        <target>Load key file</target>
+      </trans-unit>
+      <trans-unit id="Enc1542D4ED" resname="encounter.data_prep.js.action.load_source">
+        <source>encounter.data_prep.js.action.load_source</source>
+        <target>Load export</target>
+      </trans-unit>
+      <trans-unit id="Enc3C5695ED" resname="encounter.data_prep.js.action.run">
+        <source>encounter.data_prep.js.action.run</source>
+        <target>Check export</target>
+      </trans-unit>
+      <trans-unit id="Enc2D88A034" resname="encounter.data_prep.js.action.acknowledge">
+        <source>encounter.data_prep.js.action.acknowledge</source>
+        <target>Review findings</target>
+      </trans-unit>
+      <trans-unit id="Enc0D7B82D5" resname="encounter.data_prep.js.action.assign">
+        <source>encounter.data_prep.js.action.assign</source>
+        <target>Assign values</target>
+      </trans-unit>
+      <trans-unit id="EncE23E52EF" resname="encounter.data_prep.js.action.save_map">
+        <source>encounter.data_prep.js.action.save_map</source>
+        <target>Save mappings</target>
+      </trans-unit>
+      <trans-unit id="Enc6D1296A8" resname="encounter.data_prep.js.action.save">
+        <source>encounter.data_prep.js.action.save</source>
+        <target>Save exchange file</target>
+      </trans-unit>
+      <trans-unit id="EncCD43195D" resname="encounter.data_prep.js.action.update">
+        <source>encounter.data_prep.js.action.update</source>
+        <target>Download the current version</target>
+      </trans-unit>
+      <trans-unit id="Enc0A7FE035" resname="encounter.data_prep.js.missing.blocked">
+        <source>encounter.data_prep.js.missing.blocked</source>
+        <target>This version is blocked.</target>
+      </trans-unit>
+      <trans-unit id="EncDD216366" resname="encounter.data_prep.js.missing.key">
+        <source>encounter.data_prep.js.missing.key</source>
+        <target>Load the key file first.</target>
+      </trans-unit>
+      <trans-unit id="Enc409D8ACF" resname="encounter.data_prep.js.missing.source">
+        <source>encounter.data_prep.js.missing.source</source>
+        <target>Load the export first.</target>
+      </trans-unit>
+      <trans-unit id="EncEB706EDD" resname="encounter.data_prep.js.missing.check">
+        <source>encounter.data_prep.js.missing.check</source>
+        <target>Check the export first.</target>
+      </trans-unit>
+      <trans-unit id="EncCAF32B2A" resname="encounter.data_prep.js.missing.rows">
+        <source>encounter.data_prep.js.missing.rows</source>
+        <target>The result has no visits.</target>
+      </trans-unit>
+      <trans-unit id="EncFAAA3725" resname="encounter.data_prep.js.missing.acknowledge">
+        <source>encounter.data_prep.js.missing.acknowledge</source>
+        <target>Confirm the content check first.</target>
+      </trans-unit>
+      <trans-unit id="EncC4C985F1" resname="encounter.data_prep.changelog.1_6_0.guided_steps">
+        <source>encounter.data_prep.changelog.1_6_0.guided_steps</source>
+        <target>A step bar and a "What now?" box guide you through key, mappings, export, check, save and upload; finished steps collapse, disabled buttons say what is missing.</target>
+      </trans-unit>
+      <trans-unit id="Enc3E0736A2" resname="encounter.data_prep.changelog.1_6_0.routine_start">
+        <source>encounter.data_prep.changelog.1_6_0.routine_start</source>
+        <target>With a remembered key and mappings the tool starts at the export and checks it as soon as it is loaded; creating the key file is offered directly the first time.</target>
       </trans-unit>
     </body>
   </file>

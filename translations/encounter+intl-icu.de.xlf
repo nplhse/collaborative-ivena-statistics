@@ -159,7 +159,7 @@
       </trans-unit>
       <trans-unit id="EncEDF782B1" resname="encounter.data_prep.tool.key_title">
         <source>encounter.data_prep.tool.key_title</source>
-        <target>Schlüsseldatei</target>
+        <target>Schlüssel</target>
       </trans-unit>
       <trans-unit id="Enc1AAA1FB7" resname="encounter.data_prep.tool.key_hint">
         <source>encounter.data_prep.tool.key_hint</source>
@@ -199,7 +199,7 @@
       </trans-unit>
       <trans-unit id="Enc78CFAA47" resname="encounter.data_prep.tool.map_title">
         <source>encounter.data_prep.tool.map_title</source>
-        <target>Lokale Zuordnung (optional)</target>
+        <target>Zuordnungen</target>
       </trans-unit>
       <trans-unit id="EncFC392063" resname="encounter.data_prep.tool.map_hint">
         <source>encounter.data_prep.tool.map_hint</source>
@@ -211,7 +211,7 @@
       </trans-unit>
       <trans-unit id="Enc5A8F287B" resname="encounter.data_prep.tool.source_title">
         <source>encounter.data_prep.tool.source_title</source>
-        <target>Exportdatei</target>
+        <target>Export</target>
       </trans-unit>
       <trans-unit id="EncAE53E045" resname="encounter.data_prep.tool.source_hint">
         <source>encounter.data_prep.tool.source_hint</source>
@@ -223,15 +223,15 @@
       </trans-unit>
       <trans-unit id="Enc71179F78" resname="encounter.data_prep.tool.run_title">
         <source>encounter.data_prep.tool.run_title</source>
-        <target>Aufbereiten</target>
+        <target>Prüfen</target>
       </trans-unit>
       <trans-unit id="EncAE4C87F6" resname="encounter.data_prep.tool.run_hint">
         <source>encounter.data_prep.tool.run_hint</source>
-        <target>Prüfen Sie vor dem Speichern den Bericht und die Inhaltsprüfung.</target>
+        <target>Das Tool prüft den Export, sobald Schlüssel und Export geladen sind. Prüfen Sie vor dem Speichern den Bericht und die Inhaltsprüfung.</target>
       </trans-unit>
       <trans-unit id="EncD99B43A5" resname="encounter.data_prep.tool.run">
         <source>encounter.data_prep.tool.run</source>
-        <target>Daten aufbereiten</target>
+        <target>Erneut prüfen</target>
       </trans-unit>
       <trans-unit id="Enc852F18E4" resname="encounter.data_prep.tool.content_title">
         <source>encounter.data_prep.tool.content_title</source>
@@ -4792,6 +4792,266 @@
       <trans-unit id="EncA673C523" resname="encounter.carry_over.ed_visit_counts">
         <source>encounter.carry_over.ed_visit_counts</source>
         <target>{replaced, plural, one {# Besuch mit geänderten Zeiten hat seinen Fall behalten} other {# Besuche mit geänderten Zeiten haben ihren Fall behalten}}: {restored, plural, one {# bestätigte Verknüpfung} other {# bestätigte Verknüpfungen}} erneut zur Prüfung angeboten, {dropped, plural, one {# Entscheidung} other {# Entscheidungen}} verworfen. {ambiguous, plural, one {# Besuch war nicht eindeutig und hat einen neuen Fall erhalten.} other {# Besuche waren nicht eindeutig und haben einen neuen Fall erhalten.}}</target>
+      </trans-unit>
+      <trans-unit id="Enc9C74D756" resname="encounter.data_prep.tool.steps_label">
+        <source>encounter.data_prep.tool.steps_label</source>
+        <target>Schritte</target>
+      </trans-unit>
+      <trans-unit id="EncD870171E" resname="encounter.data_prep.tool.next_label">
+        <source>encounter.data_prep.tool.next_label</source>
+        <target>Was jetzt?</target>
+      </trans-unit>
+      <trans-unit id="EncDEFE916F" resname="encounter.data_prep.tool.optional">
+        <source>encounter.data_prep.tool.optional</source>
+        <target>(optional)</target>
+      </trans-unit>
+      <trans-unit id="EncE0C852D1" resname="encounter.data_prep.tool.key_have_title">
+        <source>encounter.data_prep.tool.key_have_title</source>
+        <target>Ihr Krankenhaus hat schon eine Schlüsseldatei</target>
+      </trans-unit>
+      <trans-unit id="Enc7AC1FB4E" resname="encounter.data_prep.tool.key_have_hint">
+        <source>encounter.data_prep.tool.key_have_hint</source>
+        <target>Fragen Sie im Team nach, bevor Sie eine neue erstellen.</target>
+      </trans-unit>
+      <trans-unit id="Enc031AFDB6" resname="encounter.data_prep.tool.upload_title">
+        <source>encounter.data_prep.tool.upload_title</source>
+        <target>Hochladen</target>
+      </trans-unit>
+      <trans-unit id="Enc821627FE" resname="encounter.data_prep.tool.upload_outside">
+        <source>encounter.data_prep.tool.upload_outside</source>
+        <target>(in der Anwendung)</target>
+      </trans-unit>
+      <trans-unit id="EncFED2739A" resname="encounter.data_prep.tool.upload_hint">
+        <source>encounter.data_prep.tool.upload_hint</source>
+        <target>Das Tool lädt nichts hoch. Laden Sie die gespeicherte Datei auf der Seite Behandlungsdaten der Anwendung hoch.</target>
+      </trans-unit>
+      <trans-unit id="EncF4A72A7E" resname="encounter.data_prep.js.step_of">
+        <source>encounter.data_prep.js.step_of</source>
+        <target>Schritt {n} von {total}: {name}</target>
+      </trans-unit>
+      <trans-unit id="Enc10EC8C59" resname="encounter.data_prep.js.step_change">
+        <source>encounter.data_prep.js.step_change</source>
+        <target>Ändern</target>
+      </trans-unit>
+      <trans-unit id="Enc86D73DE9" resname="encounter.data_prep.js.step_show">
+        <source>encounter.data_prep.js.step_show</source>
+        <target>Anzeigen</target>
+      </trans-unit>
+      <trans-unit id="EncF24812C4" resname="encounter.data_prep.js.step_hide">
+        <source>encounter.data_prep.js.step_hide</source>
+        <target>Ausblenden</target>
+      </trans-unit>
+      <trans-unit id="EncCB83F659" resname="encounter.data_prep.js.summary_map_none">
+        <source>encounter.data_prep.js.summary_map_none</source>
+        <target>Keine Zuordnungen geladen</target>
+      </trans-unit>
+      <trans-unit id="Enc03BB1D29" resname="encounter.data_prep.js.summary_check">
+        <source>encounter.data_prep.js.summary_check</source>
+        <target>{written} Besuche geschrieben · {skipped} Zeilen übersprungen · {unmapped} Werte nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="EncD0119D8C" resname="encounter.data_prep.js.summary_saved">
+        <source>encounter.data_prep.js.summary_saved</source>
+        <target>Gespeichert: {file}</target>
+      </trans-unit>
+      <trans-unit id="EncAB4B4344" resname="encounter.data_prep.js.step_state.done">
+        <source>encounter.data_prep.js.step_state.done</source>
+        <target>erledigt</target>
+      </trans-unit>
+      <trans-unit id="EncC7A22A59" resname="encounter.data_prep.js.step_state.active">
+        <source>encounter.data_prep.js.step_state.active</source>
+        <target>jetzt</target>
+      </trans-unit>
+      <trans-unit id="Enc1685C8CB" resname="encounter.data_prep.js.step_state.open">
+        <source>encounter.data_prep.js.step_state.open</source>
+        <target>offen</target>
+      </trans-unit>
+      <trans-unit id="Enc2AF73E9D" resname="encounter.data_prep.js.step_state.optional">
+        <source>encounter.data_prep.js.step_state.optional</source>
+        <target>optional</target>
+      </trans-unit>
+      <trans-unit id="EncC6655CA4" resname="encounter.data_prep.js.step_state.warning">
+        <source>encounter.data_prep.js.step_state.warning</source>
+        <target>prüfen</target>
+      </trans-unit>
+      <trans-unit id="Enc65BAB955" resname="encounter.data_prep.js.step_state.outside">
+        <source>encounter.data_prep.js.step_state.outside</source>
+        <target>in der Anwendung</target>
+      </trans-unit>
+      <trans-unit id="Enc516FC074" resname="encounter.data_prep.js.next.blocked.what">
+        <source>encounter.data_prep.js.next.blocked.what</source>
+        <target>Diese Version kann nicht mehr verwendet werden</target>
+      </trans-unit>
+      <trans-unit id="Enc895A539E" resname="encounter.data_prep.js.next.blocked.why">
+        <source>encounter.data_prep.js.next.blocked.why</source>
+        <target>Laden Sie die aktuelle Version des Tools herunter und öffnen Sie sie statt dieser Datei.</target>
+      </trans-unit>
+      <trans-unit id="EncD031CE24" resname="encounter.data_prep.js.next.key.what">
+        <source>encounter.data_prep.js.next.key.what</source>
+        <target>Laden Sie die Schlüsseldatei Ihres Krankenhauses oder erstellen Sie sie einmalig</target>
+      </trans-unit>
+      <trans-unit id="Enc3DD5FE13" resname="encounter.data_prep.js.next.key.why">
+        <source>encounter.data_prep.js.next.key.why</source>
+        <target>Ohne Schlüssel kann das Tool die Fallnummern nicht pseudonymisieren. Alle in Ihrem Krankenhaus verwenden dieselbe Schlüsseldatei.</target>
+      </trans-unit>
+      <trans-unit id="Enc2B3CAA5E" resname="encounter.data_prep.js.next.source.what">
+        <source>encounter.data_prep.js.next.source.what</source>
+        <target>Laden Sie den Export</target>
+      </trans-unit>
+      <trans-unit id="Enc75D717AF" resname="encounter.data_prep.js.next.source.why">
+        <source>encounter.data_prep.js.next.source.why</source>
+        <target>Das Tool prüft ihn danach von selbst. Zuordnungen sind optional; Sie können sie nach der Prüfung ergänzen.</target>
+      </trans-unit>
+      <trans-unit id="EncCF1B2220" resname="encounter.data_prep.js.next.source_remembered.what">
+        <source>encounter.data_prep.js.next.source_remembered.what</source>
+        <target>Laden Sie den Export der neuen Lieferung</target>
+      </trans-unit>
+      <trans-unit id="Enc9F0760E1" resname="encounter.data_prep.js.next.source_remembered.why">
+        <source>encounter.data_prep.js.next.source_remembered.why</source>
+        <target>Schlüssel und Zuordnungen wurden von diesem Computer geladen. Das Tool prüft den Export von selbst.</target>
+      </trans-unit>
+      <trans-unit id="Enc2D6140DA" resname="encounter.data_prep.js.next.source_error.what">
+        <source>encounter.data_prep.js.next.source_error.what</source>
+        <target>Der Export wurde nicht erkannt</target>
+      </trans-unit>
+      <trans-unit id="Enc3222C8C2" resname="encounter.data_prep.js.next.source_error.why">
+        <source>encounter.data_prep.js.next.source_error.why</source>
+        <target>Laden Sie einen unterstützten Export mit allen Spalten. Die Meldung unter Export nennt den Grund.</target>
+      </trans-unit>
+      <trans-unit id="EncC4FC1E79" resname="encounter.data_prep.js.next.running.what">
+        <source>encounter.data_prep.js.next.running.what</source>
+        <target>Der Export wird geprüft …</target>
+      </trans-unit>
+      <trans-unit id="Enc89BBB80E" resname="encounter.data_prep.js.next.running.why">
+        <source>encounter.data_prep.js.next.running.why</source>
+        <target>Das dauert einige Sekunden. Keine Daten verlassen diesen Computer.</target>
+      </trans-unit>
+      <trans-unit id="Enc7503728A" resname="encounter.data_prep.js.next.check_failed.what">
+        <source>encounter.data_prep.js.next.check_failed.what</source>
+        <target>Die Prüfung ist fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="Enc3FEF87A9" resname="encounter.data_prep.js.next.check_failed.why">
+        <source>encounter.data_prep.js.next.check_failed.why</source>
+        <target>Die Meldung unter Prüfen nennt den Grund. Laden Sie einen korrigierten Export oder wenden Sie sich an das Projektteam.</target>
+      </trans-unit>
+      <trans-unit id="EncD3104FFB" resname="encounter.data_prep.js.next.check.what">
+        <source>encounter.data_prep.js.next.check.what</source>
+        <target>Prüfen Sie den Export</target>
+      </trans-unit>
+      <trans-unit id="Enc997FA229" resname="encounter.data_prep.js.next.check.why">
+        <source>encounter.data_prep.js.next.check.why</source>
+        <target>Schlüssel und Export sind geladen.</target>
+      </trans-unit>
+      <trans-unit id="Enc8D4D7CD9" resname="encounter.data_prep.js.next.no_rows.what">
+        <source>encounter.data_prep.js.next.no_rows.what</source>
+        <target>Kein Besuch konnte übernommen werden</target>
+      </trans-unit>
+      <trans-unit id="Enc2CCF1BC4" resname="encounter.data_prep.js.next.no_rows.why">
+        <source>encounter.data_prep.js.next.no_rows.why</source>
+        <target>Der Bericht unter Prüfen zeigt, warum Zeilen übersprungen wurden. Laden Sie einen anderen Export.</target>
+      </trans-unit>
+      <trans-unit id="EncE05432EF" resname="encounter.data_prep.js.next.content.what">
+        <source>encounter.data_prep.js.next.content.what</source>
+        <target>Prüfen Sie die Hinweise der Inhaltsprüfung</target>
+      </trans-unit>
+      <trans-unit id="Enc90DA040E" resname="encounter.data_prep.js.next.content.why">
+        <source>encounter.data_prep.js.next.content.why</source>
+        <target>Einige Werte sehen aus wie Daten, Namen oder Freitext. Speichern Sie nur, wenn es keine personenbezogenen Daten sind.</target>
+      </trans-unit>
+      <trans-unit id="EncF038E17F" resname="encounter.data_prep.js.next.unmapped.what">
+        <source>encounter.data_prep.js.next.unmapped.what</source>
+        <target>{count} Werte sind nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="EncC631A8C7" resname="encounter.data_prep.js.next.unmapped.why">
+        <source>encounter.data_prep.js.next.unmapped.why</source>
+        <target>Empfohlen: im Bericht zuordnen; das Tool prüft danach erneut. Ohne Zuordnung bleiben diese Werte in der Datei leer.</target>
+      </trans-unit>
+      <trans-unit id="Enc85CDC5DE" resname="encounter.data_prep.js.next.map_unsaved.what">
+        <source>encounter.data_prep.js.next.map_unsaved.what</source>
+        <target>Speichern Sie die geänderten Zuordnungen</target>
+      </trans-unit>
+      <trans-unit id="Enc8099DDE5" resname="encounter.data_prep.js.next.map_unsaved.why">
+        <source>encounter.data_prep.js.next.map_unsaved.why</source>
+        <target>Sonst fehlen die neuen Zuordnungen beim nächsten Mal. Legen Sie die Datei neben die Schlüsseldatei; laden Sie sie nie hoch.</target>
+      </trans-unit>
+      <trans-unit id="Enc2279E81A" resname="encounter.data_prep.js.next.save.what">
+        <source>encounter.data_prep.js.next.save.what</source>
+        <target>Speichern Sie die Austauschdatei</target>
+      </trans-unit>
+      <trans-unit id="EncFCAC3C43" resname="encounter.data_prep.js.next.save.why">
+        <source>encounter.data_prep.js.next.save.why</source>
+        <target>Die Prüfung ist abgeschlossen. Die Datei enthält nur die vereinbarten Felder.</target>
+      </trans-unit>
+      <trans-unit id="EncB70D6B8E" resname="encounter.data_prep.js.next.upload.what">
+        <source>encounter.data_prep.js.next.upload.what</source>
+        <target>Laden Sie die Datei in der Anwendung hoch</target>
+      </trans-unit>
+      <trans-unit id="EncD0EF8EA5" resname="encounter.data_prep.js.next.upload.why">
+        <source>encounter.data_prep.js.next.upload.why</source>
+        <target>Das Tool lädt nichts hoch. Laden Sie die gespeicherte Datei auf der Seite Behandlungsdaten hoch.</target>
+      </trans-unit>
+      <trans-unit id="Enc9525CABF" resname="encounter.data_prep.js.action.load_key">
+        <source>encounter.data_prep.js.action.load_key</source>
+        <target>Schlüsseldatei laden</target>
+      </trans-unit>
+      <trans-unit id="Enc1542D4ED" resname="encounter.data_prep.js.action.load_source">
+        <source>encounter.data_prep.js.action.load_source</source>
+        <target>Export laden</target>
+      </trans-unit>
+      <trans-unit id="Enc3C5695ED" resname="encounter.data_prep.js.action.run">
+        <source>encounter.data_prep.js.action.run</source>
+        <target>Export prüfen</target>
+      </trans-unit>
+      <trans-unit id="Enc2D88A034" resname="encounter.data_prep.js.action.acknowledge">
+        <source>encounter.data_prep.js.action.acknowledge</source>
+        <target>Hinweise prüfen</target>
+      </trans-unit>
+      <trans-unit id="Enc0D7B82D5" resname="encounter.data_prep.js.action.assign">
+        <source>encounter.data_prep.js.action.assign</source>
+        <target>Werte zuordnen</target>
+      </trans-unit>
+      <trans-unit id="EncE23E52EF" resname="encounter.data_prep.js.action.save_map">
+        <source>encounter.data_prep.js.action.save_map</source>
+        <target>Zuordnungen speichern</target>
+      </trans-unit>
+      <trans-unit id="Enc6D1296A8" resname="encounter.data_prep.js.action.save">
+        <source>encounter.data_prep.js.action.save</source>
+        <target>Austauschdatei speichern</target>
+      </trans-unit>
+      <trans-unit id="EncCD43195D" resname="encounter.data_prep.js.action.update">
+        <source>encounter.data_prep.js.action.update</source>
+        <target>Aktuelle Version herunterladen</target>
+      </trans-unit>
+      <trans-unit id="Enc0A7FE035" resname="encounter.data_prep.js.missing.blocked">
+        <source>encounter.data_prep.js.missing.blocked</source>
+        <target>Diese Version ist gesperrt.</target>
+      </trans-unit>
+      <trans-unit id="EncDD216366" resname="encounter.data_prep.js.missing.key">
+        <source>encounter.data_prep.js.missing.key</source>
+        <target>Laden Sie zuerst die Schlüsseldatei.</target>
+      </trans-unit>
+      <trans-unit id="Enc409D8ACF" resname="encounter.data_prep.js.missing.source">
+        <source>encounter.data_prep.js.missing.source</source>
+        <target>Laden Sie zuerst den Export.</target>
+      </trans-unit>
+      <trans-unit id="EncEB706EDD" resname="encounter.data_prep.js.missing.check">
+        <source>encounter.data_prep.js.missing.check</source>
+        <target>Prüfen Sie zuerst den Export.</target>
+      </trans-unit>
+      <trans-unit id="EncCAF32B2A" resname="encounter.data_prep.js.missing.rows">
+        <source>encounter.data_prep.js.missing.rows</source>
+        <target>Das Ergebnis enthält keine Besuche.</target>
+      </trans-unit>
+      <trans-unit id="EncFAAA3725" resname="encounter.data_prep.js.missing.acknowledge">
+        <source>encounter.data_prep.js.missing.acknowledge</source>
+        <target>Bestätigen Sie zuerst die Inhaltsprüfung.</target>
+      </trans-unit>
+      <trans-unit id="EncC4C985F1" resname="encounter.data_prep.changelog.1_6_0.guided_steps">
+        <source>encounter.data_prep.changelog.1_6_0.guided_steps</source>
+        <target>Eine Schrittleiste und ein Kasten „Was jetzt?“ führen durch Schlüssel, Zuordnungen, Export, Prüfen, Speichern und Hochladen; erledigte Schritte klappen ein, gesperrte Schaltflächen nennen, was fehlt.</target>
+      </trans-unit>
+      <trans-unit id="Enc3E0736A2" resname="encounter.data_prep.changelog.1_6_0.routine_start">
+        <source>encounter.data_prep.changelog.1_6_0.routine_start</source>
+        <target>Mit gemerktem Schlüssel und gemerkten Zuordnungen beginnt das Tool beim Export und prüft ihn, sobald er geladen ist; beim ersten Mal wird das Erstellen der Schlüsseldatei direkt angeboten.</target>
       </trans-unit>
     </body>
   </file>
