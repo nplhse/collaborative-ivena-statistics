@@ -4,7 +4,12 @@
 // in `fixtures/orbis-mts-sample.ed_visit.csv`. The PHP test `DataPrepToolOutputImportTest` uploads that
 // file through the import and expects no file or row rejects. Never edit the fixture by hand: when the
 // tool output changes, this test writes the new file and fails once; review and commit it.
+//
+// The second test pins the bytes of that file apart from the tool version in the manifest (#2467): a change
+// to the page or the guide must not change the exchange file. Change the hash only together with a
+// deliberate change of the output, and say so in the changelog.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
@@ -87,6 +92,16 @@ describe('exchange file for the import contract test', () => {
             committed,
             file,
             'The tool output changed: fixtures/orbis-mts-sample.ed_visit.csv was regenerated; review and commit it.',
+        );
+    });
+
+    it('stays byte-identical apart from the tool version in the manifest', () => {
+        const withoutVersion = readFileSync(output, 'utf8').replace(/;tool=[^;]*;/, ';tool=;');
+
+        assert.equal(
+            createHash('sha256').update(withoutVersion, 'utf8').digest('hex'),
+            // Output of tool 1.5.0 (#1981) and of the guided tool (#2467).
+            'a90964f1da05a72316f379362e781a36411df691d87c3e7426927610f4ffaaaa',
         );
     });
 });
