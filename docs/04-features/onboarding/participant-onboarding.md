@@ -37,3 +37,4 @@ Step-specific permissions still apply (for example, import or statistics rights 
 | Domain / application | `src/Onboarding/` |
 | Dashboard card | `src/Content/UI/Twig/templates/dashboard/_onboarding_card.html.twig` |
 | Complete step endpoint | `POST /onboarding/steps/{stepKey}/complete` |
+| Admin overview | [onboarding-overview.md](onboarding-overview.md) |

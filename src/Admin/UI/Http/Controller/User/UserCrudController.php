@@ -175,6 +175,7 @@ final class UserCrudController extends AbstractCrudController
             ->add(Crud::PAGE_INDEX, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createAccessGrantsAction())
+            ->add(Crud::PAGE_DETAIL, $this->createOnboardingAction())
             ->add(Crud::PAGE_DETAIL, $this->createResetTwoFactorAction())
             ->add(Crud::PAGE_DETAIL, $this->createRemoveAccountAction())
             ->add(Crud::PAGE_EDIT, Action::INDEX)
@@ -312,6 +313,20 @@ final class UserCrudController extends AbstractCrudController
                 ->set(EA::FILTERS, ['participantPermissions' => '0'])
                 ->set(EA::SORT, ['createdAt' => 'DESC'])
                 ->generateUrl());
+    }
+
+    /**
+     * The account's onboarding steps and What's new records (#2476).
+     */
+    private function createOnboardingAction(): Action
+    {
+        return Action::new(
+            'onboarding',
+            new TranslatableMessage('admin.user.action.onboarding', domain: 'admin'),
+            'fas fa-shoe-prints',
+        )
+            ->linkToRoute('app_admin_dashboard_users_onboarding_detail', static fn (User $user): array => ['id' => $user->getId()])
+            ->displayIf(static fn (User $user): bool => !$user->isDeleted());
     }
 
     private function createAccessGrantsAction(): Action
