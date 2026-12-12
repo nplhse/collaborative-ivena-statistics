@@ -188,13 +188,13 @@ The hospital fills the map in the tool, offline; the server never sees the codes
   tool has no name list), a care level, or a disposition with an optional care level (only for `admitted` and
   `transferred_external`). Which report fields are editable follows from the profile's `department` and
   `disposition` rules (`localMapSections`). Other unmapped fields need a new profile version.
-- "Add to map and run again" adds the filled-in entries to the loaded map (or a new one for the
+- "Add to mappings and check again" adds the filled-in entries to the loaded map (or a new one for the
   profile, named after the key file's label), replacing entries with the same lookup key
   (`setLocalMapEntry`). The result goes through `loadLocalMap`, the same validation as a loaded file; if
   it fails, the invalid entries are listed and nothing changes. Otherwise the tool runs again on the
   export already loaded.
-- "Save map" downloads the map file (`encounter-local-map-<label>-<date>.json`, the format above, four
-  spaces). Until then the map status warns that the changes are not saved.
+- "Save mappings" (in the mappings step, the save step or the notice at the top) downloads the map file (`encounter-local-map-<label>-<date>.json`, the format above, four
+  spaces). Until then the map status and the notice at the top warn that the changes are not saved.
 - "Remember on this computer" stores the map in the same IndexedDB database as the key (entry
   `local-map`); "Forget map" deletes it. Convenience only; the saved file is the source of truth.
 
@@ -230,9 +230,17 @@ user-facing name of the local map (DE "Zuordnungen"). The last step happens in t
    kept, transformed or dropped, with the target field or the reason.
 4. Check: runs on its own as soon as key and export are loaded (and again after mappings are loaded or
    added); transformation, report, content check and preview of the first ten rows. "Check again" reruns it.
-5. Save: `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
+   The result starts with a summary (visits taken over, rows skipped, unmapped values, content check). With
+   unmapped values that the mappings can cover, a decision follows: assign them now (recommended) or save the
+   exchange file anyway. Assigning is sub-step 4a ([local map editor](#local-map-editor-110)); the report and
+   the preview are folded below.
+5. Save: two rows, the changed mappings (only while they are not saved) and the exchange file, each with its
+   own button, so that the browser asks for one file at a time. The exchange file name is `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
    first ([exchange-format.md](exchange-format.md#file)).
-6. Upload: in the application; the tool uploads nothing.
+6. Upload: in the application; the tool uploads nothing. The step names the saved file, links the upload page
+   (`app_import_new`, an absolute URL rendered into the file; a link the user opens, not a request, so the
+   Content Security Policy is unchanged) and says where to keep the key file, the mappings, the exchange file
+   and the export.
 
 ### Guide (1.6.0)
 
@@ -248,6 +256,7 @@ cover, content check passed or confirmed, exchange file saved).
 | Sections | only the active step is expanded; others show a one-line summary and "Change" or "Show"; when the active step changes, steps the user opened collapse again |
 | Disabled buttons | "Check again" and "Save" say what is missing next to them (`aria-describedby`) |
 | Status changes | announced once per new step or next action through a `role="status"` region |
+| Unsaved mappings | a notice at the top with "Save mappings" stays until the mappings are saved, also after the exchange file was saved |
 | Start | the guide waits for the remembered key and mappings; with a remembered key the tool starts at the export ("routine"), without one at the key ("first time") |
 
 Unmapped values of fields no mapping section covers (they need a new profile version) stay in the report but

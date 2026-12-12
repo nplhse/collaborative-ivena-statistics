@@ -251,7 +251,7 @@
       </trans-unit>
       <trans-unit id="EncF1F88301" resname="encounter.data_prep.tool.save_hint">
         <source>encounter.data_prep.tool.save_hint</source>
-        <target>Speichert die pseudonymisierte Datei (UTF-8-CSV) für den Upload auf der Seite Behandlungsdaten.</target>
+        <target>Speichern Sie die Austauschdatei für den Upload und Ihre Zuordnungen, wenn sie sich geändert haben. Der Browser fragt eventuell für jede Datei nach dem Speicherort.</target>
       </trans-unit>
       <trans-unit id="Enc432BC8B7" resname="encounter.data_prep.tool.content_ack">
         <source>encounter.data_prep.tool.content_ack</source>
@@ -259,7 +259,7 @@
       </trans-unit>
       <trans-unit id="EncF46283E9" resname="encounter.data_prep.tool.save">
         <source>encounter.data_prep.tool.save</source>
-        <target>Datei speichern</target>
+        <target>Austauschdatei speichern</target>
       </trans-unit>
       <trans-unit id="EncD46C92F3" resname="encounter.data_prep.tool.footer">
         <source>encounter.data_prep.tool.footer</source>
@@ -521,14 +521,6 @@
         <source>encounter.data_prep.js.invalid_timestamp</source>
         <target>kein Zeitstempel</target>
       </trans-unit>
-      <trans-unit id="EncD9F57C63" resname="encounter.data_prep.js.report_unmapped_title">
-        <source>encounter.data_prep.js.report_unmapped_title</source>
-        <target>Nicht zugeordnete Werte</target>
-      </trans-unit>
-      <trans-unit id="EncC06EF95C" resname="encounter.data_prep.js.report_unmapped_hint">
-        <source>encounter.data_prep.js.report_unmapped_hint</source>
-        <target>Diese Werte haben keinen kanonischen Code und werden leer geschrieben (Versorgungsstufe: unbekannt). Sie werden nur hier angezeigt und sind nicht Teil der Ausgabe. Ergänzen Sie bei Bedarf die lokale Zuordnung.</target>
-      </trans-unit>
       <trans-unit id="Enc23A704D9" resname="encounter.data_prep.js.none">
         <source>encounter.data_prep.js.none</source>
         <target>Keine.</target>
@@ -563,7 +555,7 @@
       </trans-unit>
       <trans-unit id="Enc4509AC6F" resname="encounter.data_prep.js.saved">
         <source>encounter.data_prep.js.saved</source>
-        <target>Datei gespeichert. Laden Sie sie auf der Seite Behandlungsdaten hoch.</target>
+        <target>Austauschdatei gespeichert. Laden Sie sie in der Anwendung hoch.</target>
       </trans-unit>
       <trans-unit id="Enc5F6D3010" resname="encounter.data_prep.js.report_unlisted_title">
         <source>encounter.data_prep.js.report_unlisted_title</source>
@@ -3051,7 +3043,7 @@
       </trans-unit>
       <trans-unit id="EncF63695A7" resname="encounter.data_prep.tool.map_save">
         <source>encounter.data_prep.tool.map_save</source>
-        <target>Zuordnung speichern</target>
+        <target>Zuordnungen speichern</target>
       </trans-unit>
       <trans-unit id="EncDFA532F8" resname="encounter.data_prep.tool.map_editor_hint">
         <source>encounter.data_prep.tool.map_editor_hint</source>
@@ -3059,7 +3051,7 @@
       </trans-unit>
       <trans-unit id="Enc59222E41" resname="encounter.data_prep.js.map_unsaved">
         <source>encounter.data_prep.js.map_unsaved</source>
-        <target>Noch nicht gespeichert: mit „Zuordnung speichern“ für den nächsten Lauf sichern</target>
+        <target>Noch nicht gespeichert: mit „Zuordnungen speichern“ für den nächsten Lauf sichern</target>
       </trans-unit>
       <trans-unit id="EncC69693D1" resname="encounter.data_prep.js.map_saved">
         <source>encounter.data_prep.js.map_saved</source>
@@ -3107,7 +3099,7 @@
       </trans-unit>
       <trans-unit id="Enc76004608" resname="encounter.data_prep.js.map_apply">
         <source>encounter.data_prep.js.map_apply</source>
-        <target>Zur Zuordnung hinzufügen und neu aufbereiten</target>
+        <target>Zu den Zuordnungen hinzufügen und neu prüfen</target>
       </trans-unit>
       <trans-unit id="Enc5536BD30" resname="encounter.data_prep.js.map_applied">
         <source>encounter.data_prep.js.map_applied</source>
@@ -4823,7 +4815,7 @@
       </trans-unit>
       <trans-unit id="EncFED2739A" resname="encounter.data_prep.tool.upload_hint">
         <source>encounter.data_prep.tool.upload_hint</source>
-        <target>Das Tool lädt nichts hoch. Laden Sie die gespeicherte Datei auf der Seite Behandlungsdaten der Anwendung hoch.</target>
+        <target>Das Tool lädt nichts hoch; der Link öffnet die Anwendung im Browser, dort melden Sie sich wie gewohnt an.</target>
       </trans-unit>
       <trans-unit id="EncF4A72A7E" resname="encounter.data_prep.js.step_of">
         <source>encounter.data_prep.js.step_of</source>
@@ -4963,7 +4955,7 @@
       </trans-unit>
       <trans-unit id="EncC631A8C7" resname="encounter.data_prep.js.next.unmapped.why">
         <source>encounter.data_prep.js.next.unmapped.why</source>
-        <target>Empfohlen: im Bericht zuordnen; das Tool prüft danach erneut. Ohne Zuordnung bleiben diese Werte in der Datei leer.</target>
+        <target>Empfohlen: unten in Schritt 4a zuordnen; das Tool prüft danach erneut. Ohne Zuordnung bleiben diese Werte in der Datei leer.</target>
       </trans-unit>
       <trans-unit id="Enc85CDC5DE" resname="encounter.data_prep.js.next.map_unsaved.what">
         <source>encounter.data_prep.js.next.map_unsaved.what</source>
@@ -4987,7 +4979,7 @@
       </trans-unit>
       <trans-unit id="EncD0EF8EA5" resname="encounter.data_prep.js.next.upload.why">
         <source>encounter.data_prep.js.next.upload.why</source>
-        <target>Das Tool lädt nichts hoch. Laden Sie die gespeicherte Datei auf der Seite Behandlungsdaten hoch.</target>
+        <target>Das Tool lädt nichts hoch. Öffnen Sie die Upload-Seite und wählen Sie die gespeicherte Datei.</target>
       </trans-unit>
       <trans-unit id="Enc9525CABF" resname="encounter.data_prep.js.action.load_key">
         <source>encounter.data_prep.js.action.load_key</source>
@@ -5052,6 +5044,154 @@
       <trans-unit id="Enc3E0736A2" resname="encounter.data_prep.changelog.1_6_0.routine_start">
         <source>encounter.data_prep.changelog.1_6_0.routine_start</source>
         <target>Mit gemerktem Schlüssel und gemerkten Zuordnungen beginnt das Tool beim Export und prüft ihn, sobald er geladen ist; beim ersten Mal wird das Erstellen der Schlüsseldatei direkt angeboten.</target>
+      </trans-unit>
+      <trans-unit id="Enc7DFDBE81" resname="encounter.data_prep.tool.map_banner">
+        <source>encounter.data_prep.tool.map_banner</source>
+        <target>Zuordnungen geändert, noch nicht gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="EncBAC236BD" resname="encounter.data_prep.tool.map_banner_hint">
+        <source>encounter.data_prep.tool.map_banner_hint</source>
+        <target>Ohne Speichern fehlen die neuen Zuordnungen beim nächsten Mal.</target>
+      </trans-unit>
+      <trans-unit id="EncA979BBDA" resname="encounter.data_prep.tool.decision_assign_hint">
+        <source>encounter.data_prep.tool.decision_assign_hint</source>
+        <target>Sonst bleiben diese Werte in der Datei leer. Nach dem Zuordnen prüft das Tool erneut.</target>
+      </trans-unit>
+      <trans-unit id="EncF94F199F" resname="encounter.data_prep.tool.decision_assign">
+        <source>encounter.data_prep.tool.decision_assign</source>
+        <target>Werte zuordnen</target>
+      </trans-unit>
+      <trans-unit id="Enc16E696C2" resname="encounter.data_prep.tool.decision_save_title">
+        <source>encounter.data_prep.tool.decision_save_title</source>
+        <target>Trotzdem speichern</target>
+      </trans-unit>
+      <trans-unit id="Enc2B9852EE" resname="encounter.data_prep.tool.decision_save_hint">
+        <source>encounter.data_prep.tool.decision_save_hint</source>
+        <target>Die Werte werden leer geschrieben. Sie können sie beim nächsten Mal zuordnen.</target>
+      </trans-unit>
+      <trans-unit id="Enc6AB824B5" resname="encounter.data_prep.tool.decision_save">
+        <source>encounter.data_prep.tool.decision_save</source>
+        <target>Austauschdatei ohne Zuordnen speichern</target>
+      </trans-unit>
+      <trans-unit id="Enc37754D65" resname="encounter.data_prep.tool.assign_title">
+        <source>encounter.data_prep.tool.assign_title</source>
+        <target>4a. Werte zuordnen</target>
+      </trans-unit>
+      <trans-unit id="Enc57CD54A2" resname="encounter.data_prep.tool.assign_hint">
+        <source>encounter.data_prep.tool.assign_hint</source>
+        <target>Diese Werte haben noch keinen Code und werden leer geschrieben; sie werden nur hier angezeigt. Wählen Sie, wofür sie stehen; das Tool ergänzt sie in Ihren Zuordnungen und prüft erneut. Werte, die eine neue Profilversion brauchen, können hier nicht zugeordnet werden.</target>
+      </trans-unit>
+      <trans-unit id="EncECC224DF" resname="encounter.data_prep.tool.save_map_title">
+        <source>encounter.data_prep.tool.save_map_title</source>
+        <target>Zuordnungen</target>
+      </trans-unit>
+      <trans-unit id="Enc4A1B7ECC" resname="encounter.data_prep.tool.save_map_hint">
+        <source>encounter.data_prep.tool.save_map_hint</source>
+        <target>· für den Teamordner, neben die Schlüsseldatei; nie hochladen</target>
+      </trans-unit>
+      <trans-unit id="EncC0A1156E" resname="encounter.data_prep.tool.save_file_title">
+        <source>encounter.data_prep.tool.save_file_title</source>
+        <target>Austauschdatei</target>
+      </trans-unit>
+      <trans-unit id="EncA5D8BD3D" resname="encounter.data_prep.tool.save_file_hint">
+        <source>encounter.data_prep.tool.save_file_hint</source>
+        <target>· für den Upload</target>
+      </trans-unit>
+      <trans-unit id="Enc0EF586E6" resname="encounter.data_prep.tool.upload_step_upload">
+        <source>encounter.data_prep.tool.upload_step_upload</source>
+        <target>Öffnen Sie die Upload-Seite und laden Sie die gespeicherte Datei als „Behandlungsdaten (Beta)“ für Ihr Krankenhaus hoch.</target>
+      </trans-unit>
+      <trans-unit id="EncB2B3F4DE" resname="encounter.data_prep.tool.upload_step_review">
+        <source>encounter.data_prep.tool.upload_step_review</source>
+        <target>Prüfen Sie nach dem Import die vorgeschlagenen Verknüpfungen mit IVENA-Zuweisungen.</target>
+      </trans-unit>
+      <trans-unit id="EncDEB8AFD4" resname="encounter.data_prep.tool.upload_open">
+        <source>encounter.data_prep.tool.upload_open</source>
+        <target>Upload-Seite öffnen</target>
+      </trans-unit>
+      <trans-unit id="EncEED71F14" resname="encounter.data_prep.tool.keep_title">
+        <source>encounter.data_prep.tool.keep_title</source>
+        <target>Wohin mit den Dateien</target>
+      </trans-unit>
+      <trans-unit id="Enc837B8FAE" resname="encounter.data_prep.tool.keep_file">
+        <source>encounter.data_prep.tool.keep_file</source>
+        <target>Datei</target>
+      </trans-unit>
+      <trans-unit id="EncA94EEFCC" resname="encounter.data_prep.tool.keep_where">
+        <source>encounter.data_prep.tool.keep_where</source>
+        <target>Wohin</target>
+      </trans-unit>
+      <trans-unit id="EncAF07B557" resname="encounter.data_prep.tool.keep.key.file">
+        <source>encounter.data_prep.tool.keep.key.file</source>
+        <target>Schlüsseldatei</target>
+      </trans-unit>
+      <trans-unit id="Enc1D78CF4F" resname="encounter.data_prep.tool.keep.key.where">
+        <source>encounter.data_prep.tool.keep.key.where</source>
+        <target>Teamordner. Nie versenden, nie hochladen.</target>
+      </trans-unit>
+      <trans-unit id="Enc838DDAE1" resname="encounter.data_prep.tool.keep.map.file">
+        <source>encounter.data_prep.tool.keep.map.file</source>
+        <target>Zuordnungen (encounter-local-map-….json)</target>
+      </trans-unit>
+      <trans-unit id="Enc3BD72C92" resname="encounter.data_prep.tool.keep.map.where">
+        <source>encounter.data_prep.tool.keep.map.where</source>
+        <target>Teamordner, neben der Schlüsseldatei. Nie hochladen.</target>
+      </trans-unit>
+      <trans-unit id="Enc3859BC18" resname="encounter.data_prep.tool.keep.exchange.file">
+        <source>encounter.data_prep.tool.keep.exchange.file</source>
+        <target>Austauschdatei (….csv)</target>
+      </trans-unit>
+      <trans-unit id="Enc825BB736" resname="encounter.data_prep.tool.keep.exchange.where">
+        <source>encounter.data_prep.tool.keep.exchange.where</source>
+        <target>Hochladen; danach löschen oder nach den Regeln Ihres Krankenhauses ablegen.</target>
+      </trans-unit>
+      <trans-unit id="Enc4088F0E1" resname="encounter.data_prep.tool.keep.export.file">
+        <source>encounter.data_prep.tool.keep.export.file</source>
+        <target>Export aus dem Krankenhausinformationssystem</target>
+      </trans-unit>
+      <trans-unit id="EncF8C4CAFB" resname="encounter.data_prep.tool.keep.export.where">
+        <source>encounter.data_prep.tool.keep.export.where</source>
+        <target>Enthält Namen und Fallnummern: nach den Regeln Ihres Krankenhauses behandeln und löschen.</target>
+      </trans-unit>
+      <trans-unit id="Enc43EACA6C" resname="encounter.data_prep.js.tile_written">
+        <source>encounter.data_prep.js.tile_written</source>
+        <target>Besuche übernommen</target>
+      </trans-unit>
+      <trans-unit id="EncABBBE7A2" resname="encounter.data_prep.js.tile_skipped">
+        <source>encounter.data_prep.js.tile_skipped</source>
+        <target>Zeilen übersprungen</target>
+      </trans-unit>
+      <trans-unit id="EncE6010664" resname="encounter.data_prep.js.tile_unmapped">
+        <source>encounter.data_prep.js.tile_unmapped</source>
+        <target>Werte nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="EncE0175B96" resname="encounter.data_prep.js.tile_content_passed">
+        <source>encounter.data_prep.js.tile_content_passed</source>
+        <target>Inhaltsprüfung bestanden</target>
+      </trans-unit>
+      <trans-unit id="EncD28CCC3B" resname="encounter.data_prep.js.tile_content_failed">
+        <source>encounter.data_prep.js.tile_content_failed</source>
+        <target>Inhaltsprüfung: Hinweise</target>
+      </trans-unit>
+      <trans-unit id="Enc56881556" resname="encounter.data_prep.js.decision_assign_title">
+        <source>encounter.data_prep.js.decision_assign_title</source>
+        <target>{count} Werte jetzt zuordnen (empfohlen)</target>
+      </trans-unit>
+      <trans-unit id="Enc5AA7CDF6" resname="encounter.data_prep.js.upload_saved">
+        <source>encounter.data_prep.js.upload_saved</source>
+        <target>Gespeichert: {file} ({rows} Besuche)</target>
+      </trans-unit>
+      <trans-unit id="EncC756D90A" resname="encounter.data_prep.js.action.open_upload">
+        <source>encounter.data_prep.js.action.open_upload</source>
+        <target>Upload-Seite öffnen</target>
+      </trans-unit>
+      <trans-unit id="Enc878CD13A" resname="encounter.data_prep.changelog.1_6_0.result_summary">
+        <source>encounter.data_prep.changelog.1_6_0.result_summary</source>
+        <target>Die Prüfung beginnt mit einer Zusammenfassung (übernommene Besuche, übersprungene Zeilen, nicht zugeordnete Werte, Inhaltsprüfung) und einer klaren Wahl: nicht zugeordnete Werte jetzt zuordnen oder trotzdem speichern.</target>
+      </trans-unit>
+      <trans-unit id="Enc6EE2B746" resname="encounter.data_prep.changelog.1_6_0.save_and_upload">
+        <source>encounter.data_prep.changelog.1_6_0.save_and_upload</source>
+        <target>Geänderte Zuordnungen bleiben markiert, bis sie gespeichert sind; der Schritt Speichern bietet Zuordnungen und Austauschdatei nebeneinander an, und der letzte Schritt verlinkt die Upload-Seite und sagt, wohin welche Datei gehört.</target>
       </trans-unit>
       <trans-unit id="EncEC4075DB" resname="encounter.data_prep.changelog.1_6_0.key_change">
         <source>encounter.data_prep.changelog.1_6_0.key_change</source>

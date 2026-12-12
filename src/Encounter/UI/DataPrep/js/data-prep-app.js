@@ -437,17 +437,18 @@
         await runWhenReady();
     }
 
+    /** File name of the mappings: hospital (or key label) and today's date. */
+    function mapFileName() {
+        const label = state.localMapData?.hospital || state.key?.label || '';
+        const slug = prep.catalogCode(label).replace(/_/g, '-') || 'hospital';
+        return `encounter-local-map-${slug}-${today()}.json`;
+    }
+
     function onSaveMap() {
         if (state.localMapData === null) {
             return;
         }
-        const label = state.localMapData.hospital || state.key?.label || '';
-        const slug = prep.catalogCode(label).replace(/_/g, '-') || 'hospital';
-        download(
-            prep.serializeLocalMap(state.localMapData),
-            `encounter-local-map-${slug}-${today()}.json`,
-            'application/json',
-        );
+        download(prep.serializeLocalMap(state.localMapData), mapFileName(), 'application/json');
         state.mapDirty = false;
         renderMapStatus();
         status('map-edit-status', t('mapSaved'), 'success');
@@ -773,6 +774,7 @@
         replace('output-preview');
         status('map-edit-status', '', 'info');
         show('result-section', false);
+        show('upload-saved', false);
     }
 
     async function onRun() {
@@ -854,11 +856,6 @@
                       emptied,
                   )
                 : element('p', { text: t('none') }),
-            element('h3', { text: t('reportUnmappedTitle') }),
-            element('p', { className: 'hint', text: t('reportUnmappedHint') }),
-            ...(Object.keys(report.unmapped).length
-                ? unmappedTable(report.unmapped)
-                : [element('p', { text: t('none') })]),
             element('h3', { text: t('reportUnlistedTitle') }),
             element('p', { className: 'hint', text: t('reportUnlistedHint') }),
             unlisted.length
@@ -870,6 +867,12 @@
                 ? table([t('reportField'), t('reportValue'), t('reportCount')], aliases)
                 : element('p', { text: t('none') }),
         );
+
+        // Mapping loop (#2467): unmapped values get their own sub-step; assigning reruns the check.
+        const hasUnmapped = Object.keys(report.unmapped).length > 0;
+        replace('assign-table', ...(hasUnmapped ? unmappedTable(report.unmapped) : []));
+        show('assign', hasUnmapped);
+        renderSummary(report, content);
 
         replace(
             'content-check',
@@ -915,6 +918,30 @@
         show('result-section', true);
     }
 
+    /** The result as a summary first (#2467): visits written, rows skipped, unmapped values, content check. */
+    function renderSummary(report, content) {
+        const skipped = Object.values(report.skipped).reduce((sum, n) => sum + n, 0);
+        const unmapped = unmappedCount();
+        const tile = (value, label, kind = '') =>
+            element('div', { className: 'tile', attrs: kind ? { 'data-kind': kind } : {} }, [
+                element('b', { text: value }),
+                element('span', { text: label }),
+            ]);
+        replace(
+            'result-summary',
+            tile(
+                number(report.rowsWritten),
+                t('tileWritten'),
+                report.rowsWritten > 0 ? 'success' : 'error',
+            ),
+            tile(number(skipped), t('tileSkipped')),
+            tile(number(unmapped), t('tileUnmapped'), unmapped > 0 ? 'warning' : 'success'),
+            content.passed
+                ? tile('\u2713', t('tileContentPassed'), 'success')
+                : tile('!', t('tileContentFailed'), 'error'),
+        );
+    }
+
     function onSave() {
         if (!canSave()) {
             return;
@@ -932,6 +959,10 @@
         );
         status('save-status', t('saved'), 'success');
         state.saved = true;
+        $('upload-saved').textContent = t('uploadSaved')
+            .replace('{file}', prep.exchangeFileName(state.result, state.profile))
+            .replace('{rows}', number(state.result.rows.length));
+        show('upload-saved', true);
         refresh();
     }
 
@@ -1107,6 +1138,20 @@
         other.textContent = secondary === null ? '' : t(`action_${secondary}`);
         show('next', true);
 
+        // Result decision, notice and the files of the save step (#2467).
+        const assignable = unmappedCount({ assignable: true });
+        show('result-decision', state.result !== null && assignable > 0 && !state.saved);
+        $('decision-assign-title').textContent = t('decisionAssignTitle').replace(
+            '{count}',
+            number(assignable),
+        );
+        $('decision-save').disabled = !canSave();
+        show('map-banner', state.mapDirty);
+        show('save-map-row', state.mapDirty);
+        $('save-map-name').textContent = state.localMapData === null ? '' : mapFileName();
+        $('save-file-name').textContent =
+            state.result && state.profile ? prep.exchangeFileName(state.result, state.profile) : '';
+
         $('run-missing').textContent = g.missing.run ? t(`missing_${g.missing.run}`) : '';
         $('save-missing').textContent = g.missing.save ? t(`missing_${g.missing.save}`) : '';
 
@@ -1165,6 +1210,7 @@
         saveMap: onSaveMap,
         save: onSave,
         update: () => $('update-link').click(),
+        openUpload: () => $('upload-link').click(),
     };
 
     function onNextAction(event) {
@@ -1185,6 +1231,10 @@
         $('save').addEventListener('click', onSave);
         $('content-ack').addEventListener('change', refresh);
         $('next-action').addEventListener('click', onNextAction);
+        $('decision-assign').addEventListener('click', ACTIONS.assign);
+        $('decision-save').addEventListener('click', onSave);
+        $('map-banner-save').addEventListener('click', onSaveMap);
+        $('save-map').addEventListener('click', onSaveMap);
         $('next-secondary').addEventListener('click', onNextAction);
         doc.querySelectorAll('.step-toggle').forEach((toggle) =>
             toggle.addEventListener('click', onToggleStep),
