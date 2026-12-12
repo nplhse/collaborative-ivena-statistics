@@ -209,7 +209,7 @@ ask for no codes. Layout: main column (2/3) and side column (1/3).
 
 | Page | Main column | Side column |
 |---|---|---|
-| `/tools/data-prep` | Getting started: 1. grants (what upload, review and view cases allow, the user's hospitals from encounter grants and ownership with the user's own grant actions and, for `MANAGE_GRANTS`, a link to the grants page); 2. export (the profile's required columns); 3. key file; 4. local map; 5. run; 6. upload and review. Below, short summaries of the key file and the local map with links to their pages | current version (`version`, `released_at`, `min_version`, download), What's new (`DataPrepChangelog`, newest first) |
+| `/tools/data-prep` | How it works (#2467): a flow graphic with the same step names and numbers as the tool, then "Set up once" (grants beforehand: what upload, review and view cases allow, the user's hospitals from encounter grants and ownership with the user's own grant actions and, for `MANAGE_GRANTS`, a link to the grants page; 1. key; 2. mappings) and "For every delivery" (3. export with the profiles' required columns; 4. check; 5. save; 6. upload and review). Below, short summaries of the key file and the mappings with links to their pages | current version (`version`, `released_at`, `min_version`, download), What's new (`DataPrepChangelog`, newest first) |
 | `/tools/data-prep/key` | what the key is for, creating and keeping it, key generations, a lost key | key change: links to `app_encounter_key_change` only for hospitals with `CHANGE_KEY` (owner, administrator); others read who can change it |
 | `/tools/data-prep/local-map` | purpose, format and sections, allowed care levels and dispositions (from `CareLevel`, `Disposition`), example | downloads of the empty template and the example; the department names the import resolves (`DepartmentCatalogInterface::uniqueNames()`: names of the reference catalog that no other entry shares, case-insensitive) |
 
@@ -241,6 +241,14 @@ user-facing name of the local map (DE "Zuordnungen"). The last step happens in t
    (`app_import_new`, an absolute URL rendered into the file; a link the user opens, not a request, so the
    Content Security Policy is unchanged) and says where to keep the key file, the mappings, the exchange file
    and the export.
+
+### Texts (1.6.0)
+
+Each step of the tool says "Why?" and "What do I need?" (`encounter.data_prep.tool.<step>_why` / `_need`). The export
+step lists the exports the tool recognises from the bundled profiles (label and required columns), so the shell names
+no vendor. Error messages say what to do next (unrecognised export, unreadable or damaged key file, mappings that
+cannot be used, failed check). User-facing texts call the local map "Mappings" (DE "Zuordnungen"); the file format,
+the code and these docs keep "local map".
 
 ### Guide (1.6.0)
 

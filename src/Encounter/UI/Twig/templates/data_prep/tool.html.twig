@@ -224,6 +224,9 @@
         .choice > div { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
         .choice h3 { margin-top: 0; }
         .missing { color: var(--muted); font-size: .875rem; }
+        .why-need { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 4px 0 12px; }
+        .why-need div { background: var(--bg); border-radius: 4px; padding: 8px 12px; font-size: .9rem; }
+        .why-need b { display: block; }
         a.button { display: inline-block; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: #fff; text-decoration: none; }
         .banner { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: #fff6e5; border: 1px solid var(--warn); border-left: 4px solid var(--warn); border-radius: 6px; padding: 8px 12px; margin-bottom: 16px; }
         .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
@@ -250,7 +253,7 @@
             .stepbar .name { font-size: .8rem; }
             .next { grid-template-columns: minmax(0, 1fr); }
             .next-act { grid-row: auto; grid-column: 1; }
-            .choice, .decision { grid-template-columns: minmax(0, 1fr); }
+            .choice, .decision, .why-need { grid-template-columns: minmax(0, 1fr); }
             .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             input[type="text"] { min-width: 0; width: 100%; }
         }
@@ -304,7 +307,10 @@
             <button type="button" class="link step-toggle" aria-controls="key-body" aria-expanded="true"></button>
         </div>
         <div class="step-body" id="key-body">
-            <p class="hint">{{ (p ~ 'key_hint')|trans({}, 'encounter') }}</p>
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'key_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'key_need')|trans({}, 'encounter') }}</div>
+            </div>
             <div class="choice">
                 <div>
                     <h3>{{ (p ~ 'key_have_title')|trans({}, 'encounter') }}</h3>
@@ -343,7 +349,10 @@
             <button type="button" class="link step-toggle" aria-controls="map-body" aria-expanded="true"></button>
         </div>
         <div class="step-body" id="map-body">
-            <p class="hint">{{ (p ~ 'map_hint')|trans({}, 'encounter') }}</p>
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'map_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'map_need')|trans({}, 'encounter') }}</div>
+            </div>
             <p id="map-first" class="hint">{{ (p ~ 'map_editor_hint')|trans({}, 'encounter') }}</p>
             <div class="row">
                 <label for="map-file">{{ (p ~ 'map_load')|trans({}, 'encounter') }}</label>
@@ -366,7 +375,19 @@
             <button type="button" class="link step-toggle" aria-controls="source-body" aria-expanded="true"></button>
         </div>
         <div class="step-body" id="source-body">
-            <p class="hint">{{ (p ~ 'source_hint')|trans({}, 'encounter') }}</p>
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'source_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'source_need')|trans({}, 'encounter') }}</div>
+            </div>
+            <details>
+                <summary>{{ (p ~ 'source_columns')|trans({}, 'encounter') }}</summary>
+                <ul>
+                    {%- for profile in profiles %}
+                    <li>{{ profile.label }}: {% for column in profile.detect.requiredColumns %}<code>{{ column }}</code>{{ not loop.last ? ', ' }}{% endfor %}</li>
+                    {%- endfor %}
+                </ul>
+                <p class="hint">{{ (p ~ 'source_other')|trans({}, 'encounter') }}</p>
+            </details>
             <div class="row">
                 <label for="source-file">{{ (p ~ 'source_load')|trans({}, 'encounter') }}</label>
                 <input type="file" id="source-file" accept=".csv,text/csv,text/plain">
@@ -383,7 +404,10 @@
             <button type="button" class="link step-toggle" aria-controls="check-body" aria-expanded="true"></button>
         </div>
         <div class="step-body" id="check-body">
-            <p class="hint">{{ (p ~ 'run_hint')|trans({}, 'encounter') }}</p>
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'run_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'run_need')|trans({}, 'encounter') }}</div>
+            </div>
             <div class="row">
                 <button type="button" id="run" class="secondary" disabled aria-describedby="run-missing">{{ (p ~ 'run')|trans({}, 'encounter') }}</button>
                 <span id="run-missing" class="missing"></span>
@@ -430,7 +454,10 @@
             <button type="button" class="link step-toggle" aria-controls="save-body" aria-expanded="true"></button>
         </div>
         <div class="step-body" id="save-body">
-            <p class="hint">{{ (p ~ 'save_hint')|trans({}, 'encounter') }}</p>
+            <div class="why-need">
+                <div><b>{{ (p ~ 'why')|trans({}, 'encounter') }}</b>{{ (p ~ 'save_why')|trans({}, 'encounter') }}</div>
+                <div><b>{{ (p ~ 'need')|trans({}, 'encounter') }}</b>{{ (p ~ 'save_need')|trans({}, 'encounter') }}</div>
+            </div>
             <div class="row" id="content-ack-row" hidden>
                 <input type="checkbox" id="content-ack">
                 <label for="content-ack">{{ (p ~ 'content_ack')|trans({}, 'encounter') }}</label>

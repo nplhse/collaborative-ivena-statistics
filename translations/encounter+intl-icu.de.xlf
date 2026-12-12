@@ -161,10 +161,6 @@
         <source>encounter.data_prep.tool.key_title</source>
         <target>Schlüssel</target>
       </trans-unit>
-      <trans-unit id="Enc1AAA1FB7" resname="encounter.data_prep.tool.key_hint">
-        <source>encounter.data_prep.tool.key_hint</source>
-        <target>Alle Nutzenden Ihres Krankenhauses verwenden dieselbe Schlüsseldatei. Sie wird benötigt, um denselben Besuch in späteren Exporten wiederzuerkennen. Bewahren Sie sie im Teamordner auf; sie verlässt das Krankenhaus nie.</target>
-      </trans-unit>
       <trans-unit id="EncC6F76D82" resname="encounter.data_prep.tool.key_load">
         <source>encounter.data_prep.tool.key_load</source>
         <target>Schlüsseldatei laden</target>
@@ -201,21 +197,13 @@
         <source>encounter.data_prep.tool.map_title</source>
         <target>Zuordnungen</target>
       </trans-unit>
-      <trans-unit id="EncFC392063" resname="encounter.data_prep.tool.map_hint">
-        <source>encounter.data_prep.tool.map_hint</source>
-        <target>Krankenhausspezifische Zuordnungen von Fachabteilungen, Stationen und Entlassungstexten. Die Datei bleibt in Ihrem Krankenhaus. Ohne sie bleibt die aufnehmende Fachabteilung leer und die Versorgungsstufe ergibt sich nur aus dem Entlassungstext.</target>
-      </trans-unit>
       <trans-unit id="EncAAD3F09D" resname="encounter.data_prep.tool.map_load">
         <source>encounter.data_prep.tool.map_load</source>
-        <target>Lokale Zuordnung laden</target>
+        <target>Zuordnungen laden</target>
       </trans-unit>
       <trans-unit id="Enc5A8F287B" resname="encounter.data_prep.tool.source_title">
         <source>encounter.data_prep.tool.source_title</source>
         <target>Export</target>
-      </trans-unit>
-      <trans-unit id="EncAE53E045" resname="encounter.data_prep.tool.source_hint">
-        <source>encounter.data_prep.tool.source_hint</source>
-        <target>Wählen Sie den CSV-Export aus. Das Exportformat wird an der Kopfzeile erkannt.</target>
       </trans-unit>
       <trans-unit id="Enc7C99D876" resname="encounter.data_prep.tool.source_load">
         <source>encounter.data_prep.tool.source_load</source>
@@ -224,10 +212,6 @@
       <trans-unit id="Enc71179F78" resname="encounter.data_prep.tool.run_title">
         <source>encounter.data_prep.tool.run_title</source>
         <target>Prüfen</target>
-      </trans-unit>
-      <trans-unit id="EncAE4C87F6" resname="encounter.data_prep.tool.run_hint">
-        <source>encounter.data_prep.tool.run_hint</source>
-        <target>Das Tool prüft den Export, sobald Schlüssel und Export geladen sind. Prüfen Sie vor dem Speichern den Bericht und die Inhaltsprüfung.</target>
       </trans-unit>
       <trans-unit id="EncD99B43A5" resname="encounter.data_prep.tool.run">
         <source>encounter.data_prep.tool.run</source>
@@ -248,10 +232,6 @@
       <trans-unit id="Enc59EDCE0A" resname="encounter.data_prep.tool.save_title">
         <source>encounter.data_prep.tool.save_title</source>
         <target>Speichern</target>
-      </trans-unit>
-      <trans-unit id="EncF1F88301" resname="encounter.data_prep.tool.save_hint">
-        <source>encounter.data_prep.tool.save_hint</source>
-        <target>Speichern Sie die Austauschdatei für den Upload und Ihre Zuordnungen, wenn sie sich geändert haben. Der Browser fragt eventuell für jede Datei nach dem Speicherort.</target>
       </trans-unit>
       <trans-unit id="Enc432BC8B7" resname="encounter.data_prep.tool.content_ack">
         <source>encounter.data_prep.tool.content_ack</source>
@@ -303,15 +283,15 @@
       </trans-unit>
       <trans-unit id="EncFAEAF7A4" resname="encounter.data_prep.js.key_invalid">
         <source>encounter.data_prep.js.key_invalid</source>
-        <target>Die Schlüsseldatei ist ungültig.</target>
+        <target>Die Schlüsseldatei kann nicht gelesen werden. Laden Sie die .json-Schlüsseldatei aus Ihrem Teamordner.</target>
       </trans-unit>
       <trans-unit id="EncE72359CC" resname="encounter.data_prep.js.key_error_not_a_key_file">
         <source>encounter.data_prep.js.key_error_not_a_key_file</source>
-        <target>Dies ist keine Schlüsseldatei des Tools.</target>
+        <target>Dies ist keine Schlüsseldatei des Tools. Laden Sie die .json-Schlüsseldatei aus Ihrem Teamordner.</target>
       </trans-unit>
       <trans-unit id="EncB4789538" resname="encounter.data_prep.js.key_error_check_mismatch">
         <source>encounter.data_prep.js.key_error_check_mismatch</source>
-        <target>Die Schlüsseldatei ist beschädigt: Der Prüfwert passt nicht zum Schlüssel.</target>
+        <target>Die Schlüsseldatei ist beschädigt: Der Prüfwert passt nicht zum Schlüssel. Laden Sie eine unbeschädigte Kopie; gibt es keine, muss der Schlüssel gewechselt werden (siehe Seite Schlüsseldatei in der Anwendung).</target>
       </trans-unit>
       <trans-unit id="Enc97413ABB" resname="encounter.data_prep.js.key_remember_failed">
         <source>encounter.data_prep.js.key_remember_failed</source>
@@ -319,11 +299,11 @@
       </trans-unit>
       <trans-unit id="EncD49CDE3F" resname="encounter.data_prep.js.map_loaded">
         <source>encounter.data_prep.js.map_loaded</source>
-        <target>Lokale Zuordnung geladen</target>
+        <target>Zuordnungen geladen</target>
       </trans-unit>
       <trans-unit id="EncC6AF4606" resname="encounter.data_prep.js.map_invalid">
         <source>encounter.data_prep.js.map_invalid</source>
-        <target>Die lokale Zuordnung ist ungültig</target>
+        <target>Die Zuordnungen sind nicht verwendbar; korrigieren oder entfernen Sie diese Einträge oder laden Sie eine andere Datei</target>
       </trans-unit>
       <trans-unit id="EncMapUnknownNames" resname="encounter.data_prep.js.map_unknown_names">
         <source>encounter.data_prep.js.map_unknown_names</source>
@@ -343,7 +323,7 @@
       </trans-unit>
       <trans-unit id="Enc13A96F03" resname="encounter.data_prep.js.profile_unknown">
         <source>encounter.data_prep.js.profile_unknown</source>
-        <target>Das Exportformat wurde nicht erkannt. Bitte verwenden Sie einen unterstützten Export.</target>
+        <target>Der Export wurde nicht erkannt: Seiner Kopfzeile fehlen die Spalten eines unterstützten Exports. Exportieren Sie erneut mit allen Spalten (siehe „Welche Exporte erkennt das Tool?“) oder schicken Sie dem Projektteam die Spaltennamen Ihres Exports (keine Daten).</target>
       </trans-unit>
       <trans-unit id="Enc7C1A2B9D" resname="encounter.data_prep.js.profile_ambiguous">
         <source>encounter.data_prep.js.profile_ambiguous</source>
@@ -415,11 +395,11 @@
       </trans-unit>
       <trans-unit id="Enc078E01BF" resname="encounter.data_prep.js.running">
         <source>encounter.data_prep.js.running</source>
-        <target>Wird aufbereitet …</target>
+        <target>Wird geprüft …</target>
       </trans-unit>
       <trans-unit id="EncF570E024" resname="encounter.data_prep.js.run_failed">
         <source>encounter.data_prep.js.run_failed</source>
-        <target>Aufbereitung fehlgeschlagen</target>
+        <target>Prüfung fehlgeschlagen; laden Sie einen korrigierten Export oder nennen Sie dem Projektteam diese Meldung</target>
       </trans-unit>
       <trans-unit id="Enc9E1F6186" resname="encounter.data_prep.js.report_item">
         <source>encounter.data_prep.js.report_item</source>
@@ -2831,7 +2811,7 @@
       </trans-unit>
       <trans-unit id="Enc91ED4493" resname="encounter.data_prep.guide.steps.title">
         <source>encounter.data_prep.guide.steps.title</source>
-        <target>Erste Schritte</target>
+        <target>So funktioniert es</target>
       </trans-unit>
       <trans-unit id="EncADFB85D7" resname="encounter.data_prep.guide.steps.grants.title">
         <source>encounter.data_prep.guide.steps.grants.title</source>
@@ -2863,7 +2843,7 @@
       </trans-unit>
       <trans-unit id="Enc2423D9DD" resname="encounter.data_prep.guide.steps.export.title">
         <source>encounter.data_prep.guide.steps.export.title</source>
-        <target>Export aus dem Krankenhausinformationssystem</target>
+        <target>Export</target>
       </trans-unit>
       <trans-unit id="Enc0B527526" resname="encounter.data_prep.guide.steps.export.orbis">
         <source>encounter.data_prep.guide.steps.export.orbis</source>
@@ -2879,31 +2859,23 @@
       </trans-unit>
       <trans-unit id="EncBAE3294F" resname="encounter.data_prep.guide.steps.key.title">
         <source>encounter.data_prep.guide.steps.key.title</source>
-        <target>Schlüsseldatei</target>
+        <target>Schlüssel</target>
       </trans-unit>
       <trans-unit id="EncCDDA6B61" resname="encounter.data_prep.guide.steps.key.text">
         <source>encounter.data_prep.guide.steps.key.text</source>
-        <target>Die Schlüsseldatei einmal je Krankenhaus im Tool erzeugen („Noch keine Schlüsseldatei? Neu erzeugen“), in einem Teamordner ablegen, auf den alle zugreifen, die Daten aufbereiten, und für jeden Lauf dieselbe Datei verwenden. Nie versenden und nie hochladen.</target>
+        <target>Die Schlüsseldatei einmal je Krankenhaus im Tool erstellen, in einem Teamordner ablegen, auf den alle zugreifen, die Daten aufbereiten, und für jede Lieferung dieselbe Datei verwenden. Nie versenden und nie hochladen.</target>
       </trans-unit>
       <trans-unit id="Enc08A4DF15" resname="encounter.data_prep.guide.steps.map.title">
         <source>encounter.data_prep.guide.steps.map.title</source>
-        <target>Lokale Zuordnung (optional)</target>
+        <target>Zuordnungen</target>
       </trans-unit>
       <trans-unit id="EncAEC61262" resname="encounter.data_prep.guide.steps.map.text">
         <source>encounter.data_prep.guide.steps.map.text</source>
-        <target>Ordnet die Fachabteilungskürzel, Stationen und Entlassungstexte Ihres Krankenhauses zu. Sie wird gebraucht, wenn der Bericht des Tools „nicht zugeordnete Werte“ für Fachabteilung, Versorgungsstufe oder Verbleib zeigt. Sie wird im Tool ausgefüllt und bleibt auf Ihrem Computer.</target>
-      </trans-unit>
-      <trans-unit id="EncB0A704F3" resname="encounter.data_prep.guide.steps.run.title">
-        <source>encounter.data_prep.guide.steps.run.title</source>
-        <target>Tool ausführen</target>
-      </trans-unit>
-      <trans-unit id="EncF726E5CA" resname="encounter.data_prep.guide.steps.run.text">
-        <source>encounter.data_prep.guide.steps.run.text</source>
-        <target>Die heruntergeladene Datei in einem aktuellen Browser öffnen, Schlüsseldatei, gegebenenfalls die lokale Zuordnung und den Export laden und die Aufbereitung starten. Bericht, Inhaltsprüfung und die Vorschau der ersten Zeilen prüfen, dann die Datei speichern.</target>
+        <target>Die Kürzel Ihres Krankenhauses für Fachabteilungen, Stationen und Entlassungstexte. Nach der ersten Prüfung fragt das Tool nach den Werten, die es nicht kennt, und speichert sie als Datei; legen Sie sie neben die Schlüsseldatei. Sie verlässt Ihr Krankenhaus nie.</target>
       </trans-unit>
       <trans-unit id="Enc389E34CE" resname="encounter.data_prep.guide.steps.upload.title">
         <source>encounter.data_prep.guide.steps.upload.title</source>
-        <target>Hochladen und prüfen</target>
+        <target>Hochladen</target>
       </trans-unit>
       <trans-unit id="EncC5577290" resname="encounter.data_prep.guide.steps.upload.text">
         <source>encounter.data_prep.guide.steps.upload.text</source>
@@ -2947,23 +2919,23 @@
       </trans-unit>
       <trans-unit id="Enc93E93C06" resname="encounter.data_prep.guide.map.title">
         <source>encounter.data_prep.guide.map.title</source>
-        <target>Lokale Zuordnung</target>
+        <target>Zuordnungen</target>
       </trans-unit>
       <trans-unit id="EncD3E7A49D" resname="encounter.data_prep.guide.map.purpose">
         <source>encounter.data_prep.guide.map.purpose</source>
-        <target>Das öffentliche Profil kennt nur Werte, die in allen Krankenhäusern gleich sind. Fachabteilungskürzel, Stationsnamen und manche Entlassungstexte sind krankenhausspezifisch; die lokale Zuordnung ordnet sie zu.</target>
+        <target>Das öffentliche Profil kennt nur Werte, die in allen Krankenhäusern gleich sind. Fachabteilungskürzel, Stationsnamen und manche Entlassungstexte sind krankenhausspezifisch; die Zuordnungen ordnen sie zu.</target>
       </trans-unit>
       <trans-unit id="Enc98201A2E" resname="encounter.data_prep.guide.map.when">
         <source>encounter.data_prep.guide.map.when</source>
-        <target>Sie wird gebraucht, wenn der Bericht des Tools nicht zugeordnete Werte für admitting_department, care_level oder disposition zeigt. Ohne sie bleibt die Fachabteilung leer und die Versorgungsstufe kommt nur aus dem Entlassungstext.</target>
+        <target>Sie werden gebraucht, wenn die Prüfung des Tools nicht zugeordnete Werte für Fachabteilung, Versorgungsstufe oder Verbleib zeigt. Ohne sie bleibt die Fachabteilung leer und die Versorgungsstufe kommt nur aus dem Entlassungstext.</target>
       </trans-unit>
       <trans-unit id="Enc3D27244B" resname="encounter.data_prep.guide.map.in_tool">
         <source>encounter.data_prep.guide.map.in_tool</source>
-        <target>Seit Version 1.1.0 wird sie im Tool ausgefüllt: die nicht zugeordneten Werte im Bericht zuordnen, neu aufbereiten und die Zuordnung speichern. Beim nächsten Mal die gespeicherte Datei laden oder vom Tool merken lassen.</target>
+        <target>Sie werden im Tool ausgefüllt: nach der Prüfung die nicht zugeordneten Werte in Schritt 4a zuordnen; das Tool prüft erneut. Dann die Zuordnungen speichern; beim nächsten Mal die Datei laden oder vom Tool merken lassen.</target>
       </trans-unit>
       <trans-unit id="Enc420A5D8B" resname="encounter.data_prep.guide.map.private">
         <source>encounter.data_prep.guide.map.private</source>
-        <target>Die Zuordnung bleibt in Ihrem Krankenhaus: neben der Schlüsseldatei ablegen. Sie wird nie hochgeladen, und diese Seite fragt nicht nach Ihren Kürzeln.</target>
+        <target>Die Zuordnungen bleiben in Ihrem Krankenhaus: die Datei neben der Schlüsseldatei ablegen. Sie wird nie hochgeladen, und diese Seite fragt nicht nach Ihren Kürzeln.</target>
       </trans-unit>
       <trans-unit id="Enc43BEE61A" resname="encounter.data_prep.guide.map.format_title">
         <source>encounter.data_prep.guide.map.format_title</source>
@@ -3039,7 +3011,7 @@
       </trans-unit>
       <trans-unit id="Enc23093A54" resname="encounter.data_prep.tool.map_forget">
         <source>encounter.data_prep.tool.map_forget</source>
-        <target>Zuordnung vergessen</target>
+        <target>Zuordnungen vergessen</target>
       </trans-unit>
       <trans-unit id="EncF63695A7" resname="encounter.data_prep.tool.map_save">
         <source>encounter.data_prep.tool.map_save</source>
@@ -3047,7 +3019,7 @@
       </trans-unit>
       <trans-unit id="EncDFA532F8" resname="encounter.data_prep.tool.map_editor_hint">
         <source>encounter.data_prep.tool.map_editor_hint</source>
-        <target>Noch keine Zuordnung? Aufbereitung starten, die nicht zugeordneten Werte im Bericht zuordnen und die Zuordnung hier speichern. Die Zuordnung verlässt diesen Browser nie.</target>
+        <target>Noch keine Zuordnungen? Laden Sie den Export; nach der Prüfung ordnen Sie die nicht zugeordneten Werte in Schritt 4a zu und speichern die Zuordnungen. Sie verlassen diesen Browser nie.</target>
       </trans-unit>
       <trans-unit id="Enc59222E41" resname="encounter.data_prep.js.map_unsaved">
         <source>encounter.data_prep.js.map_unsaved</source>
@@ -3055,19 +3027,19 @@
       </trans-unit>
       <trans-unit id="EncC69693D1" resname="encounter.data_prep.js.map_saved">
         <source>encounter.data_prep.js.map_saved</source>
-        <target>Lokale Zuordnung gespeichert. Neben der Schlüsseldatei ablegen.</target>
+        <target>Zuordnungen gespeichert. Legen Sie die Datei neben die Schlüsseldatei; laden Sie sie nie hoch.</target>
       </trans-unit>
       <trans-unit id="Enc602B8548" resname="encounter.data_prep.js.map_remember_failed">
         <source>encounter.data_prep.js.map_remember_failed</source>
-        <target>Der Browser konnte die Zuordnung nicht merken; die Datei bei jedem Lauf laden.</target>
+        <target>Der Browser konnte die Zuordnungen nicht merken; laden Sie die Datei bei jedem Lauf.</target>
       </trans-unit>
       <trans-unit id="Enc2D8C27C7" resname="encounter.data_prep.js.map_remembered_name">
         <source>encounter.data_prep.js.map_remembered_name</source>
-        <target>gemerkte Zuordnung</target>
+        <target>gemerkte Zuordnungen</target>
       </trans-unit>
       <trans-unit id="EncDDA28622" resname="encounter.data_prep.js.map_edit_column">
         <source>encounter.data_prep.js.map_edit_column</source>
-        <target>In der lokalen Zuordnung zuordnen</target>
+        <target>Zuordnen zu</target>
       </trans-unit>
       <trans-unit id="EncF6DDCC29" resname="encounter.data_prep.js.map_edit_department">
         <source>encounter.data_prep.js.map_edit_department</source>
@@ -3131,7 +3103,7 @@
       </trans-unit>
       <trans-unit id="Enc083EDB21" resname="encounter.data_prep.guide.map.summary">
         <source>encounter.data_prep.guide.map.summary</source>
-        <target>Optional: ordnet die Fachabteilungskürzel, Stationen und Entlassungstexte Ihres Krankenhauses zu. Sie wird im Tool ausgefüllt, wenn der Bericht nicht zugeordnete Werte zeigt, und bleibt auf Ihrem Computer.</target>
+        <target>Optional: die Kürzel Ihres Krankenhauses für Fachabteilungen, Stationen und Entlassungstexte. Das Tool fragt nach der ersten Prüfung danach und speichert sie als Datei, die auf Ihrem Computer bleibt.</target>
       </trans-unit>
       <trans-unit id="Enc796DE610" resname="encounter.data_prep.guide.map.more">
         <source>encounter.data_prep.guide.map.more</source>
@@ -5192,6 +5164,110 @@
       <trans-unit id="Enc6EE2B746" resname="encounter.data_prep.changelog.1_6_0.save_and_upload">
         <source>encounter.data_prep.changelog.1_6_0.save_and_upload</source>
         <target>Geänderte Zuordnungen bleiben markiert, bis sie gespeichert sind; der Schritt Speichern bietet Zuordnungen und Austauschdatei nebeneinander an, und der letzte Schritt verlinkt die Upload-Seite und sagt, wohin welche Datei gehört.</target>
+      </trans-unit>
+      <trans-unit id="EncD161C7F2" resname="encounter.data_prep.tool.why">
+        <source>encounter.data_prep.tool.why</source>
+        <target>Warum?</target>
+      </trans-unit>
+      <trans-unit id="Enc2DEC086B" resname="encounter.data_prep.tool.need">
+        <source>encounter.data_prep.tool.need</source>
+        <target>Was brauche ich?</target>
+      </trans-unit>
+      <trans-unit id="Enc9853C019" resname="encounter.data_prep.tool.key_why">
+        <source>encounter.data_prep.tool.key_why</source>
+        <target>Der Schlüssel macht aus der Fallnummer ein Pseudonym. Mit demselben Schlüssel erkennt der Server denselben Besuch in späteren Lieferungen wieder, ohne die Fallnummer je zu sehen.</target>
+      </trans-unit>
+      <trans-unit id="Enc803C33FF" resname="encounter.data_prep.tool.key_need">
+        <source>encounter.data_prep.tool.key_need</source>
+        <target>Die Schlüsseldatei Ihres Krankenhauses (.json) aus dem Teamordner; alle in Ihrem Krankenhaus verwenden dieselbe Datei. Gibt es noch keine, erstellen Sie sie hier einmalig. Sie verlässt das Krankenhaus nie.</target>
+      </trans-unit>
+      <trans-unit id="EncE85BB3CB" resname="encounter.data_prep.tool.map_why">
+        <source>encounter.data_prep.tool.map_why</source>
+        <target>Das Tool kennt die hauseigenen Kürzel für Fachabteilungen, Stationen und Entlassungstexte nicht. Ohne Zuordnungen bleibt die aufnehmende Fachabteilung leer und die Versorgungsstufe ergibt sich nur aus dem Entlassungstext.</target>
+      </trans-unit>
+      <trans-unit id="Enc26DAABD1" resname="encounter.data_prep.tool.map_need">
+        <source>encounter.data_prep.tool.map_need</source>
+        <target>Beim ersten Mal nichts: Sie ordnen die Werte nach der ersten Prüfung zu, und das Tool speichert sie als Datei. Später laden Sie diese Datei aus dem Teamordner oder lassen das Tool sie merken.</target>
+      </trans-unit>
+      <trans-unit id="Enc7F2F1235" resname="encounter.data_prep.tool.source_why">
+        <source>encounter.data_prep.tool.source_why</source>
+        <target>Aus dem Export übernimmt das Tool nur die vereinbarten Felder. Namen, Geburtsdaten, Personal und Freitexte werden verworfen; das Exportformat wird an der Kopfzeile erkannt.</target>
+      </trans-unit>
+      <trans-unit id="Enc060EE2DB" resname="encounter.data_prep.tool.source_need">
+        <source>encounter.data_prep.tool.source_need</source>
+        <target>Den CSV-Export Ihres Krankenhausinformationssystems mit allen Spalten, für einen abgeschlossenen Zeitraum, zum Beispiel einen Monat.</target>
+      </trans-unit>
+      <trans-unit id="EncFC45121D" resname="encounter.data_prep.tool.source_columns">
+        <source>encounter.data_prep.tool.source_columns</source>
+        <target>Welche Exporte erkennt das Tool?</target>
+      </trans-unit>
+      <trans-unit id="Enc9E5F0AF7" resname="encounter.data_prep.tool.source_other">
+        <source>encounter.data_prep.tool.source_other</source>
+        <target>Das Tool erkennt einen Export an diesen Spalten. Fehlt Ihr System, schicken Sie dem Projektteam die Spaltennamen Ihres Exports (keine Daten).</target>
+      </trans-unit>
+      <trans-unit id="Enc0C8BFDD4" resname="encounter.data_prep.tool.run_why">
+        <source>encounter.data_prep.tool.run_why</source>
+        <target>Die Prüfung zeigt, was in der Datei stehen wird, bevor etwas gespeichert ist: wie viele Besuche übernommen werden, welche Zeilen übersprungen werden, welche Werte nicht zugeordnet sind und ob Werte wie personenbezogene Daten aussehen.</target>
+      </trans-unit>
+      <trans-unit id="Enc44128A1F" resname="encounter.data_prep.tool.run_need">
+        <source>encounter.data_prep.tool.run_need</source>
+        <target>Nichts weiter: Sie läuft von selbst, sobald Schlüssel und Export geladen sind, und erneut, wenn Sie Zuordnungen ergänzen.</target>
+      </trans-unit>
+      <trans-unit id="EncBFF9A0BE" resname="encounter.data_prep.tool.save_why">
+        <source>encounter.data_prep.tool.save_why</source>
+        <target>Die Austauschdatei ist das, was Sie hochladen. Geänderte Zuordnungen sind eine zweite Datei, die in Ihrem Krankenhaus bleibt, damit die nächste Lieferung keine neuen Zuordnungen braucht.</target>
+      </trans-unit>
+      <trans-unit id="Enc93846CBA" resname="encounter.data_prep.tool.save_need">
+        <source>encounter.data_prep.tool.save_need</source>
+        <target>Einen Ordner für die Austauschdatei und den Teamordner für die Zuordnungen. Der Browser fragt eventuell für jede Datei nach dem Speicherort.</target>
+      </trans-unit>
+      <trans-unit id="Enc793C66B6" resname="encounter.data_prep.guide.steps.flow_label">
+        <source>encounter.data_prep.guide.steps.flow_label</source>
+        <target>Einmal einrichten: Berechtigungen, 1 Schlüssel, 2 Zuordnungen. Bei jeder Lieferung: 3 Export, 4 Prüfen, 5 Speichern im Tool, 6 Hochladen in der Anwendung.</target>
+      </trans-unit>
+      <trans-unit id="Enc96342E0B" resname="encounter.data_prep.guide.steps.once">
+        <source>encounter.data_prep.guide.steps.once</source>
+        <target>Einmal einrichten</target>
+      </trans-unit>
+      <trans-unit id="Enc271E9365" resname="encounter.data_prep.guide.steps.once_hint">
+        <source>encounter.data_prep.guide.steps.once_hint</source>
+        <target>Schlüssel und Zuordnungen entstehen im Tool und liegen im Teamordner.</target>
+      </trans-unit>
+      <trans-unit id="EncBD85D440" resname="encounter.data_prep.guide.steps.each">
+        <source>encounter.data_prep.guide.steps.each</source>
+        <target>Bei jeder Lieferung</target>
+      </trans-unit>
+      <trans-unit id="EncE336395D" resname="encounter.data_prep.guide.steps.each_hint">
+        <source>encounter.data_prep.guide.steps.each_hint</source>
+        <target>Die Schritte 1–5 passieren im Tool, mit denselben Nummern; es führt Sie durch. Hochgeladen wird hier in der Anwendung.</target>
+      </trans-unit>
+      <trans-unit id="EncB654CEC9" resname="encounter.data_prep.guide.steps.grants.when">
+        <source>encounter.data_prep.guide.steps.grants.when</source>
+        <target>(vorab, in der Anwendung)</target>
+      </trans-unit>
+      <trans-unit id="EncB65CD2DC" resname="encounter.data_prep.guide.steps.map.when">
+        <source>encounter.data_prep.guide.steps.map.when</source>
+        <target>(optional, entstehen bei der ersten Prüfung)</target>
+      </trans-unit>
+      <trans-unit id="Enc8AF07136" resname="encounter.data_prep.guide.steps.check.title">
+        <source>encounter.data_prep.guide.steps.check.title</source>
+        <target>Prüfen</target>
+      </trans-unit>
+      <trans-unit id="Enc70422A56" resname="encounter.data_prep.guide.steps.check.text">
+        <source>encounter.data_prep.guide.steps.check.text</source>
+        <target>Das heruntergeladene Tool in einem aktuellen Browser öffnen und den Export laden; mit gemerktem Schlüssel und gemerkten Zuordnungen beginnt das Tool genau dort. Es prüft den Export von selbst und zeigt, was in der Datei stehen wird. Unbekannte Werte zuordnen oder trotzdem speichern.</target>
+      </trans-unit>
+      <trans-unit id="Enc66BE5185" resname="encounter.data_prep.guide.steps.save.title">
+        <source>encounter.data_prep.guide.steps.save.title</source>
+        <target>Speichern</target>
+      </trans-unit>
+      <trans-unit id="Enc6B69D2FC" resname="encounter.data_prep.guide.steps.save.text">
+        <source>encounter.data_prep.guide.steps.save.text</source>
+        <target>Die Austauschdatei für den Upload speichern und die Zuordnungen, wenn sie sich geändert haben. Das Tool erinnert an ungespeicherte Zuordnungen.</target>
+      </trans-unit>
+      <trans-unit id="Enc09EBB5DB" resname="encounter.data_prep.changelog.1_6_0.texts">
+        <source>encounter.data_prep.changelog.1_6_0.texts</source>
+        <target>Jeder Schritt sagt, wozu er dient und was Sie dafür brauchen; Fehlermeldungen sagen, was als Nächstes zu tun ist. Die lokale Zuordnung heißt überall „Zuordnungen“. Die Landingpage zeigt dieselben Schritte und Nummern wie das Tool.</target>
       </trans-unit>
       <trans-unit id="EncEC4075DB" resname="encounter.data_prep.changelog.1_6_0.key_change">
         <source>encounter.data_prep.changelog.1_6_0.key_change</source>
