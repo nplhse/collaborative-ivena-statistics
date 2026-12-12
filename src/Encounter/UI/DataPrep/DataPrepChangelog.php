@@ -23,6 +23,7 @@ final class DataPrepChangelog
                 'encounter.data_prep.changelog.1_6_0.guided_steps',
                 'encounter.data_prep.changelog.1_6_0.routine_start',
                 'encounter.data_prep.changelog.1_6_0.key_change',
+                'encounter.data_prep.changelog.1_6_0.remember_before_load',
             ],
         ],
         [

@@ -5057,6 +5057,10 @@
         <source>encounter.data_prep.changelog.1_6_0.key_change</source>
         <target>Wird nach der Prüfung ein anderer Schlüssel geladen, verwirft das Tool das Ergebnis und prüft erneut; zuvor konnte die Datei mit den Pseudonymen des vorherigen Schlüssels gespeichert werden.</target>
       </trans-unit>
+      <trans-unit id="Enc8F519C2C" resname="encounter.data_prep.changelog.1_6_0.remember_before_load">
+        <source>encounter.data_prep.changelog.1_6_0.remember_before_load</source>
+        <target>„Auf diesem Rechner merken“ wirkt auch, wenn es vor dem Laden oder Erstellen der Schlüsseldatei angehakt wird.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

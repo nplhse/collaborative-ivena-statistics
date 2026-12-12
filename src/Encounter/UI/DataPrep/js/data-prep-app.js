@@ -293,8 +293,12 @@
             `${remembered ? t('keyRemembered') : t('keyLoaded')}: ${label} (${state.key.created}), ${t('keyCheck')} ${state.key.check.slice(0, 12)}…`,
             'success',
         );
-        $('key-remember').checked = remembered;
-        show('key-forget', remembered);
+        // A remembered key ticks the box; a loaded or created key leaves it as the user set it, so that
+        // ticking it before loading remembers the key (onKeyFile, onGenerateKey).
+        if (remembered) {
+            $('key-remember').checked = true;
+            show('key-forget', true);
+        }
         state.keyRemembered = remembered;
         // A result built with another key has other pseudonyms: discard it and check again.
         if (state.result !== null && state.resultKeyCheck !== state.key.check) {
@@ -319,6 +323,14 @@
         );
         await useKey(file);
         status('key-status', `${t('keyGenerated')} ${$('key-status').textContent}`, 'success');
+        await rememberIfChecked();
+    }
+
+    /** Stores the loaded key when "Remember on this computer" is ticked. */
+    async function rememberIfChecked() {
+        if ($('key-remember').checked && state.key && (await rememberKey(state.key.file))) {
+            show('key-forget', true);
+        }
     }
 
     async function onKeyFile(event) {
@@ -327,9 +339,7 @@
             return;
         }
         await useKey(prep.decodeBytes(file.bytes).text);
-        if ($('key-remember').checked && state.key) {
-            await rememberKey(state.key.file);
-        }
+        await rememberIfChecked();
     }
 
     async function onRememberChange(event) {

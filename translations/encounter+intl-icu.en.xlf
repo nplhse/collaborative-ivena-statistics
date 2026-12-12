@@ -5057,6 +5057,10 @@
         <source>encounter.data_prep.changelog.1_6_0.key_change</source>
         <target>Loading another key after the check discards the result and checks again; before, the file could be saved with the pseudonyms of the previous key.</target>
       </trans-unit>
+      <trans-unit id="Enc8F519C2C" resname="encounter.data_prep.changelog.1_6_0.remember_before_load">
+        <source>encounter.data_prep.changelog.1_6_0.remember_before_load</source>
+        <target>"Remember on this computer" also works when it is ticked before the key file is loaded or created.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
