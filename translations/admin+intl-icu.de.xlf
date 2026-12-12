@@ -4129,10 +4129,6 @@
         <source>onboarding_overview.title</source>
         <target>Onboarding</target>
       </trans-unit>
-      <trans-unit id="onbOverview03De" resname="onboarding_overview.participants.intro">
-        <source>onboarding_overview.participants.intro</source>
-        <target>{count, plural, one {# teilnehmende Person} other {# Teilnehmende}} mit je {steps} Schritten, gezählt wie die Dashboard-Karte: die Rolle Teilnehmende über die Rollenhierarchie (auch Administratoren), Schritt 1 erledigt durch den Zugang zum Krankenhaus. Entfernte Konten zählen nicht.</target>
-      </trans-unit>
       <trans-unit id="onbOverview04De" resname="onboarding_overview.kpi.completed">
         <source>onboarding_overview.kpi.completed</source>
         <target>Abgeschlossen</target>
@@ -4156,10 +4152,6 @@
       <trans-unit id="onbOverview09De" resname="onboarding_overview.funnel.count">
         <source>onboarding_overview.funnel.count</source>
         <target>{count} von {total} · {percent}</target>
-      </trans-unit>
-      <trans-unit id="onbOverview10De" resname="onboarding_overview.funnel.footnote">
-        <source>onboarding_overview.funnel.footnote</source>
-        <target>Ein Schritt zählt, wenn er erledigt ist, auch wenn ein früherer Schritt wieder offen ist (etwa nachdem der Zugang zum Krankenhaus entzogen wurde).</target>
       </trans-unit>
       <trans-unit id="onbOverview14De" resname="onboarding_overview.table.empty">
         <source>onboarding_overview.table.empty</source>
@@ -4196,10 +4188,6 @@
       <trans-unit id="onbOverview23De" resname="onboarding_overview.whats_new.empty">
         <source>onboarding_overview.whats_new.empty</source>
         <target>Kein Release der Karte „Neu für Sie“ ist installiert.</target>
-      </trans-unit>
-      <trans-unit id="onbOverview24De" resname="onboarding_overview.whats_new.intro">
-        <source>onboarding_overview.whats_new.intro</source>
-        <target>Release {release}, installiert am {installed}. Die Karte richtet sich an Konten, die vorher angelegt wurden.</target>
       </trans-unit>
       <trans-unit id="onbOverview25De" resname="onboarding_overview.whats_new.kpi.reached">
         <source>onboarding_overview.whats_new.kpi.reached</source>
@@ -4244,10 +4232,6 @@
       <trans-unit id="onbOverview35De" resname="onboarding_overview.whats_new.items.done">
         <source>onboarding_overview.whats_new.items.done</source>
         <target>Erledigt (Konto)</target>
-      </trans-unit>
-      <trans-unit id="onbOverview36De" resname="onboarding_overview.whats_new.footnote">
-        <source>onboarding_overview.whats_new.footnote</source>
-        <target>Geöffnet: Nutzende, die den Button des Eintrags verwendet haben, einmal gezählt. Erledigt (Konto): was das Konto zeigt, etwa ein Anzeigename oder die Anmeldung mit zweitem Faktor; – wo das Konto es nicht zeigt. Klicks werden seit v0.4-beta erfasst.</target>
       </trans-unit>
       <trans-unit id="onbOverview37De" resname="onboarding_overview.whats_new.item.display_name">
         <source>onboarding_overview.whats_new.item.display_name</source>

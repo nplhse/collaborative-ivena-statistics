@@ -12,18 +12,25 @@
 {% block main %}
     {% set state_colors = {done: 'success', auto_done: 'success', open: 'primary', locked_earlier_step: 'secondary', locked_permission: 'warning'} %}
 
-    <dl class="row mb-4" data-testid="onboarding-detail-account-data">
-        <dt class="col-sm-3">{{ 'onboarding_overview.detail.username'|trans({}, 'admin') }}</dt>
-        <dd class="col-sm-9">{{ detail.username }}</dd>
-        <dt class="col-sm-3">{{ 'onboarding_overview.detail.email'|trans({}, 'admin') }}</dt>
-        <dd class="col-sm-9">{{ detail.email }}</dd>
-        <dt class="col-sm-3">{{ 'onboarding_overview.table.registered'|trans({}, 'admin') }}</dt>
-        <dd class="col-sm-9">{{ detail.registeredAt|date('d.m.Y H:i') }}</dd>
-        {% if detail.row %}
-            <dt class="col-sm-3">{{ 'onboarding_overview.table.progress'|trans({}, 'admin') }}</dt>
-            <dd class="col-sm-9" data-testid="onboarding-detail-progress">{{ detail.row.completedSteps }}/{{ detail.row.totalSteps }} · {{ ('onboarding_overview.kpi.' ~ detail.row.status.value)|trans({}, 'admin') }}</dd>
-        {% endif %}
-    </dl>
+    {% set account_data = {
+        ('onboarding_overview.detail.username'|trans({}, 'admin')): detail.username,
+        ('onboarding_overview.detail.email'|trans({}, 'admin')): detail.email,
+        ('onboarding_overview.table.registered'|trans({}, 'admin')): detail.registeredAt|date('d.m.Y H:i'),
+    }|merge(detail.row ? {
+        ('onboarding_overview.table.progress'|trans({}, 'admin')): detail.row.completedSteps ~ '/' ~ detail.row.totalSteps ~ ' · ' ~ ('onboarding_overview.kpi.' ~ detail.row.status.value)|trans({}, 'admin'),
+    } : {}) %}
+    <div class="card mb-4" data-testid="onboarding-detail-account-data">
+        <table class="table datagrid mb-0">
+            <tbody>
+                {% for label, value in account_data %}
+                    <tr>
+                        <th scope="row" class="w-25 text-secondary fw-normal">{{ label }}</th>
+                        <td{% if loop.index == 4 %} data-testid="onboarding-detail-progress"{% endif %}>{{ value }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     <div class="card mb-4" data-testid="onboarding-detail-steps">
         <div class="card-header">{{ 'onboarding_overview.tab.progress'|trans({}, 'admin') }}</div>

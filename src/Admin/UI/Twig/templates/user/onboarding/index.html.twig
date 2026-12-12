@@ -46,7 +46,6 @@
     <div class="tab-content">
     <div class="tab-pane{{ tab == 'progress' ? ' active' }}" id="onboarding-progress" role="tabpanel">
     <section data-testid="onboarding-overview-participants">
-        <p class="text-secondary small">{{ 'onboarding_overview.participants.intro'|trans({count: total, steps: participants.steps|length}, 'admin') }}</p>
 
         <div class="row">
             {% set icons = {completed: 'fas fa-flag-checkered', in_progress: 'fas fa-person-walking', not_started: 'fas fa-hourglass-start'} %}
@@ -75,7 +74,6 @@
                         <div class="col-md-2 small text-md-end" data-onboarding-step-count>{{ 'onboarding_overview.funnel.count'|trans({count: done, total: total, percent: _self.percent(total > 0 ? done * 100 / total : null)}, 'admin') }}</div>
                     </div>
                 {% endfor %}
-                <p class="text-secondary small mb-0 mt-3">{{ 'onboarding_overview.funnel.footnote'|trans({}, 'admin') }}</p>
             </div>
         </div>
 
@@ -168,8 +166,7 @@
 
     <div class="tab-pane{{ tab == 'whats-new' ? ' active' }}" id="onboarding-whats-new" role="tabpanel">
     <section data-testid="onboarding-overview-whats-new">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <p class="text-secondary small m-0">{{ whats_new ? 'onboarding_overview.whats_new.intro'|trans({release: whats_new.releaseKey, installed: whats_new.installedAt|date('d.m.Y')}, 'admin') }}</p>
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
             {% if releases is not empty %}
                 <div class="btn-group" role="group" aria-label="{{ 'onboarding_overview.whats_new.release'|trans({}, 'admin') }}">
                     {% for release in releases %}
@@ -253,7 +250,6 @@
                     </table>
                 </div>
             </div>
-            <p class="text-secondary small mt-2">{{ 'onboarding_overview.whats_new.footnote'|trans({}, 'admin') }}</p>
         {% endif %}
     </section>
     </div>

@@ -4129,10 +4129,6 @@
         <source>onboarding_overview.title</source>
         <target>Onboarding</target>
       </trans-unit>
-      <trans-unit id="onbOverview03" resname="onboarding_overview.participants.intro">
-        <source>onboarding_overview.participants.intro</source>
-        <target>{count, plural, one {# participant} other {# participants}} with {steps} steps each, counted like the dashboard card: the participant role through the role hierarchy (administrators too), step 1 done through clinic access. Removed accounts are not counted.</target>
-      </trans-unit>
       <trans-unit id="onbOverview04" resname="onboarding_overview.kpi.completed">
         <source>onboarding_overview.kpi.completed</source>
         <target>Completed</target>
@@ -4156,10 +4152,6 @@
       <trans-unit id="onbOverview09" resname="onboarding_overview.funnel.count">
         <source>onboarding_overview.funnel.count</source>
         <target>{count} of {total} · {percent}</target>
-      </trans-unit>
-      <trans-unit id="onbOverview10" resname="onboarding_overview.funnel.footnote">
-        <source>onboarding_overview.funnel.footnote</source>
-        <target>A step counts when the participant has done it, also when an earlier step is open again (for example after the clinic access was removed).</target>
       </trans-unit>
       <trans-unit id="onbOverview14" resname="onboarding_overview.table.empty">
         <source>onboarding_overview.table.empty</source>
@@ -4196,10 +4188,6 @@
       <trans-unit id="onbOverview23" resname="onboarding_overview.whats_new.empty">
         <source>onboarding_overview.whats_new.empty</source>
         <target>No release of the What's new card is installed.</target>
-      </trans-unit>
-      <trans-unit id="onbOverview24" resname="onboarding_overview.whats_new.intro">
-        <source>onboarding_overview.whats_new.intro</source>
-        <target>Release {release}, installed on {installed}. The card is meant for accounts created before that.</target>
       </trans-unit>
       <trans-unit id="onbOverview25" resname="onboarding_overview.whats_new.kpi.reached">
         <source>onboarding_overview.whats_new.kpi.reached</source>
@@ -4244,10 +4232,6 @@
       <trans-unit id="onbOverview35" resname="onboarding_overview.whats_new.items.done">
         <source>onboarding_overview.whats_new.items.done</source>
         <target>Done (account)</target>
-      </trans-unit>
-      <trans-unit id="onbOverview36" resname="onboarding_overview.whats_new.footnote">
-        <source>onboarding_overview.whats_new.footnote</source>
-        <target>Opened: users who used the item's button, counted once. Done (account): what the account shows, for example a display name or two-factor sign-in; – where the account cannot tell. Clicks are recorded since v0.4-beta.</target>
       </trans-unit>
       <trans-unit id="onbOverview37" resname="onboarding_overview.whats_new.item.display_name">
         <source>onboarding_overview.whats_new.item.display_name</source>
