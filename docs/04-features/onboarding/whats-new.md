@@ -28,7 +28,7 @@ Installed by migration `Version20261212165012` (#2477). Clicks on its items are 
 | Item | Shown to | Action | Done according to the account |
 |---|---|---|---|
 | Choose how often your hospital submits data (#2101) | owners with at least one owned hospital without a chosen submission rhythm (`HospitalVoter::EDIT`, `OnboardingStepCatalog::ownedEditableHospitals()`) | the hospital's *Participation* edit page; owners of several hospitals: My Hospitals | every owned hospital has a rhythm; the item then leaves the card |
-| Your data at a glance and deleting your account (#1576, #1575) | every user | *Settings → Privacy* (`/settings/personal-data`) | – (opened item only) |
+| More privacy in your account: see and download the personal data the platform stores (#1576) | every user | *Settings → Privacy* (`/settings/personal-data`) | – (opened item only) |
 
 The age-group filter (#1041, #1799) and the comparison rule (#1856–#1860) are not items; they are announced in the
 release notes.
