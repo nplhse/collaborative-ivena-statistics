@@ -30,6 +30,19 @@ Pick the lowest level that can test the behaviour, in this order:
 
 Each behaviour is tested on one level. When a calculation is covered at query or service level, the HTTP test only checks that the page shows it. Tests under `tests/*/Unit/` boot no kernel and touch no database; a test that needs either belongs under `Integration/`.
 
+### Tests for new code
+
+- Write the tests together with the code, in the same pull request, mostly as unit tests (see the pyramid
+  above).
+- Cover the core of the change: its rules, calculations, branches and edge cases, with expected values
+  that follow from the input by hand. Do not add tests that only execute code to raise the coverage, that
+  mock everything, or that snapshot the current output.
+- Check the coverage of the changed code locally before you open the pull request:
+  `make coverage PATH_ARG=tests/<Context>/…` (needs PCOV or Xdebug) or `COVERAGE=1` with
+  `make test-unit`. Do not push again and again to let the CI find missing tests or coverage gaps.
+- If something is hard to test, take it as a design signal and simplify the code rather than building
+  test scaffolding around it.
+
 ### Structure
 
 - **Unit test paths mirror `src`**: `src/Statistics/ClosureAnalytics/Application/Volume/ClosureVolumeClock.php` is tested in `tests/Statistics/Unit/ClosureAnalytics/Application/Volume/ClosureVolumeClockTest.php`, with the namespace to match. A test named after a behaviour rather than a class (`ClosureVolumeWindowEdgesTest`) sits next to the main class it exercises.
