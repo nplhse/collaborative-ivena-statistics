@@ -86,7 +86,8 @@ Users can protect their account with a six-digit code from an authenticator app 
   switches it on. Several devices scan the same QR code; setting it up again creates a new secret. The pending secret
   stays in the session (encrypted) until the code is confirmed.
 - **Backup codes:** ten codes of ten letters (`BackupCodeGenerator`), shown once after switching on or renewing, stored
-  as password hashes (`user.backup_code_hashes`). Each works once on the code form.
+  as password hashes (`user.backup_code_hashes`). Each works once, on the code form or to confirm an
+  [account removal](account-removal.md) or a hospital data removal together with the right password (#2528).
 - **Changes** (renew backup codes, switch off) need a current code or a backup code, a CSRF token and stay within
   `two_factor_settings_code` (5 per 15 minutes per user). Audit intents: `user.settings.two_factor_enabled`,
   `user.settings.two_factor_backup_codes_renewed`, `user.settings.two_factor_disabled`.

@@ -11,7 +11,8 @@ The hospital's responsible person and the administrators start it on the hospita
 would be removed and what stays; the button is enabled once the hospital's name is typed, and a dialog asks once more.
 Everyone, administrators included, confirms with the hospital's name, their current password and, when their
 two-factor authentication is on, a code from the authenticator app or a backup code (#2515), as for the
-[account removal](../04-features/user/account-removal.md). Wrong values are reported per field and nothing is
+[account removal](../04-features/user/account-removal.md). A backup code given together with the right password is
+used up (#2528). Wrong values are reported per field and nothing is
 queued; five attempts per account within 15 minutes are allowed, counted together with the account removal
 (`account_deletion_attempt`). Operators can do the same on the console, which asks only for the hospital's name:
 
