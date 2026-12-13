@@ -3433,6 +3433,30 @@
         <source>hospital_data_removal.item.recomputed_days</source>
         <target>Recomputed days</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval68" resname="hospital_data_removal.field.current_password">
+        <source>hospital_data_removal.field.current_password</source>
+        <target>Your current password</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval69" resname="hospital_data_removal.field.current_password_invalid">
+        <source>hospital_data_removal.field.current_password_invalid</source>
+        <target>The password is not correct.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval70" resname="hospital_data_removal.field.code">
+        <source>hospital_data_removal.field.code</source>
+        <target>Two-factor code</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval71" resname="hospital_data_removal.field.code_help">
+        <source>hospital_data_removal.field.code_help</source>
+        <target>A code from your authenticator app or one of your backup codes.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval72" resname="hospital_data_removal.field.code_invalid">
+        <source>hospital_data_removal.field.code_invalid</source>
+        <target>The code is not correct.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemoval73" resname="hospital_data_removal.too_many_attempts">
+        <source>hospital_data_removal.too_many_attempts</source>
+        <target>Too many attempts. Please try again in 15 minutes.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -17,7 +17,8 @@ administrator. Administrators remove their own account in the account settings, 
 
 In the account settings the page lists what is removed and what stays, and shows no form when the removal is refused.
 Wrong values are reported per field; five attempts per account within 15 minutes (`account_deletion_attempt`) are
-allowed. After the removal the session and the remember-me cookie end and the person lands on the start page. The
+allowed. The removal of a hospital's data asks for the password and code the same way and counts towards the same
+limit (`CurrentCredentialCheck`, #2515, [hospital-data-removal.md](../../05-operations/hospital-data-removal.md)). After the removal the session and the remember-me cookie end and the person lands on the start page. The
 audit entry of a self-removal has the account itself as actor and stores no IP address or user agent.
 
 ## What happens

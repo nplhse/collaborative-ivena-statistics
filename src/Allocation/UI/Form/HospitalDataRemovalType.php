@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace App\Allocation\UI\Form;
 
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
- * Confirmation of the removal of a hospital's data (#1539): the hospital name typed by hand, as for the key change.
- * The controller compares the name.
+ * Confirmation of the removal of a hospital's data (#1539): the hospital name typed by hand, as for the key change,
+ * the current password and a code of the second factor when it is switched on (#2515), as for the account removal.
+ * The controller checks the values.
  *
- * @extends AbstractType<array{confirmName: string|null}>
+ * @extends AbstractType<array{confirmName: string|null, currentPassword: string|null, code?: string|null}>
  */
 final class HospitalDataRemovalType extends AbstractType
 {
@@ -31,6 +33,21 @@ final class HospitalDataRemovalType extends AbstractType
             'attr' => ['autocomplete' => 'off', 'spellcheck' => 'false'],
             'constraints' => [new NotBlank()],
         ]);
+
+        $builder->add('currentPassword', PasswordType::class, [
+            'label' => 'hospital_data_removal.field.current_password',
+            'constraints' => [new NotBlank()],
+            'attr' => ['autocomplete' => 'current-password'],
+        ]);
+
+        if (true === $options['two_factor']) {
+            $builder->add('code', TextType::class, [
+                'label' => 'hospital_data_removal.field.code',
+                'help' => 'hospital_data_removal.field.code_help',
+                'constraints' => [new NotBlank()],
+                'attr' => ['autocomplete' => 'one-time-code', 'inputmode' => 'numeric'],
+            ]);
+        }
     }
 
     #[\Override]
@@ -39,7 +56,9 @@ final class HospitalDataRemovalType extends AbstractType
         $resolver->setDefaults([
             'translation_domain' => 'allocation',
             'hospital_name' => '',
+            'two_factor' => false,
         ]);
         $resolver->setAllowedTypes('hospital_name', 'string');
+        $resolver->setAllowedTypes('two_factor', 'bool');
     }
 }
