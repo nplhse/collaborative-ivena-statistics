@@ -6,7 +6,6 @@ namespace App\Tests\Onboarding\Integration\Application\WhatsNew;
 
 use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
-use App\Onboarding\Application\Dto\WhatsNewCardView;
 use App\Onboarding\Application\Dto\WhatsNewItemView;
 use App\Onboarding\Application\WhatsNew\WhatsNewService;
 use App\Onboarding\Domain\Entity\WhatsNewRelease;
@@ -23,7 +22,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The release v0.3 is installed on 2026-11-01 00:00; the card is shown for 60 days, until 2026-12-31 00:00.
+ * The release v0.3 is installed on 2026-11-01 00:00; v0.4 is removed in setUp() and installed by the tests that need it.
  */
 final class WhatsNewServiceTest extends DatabaseKernelTestCase
 {
@@ -68,22 +67,31 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         self::assertNull($card);
     }
 
-    /** @return iterable<string, array{string, bool}> */
-    public static function daysAfterTheUpdate(): iterable
-    {
-        yield 'last second of the 60 days' => ['2026-12-30 23:59:59', true];
-        yield 'after 60 days' => ['2026-12-31 00:00:00', false];
-    }
-
-    #[DataProvider('daysAfterTheUpdate')]
-    public function testCardEndsSixtyDaysAfterTheUpdate(string $now, bool $shown): void
+    /**
+     * There is no time limit (#2488): users who sign in once a quarter or a year still see the card.
+     */
+    public function testCardIsStillShownLongAfterTheUpdate(): void
     {
         $user = $this->userCreatedAt('2026-01-01 00:00:00');
-        self::mockTime($now);
+        self::mockTime('2027-06-01 10:00:00');
 
-        $card = $this->service()->buildCardForUser($user);
+        self::assertSame('v0.3', $this->service()->buildCardForUser($user)?->releaseKey);
+    }
 
-        self::assertSame($shown, $card instanceof WhatsNewCardView);
+    /**
+     * Only the newest installed release is shown (#2488): v0.4 is installed nine days after v0.3; hiding v0.4 does not
+     * bring back v0.3, which the user never hid.
+     */
+    public function testHidingTheNewestReleaseDoesNotBringBackAnOlderOne(): void
+    {
+        $user = $this->userCreatedAt('2026-01-01 00:00:00');
+        $this->installRelease('v0.4', '2026-11-10 00:00:00');
+
+        self::assertSame('v0.4', $this->service()->buildCardForUser($user)?->releaseKey);
+
+        $this->service()->dismiss($user, 'v0.4');
+
+        self::assertNull($this->service()->buildCardForUser($user));
     }
 
     public function testNoCardWithoutTheReleaseRow(): void

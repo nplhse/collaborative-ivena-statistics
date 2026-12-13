@@ -26,8 +26,8 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The "What's new for you" card (#1485): what a release brings for accounts that existed before it was installed.
- * A release is shown when its row in `whats_new_release` exists (inserted by the release's migration), the account
- * is older than that row, the user has not hidden it, the display window is not over and an item applies.
+ * Only the newest release with a row in `whats_new_release` (inserted by the release's migration) is shown, when the
+ * account is older than that row, the user has not hidden it and an item applies (#2488).
  */
 final readonly class WhatsNewService
 {
@@ -51,8 +51,6 @@ final readonly class WhatsNewService
         ],
     ];
 
-    public const int DISPLAY_DAYS = 60;
-
     /**
      * Releases whose card was shown before opened items were recorded (#2476); the onboarding overview shows "not
      * recorded" for their clicks instead of incomplete numbers.
@@ -74,28 +72,29 @@ final readonly class WhatsNewService
     ) {
     }
 
+    /**
+     * The card of the newest installed release only (#2488): once a newer release is installed, older ones are never
+     * shown again, also when the user hides the newer one. It stays until the user hides it; there is no time limit,
+     * so users who sign in rarely still see it.
+     */
     public function buildCardForUser(User $user): ?WhatsNewCardView
     {
-        foreach (self::RELEASES as $releaseKey => $itemKeys) {
-            $release = $this->visibleRelease($user, $releaseKey);
-            if (!$release instanceof WhatsNewRelease) {
-                continue;
-            }
+        $release = $this->newestInstalledRelease();
+        if (!$release instanceof WhatsNewRelease
+            || !$this->isReached($user, $release)
+            || $this->dismissals->hasDismissed($user, $release->getReleaseKey())) {
+            return null;
+        }
 
-            $items = [];
-            foreach ($itemKeys as $itemKey) {
-                $item = $this->buildItem($user, $itemKey);
-                if ($item instanceof WhatsNewItemView) {
-                    $items[] = $item;
-                }
-            }
-
-            if ([] !== $items) {
-                return new WhatsNewCardView($releaseKey, $items);
+        $items = [];
+        foreach (self::RELEASES[$release->getReleaseKey()] ?? [] as $itemKey) {
+            $item = $this->buildItem($user, $itemKey);
+            if ($item instanceof WhatsNewItemView) {
+                $items[] = $item;
             }
         }
 
-        return null;
+        return [] === $items ? null : new WhatsNewCardView($release->getReleaseKey(), $items);
     }
 
     public function dismiss(User $user, string $releaseKey): void
@@ -138,7 +137,7 @@ final readonly class WhatsNewService
 
     /**
      * The card of the release is meant for the account: it existed before the release was installed. Hiding the card
-     * and the end of the display window do not change this.
+     * does not change this.
      */
     public function isReached(User $user, WhatsNewRelease $release): bool
     {
@@ -179,24 +178,16 @@ final readonly class WhatsNewService
         };
     }
 
-    private function visibleRelease(User $user, string $releaseKey): ?WhatsNewRelease
+    private function newestInstalledRelease(): ?WhatsNewRelease
     {
-        $release = $this->releases->findOneByKey($releaseKey);
-        if (!$release instanceof WhatsNewRelease) {
-            return null;
+        foreach (array_keys(self::RELEASES) as $releaseKey) {
+            $release = $this->releases->findOneByKey($releaseKey);
+            if ($release instanceof WhatsNewRelease) {
+                return $release;
+            }
         }
 
-        if (!$this->isReached($user, $release)) {
-            return null;
-        }
-
-        $installedAt = $release->getInstalledAt();
-
-        if ($this->clock->now() >= $installedAt->modify(sprintf('+%d days', self::DISPLAY_DAYS))) {
-            return null;
-        }
-
-        return $this->dismissals->hasDismissed($user, $releaseKey) ? null : $release;
+        return null;
     }
 
     private function buildItem(User $user, WhatsNewItemKey $itemKey): ?WhatsNewItemView

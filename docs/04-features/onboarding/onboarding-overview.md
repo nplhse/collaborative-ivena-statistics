@@ -44,7 +44,7 @@ A release is selectable once its row in `whats_new_release` exists; the newest i
 
 | Element | Content |
 |---|---|
-| **Reached** | accounts that are not removed, were created before the release was installed and have at least one item that applies (`WhatsNewService::isReached()`, `appliesTo()`), whether or not they hid the card or the display window is over |
+| **Reached** | accounts that are not removed, were created before the release was installed and have at least one item that applies (`WhatsNewService::isReached()`, `appliesTo()`), whether or not they hid the card |
 | **At least one item opened** | reached accounts with a record in `user_whats_new_item_click` for the release; "not recorded" for releases shown before clicks were recorded (v0.3) |
 | **Card hidden** | reached accounts with a row in `user_whats_new_dismissal` for the release |
 | Items | per item: reached accounts it applies to, accounts who opened it (bar), and accounts whose state shows it done (`WhatsNewService::isDone()`: display name set, two-factor sign-in active, every owned hospital has a submission rhythm), "–" where the account cannot tell |
