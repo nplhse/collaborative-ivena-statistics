@@ -30,12 +30,21 @@ Elsewhere, `dispatch_area` still means origin `dispatch_area_id` only. On this p
 - **Catchment map**: origins of cases assigned **to hospitals in this Leitstelle**, so other dispatch areas are visible and outflow does not inflate the home polygon.
 
 For viewers who are not administrators, both populations must pass the comparison rule after period and drawer
-filter (#2516, `CaseFlowComparisonCheck`, see
-[statistics-filter-and-scope.md](statistics-filter-and-scope.md#comparison-rule-after-all-filters-1857)). The scope
-choice counts every hospital that received cases from the Leitstelle, but the catchment only holds the hospitals
-located in it; when one population fails, the page shows the withheld notice instead of its figures.
+filter (#2516, `CaseFlowComparisonCheck`, see [Comparison rule](#comparison-rule)). The scope choice counts every
+hospital that received cases from the Leitstelle, but the catchment only holds the hospitals located in it; when one
+population fails, the page shows the withheld notice instead of its figures.
 
 Flow: *inflow from outside* + *originated here* → *all related assignments* → *destination in district* / *outflow (destination outside)*. Orange map outline marks the selected Leitstelle; orange pins are outflow hospitals.
+
+### Comparison rule
+
+For viewers who are not administrators, the population the page shows in its scope must pass the comparison rule
+after period and drawer filter (#2516, #2529, `CaseFlowComparisonCheck`, input from `CaseFlowCasesPerHospitalQuery`,
+see [statistics-filter-and-scope.md](statistics-filter-and-scope.md#comparison-rule-after-all-filters-1857)). This
+applies to every scope: all assignments, state (cases originating in the state), dispatch area (related assignments
+and catchment), cohort, a single hospital and my hospitals. A population of own hospitals only always passes, so a
+single own hospital and my hospitals are never withheld. When the population fails, the page shows the withheld
+notice instead of its figures, and the segment-profile frame returns an empty frame.
 
 ## Shared map architecture
 

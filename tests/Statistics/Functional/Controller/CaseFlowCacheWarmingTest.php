@@ -22,8 +22,9 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * After the projection changed, the public view of Case Flow is warmed in a message (#2346). Fixture: two hospitals in
- * two dispatch areas, 20 projection rows each in May 2026; "now" is 15 June 2026, so the last 12 months cover them.
+ * After the projection changed, the public view of Case Flow is warmed in a message (#2346). Fixture: three hospitals
+ * in three dispatch areas, 20 projection rows each in May 2026; "now" is 15 June 2026, so the last 12 months cover them.
+ * Three hospitals with equal shares let the public view pass the comparison rule (#2529), so the page calculates.
  *
  * A page request that hits the cache does not calculate: the regional metrics of Case Flow are read with one query
  * that selects `regional_cases`, which the test counts.
@@ -45,7 +46,7 @@ final class CaseFlowCacheWarmingTest extends WebTestCase
         $this->client = self::createClient();
         self::mockTime(new \DateTimeImmutable(self::NOW));
         $state = StateFactory::createOne();
-        foreach (['Warm Flow North', 'Warm Flow South'] as $name) {
+        foreach (['Warm Flow North', 'Warm Flow South', 'Warm Flow East'] as $name) {
             $area = DispatchAreaFactory::createOne(['name' => $name, 'state' => $state]);
             $hospital = HospitalFactory::createOne(['state' => $state, 'dispatchArea' => $area]);
             for ($day = 1; $day <= 20; ++$day) {
