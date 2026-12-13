@@ -25,7 +25,6 @@ final readonly class ClosureHospitalProfile
     public function __construct(
         public int $selectedHospitalId,
         public string $selectedDisplayName,
-        public string $selectedNormalizedName,
         public bool $multiple,
         public array $distinctDisplays,
         public array $normalizedShortNames,

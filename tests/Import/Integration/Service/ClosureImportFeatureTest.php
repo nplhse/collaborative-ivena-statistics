@@ -49,6 +49,12 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             'state' => $state,
             'dispatchArea' => $dispatch,
         ]);
+        // The row of "Andere Klinik" names another catalog hospital, so it is rejected (HOSPITAL_MISMATCH, #2491).
+        HospitalFactory::createOne([
+            'name' => 'Andere Klinik',
+            'state' => $state,
+            'dispatchArea' => $dispatch,
+        ]);
 
         SpecialityFactory::createOne(['name' => 'Innere Medizin']);
         DepartmentFactory::createOne(['name' => 'Kardiologie']);

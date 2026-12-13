@@ -95,7 +95,6 @@ final class ClosureHospitalGuard
         return new ClosureHospitalProfile(
             selectedHospitalId: $selectedHospitalId,
             selectedDisplayName: $selectedDisplay,
-            selectedNormalizedName: $selectedNormalized,
             multiple: $multiple,
             distinctDisplays: $distinctDisplays,
             normalizedShortNames: $normalized,
@@ -115,12 +114,28 @@ final class ClosureHospitalGuard
             return;
         }
 
+        // Same rule as for a single name (#2491): only a name that is exactly another catalog hospital rejects the row.
         $actual = $this->normalize($shortName);
-        if ('' !== $profile->selectedNormalizedName && $actual === $profile->selectedNormalizedName) {
+        $otherName = $this->uniqueOtherHospitalName($profile, $actual);
+        if (null === $otherName) {
             return;
         }
 
-        throw new ImportException(message: \sprintf('The file contains more than one hospital name (%s). This row says "%s" and does not match the selected hospital "%s". Split the file and import each hospital separately.', implode(', ', $profile->distinctDisplays), $shortName ?? '', $profile->selectedDisplayName), field: 'hospital', value: $shortName, codeStr: 'HOSPITAL_MISMATCH');
+        throw new ImportException(message: \sprintf('The file contains more than one hospital name (%s). This row says "%s", which matches "%s" rather than the selected hospital "%s". Split the file and import each hospital separately.', implode(', ', $profile->distinctDisplays), $shortName ?? '', $otherName, $profile->selectedDisplayName), field: 'hospital', value: $shortName, codeStr: 'HOSPITAL_MISMATCH');
+    }
+
+    /**
+     * Catalog name of the one other hospital the normalized short name matches exactly, or null when it matches the
+     * selected hospital, no hospital, or several hospitals.
+     */
+    private function uniqueOtherHospitalName(ClosureHospitalProfile $profile, string $normalizedShortName): ?string
+    {
+        $ids = $profile->hospitalIdsByNormalizedName[$normalizedShortName] ?? [];
+        if (1 !== \count($ids) || $ids[0] === $profile->selectedHospitalId) {
+            return null;
+        }
+
+        return $profile->catalogDisplayByNormalized[$normalizedShortName] ?? null;
     }
 
     private function assertSingleDesignation(ClosureHospitalProfile $profile, ?string $shortName): void
