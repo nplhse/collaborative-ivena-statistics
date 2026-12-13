@@ -30,7 +30,8 @@ use Symfony\Component\HttpFoundation\Request;
  *   CellBig:   A 5, B 5, C 5 = 15 cases, 3 hospitals → shown
  *   CellFew:   A 1, B 1, C 1 =  3 cases, 3 hospitals → "< 10"
  *   CellAlone: A 4            =  4 cases, 1 hospital  → "< 3 hospitals"
- * The whole result passes the comparison rule (A 10, B 6, C 6 cases). Only the four CellAlone cases of A are CPR
+ * The whole result passes the comparison rule (A 10, B 6, C 6 cases). The top list shows every value, so CellAlone
+ * and CellFew together are the total minus CellBig: 7 cases, too few, so CellBig is hidden as well (#2517). Only the four CellAlone cases of A are CPR
  * cases, so the CPR cell of the overview and the insights dashboard has one hospital. The CellFew cases have their
  * own indication (3 cases, 3 hospitals); the other 19 cases share one. CellBig and CellAlone (19 cases, A 9, B 5,
  * C 5) are assignments to a closed department.
@@ -54,7 +55,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertSame(
-            [['CellBig', '15', '68.2%'], ['CellAlone', '< 3 hospitals', '—'], ['CellFew', '< 10', '—']],
+            [['CellBig', 'hidden', '—'], ['CellAlone', '< 3 hospitals', '—'], ['CellFew', '< 10', '—']],
             $this->rows($crawler),
         );
         self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
@@ -85,7 +86,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         $this->assertResponseIsSuccessful();
         $card = $crawler->filter('[data-testid="stats-overview-top-departments"]');
         self::assertSame(
-            [['CellBig', '15', '68.2%'], ['CellAlone', '< 3 hospitals', '—'], ['CellFew', '< 10', '—']],
+            [['CellBig', 'hidden', '—'], ['CellAlone', '< 3 hospitals', '—'], ['CellFew', '< 10', '—']],
             $card->filter('tbody tr')->each(static fn (\Symfony\Component\DomCrawler\Crawler $row): array => [
                 trim($row->filter('td')->eq(1)->text()),
                 trim($row->filter('td')->eq(2)->text()),
