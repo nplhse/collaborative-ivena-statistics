@@ -236,6 +236,11 @@ own releases.
 
 - Add a new framework package with the project's minor version: `composer require symfony/foo:8.1.*`.
   Without a constraint Composer picks the newest release, which can be a newer minor.
+- Framework packages that only come in as dependencies of other packages (for example `symfony/http-foundation`,
+  `symfony/http-kernel`, `symfony/security-core`) are listed in `require` with `8.1.*` as well. Without it
+  Composer installs their newest release, and a Dependabot update moved some of them to 8.2 as a side effect
+  (#2494). The usual way, `extra.symfony.require: "8.1.*"`, does not work while the exception below holds; the
+  Symfony upgrade (#654) can replace these entries with it.
 - Patch releases come through the weekly Dependabot pull request (`symfony` group).
 - A new Symfony minor or major version is a task of its own (for 8.2: #654). It raises all framework
   packages and `extra.symfony.require` together, follows the upgrade notes and runs the complete suite.
