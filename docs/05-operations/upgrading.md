@@ -14,7 +14,35 @@ Commands that write data preview by default. Run them without `--apply` first, r
 
 ## v0.3.5-beta → v0.4-beta
 
-Steps collected for the next release; the release branch completes this section.
+This release contains 30 database migrations, steps before the deploy, one-time commands afterwards and changed console
+commands. Two migrations replace stored copies of usernames and e-mail addresses by account references
+([#553](#deploy-notifications-and-reminders-reference-accounts-553)). The first run of the new daily
+job `audit_connection_data_retention` removes IP addresses and user agents from audit entries older than 90 days for
+good ([#1573](#after-the-deploy-ip-addresses-and-user-agents-leave-old-audit-entries-1573)), so take the regular backup
+before the deploy. Use the [maintenance mode](deployment.md#maintenance-mode) for the deploy and the commands after it.
+
+Run the deploy from an up-to-date checkout of `main`: Deployer uses the `deploy.php` of the local checkout.
+
+In this order:
+
+1. **Before the deploy**
+   - Create the dispatch area **Kreis Offenbach** and assign district and hospitals ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)).
+   - Check that every allocation and MCI case has a public id ([#2354](#before-the-deploy-every-allocation-and-mci-case-has-a-public-id-2354)).
+   - Count the users whose consent is asked again ([consent v3](#deploy-browser-error-and-performance-measurement-consent-v3-974), step 3).
+   - Remove `SENTRY_CSP_REPORT_URI` from `shared/.env.local`, turn on *Prevent Storing of IP Addresses* in Sentry and set the Sentry variables on the deploying machine ([CSP reports](#deploy-csp-reports-and-browser-events-through-the-application-974), [Sentry releases](#deploy-scheduler-heartbeat-and-sentry-releases-974)).
+   - Update the privacy policy in the CMS (browser measurement, opened items of the What's new card).
+   - Update scripts and notes of your own that call changed console commands ([removed](#console-commands-removed-one-time-commands-953), [preview by default](#console-commands-preview-by-default-953), [renamed](#console-commands-renamed-commands-953)).
+   - Take the regular backup.
+2. **Deploy** `main`. The migrations need no input; check the index afterwards ([#1197](#deploy-index-on-allocationcreated_at-1197)). The What's new card for v0.4 starts with the migration ([#2477](#deploy-whats-new-card-for-v04-2477)).
+3. **After the deploy**
+   - Reprocess the imports with rows of Kreis Offenbach ([#2109](#before-the-deploy-dispatch-area-kreis-offenbach-2109)).
+   - Rebuild the closure volume projection once; one run covers [#2301](#after-the-deploy-rebuild-the-closure-volume-projection-if-it-failed-2301) and [#2325](#after-the-deploy-rebuild-the-closure-volume-projection-once-for-elapsed-context-hours-2325).
+   - Re-aggregate the daily KPIs ([#1912](#after-the-deploy-re-aggregate-the-daily-kpis-1912)).
+   - Start the closure imports again that lost every row to the hospital name check ([#2491](#after-the-deploy-run-closure-imports-again-that-lost-every-row-to-the-hospital-name-check-2491)).
+   - Check CSP reports, the browser measurement, the scheduler heartbeat and the Sentry release ([#974](#deploy-csp-reports-and-browser-events-through-the-application-974)).
+   - Optional: check `work_mem` ([#1196](#optional-check-work_mem-1196)).
+
+The sections below describe each step.
 
 ### Before the deploy: dispatch area Kreis Offenbach (#2109)
 
