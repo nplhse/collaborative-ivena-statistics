@@ -209,6 +209,30 @@
         <source>whats_new.items.settings_overview.action</source>
         <target>Einstellungen öffnen</target>
       </trans-unit>
+      <trans-unit id="WhatsNewDeV0401" resname="whats_new.items.submission_rhythm.title">
+        <source>whats_new.items.submission_rhythm.title</source>
+        <target>Festlegen, wie oft Ihr Krankenhaus Daten liefert</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0402" resname="whats_new.items.submission_rhythm.description">
+        <source>whats_new.items.submission_rhythm.description</source>
+        <target>Als verantwortliche Person legen Sie den Lieferrhythmus Ihres Krankenhauses fest: monatlich, quartalsweise oder jährlich. Der Hinweis „Daten aktuell“ der Datenqualität richtet sich danach.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0403" resname="whats_new.items.submission_rhythm.action">
+        <source>whats_new.items.submission_rhythm.action</source>
+        <target>Rhythmus festlegen</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0404" resname="whats_new.items.personal_data.title">
+        <source>whats_new.items.personal_data.title</source>
+        <target>Mehr Transparenz über Ihre Daten</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0405" resname="whats_new.items.personal_data.description">
+        <source>whats_new.items.personal_data.description</source>
+        <target>Sehen Sie in Ihrem Konto, welche Daten die Plattform über Sie speichert, und laden Sie sie herunter.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0406" resname="whats_new.items.personal_data.action">
+        <source>whats_new.items.personal_data.action</source>
+        <target>Datenschutz-Einstellungen öffnen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
