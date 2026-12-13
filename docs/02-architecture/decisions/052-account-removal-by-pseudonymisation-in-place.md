@@ -222,7 +222,10 @@ it needs no action:
 Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
 time, actor and outcome stay. The action sits in a danger zone on the hospital page, with a preview of the
 affected counts, confirmation by typing the hospital name and an irreversible notice; afterwards a report with the
-counts. Allowed for administrators and the hospital's owner (responsible person). Import data removers and
+counts. Allowed for administrators and the hospital's owner (responsible person). *Amended 2026-12-13 (#2515): on the
+hospital page everyone, administrators included, also confirms with the current password and, when two-factor
+authentication is on, a code, as for the removal of the own account in section 4; the same per-account attempt limit
+applies to both. The console command `app:hospital:remove-data` keeps the confirmation by the hospital name.* Import data removers and
 `ImportDeletionRefusedException` (extension points) are reused; encounter data, which survives an import deletion
 today, gets its own remover. The effect on statistics (population, scope, comparison groups that fall below the
 minimum of three hospitals) is stated in the implementing pull request as AGENTS.md requires. Backups and data

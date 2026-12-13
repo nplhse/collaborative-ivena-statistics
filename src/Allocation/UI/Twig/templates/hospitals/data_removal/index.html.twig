@@ -69,10 +69,15 @@
                             {{ 'hospital_data_removal.safety.title'|trans({}, 'allocation') }}
                         </h4>
                         <p>{{ 'hospital_data_removal.safety.text'|trans({}, 'allocation') }}</p>
+                        {{ form_errors(form) }}
                         {{ form_row(form.confirmName, {attr: {
                             'data-hospital-data-removal-target': 'name',
                             'data-action': 'input->hospital-data-removal#update',
                         }}) }}
+                        {{ form_row(form.currentPassword) }}
+                        {% if form.code is defined %}
+                            {{ form_row(form.code) }}
+                        {% endif %}
                         <button class="btn btn-danger" type="button" data-bs-toggle="modal" data-bs-target="#hospital-data-removal-modal" data-hospital-data-removal-target="submit">{{ 'hospital_data_removal.action.submit'|trans({}, 'allocation') }}</button>
                     </div>
                 {{ form_end(form) }}
