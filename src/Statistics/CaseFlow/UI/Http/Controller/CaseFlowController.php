@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\CaseFlow\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\CaseFlow\Application\CaseFlowComparisonCheck;
@@ -42,6 +43,7 @@ final class CaseFlowController extends AbstractController
         private readonly StatisticsFilterDrawerViewModelFactory $statisticsFilterDrawerViewModelFactory,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
         private readonly CaseFlowComparisonCheck $comparisonCheck,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -59,7 +61,10 @@ final class CaseFlowController extends AbstractController
         $criteria = $this->criteriaFactory->create($user, $filter, $request);
         // #2516: a withheld page builds no figures at all, so nothing of them reaches the page.
         $comparisonWithheld = $this->comparisonCheck->isWithheld($user, $criteria);
-        $result = $comparisonWithheld ? null : $this->dashboardService->build($criteria);
+        $result = $comparisonWithheld ? null : $this->dashboardService->build(
+            $criteria,
+            $this->cellSuppressionViewer->ownHospitalIds($user),
+        );
         $catalog = $result instanceof CaseFlowDashboardResult ? $this->segmentCatalogFactory->fromDashboardResult($result) : null;
         $selectedSegment = GeographicSegment::tryFromQueryValue($request->query->getString(StatisticsQueryKeys::GEO_SEGMENT));
         $profileDimension = GeographicSegmentProfileDimension::fromQueryValue(

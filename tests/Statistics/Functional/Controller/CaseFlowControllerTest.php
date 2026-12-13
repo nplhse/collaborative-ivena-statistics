@@ -490,6 +490,65 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-geo-map-payload-value]');
     }
 
+    /**
+     * #2516: three destination hospitals with 10 cases each (30 in total); the viewer owns the first one. Only its pin
+     * carries count and share; the others keep name and location.
+     */
+    public function testDestinationPinsShowFiguresOnlyForOwnHospitals(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        $client = self::createClient();
+        $viewer = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $other = UserFactory::createOne(['username' => 'case-flow-pins-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'CaseFlowPinsState']);
+        $area = DispatchAreaFactory::createOne(['name' => 'CaseFlowPinsArea', 'state' => $state]);
+        SpecialityFactory::createOne(['name' => 'CaseFlowPinsSpec']);
+        DepartmentFactory::createOne(['name' => 'CaseFlowPinsDept']);
+        AssignmentFactory::createOne(['name' => 'CaseFlowPinsAssign']);
+        IndicationRawFactory::createOne(['name' => 'CaseFlowPinsRaw', 'code' => 925_163]);
+
+        $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
+        foreach (['CaseFlowPinsOwn' => $viewer, 'CaseFlowPinsOtherA' => $other, 'CaseFlowPinsOtherB' => $other] as $name => $owner) {
+            $hospital = HospitalFactory::createOne([
+                'name' => $name,
+                'state' => $state,
+                'dispatchArea' => $area,
+                'owner' => $owner,
+                'isParticipating' => true,
+                'latitude' => 51.0,
+                'longitude' => 9.0,
+            ]);
+            $import = ImportFactory::createOne(['name' => $name.'Import', 'hospital' => $hospital, 'createdBy' => $other]);
+            AllocationFactory::createMany(10, [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $area,
+                'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:20:00'),
+            ]);
+            $rebuilder->rebuildForImport($import->getId());
+        }
+        $this->refreshStatisticsMaterializedViews();
+        $client->loginUser($viewer);
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/case-flow', ['scope' => 'public', 'period' => 'last_12_months']);
+
+        $this->assertResponseIsSuccessful();
+        $pins = [];
+        foreach ($this->mapPayload($crawler)['destinationHospitals'] as $pin) {
+            $pins[$pin['name']] = [$pin['caseCount'], $pin['sharePercent']];
+        }
+        ksort($pins);
+        // 10 / 30 = 33.3 %.
+        self::assertSame([
+            'CaseFlowPinsOtherA' => [null, null],
+            'CaseFlowPinsOtherB' => [null, null],
+            'CaseFlowPinsOwn' => [10, 33.3],
+        ], $pins);
+        $this->assertSelectorExists('[data-testid="stats-geo-map-pin-figures-own-only"]');
+    }
+
     public function testHospitalScopeShowsCompactOriginAndIsochroneLayerToggles(): void
     {
         $client = self::createClient();

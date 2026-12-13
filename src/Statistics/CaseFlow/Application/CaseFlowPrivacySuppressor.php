@@ -215,11 +215,17 @@ final class CaseFlowPrivacySuppressor
     }
 
     /**
+     * Destination pins (#2516, ADR 044): a pin names a single hospital, so its count and share are shown only for the
+     * viewer's own hospitals (with the Statistics permission) and to administrators. Pins of other hospitals keep
+     * name and location only. Hospitals with fewer than MIN_CASES_PER_CELL cases or without coordinates get no pin.
+     *
      * @param list<GeographicDestinationHospitalRow> $rows
+     * @param list<int>|null                         $ownHospitalIds the viewer's own hospitals; null for administrators
      */
     public function suppressDestinationHospitals(
         array $rows,
         int $totalCases,
+        ?array $ownHospitalIds,
         ?int $selectedDispatchAreaId = null,
     ): GeographicHospitalPinSet {
         if ($totalCases <= 0) {
@@ -243,13 +249,14 @@ final class CaseFlowPrivacySuppressor
                 continue;
             }
 
+            $showsNumbers = null === $ownHospitalIds || \in_array($row->hospitalId, $ownHospitalIds, true);
             $pins[] = new GeographicHospitalPin(
                 $row->hospitalId,
                 $row->name,
                 $lat,
                 $lng,
-                $row->caseCount,
-                round(((float) $row->caseCount / (float) $totalCases) * 100.0, 1),
+                $showsNumbers ? $row->caseCount : null,
+                $showsNumbers ? round(((float) $row->caseCount / (float) $totalCases) * 100.0, 1) : null,
                 $row->tierCode,
                 $row->locationCode,
                 false,
