@@ -168,6 +168,26 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
     }
 
+    public function testABackupCodeConfirmsOnlyOnce(): void
+    {
+        $admin = $this->admin();
+        $this->enableTwoFactor($admin);
+        $this->client->loginUser($admin);
+        $this->client->request(Request::METHOD_GET, $this->url());
+        $name = (string) $this->hospital->getName();
+
+        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
+        $runId = (int) $this->connection()->fetchOne('SELECT id FROM hospital_data_removal_run');
+        self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
+
+        // The removal has finished and the form is offered again; the same backup code no longer confirms.
+        $this->client->request(Request::METHOD_GET, $this->url());
+        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The code is not correct.');
+        self::assertSame([$runId], array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT id FROM hospital_data_removal_run')));
+    }
+
     public function testResponsiblePersonRemovesTheDataAndFollowsTheSteps(): void
     {
         $this->client->loginUser($this->owner);
