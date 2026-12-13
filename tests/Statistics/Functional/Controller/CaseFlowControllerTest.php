@@ -492,7 +492,8 @@ final class CaseFlowControllerTest extends WebTestCase
 
     /**
      * #2516: three destination hospitals with 10 cases each and one other with 3 (33 in total); the viewer owns the
-     * first one. Only its pin carries count and share; the others keep name and location, the small one included.
+     * first one. Only its pin carries count and share; the others keep name and location, the small one included,
+     * and so does a participating hospital without any case.
      */
     public function testDestinationPinsShowFiguresOnlyForOwnHospitals(): void
     {
@@ -513,6 +514,7 @@ final class CaseFlowControllerTest extends WebTestCase
             'CaseFlowPinsOtherA' => [$other, 10],
             'CaseFlowPinsOtherB' => [$other, 10],
             'CaseFlowPinsOtherSmall' => [$other, 3],
+            'CaseFlowPinsOtherNone' => [$other, 0],
         ];
         foreach ($hospitals as $name => [$owner, $cases]) {
             $hospital = HospitalFactory::createOne([
@@ -524,6 +526,9 @@ final class CaseFlowControllerTest extends WebTestCase
                 'latitude' => 51.0,
                 'longitude' => 9.0,
             ]);
+            if (0 === $cases) {
+                continue;
+            }
             $import = ImportFactory::createOne(['name' => $name.'Import', 'hospital' => $hospital, 'createdBy' => $other]);
             AllocationFactory::createMany($cases, [
                 'import' => $import,
@@ -550,6 +555,7 @@ final class CaseFlowControllerTest extends WebTestCase
         self::assertSame([
             'CaseFlowPinsOtherA' => [null, null],
             'CaseFlowPinsOtherB' => [null, null],
+            'CaseFlowPinsOtherNone' => [null, null],
             'CaseFlowPinsOtherSmall' => [null, null],
             'CaseFlowPinsOwn' => [10, 30.3],
         ], $pins);

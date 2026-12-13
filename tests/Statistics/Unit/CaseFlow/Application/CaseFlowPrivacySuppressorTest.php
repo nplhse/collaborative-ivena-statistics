@@ -11,6 +11,7 @@ use App\Statistics\CaseFlow\Application\DTO\CaseFlowMapFeature;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowDestinationPoolRow;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
 use App\Statistics\GeographicMap\Application\DTO\GeographicHospitalPin;
+use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow;
 use PHPUnit\Framework\TestCase;
 
 final class CaseFlowPrivacySuppressorTest extends TestCase
@@ -151,7 +152,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
     public function testSuppressDestinationHospitalsDropsSmallNPins(): void
     {
         $rows = [
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(
+            new GeographicDestinationHospitalRow(
                 1,
                 'Large Hospital',
                 50.1,
@@ -160,7 +161,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
                 3,
                 1,
             ),
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(
+            new GeographicDestinationHospitalRow(
                 2,
                 'Small Hospital',
                 50.2,
@@ -185,7 +186,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
     public function testSuppressDestinationHospitalsMarksOutflowPins(): void
     {
         $rows = [
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(
+            new GeographicDestinationHospitalRow(
                 1,
                 'Inside Hospital',
                 50.1,
@@ -195,7 +196,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
                 1,
                 10,
             ),
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(
+            new GeographicDestinationHospitalRow(
                 2,
                 'Outside Hospital',
                 50.2,
@@ -219,7 +220,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
     public function testSuppressDestinationHospitalsCountsOmittedOutflowPins(): void
     {
         $rows = [
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(
+            new GeographicDestinationHospitalRow(
                 1,
                 'Inside Hospital',
                 50.1,
@@ -229,7 +230,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
                 1,
                 10,
             ),
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(
+            new GeographicDestinationHospitalRow(
                 2,
                 'Small Outside Hospital',
                 50.2,
@@ -239,7 +240,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
                 1,
                 99,
             ),
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(
+            new GeographicDestinationHospitalRow(
                 3,
                 'No Coordinates Outside',
                 null,
@@ -260,16 +261,21 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
     }
 
     /**
-     * #2516: a pin names one hospital. 20 + 12 = 32 cases; the viewer owns hospital 1 only.
+     * #2516: a pin names one hospital. 20 + 12 = 32 cases; the viewer owns hospital 1 only. Pins of other hospitals
+     * come from the candidates of the scope, not from the filtered rows.
      */
     public function testSuppressDestinationHospitalsShowsFiguresOnlyForOwnHospitals(): void
     {
         $rows = [
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(1, 'Own Hospital', 50.1, 8.6, 20, 3, 1, 10),
-            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(2, 'Other Hospital', 50.2, 8.7, 12, 2, 1, 99),
+            $this->destination(1, 'Own Hospital', 50.1, 20, 10),
+            $this->destination(2, 'Other Hospital', 50.2, 12, 99),
+        ];
+        $candidates = [
+            $this->destination(1, 'Own Hospital', 50.1, 0, 10),
+            $this->destination(2, 'Other Hospital', 50.2, 0, 99),
         ];
 
-        $restricted = $this->suppressor->suppressDestinationHospitals($rows, 32, [1], 10);
+        $restricted = $this->suppressor->suppressDestinationHospitals($rows, 32, [1], 10, $candidates);
 
         self::assertCount(2, $restricted->pins);
         self::assertSame(20, $restricted->pins[0]->caseCount);
@@ -280,40 +286,49 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
         self::assertNull($restricted->pins[1]->sharePercent);
         self::assertFalse($restricted->pins[1]->insideSelectedArea);
 
-        $anonymous = $this->suppressor->suppressDestinationHospitals($rows, 32, [], 10);
+        $anonymous = $this->suppressor->suppressDestinationHospitals($rows, 32, [], 10, $candidates);
         self::assertSame([null, null], array_map(static fn (GeographicHospitalPin $pin): ?int => $pin->caseCount, $anonymous->pins));
 
-        $administrator = $this->suppressor->suppressDestinationHospitals($rows, 32, null, 10);
+        $administrator = $this->suppressor->suppressDestinationHospitals($rows, 32, null, 10, $candidates);
         // 12 / 32 = 37.5 %.
         self::assertSame(12, $administrator->pins[1]->caseCount);
         self::assertSame(37.5, $administrator->pins[1]->sharePercent);
     }
 
     /**
-     * #2516: pins of other hospitals do not depend on the case threshold, and their order does not rank them.
-     * 40 + 4 + 30 + 3 + 9 + 20 = 106 cases; the viewer owns hospitals 1 and 2.
+     * #2516: pins of other hospitals depend neither on their cases (0, 3, 9 or 30) nor on the filtered rows, and their
+     * order does not rank them. 40 + 4 + 30 + 3 + 9 + 20 = 106 cases; the viewer owns hospitals 1 and 2.
      */
-    public function testSuppressDestinationHospitalsPinsOtherHospitalsWhateverTheirCases(): void
+    public function testSuppressDestinationHospitalsPinsEveryCandidateOfTheScope(): void
     {
-        $row = static fn (int $id, string $name, ?float $lat, int $cases, int $area): \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow => new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow($id, $name, $lat, null === $lat ? null : 8.6, $cases, 2, 1, $area);
         $rows = [
-            $row(1, 'Own Large', 50.1, 40, 10),
-            $row(3, 'Zeta Other', 50.3, 30, 99),
-            $row(6, 'Other Without Coordinates', null, 20, 10),
-            $row(5, 'Alpha Other', 50.5, 9, 10),
-            $row(2, 'Own Small', 50.2, 4, 10),
-            $row(4, 'Beta Other', 50.4, 3, 99),
+            $this->destination(1, 'Own Large', 50.1, 40, 10),
+            $this->destination(3, 'Zeta Other', 50.3, 30, 99),
+            $this->destination(6, 'Other Without Coordinates', null, 20, 10),
+            $this->destination(5, 'Alpha Other', 50.5, 9, 10),
+            $this->destination(2, 'Own Small', 50.2, 4, 10),
+            $this->destination(4, 'Beta Other', 50.4, 3, 99),
+        ];
+        // Candidates of the scope; Gamma (7) has no case in the selection.
+        $candidates = [
+            $this->destination(5, 'Alpha Other', 50.5, 0, 10),
+            $this->destination(4, 'Beta Other', 50.4, 0, 99),
+            $this->destination(7, 'Gamma Other', 50.7, 0, 10),
+            $this->destination(1, 'Own Large', 50.1, 0, 10),
+            $this->destination(2, 'Own Small', 50.2, 0, 10),
+            $this->destination(3, 'Zeta Other', 50.3, 0, 99),
         ];
 
-        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 106, [1, 2], 10);
+        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 106, [1, 2], 10, $candidates);
 
-        // Own Large keeps its figures (40 / 106 = 37.7 %); Own Small (4 < 10) gets no pin; the other hospitals with
-        // coordinates get a pin without figures, by name; the one without coordinates gets no pin.
+        // Own Large keeps its figures (40 / 106 = 37.7 %); Own Small (4 < 10) gets no pin; every other candidate gets a
+        // pin without figures, by name; the hospital without coordinates is no candidate and not counted as omitted.
         self::assertSame(
             [
                 ['Own Large', 40, 37.7, true],
                 ['Alpha Other', null, null, true],
                 ['Beta Other', null, null, false],
+                ['Gamma Other', null, null, true],
                 ['Zeta Other', null, null, false],
             ],
             array_map(
@@ -321,17 +336,23 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
                 $pinSet->pins,
             ),
         );
-        self::assertSame(2, $pinSet->omittedInsideCount);
+        self::assertSame(1, $pinSet->omittedInsideCount);
         self::assertSame(0, $pinSet->omittedOutsideCount);
 
-        // Administrators keep the threshold and the figures: Alpha (9), Own Small (4) and Beta (3) get no pin.
-        $administrator = $this->suppressor->suppressDestinationHospitals($rows, 106, null, 10);
+        // Administrators keep the threshold and the figures and get no candidate pins: Alpha (9), Own Small (4),
+        // the one without coordinates and Beta (3) get no pin.
+        $administrator = $this->suppressor->suppressDestinationHospitals($rows, 106, null, 10, $candidates);
         self::assertSame(
             ['Own Large', 'Zeta Other'],
             array_map(static fn (GeographicHospitalPin $pin): string => $pin->name, $administrator->pins),
         );
         self::assertSame(3, $administrator->omittedInsideCount);
         self::assertSame(1, $administrator->omittedOutsideCount);
+    }
+
+    private function destination(int $id, string $name, ?float $lat, int $cases, int $area): GeographicDestinationHospitalRow
+    {
+        return new GeographicDestinationHospitalRow($id, $name, $lat, null === $lat ? null : 8.6, $cases, 2, 1, $area);
     }
 
     public function testSummarizeUnshapedOriginsCountsCasesWithoutPolygon(): void

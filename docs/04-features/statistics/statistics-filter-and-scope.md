@@ -257,8 +257,9 @@ Pages that apply it so far:
   The hospitals come from `GeographicSegmentDistributionQuery::hospitalsByCell()`, read only for restricted viewers.
 
 - Case Flow destination pins (#2516): a pin names one hospital, so its count and share are shown only for the
-  viewer's own hospitals and to administrators; other pins keep name and location and are shown whatever their
-  number of cases, ordered by name.
+  viewer's own hospitals and to administrators; other pins keep name and location and are drawn for every
+  participating hospital that can be a destination in the scope, independent of period, drawer filter and cases,
+  ordered by name.
 
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.

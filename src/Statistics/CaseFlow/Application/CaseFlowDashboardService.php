@@ -20,6 +20,7 @@ use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowRegionalMetricsQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowTransportDistributionQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowRegionalMetricsRow;
+use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationCandidateQuery;
 use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalQuery;
 
 final readonly class CaseFlowDashboardService
@@ -37,6 +38,7 @@ final readonly class CaseFlowDashboardService
         private DispatchAreaGeoIndexInterface $geoIndex,
         private GeographicDestinationHospitalQuery $destinationHospitalQuery,
         private IsochroneOriginHeatmapAssembler $isochroneAssembler,
+        private GeographicDestinationCandidateQuery $destinationCandidateQuery,
     ) {
     }
 
@@ -117,6 +119,7 @@ final readonly class CaseFlowDashboardService
                 $metrics->totalCases,
                 $ownHospitalIds,
                 $criteria->isDispatchAreaScope() ? $scope->dispatchAreaId : null,
+                null === $ownHospitalIds ? [] : $this->destinationCandidateQuery->fetch($this->candidateHospitalIds($criteria)),
             );
             $destinationHospitals = $destinationHospitalPins->pins;
             $omittedInsideDestinationHospitals = $destinationHospitalPins->omittedInsideCount;
@@ -169,6 +172,23 @@ final readonly class CaseFlowDashboardService
             $omittedOutsideDestinationHospitals,
             $unshapedOrigins,
         );
+    }
+
+    /**
+     * The hospitals that can be a destination in the scope (#2516), from the scope alone. Public, state and dispatch
+     * area select cases by origin (or, for a dispatch area, also by the hospitals located in it), so any participating
+     * hospital can be a destination; a cohort selects its hospitals. On this page `state` filters the origin and
+     * ignores the scope's hospitals.
+     *
+     * @return list<int>|null null for every participating hospital
+     */
+    private function candidateHospitalIds(CaseFlowCriteria $criteria): ?array
+    {
+        if (null !== $criteria->originStateId()) {
+            return null;
+        }
+
+        return $criteria->scope->hospitalIds;
     }
 
     /**
