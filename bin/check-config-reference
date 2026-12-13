@@ -1,0 +1,84 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Fail if config/reference.php differs from what Symfony generates for the installed packages (#2539).
+//
+// Symfony writes the file whenever it compiles a debug container. This script compiles one in a temporary cache
+// directory, compares the result with the committed file and puts the committed file back, so it changes no code and
+// leaves var/cache alone. Dependabot pull requests cannot regenerate the file; this check makes such a pull request
+// fail until `chore(config): regenerate config/reference.php` is added to it (docs/03-development/development-workflow.md).
+// Usage: make check-config-reference
+
+use App\Kernel;
+use Symfony\Component\Dotenv\Dotenv;
+
+$projectDir = dirname(__DIR__);
+require $projectDir.'/vendor/autoload.php';
+
+$_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
+(new Dotenv())->bootEnv($projectDir.'/.env');
+
+$referenceFile = $projectDir.'/config/reference.php';
+$committed = file_get_contents($referenceFile);
+if (false === $committed) {
+    fwrite(STDERR, "config/reference.php is missing.\n");
+    exit(1);
+}
+
+$cacheDir = sys_get_temp_dir().'/check-config-reference-'.bin2hex(random_bytes(6));
+
+$kernel = new class('test', true, $cacheDir) extends Kernel {
+    public function __construct(string $environment, bool $debug, private readonly string $temporaryCacheDir)
+    {
+        parent::__construct($environment, $debug);
+    }
+
+    #[\Override]
+    public function getCacheDir(): string
+    {
+        return $this->temporaryCacheDir.'/cache';
+    }
+
+    #[\Override]
+    public function getBuildDir(): string
+    {
+        return $this->temporaryCacheDir.'/build';
+    }
+
+    #[\Override]
+    public function getLogDir(): string
+    {
+        return $this->temporaryCacheDir.'/log';
+    }
+
+    /** Compiles the debug container only (no cache warmers): its compiler passes write config/reference.php. */
+    public function compileContainer(): void
+    {
+        $this->initializeBundles();
+        $this->buildContainer()->compile();
+    }
+};
+
+try {
+    $kernel->compileContainer();
+    $generated = file_get_contents($referenceFile);
+} finally {
+    file_put_contents($referenceFile, $committed);
+    (new Symfony\Component\Filesystem\Filesystem())->remove($cacheDir);
+}
+
+if ($generated === $committed) {
+    echo "config/reference.php is up to date.\n";
+    exit(0);
+}
+
+fwrite(STDERR, <<<'TEXT'
+    config/reference.php is out of date: Symfony generates a different file for the installed packages.
+    Run `php bin/console cache:clear` and commit the file on its own as
+    `chore(config): regenerate config/reference.php` (docs/03-development/development-workflow.md).
+
+    TEXT);
+
+exit(1);

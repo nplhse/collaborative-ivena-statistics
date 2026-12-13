@@ -124,7 +124,7 @@ The checks in the order of `make check`:
 | # | Group | Check targets (fix variant) |
 |---|---|---|
 | 1 | Repository | `check-phpunit-suite-dirs`, `composer-validate`, `check-conflicts` |
-| 2 | Symfony config | `lint-yaml`, `lint-container` (deprecations + `lint:container`), `lint-xliff`, `lint-trans`, `lint-trans-address` (formal "Sie" in German texts), `lint-templates` (Twig syntax) |
+| 2 | Symfony config | `lint-yaml`, `lint-container` (deprecations + `lint:container`), `check-config-reference` (`config/reference.php` current), `lint-xliff`, `lint-trans`, `lint-trans-address` (formal "Sie" in German texts), `lint-templates` (Twig syntax) |
 | 3 | Code style and refactoring | `swiss-knife-check` (`swiss-knife`), `rector-check` (`rector`), `lint-php` (`fix-php`), `lint-twig` (`fix-twig`, twig-cs-fixer), `lint-js` (`fix-js`; also runs the Node tests of the data preparation tool, `npm run test:js`) |
 | 4 | Analysis | `phpstan`, `psalm` |
 | 5 | Architecture | `deptrac-strict`: fails on violations outside the baseline, part of `make check` and CI since #1102 ([ADR 010](../02-architecture/decisions/010-architecture-guardrails-and-beta-scope.md), [deptrac.md](../02-architecture/deptrac.md)); `deptrac` prints the same report without failing |
@@ -268,6 +268,7 @@ of working around it.
 - The content does not depend on the environment: it covers every bundle and every environment from `config/bundles.php`. It changes when bundles are added or removed, when a new environment appears, or when a dependency update changes a bundle's configuration tree.
 - Regenerate it (`php bin/console cache:clear`) and commit it in the same pull request whenever you change `composer.lock`, `config/bundles.php` or add an environment.
 - Dependabot pull requests cannot regenerate it, so after dependency updates the file is often out of date and shows up as a diff in the next checkout. Do not discard that diff: commit it as its own commit, `chore(config): regenerate config/reference.php`, in your pull request.
+- `make check-config-reference` (part of `make check` and the Linting workflow) compiles a debug container in a temporary cache directory, compares the generated file with the committed one and restores the committed file. A Dependabot pull request that changes a bundle's configuration tree therefore fails until that commit is added to it.
 - Never edit it by hand. PHPStan skips it (`excludePaths` in `phpstan.dist.neon`).
 
 ### Migrations
