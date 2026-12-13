@@ -111,6 +111,29 @@ final readonly class AuditPersonalValueEraser
     }
 
     /**
+     * Empties `changes` of the entries about the entities the query selects, which are about to be deleted (hospital
+     * data removal, ADR 052 section 9). Called before the deletion, because afterwards the ids are gone; one statement
+     * however many rows the query selects, so large tables (allocations) need no list of ids in memory.
+     *
+     * @param class-string              $entityClass
+     * @param string                    $idQuery     SELECT of one column with the entity ids, with named parameters
+     * @param array<string, int|string> $parameters
+     */
+    public function clearChangesOfEntitiesSelectedBy(string $entityClass, string $idQuery, array $parameters): void
+    {
+        $this->connection->executeStatement(
+            \sprintf(
+                "UPDATE audit_log SET changes = '[]'
+                 WHERE entity_class = :audit_entity_class
+                   AND entity_id IN (SELECT CAST(removed.id AS VARCHAR) FROM (%s) AS removed(id))
+                   AND changes::text NOT IN ('[]', '{}')",
+                $idQuery,
+            ),
+            ['audit_entity_class' => $entityClass, ...$parameters],
+        );
+    }
+
+    /**
      * Sets `old` and `new` of a field to `null` in the entries of an entity class where either equals the value.
      *
      * @param class-string $entityClass
