@@ -26,15 +26,17 @@ final readonly class TopListRanking
     }
 
     /**
-     * @param list<array{label: string, count: int, entityId?: ?int, indicationId?: ?int, publicId?: ?string, hospitalIds?: list<int>}> $rows
+     * Callers fetch one row more than the limit: only a further row tells a list that fills the limit exactly (and
+     * holds every value) from one with more values. The extra row is never shown.
+     *
+     * @param list<array{label: string, count: int, entityId?: ?int, indicationId?: ?int, publicId?: ?string, hospitalIds?: list<int>}> $rows  up to $limit + 1 rows
+     * @param int                                                                                                                       $limit rows to show
      */
-    public static function fromAggregates(array $rows, int $totalAllocations, int $fetchLimit, string $unknownLabel = self::UNKNOWN_SENTINEL): self
+    public static function fromAggregates(array $rows, int $totalAllocations, int $limit, string $unknownLabel = self::UNKNOWN_SENTINEL): self
     {
-        $truncated = $fetchLimit > TopListLimit::ALL_SAFETY_CAP && \count($rows) > TopListLimit::ALL_SAFETY_CAP;
-        $complete = !$truncated && \count($rows) < $fetchLimit;
-        if ($truncated) {
-            $rows = \array_slice($rows, 0, TopListLimit::ALL_SAFETY_CAP);
-        }
+        $complete = \count($rows) <= $limit;
+        $truncated = !$complete && $limit >= TopListLimit::ALL_SAFETY_CAP;
+        $rows = \array_slice($rows, 0, $limit);
 
         $ranked = [];
         $rank = 1;

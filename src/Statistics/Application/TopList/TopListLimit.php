@@ -30,9 +30,12 @@ final readonly class TopListLimit
         return $this->isAll ? self::ALL : $this->numericValue;
     }
 
+    /**
+     * Rows to show: the chosen limit, or the safety cap for "all".
+     */
     public function queryLimit(): int
     {
-        return $this->isAll ? self::ALL_SAFETY_CAP + 1 : $this->numericValue;
+        return $this->numericValue;
     }
 
     public function equals(self $other): bool

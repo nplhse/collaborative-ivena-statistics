@@ -27,6 +27,6 @@ final class TopListLimitPolicyTest extends TestCase
         self::assertSame(25, $policy->normalize('invalid')->queryValue());
         self::assertSame(25, $policy->normalize(null)->queryValue());
         self::assertTrue($policy->normalize('all')->isAll);
-        self::assertSame(TopListLimit::ALL_SAFETY_CAP + 1, $policy->normalize('all')->queryLimit());
+        self::assertSame(TopListLimit::ALL_SAFETY_CAP, $policy->normalize('all')->queryLimit());
     }
 }
