@@ -27,18 +27,27 @@
                 {% for row in rows %}
                     <tr>
                         <td>{{ row.labelTranslationKey|trans({}, statistics_label_domain(row.labelTranslationKey)) }}</td>
-                        <td class="text-end text-nowrap">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                        <td class="text-end text-nowrap">{{ row.segmentPercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}&nbsp;%</td>
-                        <td class="stats-top-lists-share-col">
-                            {{ include('@Statistics/top_lists/_share_bar.html.twig', {
-                                share: row.segmentPercent,
-                                barClass: row.barClass,
-                                testId: 'stats-case-flow-segment-share-bar',
-                            }) }}
-                        </td>
+                        {# #2516: a hidden cell shows its text instead of count, share and bar. #}
+                        {% if row.hiddenLabel is not null %}
+                            <td class="text-end text-nowrap text-secondary" data-testid="stats-case-flow-segment-cell-hidden">{{ row.hiddenLabel }}</td>
+                            <td class="text-end text-nowrap">—</td>
+                            <td class="stats-top-lists-share-col"></td>
+                        {% else %}
+                            <td class="text-end text-nowrap">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
+                            <td class="text-end text-nowrap">{{ row.segmentPercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}&nbsp;%</td>
+                            <td class="stats-top-lists-share-col">
+                                {{ include('@Statistics/top_lists/_share_bar.html.twig', {
+                                    share: row.segmentPercent,
+                                    barClass: row.barClass,
+                                    testId: 'stats-case-flow-segment-share-bar',
+                                }) }}
+                            </td>
+                        {% endif %}
                         {% if showComparison %}
                             <td class="text-end text-nowrap">
-                                {% if row.referencePercent is null %}
+                                {% if row.referenceHiddenLabel is not null %}
+                                    <span class="text-secondary" data-testid="stats-case-flow-segment-reference-hidden">{{ row.referenceHiddenLabel }}</span>
+                                {% elseif row.referencePercent is null %}
                                     —
                                 {% else %}
                                     {{ row.referencePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}&nbsp;%

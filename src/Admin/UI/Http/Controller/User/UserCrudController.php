@@ -14,6 +14,7 @@ use App\Shared\Application\Locale\SupportedLocales;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Doctrine\SortDirections;
 use App\User\Application\AdministrativeUser\AdministrativeUserService;
+use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Application\Event\UserBecameParticipant;
 use App\User\Application\Event\UserRegistered;
 use App\User\Domain\Entity\User;
@@ -37,7 +38,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\BatchActionDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
-use EasyCorp\Bundle\EasyAdminBundle\Exception\EntityRemoveException;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -239,9 +239,21 @@ final class UserCrudController extends AbstractCrudController
 
         try {
             return parent::delete($context);
-        } catch (EntityRemoveException) {
+        } catch (UserNotDeletableException) {
             return $this->redirectBlockedUserDelete();
         }
+    }
+
+    /**
+     * The hard delete goes through the same service as `app:user:delete`, which also erases what the account left in
+     * other tables and in the audit log (ADR 052, section 7).
+     *
+     * @param User $entityInstance
+     */
+    #[\Override]
+    public function deleteEntity(EntityManagerInterface $entityManager, object $entityInstance): void
+    {
+        $this->administrativeUsers->delete($entityInstance);
     }
 
     #[\Override]

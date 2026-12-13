@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\User\Infrastructure\AdministrativeUser;
 
+use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
+use App\Shared\Application\AccountRemoval\RemovedAccount;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Application\AdministrativeUser\AdministrativeUserService;
 use App\User\Application\AdministrativeUser\AdministrativeUserValidationException;
@@ -23,6 +25,7 @@ use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -34,6 +37,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AsAlias(AdministrativeUserService::class)]
 final readonly class DoctrineAdministrativeUserService implements AdministrativeUserService
 {
+    /**
+     * @param iterable<AccountRemovalParticipantInterface> $participants
+     */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private UserRepository $userRepository,
@@ -43,6 +49,8 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
         private AuditContext $auditContext,
         private EventDispatcherInterface $eventDispatcher,
         private AccountHistoryQuery $accountHistory,
+        #[AutowireIterator(AccountRemovalParticipantInterface::TAG)]
+        private iterable $participants,
     ) {
     }
 
@@ -188,20 +196,48 @@ final readonly class DoctrineAdministrativeUserService implements Administrative
             throw UserNotDeletableException::hasHistory($references);
         }
 
-        $this->auditContext->beginIntent('user.cli.deleted', [
-            'source' => 'cli',
-            'username' => $user->getUsername(),
-        ]);
+        $userId = $user->getId() ?? throw new \LogicException('Only a stored account can be deleted.');
+        $account = new RemovedAccount($userId, (string) $user->getUsername(), (string) $user->getEmail());
+        $viaCli = AuditContext::ORIGIN_CLI === ($this->auditContext->getOrigin() ?? AuditContext::ORIGIN_CLI);
+        $connection = $this->entityManager->getConnection();
+
+        // The deletion entry names the account by its id only; it must not copy a personal value (ADR 052, section 7).
+        $this->auditContext->beginIntent(
+            $viaCli ? 'user.cli.deleted' : 'user.admin.deleted',
+            ['source' => $viaCli ? 'cli' : 'easyadmin', 'user_id' => $userId],
+        );
+        $connection->beginTransaction();
         try {
+            // The same participants as the account removal clear what the other contexts keep about the account,
+            // including its personal values in the audit log, which outlives the account row (ADR 052, section 7).
+            foreach ($this->participants as $participant) {
+                $participant->removeForAccount($account);
+            }
+
             $this->entityManager->remove($user);
             $this->entityManager->flush();
+            $connection->commit();
         } catch (ForeignKeyConstraintViolationException) {
-            $this->entityManager->clear();
+            $this->rollBack();
 
             throw UserNotDeletableException::referenced();
+        } catch (\Throwable $exception) {
+            $this->rollBack();
+
+            throw $exception;
         } finally {
             $this->auditContext->endIntent();
         }
+    }
+
+    private function rollBack(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        if ($connection->isTransactionActive()) {
+            $connection->rollBack();
+        }
+
+        $this->entityManager->clear();
     }
 
     private function hasAdminRole(User $user): bool

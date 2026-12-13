@@ -132,6 +132,20 @@ These rows describe what the person did for a hospital, the project or the Board
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |
 | `login_failure_event.identifier_hash` | keyed hash of a tried username or e-mail | **D** for the hashes of the old username and e-mail; **E** otherwise (job `login_failure_aggregation`) |
 
+## After a hard delete
+
+The hard delete of an account without history (ADR 052, section 7, #2501) runs the same participants as the removal
+before it deletes the row, so the places above are treated the same way; the account row itself is deleted instead
+of cleared. What stays:
+
+| Place | Content |
+|-------|---------|
+| `audit_log` entries about the account (`entity_class` = `User`, `entity_id` = the former id): its registration, later changes and the deletion | action, time, actor, the former id and the fields that are not personal (for example `isEnabled`, `roles`); `username`, `email`, `displayName` and `locale` are `null` |
+| deletion entry `user.cli.deleted` / `user.admin.deleted` | `intent_metadata` with `source` and `user_id` only |
+| rate limiter state, application logs, Sentry | as listed below (**E**) |
+
+The former id resolves to nothing any more, but it is the same number as in the remaining audit entries.
+
 ## Outside the database
 
 | Place | Treatment |

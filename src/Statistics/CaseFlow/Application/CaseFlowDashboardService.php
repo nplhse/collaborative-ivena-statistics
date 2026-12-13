@@ -40,7 +40,11 @@ final readonly class CaseFlowDashboardService
     ) {
     }
 
-    public function build(CaseFlowCriteria $criteria): CaseFlowDashboardResult
+    /**
+     * @param list<int>|null $ownHospitalIds the viewer's own hospitals ({@see \App\Statistics\Application\CellSuppression\CellSuppressionViewer}),
+     *                                       null for administrators; only destination pins depend on it
+     */
+    public function build(CaseFlowCriteria $criteria, ?array $ownHospitalIds): CaseFlowDashboardResult
     {
         $from = $criteria->period->from;
         $toExclusive = $criteria->period->toExclusive;
@@ -111,6 +115,7 @@ final readonly class CaseFlowDashboardService
             $destinationHospitalPins = $this->privacySuppressor->suppressDestinationHospitals(
                 $this->destinationHospitalQuery->fetch($from, $toExclusive, $scope, $originStateId, $drawerFilter),
                 $metrics->totalCases,
+                $ownHospitalIds,
                 $criteria->isDispatchAreaScope() ? $scope->dispatchAreaId : null,
             );
             $destinationHospitals = $destinationHospitalPins->pins;

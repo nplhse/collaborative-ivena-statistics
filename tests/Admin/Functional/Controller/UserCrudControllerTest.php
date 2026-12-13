@@ -9,10 +9,13 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\User\Application\AdministrativeUser\AdministrativeUserService;
+use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\Repository\UserRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -85,7 +88,7 @@ final class UserCrudControllerTest extends WebTestCase
     public function testAdminCanDeleteUserWithoutBlockingReferences(): void
     {
         $client = $this->createAdminClient();
-        $targetId = UserFactory::createOne(['username' => 'unused-user'])->getId();
+        $targetId = UserFactory::createOne(['username' => 'unused-user', 'email' => 'unused-user@example.test'])->getId();
         $token = $this->deleteTokenFromIndex($client);
         $client->followRedirects();
 
@@ -94,6 +97,38 @@ final class UserCrudControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertNull(self::getContainer()->get(UserRepository::class)->find($targetId));
+        // The admin delete runs the same erasure as `app:user:delete` (ADR 052, section 7, #2501).
+        $connection = self::getContainer()->get(Connection::class);
+        $audit = (string) $connection->fetchOne("SELECT string_agg(changes::text || ' ' || COALESCE(metadata::text, ''), ' ') FROM audit_log");
+        self::assertStringNotContainsString('unused-user', $audit);
+        self::assertSame(
+            ['source' => 'easyadmin', 'user_id' => $targetId],
+            json_decode((string) $connection->fetchOne("SELECT metadata::jsonb -> 'intent_metadata' FROM audit_log WHERE intent = 'user.admin.deleted'"), true),
+        );
+    }
+
+    /** A refusal of the service (here a reference added after the checks) keeps the account and shows why. */
+    public function testARefusalOfTheDeleteKeepsTheAccount(): void
+    {
+        $client = $this->createAdminClient();
+        $targetId = UserFactory::createOne(['username' => 'unused-user'])->getId();
+        $token = $this->deleteTokenFromIndex($client);
+        // A fresh container, so the service can be replaced; the session with the sign-in and the token stays.
+        $client->getKernel()->shutdown();
+        $client->getKernel()->boot();
+        $client->disableReboot();
+        $client->followRedirects();
+        $refusing = $this->createStub(AdministrativeUserService::class);
+        $refusing->method('history')->willReturn([]);
+        $refusing->method('delete')->willThrowException(UserNotDeletableException::referenced());
+        self::getContainer()->set(AdministrativeUserService::class, $refusing);
+
+        $client->request(Request::METHOD_POST, '/admin/user/'.$targetId.'/delete', ['token' => $token]);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(UserNotDeletableException::REFERENCED, (string) $client->getResponse()->getContent());
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertInstanceOf(User::class, self::getContainer()->get(UserRepository::class)->find($targetId));
     }
 
     /** ADR 052, section 7: an account with history is removed, not deleted; the list offers no delete at all. */

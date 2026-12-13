@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Statistics\CaseFlow\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\CaseFlow\Application\CaseFlowComparisonCheck;
 use App\Statistics\CaseFlow\Application\CaseFlowCriteriaFactory;
 use App\Statistics\CaseFlow\Application\CaseFlowDashboardService;
+use App\Statistics\CaseFlow\Application\DTO\CaseFlowDashboardResult;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatalogFactory;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
@@ -39,6 +42,8 @@ final class CaseFlowController extends AbstractController
         private readonly StatisticsDataQualityReportFactory $dataQualityReportFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $statisticsFilterDrawerViewModelFactory,
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
+        private readonly CaseFlowComparisonCheck $comparisonCheck,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -54,8 +59,13 @@ final class CaseFlowController extends AbstractController
         }
 
         $criteria = $this->criteriaFactory->create($user, $filter, $request);
-        $result = $this->dashboardService->build($criteria);
-        $catalog = $this->segmentCatalogFactory->fromDashboardResult($result);
+        // #2516: a withheld page builds no figures at all, so nothing of them reaches the page.
+        $comparisonWithheld = $this->comparisonCheck->isWithheld($user, $criteria);
+        $result = $comparisonWithheld ? null : $this->dashboardService->build(
+            $criteria,
+            $this->cellSuppressionViewer->ownHospitalIds($user),
+        );
+        $catalog = $result instanceof CaseFlowDashboardResult ? $this->segmentCatalogFactory->fromDashboardResult($result) : null;
         $selectedSegment = GeographicSegment::tryFromQueryValue($request->query->getString(StatisticsQueryKeys::GEO_SEGMENT));
         $profileDimension = GeographicSegmentProfileDimension::fromQueryValue(
             $request->query->getString(StatisticsQueryKeys::GEO_PROFILE),
@@ -81,8 +91,9 @@ final class CaseFlowController extends AbstractController
 
         return $this->render('@Statistics/case_flow/index.html.twig', [
             'dataQualityReport' => $dataQualityReport,
+            'comparisonWithheld' => $comparisonWithheld,
             'dashboard' => $result,
-            'chartPayload' => $this->chartPayloadFactory->create($result, $selectedSegment),
+            'chartPayload' => $result instanceof CaseFlowDashboardResult ? $this->chartPayloadFactory->create($result, $selectedSegment) : null,
             'segmentCatalog' => $catalog,
             'selectedSegment' => $selectedSegment,
             'segmentProfileDimension' => $profileDimension,
