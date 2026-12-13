@@ -8,6 +8,8 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Analytics\Application\RequestTracking\AnalyticsUserKeyGenerator;
 use App\Content\Infrastructure\Factory\PostCommentFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
+use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
+use App\Shared\Application\AccountRemoval\RemovedAccount;
 use App\Shared\Domain\Entity\CookieConsent;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
@@ -23,6 +25,7 @@ use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\AdministrativeUser\DoctrineAdministrativeUserService;
 use App\User\Infrastructure\Query\AccountHistoryQuery;
+use App\User\Infrastructure\Registration\RegistrationIdentityGuard;
 use App\User\Infrastructure\Repository\UserRepository;
 use App\User\Infrastructure\Security\LoginFailure\LoginFailureRecorder;
 use Doctrine\DBAL\Connection;
@@ -287,6 +290,55 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE entity_class = :class AND entity_id = :id AND action = 'create'", ['class' => User::class, 'id' => (string) $spamId]));
     }
 
+    /** A failing step rolls the whole delete back: the participants' changes are undone and the account stays. */
+    public function testAFailingParticipantRollsTheDeleteBack(): void
+    {
+        $spam = UserFactory::createOne(['username' => 'spam', 'email' => 'spam@example.test']);
+        $spamId = (int) $spam->getId();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->insert('data_table_preference', ['user_id' => $spamId, 'table_key' => 'imports', 'configuration' => '{}', 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00']);
+        $failure = new \RuntimeException('participant failed');
+
+        try {
+            $this->serviceWithParticipants([
+                $this->participant(static fn (RemovedAccount $account): int => $connection->executeStatement('DELETE FROM data_table_preference WHERE user_id = :user', ['user' => $account->id])),
+                $this->participant(static fn (): never => throw $failure),
+            ])->delete($spam);
+            self::fail('Expected the failure of the participant.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame($failure, $exception);
+        }
+
+        self::assertFalse($connection->isTransactionActive());
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM "user" WHERE id = :id', ['id' => $spamId]));
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM data_table_preference'));
+        self::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE action = 'delete'"));
+        self::assertNull(self::getContainer()->get(AuditContext::class)->getCurrentIntent());
+    }
+
+    /** A foreign key violation while deleting is reported as a referenced account, and nothing is changed. */
+    public function testAForeignKeyViolationRefusesTheDelete(): void
+    {
+        $spam = UserFactory::createOne(['username' => 'spam', 'email' => 'spam@example.test']);
+        $spamId = (int) $spam->getId();
+        $connection = self::getContainer()->get(Connection::class);
+
+        try {
+            $this->serviceWithParticipants([
+                // A row that refers to an account that does not exist violates the foreign key.
+                $this->participant(static fn (): int => $connection->insert('data_table_preference', ['user_id' => -1, 'table_key' => 'imports', 'configuration' => '{}', 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00'])),
+            ])->delete($spam);
+            self::fail('Expected UserNotDeletableException.');
+        } catch (UserNotDeletableException $exception) {
+            self::assertSame(UserNotDeletableException::REFERENCED, $exception->getMessage());
+        }
+
+        self::assertFalse($connection->isTransactionActive());
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM "user" WHERE id = :id', ['id' => $spamId]));
+        self::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE action = 'delete'"));
+        self::assertNull(self::getContainer()->get(AuditContext::class)->getCurrentIntent());
+    }
+
     private function promotionAuditEntries(): int
     {
         return (int) self::getContainer()->get(Connection::class)->fetchOne(
@@ -317,5 +369,48 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
             $container->get(AccountHistoryQuery::class),
             [],
         );
+    }
+
+    /**
+     * @param list<AccountRemovalParticipantInterface> $participants
+     */
+    private function serviceWithParticipants(array $participants): DoctrineAdministrativeUserService
+    {
+        $container = self::getContainer();
+
+        return new DoctrineAdministrativeUserService(
+            $container->get(EntityManagerInterface::class),
+            $container->get(UserRepository::class),
+            $container->get(UserPasswordHasherInterface::class),
+            $container->get(ValidatorInterface::class),
+            $container->get(RegistrationIdentityGuard::class),
+            $container->get(AuditContext::class),
+            $container->get(EventDispatcherInterface::class),
+            $container->get(AccountHistoryQuery::class),
+            $participants,
+        );
+    }
+
+    /**
+     * @param \Closure(RemovedAccount): int $step
+     */
+    private function participant(\Closure $step): AccountRemovalParticipantInterface
+    {
+        return new readonly class($step) implements AccountRemovalParticipantInterface {
+            /** @param \Closure(RemovedAccount): int $step */
+            public function __construct(private \Closure $step)
+            {
+            }
+
+            public function key(): string
+            {
+                return 'test';
+            }
+
+            public function removeForAccount(RemovedAccount $account): array
+            {
+                return ['rows' => ($this->step)($account)];
+            }
+        };
     }
 }

@@ -247,14 +247,12 @@ final class UserCrudController extends AbstractCrudController
     /**
      * The hard delete goes through the same service as `app:user:delete`, which also erases what the account left in
      * other tables and in the audit log (ADR 052, section 7).
+     *
+     * @param User $entityInstance
      */
     #[\Override]
     public function deleteEntity(EntityManagerInterface $entityManager, object $entityInstance): void
     {
-        if (!$entityInstance instanceof User) {
-            throw new \LogicException('Only users are deleted here.');
-        }
-
         $this->administrativeUsers->delete($entityInstance);
     }
 
