@@ -29,6 +29,20 @@ Each section loads independently. Allocation counts are queried only for Allocat
 
 Unlike most statistics pages, this dashboard does **not** use `StatisticsFilter`. It calls `HospitalPopulationDashboardService` without a scope filter.
 
+## Small cells (#2519)
+
+The Allocations tab shows allocation volumes of hospitals, so it applies the hospital rule of the small-cell rule
+(#1858) for viewers who are not administrators (`CellSuppressionViewer`): a group of the bar charts or a cell of the
+cross tables needs at least three hospitals, at least two of them foreign; groups and cells that contain only the
+viewer's own hospitals, and empty cells, are shown. The groups of a dimension and the cells of a cross-table row or
+column add up to a total, so a single hidden value hides a second one ("hidden"). Hidden values show "< 3 hospitals" or
+"hidden" instead of the total, share, hospital count, mean and median; charts leave a gap with the text in the
+tooltip, and the page explains the texts below the tables. The population and the shares of the shown cells do not
+change. Details: [statistics-filter-and-scope.md](statistics-filter-and-scope.md#small-cells-1858).
+
+The other tabs count hospitals (population, participants, coverage) and describe their beds; they show no
+allocation volumes and do not apply the rule.
+
 ## Data sources
 
 - `GetHospitalPopulationQuery`
