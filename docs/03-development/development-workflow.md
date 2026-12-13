@@ -318,7 +318,7 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
 2. **Branch:** create `release/0.3-beta` from `origin/develop` and push it.
 3. **Version:** set `APP_VERSION` in `src/Kernel.php` to `v0.3-beta`. It feeds the footer, the health check and the Sentry release.
 4. **Changelog:** write the `## [0.3-beta] - <date>` section ([Changelog](#changelog)), with a short summary and, if needed, a link to the upgrade guide.
-5. **Upgrade guide:** add a section for the new version to [upgrading.md](../05-operations/upgrading.md) (configuration changes, preconditions, one-time commands), or state that none are needed.
+5. **Upgrade guide:** add a section for the new version to [upgrading.md](../05-operations/upgrading.md) (configuration changes, preconditions, one-time commands), or state that none are needed. Test the upgrade on a copy of the production data with `bin/ops/upgrade-test.sh` ([upgrade test](../05-operations/backup-restore.md#upgrade-test-on-a-copy-of-production)) and fix what it finds on the release branch.
 6. **Security policy:** update the supported versions in [SECURITY.md](../../SECURITY.md).
 7. **Roadmap:** in [roadmap.md](../roadmap.md), move the finished phase to "Looking back" with a short summary, update the status table and adjust the outlook if the plan for later phases has changed.
 8. **Security audit:** run the pre-release security review and `make audit`; fix findings on the release branch or record follow-up issues.
