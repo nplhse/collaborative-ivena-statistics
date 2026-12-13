@@ -226,6 +226,35 @@ make warmup   # does not touch the database
 
 For schema changes on an existing database, prefer `make upgrade-dev` over `purge` or `reset`.
 
+### Dependencies and platform versions
+
+**Symfony.** All Symfony framework packages (the `symfony/*` components and bundles that carry the
+framework's version number, such as `symfony/console` or `symfony/security-bundle`) use the same minor
+version as `symfony/framework-bundle`, written as `8.1.*`. Packages with their own version line
+(Symfony UX, `symfony/flex`, `symfony/maker-bundle`, `symfony/monolog-bundle`, polyfills) follow their
+own releases.
+
+- Add a new framework package with the project's minor version: `composer require symfony/foo:8.1.*`.
+  Without a constraint Composer picks the newest release, which can be a newer minor.
+- Patch releases come through the weekly Dependabot pull request (`symfony` group).
+- A new Symfony minor or major version is a task of its own (for 8.2: #654). It raises all framework
+  packages and `extra.symfony.require` together, follows the upgrade notes and runs the complete suite.
+- Current exception: since Dependabot updates in November and December 2026 nine packages (`browser-kit`,
+  `css-selector`, `expression-language`, `intl`, `mime`, `process`, `runtime`, `string`, `web-link`)
+  are on `8.2.*` while the rest is on `8.1.*`. The maintainer decided to keep this until the upgrade in
+  #654 aligns everything; do not change it in other pull requests.
+
+**Other dependencies.** The same applies to every package: a new minor or major version that needs code or
+configuration changes (for example PHPUnit, Psalm, ApexCharts) is its own issue and pull request, not a
+side effect of another change. Packages that are released together (Doctrine, scheb/2fa, PHPStan and its
+extensions, Psalm and its plugins) stay on matching versions.
+
+**Platform versions.** PHP, PostgreSQL and Node are defined by `composer.json` (`require.php`),
+`compose.yaml` and the GitHub workflows; do not copy the numbers into other files. Local setups,
+worktrees and the cloud environments of coding agents use the same major versions. If an environment
+differs (for example an older `psql` client or a missing coverage driver), say so in your report instead
+of working around it.
+
 ### Keep `config/reference.php` current
 
 `config/reference.php` holds the array shapes for PHP configuration (IDE autocompletion, static analysis). Symfony generates it and [recommends committing it](https://symfony.com/blog/new-in-symfony-7-4-better-php-configuration); the framework-bundle recipe deliberately does not ignore it ([symfony/recipes#1560](https://github.com/symfony/recipes/issues/1560)). It stays tracked here.

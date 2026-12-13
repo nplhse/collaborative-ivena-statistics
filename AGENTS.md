@@ -16,6 +16,26 @@ research. Real clinical data is never part of the repository; local work uses sy
 - Versions come from `composer.json`, `package.json` and `compose.yaml`; commands from `make help`.
   Do not copy them into other files.
 
+## Working with the maintainer
+
+The maintainer decides; agents prepare and implement. These rules come first.
+
+- **Plan first.** Before you change code, docs or configuration, write a short plan: what you change and
+  where, how you test it, and which decisions are open. Start only after the maintainer agreed. While you
+  wait you may read, prepare and ask questions, but do not push or open pull requests.
+- **Ask, do not assume.** When the task leaves something open (behaviour, what is stored or measured and at
+  which granularity, permissions, data, texts, names, dependencies), stop and ask. Give concrete options
+  and your recommendation. Do not decide it in code and do not work around it silently.
+- **Say plainly what a solution does and does not do**, especially what is stored. Example: "only the
+  dismissal of the whole card is stored, not which items were opened". The maintainer must not find this
+  out later.
+- **Keep it simple.** Solve the actual task the straightforward way, following the usual standards of
+  modern PHP and Symfony applications (Symfony best practices, framework features before own mechanisms)
+  and the ADRs of this project. No clever shortcuts, hidden fallbacks or code for cases nobody asked for.
+  If the simple way does not work, explain why before you choose a more complicated one.
+- **Testable code, tested as it is written**, following the test pyramid: many unit tests, few
+  integration and functional tests. See [Tests for new code](docs/03-development/testing.md#tests-for-new-code).
+
 ## Before you change anything
 
 1. Read the code you are about to change and the docs for that area. Start at
@@ -25,14 +45,21 @@ research. Real clinical data is never part of the repository; local work uses sy
    area. They record deliberate trade-offs (ADRs 007–010): Doctrine in the domain layer, concrete
    repositories without interfaces, documented context partnerships, a Deptrac baseline. Do not
    "fix" these towards general Symfony or DDD ideals unless the task asks for it.
-3. If docs and code disagree, or the task leaves a decision open that changes results, data or
-   permissions, stop and ask. Mention smaller mismatches in your report.
+3. If docs and code disagree, or the task leaves a decision open, stop and ask
+   ([Working with the maintainer](#working-with-the-maintainer)). Mention smaller mismatches in your
+   report.
 
 ## Implementing
 
 - Keep the change to the task. No drive-by refactors, renames or architecture moves; propose
   them separately (ADR 010: small, single-purpose PRs). For findings outside the task, see
   [Side findings](#side-findings).
+- Dependencies: all Symfony framework packages (`symfony/*` components and bundles with the
+  framework's version number) use the same minor version as `symfony/framework-bundle`. Add a new
+  package with that constraint (for example `composer require symfony/foo:8.1.*`), not the newest
+  release. Upgrading Symfony or any other dependency to a new minor or major version is a task of its
+  own, never a side effect. Details and the current exception:
+  [development-workflow.md](docs/03-development/development-workflow.md#dependencies-and-platform-versions).
 - Respect context boundaries and use the existing extension points
   ([extension-points.md](docs/02-architecture/extension-points.md)) instead of new mechanisms.
 - Project rules that differ from Symfony defaults:
@@ -147,8 +174,13 @@ The project follows Gitflow with `main` as the default branch (ADR 024). Steps a
   Markdown files and `docs/**` may go into `main`, followed by a back-merge of `main` into `develop`.
   Use it when the user asks for it or the change only corrects docs of released behaviour; docs for
   unreleased behaviour go to `develop`.
-- Larger issues: integration branch from `develop`, one pull request per step into it, final pull
-  request into `develop`.
+- **Small, independent tasks:** at most three open pull requests at a time. Then wait until they are
+  merged; meanwhile you may prepare the next changes locally and clarify questions, but open no further
+  pull requests.
+- **Larger issues and steps that build on each other:** create the integration branch
+  `feature/<topic>` from `develop` first. One pull request per step into it; open the next step's pull
+  request only after the previous one has been reviewed and merged. The final pull request goes into
+  `develop`.
 - Merge commits only. Never rebase or force-push `main`, `develop`, `release/*`, `hotfix/*` or an
   integration branch.
 - Do not edit `CHANGELOG.md` in regular pull requests; the section is written on the release or
@@ -156,10 +188,14 @@ The project follows Gitflow with `main` as the default branch (ADR 024). Steps a
 
 ## Side findings
 
-When you notice something outside the task (a potential bug, inconsistent behaviour, a missing
-test, outdated docs), do not fix it in passing and do not let it get lost: mention it in your report
-and offer to open a GitHub issue for it. Open the issue only after the user agrees, in English, with
-what you observed, where (file and line), and how to reproduce it if known.
+When you notice a problem outside the task (a bug, inconsistent behaviour, a missing test, dead code,
+outdated docs), do not fix it in passing and do not let it get lost: **open a GitHub issue for it right
+away, without asking**. Write it in English with what you observed, where (file and line) and how to
+reproduce it if known, and classify it as described above (type, labels; leave the milestone empty and
+propose one in your report). List the issues in your report.
+
+Ask first only when the observation itself is a question, for example whether a behaviour is intended;
+then ask that question instead of opening an issue.
 
 ## Docs, ADRs and environment
 
