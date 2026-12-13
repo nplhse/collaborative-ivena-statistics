@@ -11,6 +11,7 @@ import {
 import { addBoundaryAttributions, loadGeoJson } from '../js/geo-map/loadGeoJson.js';
 import { hospitalPinIcon } from '../js/geo-map/hospitalPin.js';
 import { isNeighbourArea, NEIGHBOUR_AREA_DASH } from '../js/geo-map/choropleth.js';
+import { hospitalPopulationTooltipContent } from '../js/geo-map/hospitalPopulationTooltip.js';
 
 const PARTICIPATING_PIN_COLOR = '#1864ab';
 const REFERENCE_PIN_COLOR = '#868e96';
@@ -140,15 +141,11 @@ export default class extends Controller {
     }
 
     hospitalTooltipContent(marker) {
-        const tier = marker.careLevel ?? 'n/a';
-        const location = marker.location ?? 'n/a';
-
-        return [
-            `<strong>${marker.name}</strong>`,
-            `${this.tierLabelValue}: ${tier}`,
-            `${this.locationLabelValue}: ${location}`,
-            `${this.bedsLabelValue}: ${marker.beds ?? 0}`,
-        ].join('<br/>');
+        return hospitalPopulationTooltipContent(marker, {
+            tier: this.tierLabelValue,
+            location: this.locationLabelValue,
+            beds: this.bedsLabelValue,
+        });
     }
 
     choroplethByKey() {
