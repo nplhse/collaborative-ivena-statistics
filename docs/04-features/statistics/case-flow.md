@@ -29,6 +29,12 @@ Elsewhere, `dispatch_area` still means origin `dispatch_area_id` only. On this p
 - **Related assignments** (KPIs, Sankey, destination pins, structure, transport): origin in the Leitstelle **or** hospital belonging to the Leitstelle. That includes inflow, local stays, and outflow.
 - **Catchment map**: origins of cases assigned **to hospitals in this Leitstelle**, so other dispatch areas are visible and outflow does not inflate the home polygon.
 
+For viewers who are not administrators, both populations must pass the comparison rule after period and drawer
+filter (#2516, `CaseFlowComparisonCheck`, see
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md#comparison-rule-after-all-filters-1857)). The scope
+choice counts every hospital that received cases from the Leitstelle, but the catchment only holds the hospitals
+located in it; when one population fails, the page shows the withheld notice instead of its figures.
+
 Flow: *inflow from outside* + *originated here* → *all related assignments* → *destination in district* / *outflow (destination outside)*. Orange map outline marks the selected Leitstelle; orange pins are outflow hospitals.
 
 ## Shared map architecture
@@ -52,7 +58,7 @@ Layers (selected per mode):
 
 - **Service:** `CaseFlowDashboardService` orchestrates queries, destination pins, and isochrone assembly
 - **Queries:** `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `GeographicDestinationHospitalQuery`, …
-- **Privacy:** `CaseFlowPrivacySuppressor` suppresses small-N cells and omits destination pins with n < 10 or without coordinates (grouped by hospital). Dispatch-area maps count omitted inside/outside destinations in the legend without naming them. Origins with n < 10 are left out of the map payload (#1767): their area looks like one without cases, and the tooltip of both reads "no or fewer than 10 allocations". Naming them as suppressed would let the unnamed "Other" bar of the origin distribution, or the share missing from 100 %, be traced back to a single origin. The chip for origins without a map shape is one sum without origin names; below `MIN_CASES_PER_CELL` it reads "fewer than 10 cases" without count or share.
+- **Privacy:** `CaseFlowPrivacySuppressor` suppresses small-N cells and omits destination pins with n < 10 or without coordinates (grouped by hospital). A pin names a single hospital, so it shows count and share only for the viewer's own hospitals (Statistics permission, as in `CellSuppressionViewer`) and to administrators; pins of other hospitals keep name and location only, all in one size, and the map notes say so. The n < 10 rule applies only to pins with figures: every other hospital with coordinates in the population gets a pin, whatever its number of cases, so a pin does not tell that a hospital reached 10 cases, and these pins come after the others ordered by name, so their order does not rank them (#2516; individual figures stay with the hospitals they belong to, as decided in [ADR 044](../../02-architecture/decisions/044-explore-restricted-to-own-hospitals.md), which superseded ADR 011). Dispatch-area maps count omitted inside/outside destinations in the legend without naming them. Origins with n < 10 are left out of the map payload (#1767): their area looks like one without cases, and the tooltip of both reads "no or fewer than 10 allocations". Naming them as suppressed would let the unnamed "Other" bar of the origin distribution, or the share missing from 100 %, be traced back to a single origin. The chip for origins without a map shape is one sum without origin names; below `MIN_CASES_PER_CELL` it reads "fewer than 10 cases" without count or share.
 - **Filters:** Scope, period, and the statistics drawer (`ProjectionDrawerFilterSql`) apply to map and charts together
 
 ## Geographic segment profile
@@ -113,6 +119,13 @@ Not in MVP: department, indication, assignment, transport type, segment-vs-segme
 ### Filter chain and privacy
 
 Population is always Scope **AND** Period **AND** Drawer. A selected segment is an extra AND for the profile counts; the reference shares stay on that parent population. There is no all-data fallback. If the drawer already sets `urgency=1`, the overview urgency table is correspondingly degenerate. The picker lists unsuppressed origins (n ≥ 10) and travel bands with count > 0; an area without map data (no cases or n < 10) cannot be clicked, and a `geo_segment` for such an origin in the URL shows the suppressed empty state.
+
+For viewers who are not administrators the cells of the profile follow the small-cell rule (#2516, see
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md#small-cells-1858)): a segment total with fewer than
+3 hospitals (2 foreign) shows the suppressed state; urgency, gender and age rows are partitions of each side (segment
+and reference) with secondary suppression; resources and clinical features are single cells. A hidden cell shows
+"< 10", "< 3 hospitals" or "hidden" instead of count, share and bar, and its delta is left out. Cells of the viewer's
+own hospitals only are shown.
 
 Share for a dispatch-area origin is against the **catchment** population (assignments to hospitals of that Leitstelle), not against Related KPI totals that include outflow.
 

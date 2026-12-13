@@ -10,6 +10,7 @@ use App\Statistics\CaseFlow\Application\CaseFlowPrivacySuppressor;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMapFeature;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowDestinationPoolRow;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
+use App\Statistics\GeographicMap\Application\DTO\GeographicHospitalPin;
 use PHPUnit\Framework\TestCase;
 
 final class CaseFlowPrivacySuppressorTest extends TestCase
@@ -170,7 +171,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             ),
         ];
 
-        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 24);
+        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 24, null);
 
         self::assertCount(1, $pinSet->pins);
         self::assertSame('Large Hospital', $pinSet->pins[0]->name);
@@ -206,7 +207,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             ),
         ];
 
-        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 32, 10);
+        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 32, null, 10);
 
         self::assertCount(2, $pinSet->pins);
         self::assertTrue($pinSet->pins[0]->insideSelectedArea);
@@ -250,12 +251,87 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             ),
         ];
 
-        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 64, 10);
+        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 64, null, 10);
 
         self::assertCount(1, $pinSet->pins);
         self::assertTrue($pinSet->pins[0]->insideSelectedArea);
         self::assertSame(0, $pinSet->omittedInsideCount);
         self::assertSame(2, $pinSet->omittedOutsideCount);
+    }
+
+    /**
+     * #2516: a pin names one hospital. 20 + 12 = 32 cases; the viewer owns hospital 1 only.
+     */
+    public function testSuppressDestinationHospitalsShowsFiguresOnlyForOwnHospitals(): void
+    {
+        $rows = [
+            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(1, 'Own Hospital', 50.1, 8.6, 20, 3, 1, 10),
+            new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow(2, 'Other Hospital', 50.2, 8.7, 12, 2, 1, 99),
+        ];
+
+        $restricted = $this->suppressor->suppressDestinationHospitals($rows, 32, [1], 10);
+
+        self::assertCount(2, $restricted->pins);
+        self::assertSame(20, $restricted->pins[0]->caseCount);
+        self::assertSame(62.5, $restricted->pins[0]->sharePercent);
+        self::assertSame('Other Hospital', $restricted->pins[1]->name);
+        self::assertSame(50.2, $restricted->pins[1]->lat);
+        self::assertNull($restricted->pins[1]->caseCount);
+        self::assertNull($restricted->pins[1]->sharePercent);
+        self::assertFalse($restricted->pins[1]->insideSelectedArea);
+
+        $anonymous = $this->suppressor->suppressDestinationHospitals($rows, 32, [], 10);
+        self::assertSame([null, null], array_map(static fn (GeographicHospitalPin $pin): ?int => $pin->caseCount, $anonymous->pins));
+
+        $administrator = $this->suppressor->suppressDestinationHospitals($rows, 32, null, 10);
+        // 12 / 32 = 37.5 %.
+        self::assertSame(12, $administrator->pins[1]->caseCount);
+        self::assertSame(37.5, $administrator->pins[1]->sharePercent);
+    }
+
+    /**
+     * #2516: pins of other hospitals do not depend on the case threshold, and their order does not rank them.
+     * 40 + 4 + 30 + 3 + 9 + 20 = 106 cases; the viewer owns hospitals 1 and 2.
+     */
+    public function testSuppressDestinationHospitalsPinsOtherHospitalsWhateverTheirCases(): void
+    {
+        $row = static fn (int $id, string $name, ?float $lat, int $cases, int $area): \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow => new \App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow($id, $name, $lat, null === $lat ? null : 8.6, $cases, 2, 1, $area);
+        $rows = [
+            $row(1, 'Own Large', 50.1, 40, 10),
+            $row(3, 'Zeta Other', 50.3, 30, 99),
+            $row(6, 'Other Without Coordinates', null, 20, 10),
+            $row(5, 'Alpha Other', 50.5, 9, 10),
+            $row(2, 'Own Small', 50.2, 4, 10),
+            $row(4, 'Beta Other', 50.4, 3, 99),
+        ];
+
+        $pinSet = $this->suppressor->suppressDestinationHospitals($rows, 106, [1, 2], 10);
+
+        // Own Large keeps its figures (40 / 106 = 37.7 %); Own Small (4 < 10) gets no pin; the other hospitals with
+        // coordinates get a pin without figures, by name; the one without coordinates gets no pin.
+        self::assertSame(
+            [
+                ['Own Large', 40, 37.7, true],
+                ['Alpha Other', null, null, true],
+                ['Beta Other', null, null, false],
+                ['Zeta Other', null, null, false],
+            ],
+            array_map(
+                static fn (GeographicHospitalPin $pin): array => [$pin->name, $pin->caseCount, $pin->sharePercent, $pin->insideSelectedArea],
+                $pinSet->pins,
+            ),
+        );
+        self::assertSame(2, $pinSet->omittedInsideCount);
+        self::assertSame(0, $pinSet->omittedOutsideCount);
+
+        // Administrators keep the threshold and the figures: Alpha (9), Own Small (4) and Beta (3) get no pin.
+        $administrator = $this->suppressor->suppressDestinationHospitals($rows, 106, null, 10);
+        self::assertSame(
+            ['Own Large', 'Zeta Other'],
+            array_map(static fn (GeographicHospitalPin $pin): string => $pin->name, $administrator->pins),
+        );
+        self::assertSame(3, $administrator->omittedInsideCount);
+        self::assertSame(1, $administrator->omittedOutsideCount);
     }
 
     public function testSummarizeUnshapedOriginsCountsCasesWithoutPolygon(): void

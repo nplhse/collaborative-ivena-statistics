@@ -231,7 +231,7 @@ final class ScopePeriodFilterConsistencyTest extends DatabaseKernelTestCase
         );
 
         $caseFlow = $c->get(CaseFlowDashboardService::class)
-            ->build($c->get(CaseFlowCriteriaFactory::class)->create($this->owner, $filter, $request))
+            ->build($c->get(CaseFlowCriteriaFactory::class)->create($this->owner, $filter, $request), null)
             ->kpis;
 
         return [

@@ -215,11 +215,20 @@ final class CaseFlowPrivacySuppressor
     }
 
     /**
+     * Destination pins (#2516, ADR 044): a pin names a single hospital, so its count and share are shown only for the
+     * viewer's own hospitals (with the Statistics permission) and to administrators; these pins need at least
+     * MIN_CASES_PER_CELL cases. Every other hospital with coordinates gets a pin with name and location only, whatever
+     * its number of cases, so a pin does not tell that a hospital reached the threshold. Those pins come after the
+     * numbered ones, ordered by name, so their order does not rank them either. Hospitals without coordinates get no
+     * pin.
+     *
      * @param list<GeographicDestinationHospitalRow> $rows
+     * @param list<int>|null                         $ownHospitalIds the viewer's own hospitals; null for administrators
      */
     public function suppressDestinationHospitals(
         array $rows,
         int $totalCases,
+        ?array $ownHospitalIds,
         ?int $selectedDispatchAreaId = null,
     ): GeographicHospitalPinSet {
         if ($totalCases <= 0) {
@@ -227,18 +236,38 @@ final class CaseFlowPrivacySuppressor
         }
 
         $pins = [];
+        $pinsWithoutFigures = [];
         $omittedInside = 0;
         $omittedOutside = 0;
         foreach ($rows as $row) {
             $inside = null === $selectedDispatchAreaId || $row->hospitalDispatchAreaId === $selectedDispatchAreaId;
             $lat = $row->lat;
             $lng = $row->lng;
-            if ($row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL || null === $lat || null === $lng) {
+            $showsNumbers = null === $ownHospitalIds || \in_array($row->hospitalId, $ownHospitalIds, true);
+            if (null === $lat || null === $lng
+                || ($showsNumbers && $row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL)) {
                 if ($inside) {
                     ++$omittedInside;
                 } else {
                     ++$omittedOutside;
                 }
+
+                continue;
+            }
+
+            if (!$showsNumbers) {
+                $pinsWithoutFigures[] = new GeographicHospitalPin(
+                    $row->hospitalId,
+                    $row->name,
+                    $lat,
+                    $lng,
+                    null,
+                    null,
+                    $row->tierCode,
+                    $row->locationCode,
+                    false,
+                    $inside,
+                );
 
                 continue;
             }
@@ -256,6 +285,12 @@ final class CaseFlowPrivacySuppressor
                 $inside,
             );
         }
+
+        usort(
+            $pinsWithoutFigures,
+            static fn (GeographicHospitalPin $a, GeographicHospitalPin $b): int => [$a->name, $a->hospitalId] <=> [$b->name, $b->hospitalId],
+        );
+        $pins = [...$pins, ...$pinsWithoutFigures];
 
         return new GeographicHospitalPinSet($pins, $omittedInside, $omittedOutside);
     }

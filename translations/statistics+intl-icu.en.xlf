@@ -6269,6 +6269,10 @@
         <source>stats.case_flow.map.omitted_inside</source>
         <target>{count, plural, one {# further hospital in the district is hidden (n &lt; 10 or missing coordinates).} other {# further hospitals in the district are hidden (n &lt; 10 or missing coordinates).}}</target>
       </trans-unit>
+      <trans-unit id="GeoFlow39" resname="stats.case_flow.map.pin.figures_own_only">
+        <source>stats.case_flow.map.pin.figures_own_only</source>
+        <target>Case numbers of single hospitals are shown only for the hospitals you have the statistics permission for.</target>
+      </trans-unit>
       <trans-unit id="GeoFlow29" resname="stats.case_flow.section.hospital_flow">
         <source>stats.case_flow.section.hospital_flow</source>
         <target>Inflow</target>
