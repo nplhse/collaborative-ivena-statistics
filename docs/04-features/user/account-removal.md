@@ -83,6 +83,15 @@ authority and the initiator of an import batch run (an id in JSON) count. A new 
 counts as history until it is added to the list. The admin list offers no *Delete*, because the check needs one
 account. The foreign keys with `ON DELETE SET NULL` stay as a safety net.
 
+Both paths call `AdministrativeUserService::delete()` (#2501). In one transaction it runs every
+`AccountRemovalParticipantInterface` like the removal, then deletes the row. A hard delete therefore clears the same
+personal values outside the account row as the pseudonymisation: the personal fields in the audit `changes` about the
+account (the registration entry included), cookie consents and their audit `changes`, failed sign-ins with the
+username or e-mail, tracked requests with the account's analytics key, the username in impersonation entries and in
+other people's notifications. The deletion is recorded as `user.cli.deleted` or `user.admin.deleted` with `source`
+and `user_id`, never with the username. It records no `user.account_removed` entry and no step counts. What stays is
+listed in the [personal data inventory](personal-data-inventory.md#after-a-hard-delete).
+
 ## Notifications and reminder dispatches
 
 Notifications about an account store its id (`NotificationRequest::SUBJECT_USER_ID`); `NotificationSubjectResolver`

@@ -167,7 +167,11 @@ The admin hard delete and `app:user:delete` stay for registrations without histo
 account has no rows in the tables the inventory lists as *kept* (imports, hospital relations, comments, posts,
 research records, audit actor, …). The check is explicit and lists what blocks the delete; the foreign keys with
 `ON DELETE SET NULL` (#2104) stay as a safety net only. The console command follows the console conventions
-(preview by default, `--apply` to write).
+(preview by default, `--apply` to write). *Amended 2026-12-13 (#2501): both paths go through
+`AdministrativeUserService::delete()`, which first runs the account removal participants of section 1, so a hard
+delete clears the same personal values outside the account row as the pseudonymisation, the audit `changes` about the
+account included. The deletion's audit entry names the account by its id only. What stays is listed in the personal
+data inventory.*
 
 ### 8. Audit log (D10, #1573)
 
