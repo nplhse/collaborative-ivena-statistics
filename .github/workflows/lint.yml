@@ -114,6 +114,10 @@ jobs:
               if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
               run: make -s lint-container
 
+            - name: Check that config/reference.php is current
+              if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
+              run: make -s check-config-reference
+
             - name: Lint XLIFF translation files
               if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
               run: make -s lint-xliff
