@@ -30,7 +30,8 @@ use Symfony\Component\HttpFoundation\Request;
  *   indication  LimitIndSmall:        3 cases      (A 1, B 1, C 1) → "< 10"
  * These are 10 indications, the limit of the top list (limit 10) and of the overview sidebar. The departments are
  * LimitDep1 (LimitInd1, 11 cases), LimitDep2 (LimitInd2–3, 22), LimitDep3 (LimitInd4–5, 22), LimitDep4 (LimitInd6–9,
- * 43) and LimitDepSmall (LimitIndSmall, 3): 5 departments, the limit of the overview cards.
+ * 43) and LimitDepSmall (LimitIndSmall, 3): 5 departments, the limit of the overview cards and of the monthly
+ * report's top tables.
  *
  * Every list shows every value, so its rows add up to the total: next to the small cell, the smallest shown one is
  * hidden as well.
@@ -84,6 +85,24 @@ final class CellSuppressionAtTheLimitControllerTest extends DashboardControllerT
 
         $this->assertResponseIsSuccessful();
         $rows = $crawler->filter('[data-testid="stats-overview-top-departments"] tbody tr');
+        self::assertCount(5, $rows);
+        self::assertSame(
+            [['LimitDep1', 'hidden'], ['LimitDepSmall', '< 10']],
+            $this->hiddenRows($rows),
+        );
+    }
+
+    public function testMonthlyReportTopDepartmentsWithExactlyTheLimitHideTheSmallestShownCellToo(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        $client = $this->createClientAsRoleUser();
+        $this->seed();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/reports/monthly?scope=public&year=2026&month=3');
+
+        $this->assertResponseIsSuccessful();
+        // The third table of the monthly tops lists the departments; its limit is 5.
+        $rows = $crawler->filter('[data-testid="stats-monthly-report-tops"] > div')->eq(2)->filter('tbody tr');
         self::assertCount(5, $rows);
         self::assertSame(
             [['LimitDep1', 'hidden'], ['LimitDepSmall', '< 10']],
