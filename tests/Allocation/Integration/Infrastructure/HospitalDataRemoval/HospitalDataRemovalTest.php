@@ -30,6 +30,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\HospitalDataRemoval\HospitalDataRemovalProgress;
 use App\Allocation\Infrastructure\HospitalDataRemoval\RemoveHospitalDataMessageHandler;
 use App\Import\Application\HospitalDataRemoval\HospitalImportDeleter;
+use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
@@ -166,6 +167,31 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         $bEntries = $this->auditEntries(Allocation::class, $bAllocationId);
         self::assertCount(1, $bEntries);
         self::assertNotSame([], $this->changesOf($bEntries[0]), 'B\'s allocation keeps its changes');
+    }
+
+    public function testAllocationsLeftAfterTheImportsGoWithTheirAssessments(): void
+    {
+        [$a, $b, , $admin] = $this->twoHospitals();
+        // An import of B holds two allocations of A, one with an assessment, and one of B with an assessment (as
+        // fixtures can create them): deleting A's imports leaves A's allocations, the allocation step removes them.
+        $bImport = ImportFactory::createOne(['hospital' => $b, 'type' => ImportType::ALLOCATION, 'status' => ImportStatus::COMPLETED]);
+        $aAssessmentId = (string) $this->allocationIn($bImport, $a, AssessmentFactory::createOne())->getAssessment()?->getId();
+        $this->allocationIn($bImport, $a, null);
+        $bAssessmentId = (string) $this->allocationIn($bImport, $b, AssessmentFactory::createOne())->getAssessment()?->getId();
+        self::assertNotSame([], $this->changesOf($this->auditEntries(Assessment::class, $aAssessmentId, 'create')[0]), 'the assessment is audited with its values');
+
+        $run = self::getContainer()->get(HospitalDataRemover::class)->request($a, $admin);
+
+        self::assertSame(0, $this->rows('allocation', (int) $a->getId()));
+        self::assertSame(['allocations' => 2, 'assessments' => 1], array_intersect_key($this->storedRun((int) $run->getId())->getSteps()['allocation']['counts'] ?? [], ['allocations' => 1, 'assessments' => 1]));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM assessment WHERE id = :id', ['id' => $aAssessmentId]), 'A\'s assessment is gone');
+        $aEntries = $this->auditEntries(Assessment::class, $aAssessmentId);
+        self::assertSame(['create'], array_column($aEntries, 'action'), 'the entry stays');
+        self::assertSame([], $this->changesOf($aEntries[0]), 'without its changes');
+
+        self::assertSame(1, $this->rows('allocation', (int) $b->getId()));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM assessment WHERE id = :id', ['id' => $bAssessmentId]), 'B\'s assessment stays');
+        self::assertNotSame([], $this->changesOf($this->auditEntries(Assessment::class, $bAssessmentId, 'create')[0]), 'B\'s assessment keeps its changes');
     }
 
     public function testUploadsAreRefusedWhileTheRemovalRuns(): void
@@ -340,6 +366,11 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
         self::getContainer()->get(RebuildAllocationStatsProjectionHandler::class)(new RebuildAllocationStatsProjection((int) $import->getId()));
 
         return $returnId ? (int) $import->getId() : $absolutePath;
+    }
+
+    private function allocationIn(Import $import, Hospital $hospital, ?Assessment $assessment): Allocation
+    {
+        return AllocationFactory::createOne(['import' => $import, 'assessment' => $assessment, 'hospital' => $hospital, 'dispatchArea' => $hospital->getDispatchArea(), 'state' => $hospital->getState(), 'indicationRaw' => IndicationRawFactory::random(), 'indicationNormalized' => IndicationNormalizedFactory::random()]);
     }
 
     /** A requested removal whose message is not handled yet. */
