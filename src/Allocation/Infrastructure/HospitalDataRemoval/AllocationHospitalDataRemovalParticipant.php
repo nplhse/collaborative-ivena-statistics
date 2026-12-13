@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Allocation\Infrastructure\HospitalDataRemoval;
 
 use App\Allocation\Application\Contracts\HospitalDataSnapshotInvalidatorInterface;
+use App\Allocation\Domain\Entity\Allocation;
+use App\Allocation\Domain\Entity\ClosureInterval;
 use App\Allocation\Domain\Entity\HospitalAccessGrant;
 use App\Allocation\Domain\Entity\HospitalAssignmentRequest;
+use App\Allocation\Domain\Entity\MciCase;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
@@ -15,8 +18,8 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 /**
  * Removes the Allocation context's data of a hospital (#1539, ADR 052 section 9) after its imports went: allocations,
  * MCI cases and closures left without an import (for example from fixtures), the hospital access grants and the
- * hospital assignment requests about it. The hospital row itself stays. The audit entries of the deleted grants and
- * requests lose their `changes`.
+ * hospital assignment requests about it. The hospital row itself stays. The audit entries of the deleted rows lose
+ * their `changes`.
  *
  * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
@@ -30,6 +33,13 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
         'closures' => 'closure_interval',
         'access_grants' => 'hospital_access_grant',
         'assignment_requests' => 'hospital_assignment_request',
+    ];
+
+    /** Audited entities among the tables above whose audit entries are cleared before the deletion, by table. */
+    private const array CLEARED_BEFORE_DELETION = [
+        'allocation' => Allocation::class,
+        'mci_case' => MciCase::class,
+        'closure_interval' => ClosureInterval::class,
     ];
 
     /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
@@ -60,6 +70,9 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
     {
         $grantIds = $this->ids('hospital_access_grant', $hospitalId);
         $requestIds = $this->ids('hospital_assignment_request', $hospitalId);
+        foreach (self::CLEARED_BEFORE_DELETION as $table => $entityClass) {
+            $this->auditEraser->clearChangesOfEntitiesSelectedBy($entityClass, \sprintf('SELECT id FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+        }
 
         $removed = [];
         foreach (self::TABLES as $item => $table) {

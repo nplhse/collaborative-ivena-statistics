@@ -33,6 +33,12 @@ final readonly class InpatientStayHospitalDataRemover implements EncounterHospit
     }
 
     #[\Override]
+    public function clearAuditChangesForHospital(int $hospitalId): void
+    {
+        // The test plugin has no audited entities.
+    }
+
+    #[\Override]
     public function removeForHospital(int $hospitalId): array
     {
         return ['stays' => $this->connection->executeStatement('DELETE FROM test_inpatient_stay WHERE hospital_id = :hospital', ['hospital' => $hospitalId])];

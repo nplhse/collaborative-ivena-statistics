@@ -371,18 +371,24 @@ must find nothing left when it runs again. A participant that must wait (a runni
 `RecoverableMessageHandlingException`; any other exception records the failed step in the audit entry
 `hospital.data_removed` and fails the job. `countForHospital()` feeds the preview, `removeForHospital()` returns the
 rows per item for the report. A participant that deletes audited entities clears their audit `changes`
-(`AuditPersonalValueEraser::clearChangesOfEntities()`). A new table with a hospital id needs a participant (raise
+(`AuditPersonalValueEraser`): `clearChangesOfEntities()` with ids collected before the deletion, or
+`clearChangesOfEntitiesSelectedBy()` with a query of the ids, run before the deletion, for large tables and for rows
+that go with others (an import's rows, `ON DELETE CASCADE`). A new table with a hospital id needs a participant (raise
 `RemoveHospitalDataMessageHandler::ROUTINE_VERSION`) and an entry in
 [hospital-data-removal.md](../05-operations/hospital-data-removal.md).
 
 ### Encounter plugins
 
 **Tag:** `encounter.hospital_data_remover`, **interface:** `EncounterHospitalDataRemoverInterface`
-(`src/Encounter/Contract/Plugin/`), **consumer:** the Encounter participant above, between the deletion of the
-encounter imports and that of the encounters.
+(`src/Encounter/Contract/Plugin/`), **consumer:** the Encounter participant above: `clearAuditChangesForHospital()`
+before any import of the hospital is deleted, `removeForHospital()` between the deletion of the encounter imports and
+that of the encounters.
 
 Every encounter plugin provides one for what it keeps about a hospital beyond its imports (ED visit: validation
 samples, matches, carry-overs, visits); a plugin without such data returns an empty array.
+`clearAuditChangesForHospital()` empties the audit `changes` of the plugin's audited rows of the hospital (ED visit:
+matches, validation samples and items), before deleting the imports and allocations takes some of them; a plugin
+without audited entities does nothing.
 `HospitalDataRemovalPluginTest` fails for an installed plugin without one.
 
 ## Import rerun participants

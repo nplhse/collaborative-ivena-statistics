@@ -57,8 +57,23 @@ The participants run in this order ([extension points](../02-architecture/extens
 | `user` | confirmations of the upload authority for the hospital |
 | `kpi` | recomputes the daily KPIs of every day the hospital had KPIs, platform totals included |
 
-The audit entries stay. Those about the deleted grants, requests, reminders, upload authorities and imports lose
-their `changes`; action, entity, time, actor and outcome stay.
+The audit entries stay. Those about every audited row deleted with the hospital lose their `changes`; action,
+entity, time, actor and outcome stay (ADR 052, section 9). These are:
+
+| Step | Audited rows whose entries lose their `changes` |
+|------|-------------------------------------------------|
+| `encounters` | encounter imports (`Import` with its rejected rows, and `EncounterImport`, which allocation imports have too), key state, encounter grants; ED visit plugin: matches, validation samples and validation items |
+| `imports` | imports, rejected rows (`ImportReject`), allocations, assessments, MCI cases, closures (`ClosureInterval`) |
+| `allocation` | allocations, MCI cases and closures without an import, hospital access grants, hospital assignment requests |
+| `engagement` | upload reminder dispatches |
+| `user` | upload authority confirmations (`TermsAcceptance`) |
+
+Rows that are removed together with others (encounter imports and plugin rows with their imports; rejects,
+allocations, assessments, MCI cases and closures with their import) are cleared just before that deletion, while they
+can still be found; a step that is retried clears and deletes what is left. Import runs write no entries for
+allocations, assessments, MCI cases, closures and rejected rows, so these entries come from manual and administrator
+edits. Catalog rows the hospital's allocations referred to (for example raw indications) are shared by all hospitals
+and stay, with their entries.
 
 ## Beyond the database
 

@@ -224,8 +224,9 @@ Each request and intent counts once. Every event links to its request (`/admin/a
   is set to `null` in every earlier entry of that comment, including the one that created it; the change itself is
   written with the field-level audit suppressed, and one `comment.redacted` entry records actor, time and reason
   category instead.
-- When a hospital's data is removed (#1539), the entries about the deleted grants, assignment requests, reminders,
-  upload authorities and imports keep action, entity, time, actor and outcome, but their `changes` are emptied.
+- When a hospital's data is removed (#1539, ADR 052 section 9), the entries about every audited row deleted with it
+  keep action, entity, time, actor and outcome, but their `changes` are emptied (the list is in
+  [hospital-data-removal.md](hospital-data-removal.md#what-is-removed)).
 
 ## Known gaps
 
