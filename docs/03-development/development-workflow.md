@@ -65,6 +65,16 @@ bin/worktree-cleanup --orphans --force --include-tokens  # also those of old man
 
 It connects to the maintenance database `postgres` of the test connection's server. It never drops the shared test databases (`app_test`, `app_test<number>`) or a database that starts with `app_test` plus the `TEST_DATABASE_SUFFIX` of an existing worktree, including that worktree's manual `TEST_TOKEN` runs. A database in use (tests running) is reported and skipped.
 
+### Claude Code cloud sessions
+
+Cloud sessions run in a container that the environment's setup script prepares (PHP, PostgreSQL 18, dependencies).
+A container can be reused after the repository moved on, so the SessionStart hook
+`.claude/hooks/session-start.sh` (registered in `.claude/settings.json`) brings it up to date at every session start:
+it starts the PostgreSQL 18 cluster and runs `composer install` (with its auto-scripts) and `npm ci` when
+`composer.json`, `composer.lock`, `importmap.php`, `package.json`, `package-lock.json` or the hook changed since the
+last successful install (hashes in `vendor/.session-start.sha256` and `node_modules/.session-start.sha256`). It does
+nothing outside cloud sessions (`CLAUDE_CODE_REMOTE`).
+
 ### Reset local runtime data
 
 ```bash
