@@ -58,9 +58,9 @@ final class CellSuppression
     }
 
     /**
-     * Several overlapping partitions, e.g. the rows and the columns of a matrix with their totals (#1859). A partition
-     * with exactly one hidden cell gets its secondary suppression like {@see self::partition()}; a cell hidden that way
-     * can leave another partition with one hidden cell, so this repeats until nothing changes.
+     * Several overlapping partitions, e.g. the rows and the columns of a matrix with their totals (#1859). Each
+     * partition gets its secondary suppression like {@see self::partition()}; a cell hidden that way can change
+     * another partition, so this repeats until nothing changes.
      *
      * @template TKey of array-key
      *
@@ -75,9 +75,7 @@ final class CellSuppression
     {
         $hidden = [];
         foreach ($cells as $key => $cell) {
-            $reason = $hospitalsOnly
-                ? self::hospitalReason($cell['hospitalIds'], $ownHospitalIds)
-                : self::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
+            $reason = self::cellReason($cell, $ownHospitalIds, $hospitalsOnly);
             if ($reason instanceof CellSuppressionReason) {
                 $hidden[$key] = $reason;
             }
@@ -86,8 +84,8 @@ final class CellSuppression
         do {
             $changed = false;
             foreach ($partitions as $partition) {
-                $hiddenInPartition = array_filter($partition, static fn (int|string $key): bool => isset($hidden[$key]));
-                if (1 !== \count($hiddenInPartition)) {
+                $hiddenInPartition = array_values(array_filter($partition, static fn (int|string $key): bool => isset($hidden[$key])));
+                if (!self::needsComplement($cells, $hiddenInPartition, $ownHospitalIds, $hospitalsOnly)) {
                     continue;
                 }
 
@@ -117,9 +115,10 @@ final class CellSuppression
     }
 
     /**
-     * Cells of one partition, i.e. cells that together add up to a total that is shown. When exactly one cell is
-     * hidden, the smallest shown cell with foreign hospitals is hidden as well (secondary suppression), so the
-     * hidden one cannot be recovered by subtracting the others from the total.
+     * Cells of one partition, i.e. cells that together add up to a total that is shown. The hidden cells together
+     * are the total minus the shown cells, so they must pass the rule together: cases added up, hospitals united
+     * (#2517). While they do not, the smallest shown cell with foreign hospitals is hidden as well (secondary
+     * suppression). A single hidden cell always gets such a complement, because the subtraction would give it away.
      *
      * @template TKey of array-key
      *
@@ -130,36 +129,47 @@ final class CellSuppression
      */
     public static function partition(array $cells, array $ownHospitalIds): array
     {
-        $hidden = [];
-        foreach ($cells as $key => $cell) {
-            $reason = self::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
-            if ($reason instanceof CellSuppressionReason) {
-                $hidden[$key] = $reason;
-            }
+        return self::partitions($cells, [array_keys($cells)], $ownHospitalIds);
+    }
+
+    /**
+     * A partition needs a further complement when exactly one of its cells is hidden (it equals the total minus the
+     * shown cells, even when it was hidden as a complement itself), or when its hidden cells together fail the rule.
+     *
+     * @template TKey of array-key
+     *
+     * @param array<TKey, array{cases: int, hospitalIds: list<int>}> $cells
+     * @param list<TKey>                                             $hiddenKeys
+     * @param list<int>                                              $ownHospitalIds
+     */
+    private static function needsComplement(array $cells, array $hiddenKeys, array $ownHospitalIds, bool $hospitalsOnly): bool
+    {
+        if ([] === $hiddenKeys) {
+            return false;
         }
 
-        if (1 !== \count($hidden)) {
-            return $hidden;
+        if (1 === \count($hiddenKeys)) {
+            return true;
         }
 
-        $complementKey = null;
-        $complementCases = null;
-        foreach ($cells as $key => $cell) {
-            if (isset($hidden[$key]) || $cell['cases'] <= 0
-                || [] === array_diff($cell['hospitalIds'], $ownHospitalIds)) {
-                continue;
-            }
-
-            if (null === $complementCases || $cell['cases'] < $complementCases) {
-                $complementKey = $key;
-                $complementCases = $cell['cases'];
-            }
+        $cases = 0;
+        $hospitalIds = [];
+        foreach ($hiddenKeys as $key) {
+            $cases += $cells[$key]['cases'] ?? 0;
+            $hospitalIds = [...$hospitalIds, ...($cells[$key]['hospitalIds'] ?? [])];
         }
 
-        if (null !== $complementKey) {
-            $hidden[$complementKey] = CellSuppressionReason::Complementary;
-        }
+        return self::cellReason(['cases' => $cases, 'hospitalIds' => array_values(array_unique($hospitalIds))], $ownHospitalIds, $hospitalsOnly) instanceof CellSuppressionReason;
+    }
 
-        return $hidden;
+    /**
+     * @param array{cases: int, hospitalIds: list<int>} $cell
+     * @param list<int>                                 $ownHospitalIds
+     */
+    private static function cellReason(array $cell, array $ownHospitalIds, bool $hospitalsOnly): ?CellSuppressionReason
+    {
+        return $hospitalsOnly
+            ? self::hospitalReason($cell['hospitalIds'], $ownHospitalIds)
+            : self::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
     }
 }
