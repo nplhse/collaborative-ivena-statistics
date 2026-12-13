@@ -1,0 +1,254 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Statistics\Integration\CaseFlow;
+
+use App\Allocation\Domain\Entity\DispatchArea;
+use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\State;
+use App\Allocation\Domain\Enum\AllocationGender;
+use App\Allocation\Domain\Enum\AllocationUrgency;
+use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
+use App\Allocation\Infrastructure\Factory\DepartmentFactory;
+use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
+use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
+use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\DTO\StatisticsFilterPeriod;
+use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\CaseFlow\Application\DTO\CaseFlowCriteria;
+use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatalog;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentDistributionGroup;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentDistributionRow;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileService;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileView;
+use App\User\Domain\Entity\User;
+use App\User\Domain\Factory\UserFactory;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
+use Zenstruck\Foundry\Test\Factories;
+
+/**
+ * #2516: the small-cell rule on the cells of the Case Flow segment profile.
+ *
+ * Fixture (public scope, every case from origin area O, all hospitals foreign to the viewer unless stated):
+ *
+ * | Hospital | emergency, male | inpatient, female | outpatient, female |
+ * |----------|-----------------|-------------------|--------------------|
+ * | H1       | 10 (resus)      | –                 | 4                  |
+ * | H2       | 10              | –                 | 4                  |
+ * | H3       | 5               | 6                 | 4                  |
+ *
+ * Total 43: emergency 25 (3 hospitals), inpatient 6 (H3 only), outpatient 12 (3 hospitals); male 25, female 18
+ * (both 3 hospitals); resus 10 (H1 only).
+ */
+#[ResetDatabase]
+final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
+{
+    use Factories;
+
+    private User $creator;
+
+    private State $state;
+
+    private DispatchArea $origin;
+
+    /** @var array<string, Hospital> */
+    private array $hospitals = [];
+
+    public function testPartitionHidesTheSmallCellAndTheSmallestShownCell(): void
+    {
+        $this->seed();
+
+        $profile = $this->build(null, GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
+
+        self::assertFalse($profile->suppressed);
+        self::assertSame(43, $profile->segmentCases);
+        // [label, count, share, hidden text]; inpatient has one hospital, so outpatient (12 < 25) is hidden as well.
+        self::assertSame([
+            ['label.urgency.emergency', 25, 58.1, null],
+            ['label.urgency.inpatient', null, null, '< 3 hospitals'],
+            ['label.urgency.outpatient', null, null, 'hidden'],
+        ], $this->rows($profile->groups[0]));
+        self::assertSame([
+            ['label.gender.male', 25, 58.1, null],
+            ['label.gender.female', 18, 41.9, null],
+            ['label.gender.other', 0, 0.0, null],
+        ], $this->rows($profile->groups[1]));
+    }
+
+    public function testAdministratorsSeeEveryCell(): void
+    {
+        $this->seed();
+
+        $profile = $this->build(null, GeographicSegmentProfileDimension::Overview, CellSuppressionContext::none());
+
+        self::assertSame([
+            ['label.urgency.emergency', 25, 58.1, null],
+            ['label.urgency.inpatient', 6, 14.0, null],
+            ['label.urgency.outpatient', 12, 27.9, null],
+        ], $this->rows($profile->groups[0]));
+    }
+
+    public function testResourcesAreSingleCellsAndOwnHospitalsAreShown(): void
+    {
+        $this->seed();
+
+        $foreign = $this->build(null, GeographicSegmentProfileDimension::Resources, new CellSuppressionContext([]));
+        // Resus: 10 cases of H1 only. Cath lab: no case, always shown; no secondary suppression for single cells.
+        self::assertSame([
+            ['statistics.distribution.dim.requires_resus', null, null, '< 3 hospitals'],
+            ['statistics.distribution.dim.requires_cathlab', 0, 0.0, null],
+        ], $this->rows($foreign->groups[0]));
+
+        $own = $this->build(null, GeographicSegmentProfileDimension::Resources, new CellSuppressionContext([$this->id('H1')]));
+        // 10 / 43 = 23.3 %.
+        self::assertSame(
+            ['statistics.distribution.dim.requires_resus', 10, 23.3, null],
+            $this->rows($own->groups[0])[0],
+        );
+    }
+
+    public function testSegmentOfOneHospitalIsSuppressedAndReferenceCellsAreChecked(): void
+    {
+        $this->seed();
+        // 12 emergency cases from origin P, all to H1: the segment "origin P" has one hospital.
+        $originP = DispatchAreaFactory::createOne(['name' => 'GeoCellP', 'state' => $this->state]);
+        $this->allocate('H1', 12, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false, $originP);
+
+        $segmentP = $this->build(GeographicSegment::originArea((int) $originP->getId()), GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
+        self::assertTrue($segmentP->suppressed);
+        self::assertSame([], $segmentP->groups);
+        self::assertFalse($this->build(GeographicSegment::originArea((int) $originP->getId()), GeographicSegmentProfileDimension::Overview, CellSuppressionContext::none())->suppressed);
+
+        // Segment O is the table above; the reference (O and P, 55 cases) has emergency 37, inpatient 6 (H3 only),
+        // outpatient 12: inpatient and outpatient are hidden on the reference side too.
+        $segmentO = $this->build(GeographicSegment::originArea((int) $this->origin->getId()), GeographicSegmentProfileDimension::Overview, new CellSuppressionContext([]));
+        self::assertFalse($segmentO->suppressed);
+        self::assertSame(
+            [
+                ['label.urgency.emergency', null, '67.3'],
+                ['label.urgency.inpatient', '< 3 hospitals', null],
+                ['label.urgency.outpatient', 'hidden', null],
+            ],
+            array_map(
+                static fn (GeographicSegmentDistributionRow $row): array => [
+                    $row->labelTranslationKey,
+                    $row->referenceHiddenLabel,
+                    null === $row->referencePercent ? null : number_format($row->referencePercent, 1),
+                ],
+                $segmentO->groups[0]->rows,
+            ),
+        );
+        // A hidden side leaves the delta out.
+        self::assertNull($segmentO->groups[0]->rows[1]->deltaPp);
+    }
+
+    private function build(?GeographicSegment $segment, GeographicSegmentProfileDimension $dimension, CellSuppressionContext $cells): GeographicSegmentProfileView
+    {
+        return self::getContainer()->get(GeographicSegmentProfileService::class)->build(
+            new CaseFlowCriteria(
+                new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::AllTime),
+                new StatisticsScopeCriteria(null),
+                new StatisticsPeriodBounds(null),
+                CaseFlowMode::SystemFlow,
+            ),
+            new GeographicSegmentCatalog([]),
+            $segment,
+            $dimension,
+            $cells,
+        );
+    }
+
+    private function seed(): void
+    {
+        self::bootKernel();
+
+        $this->creator = UserFactory::createOne(['username' => 'geo-cell-'.bin2hex(random_bytes(4))]);
+        $this->state = StateFactory::createOne(['name' => 'GeoCellState']);
+        $this->origin = DispatchAreaFactory::createOne(['name' => 'GeoCellO', 'state' => $this->state]);
+        SpecialityFactory::createOne(['name' => 'GeoCellSpec']);
+        DepartmentFactory::createOne(['name' => 'GeoCellDept']);
+        AssignmentFactory::createOne(['name' => 'GeoCellAssign']);
+        IndicationRawFactory::createOne(['name' => 'GeoCellRaw', 'code' => 925_162]);
+
+        foreach (['H1', 'H2', 'H3'] as $name) {
+            $this->hospitals[$name] = HospitalFactory::createOne([
+                'name' => 'GeoCell'.$name,
+                'state' => $this->state,
+                'dispatchArea' => $this->origin,
+                'owner' => $this->creator,
+            ]);
+        }
+
+        $this->allocate('H1', 10, AllocationUrgency::EMERGENCY, AllocationGender::MALE, true);
+        $this->allocate('H2', 10, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false);
+        $this->allocate('H3', 5, AllocationUrgency::EMERGENCY, AllocationGender::MALE, false);
+        $this->allocate('H3', 6, AllocationUrgency::INPATIENT, AllocationGender::FEMALE, false);
+        foreach (['H1', 'H2', 'H3'] as $name) {
+            $this->allocate($name, 4, AllocationUrgency::OUTPATIENT, AllocationGender::FEMALE, false);
+        }
+    }
+
+    private function allocate(
+        string $hospital,
+        int $count,
+        AllocationUrgency $urgency,
+        AllocationGender $gender,
+        bool $resus,
+        ?DispatchArea $origin = null,
+    ): void {
+        $import = ImportFactory::createOne([
+            'name' => 'GeoCellImport'.bin2hex(random_bytes(3)),
+            'hospital' => $this->hospitals[$hospital],
+            'createdBy' => $this->creator,
+        ]);
+        AllocationFactory::createMany($count, [
+            'import' => $import,
+            'hospital' => $this->hospitals[$hospital],
+            'state' => $this->state,
+            'dispatchArea' => $origin ?? $this->origin,
+            'urgency' => $urgency,
+            'gender' => $gender,
+            'age' => 40,
+            'requiresResus' => $resus,
+            'requiresCathlab' => false,
+            'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
+            'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:15:00'),
+        ]);
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+    }
+
+    private function id(string $name): int
+    {
+        return (int) $this->hospitals[$name]->getId();
+    }
+
+    /**
+     * @return list<array{string, ?int, ?float, ?string}>
+     */
+    private function rows(GeographicSegmentDistributionGroup $group): array
+    {
+        return array_map(
+            static fn (GeographicSegmentDistributionRow $row): array => [
+                $row->labelTranslationKey,
+                $row->count,
+                $row->segmentPercent,
+                $row->hiddenLabel,
+            ],
+            $group->rows,
+        );
+    }
+}

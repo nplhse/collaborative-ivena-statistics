@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\CaseFlow\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\CaseFlow\Application\CaseFlowComparisonCheck;
@@ -28,6 +29,7 @@ final class CaseFlowSegmentProfileController extends AbstractController
         private readonly GeographicSegmentCatalogService $segmentCatalogService,
         private readonly GeographicSegmentProfileService $profileService,
         private readonly CaseFlowComparisonCheck $comparisonCheck,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -49,7 +51,13 @@ final class CaseFlowSegmentProfileController extends AbstractController
             $request->query->getString(StatisticsQueryKeys::GEO_PROFILE),
         );
 
-        $profile = $this->profileService->build($criteria, $catalog, $selectedSegment, $dimension);
+        $profile = $this->profileService->build(
+            $criteria,
+            $catalog,
+            $selectedSegment,
+            $dimension,
+            $this->cellSuppressionViewer->context($user),
+        );
 
         return $this->render('@Statistics/case_flow/_segment_profile_frame.html.twig', [
             'profile' => $profile,

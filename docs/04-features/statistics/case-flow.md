@@ -120,6 +120,13 @@ Not in MVP: department, indication, assignment, transport type, segment-vs-segme
 
 Population is always Scope **AND** Period **AND** Drawer. A selected segment is an extra AND for the profile counts; the reference shares stay on that parent population. There is no all-data fallback. If the drawer already sets `urgency=1`, the overview urgency table is correspondingly degenerate. The picker lists unsuppressed origins (n ≥ 10) and travel bands with count > 0; an area without map data (no cases or n < 10) cannot be clicked, and a `geo_segment` for such an origin in the URL shows the suppressed empty state.
 
+For viewers who are not administrators the cells of the profile follow the small-cell rule (#2516, see
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md#small-cells-1858)): a segment total with fewer than
+3 hospitals (2 foreign) shows the suppressed state; urgency, gender and age rows are partitions of each side (segment
+and reference) with secondary suppression; resources and clinical features are single cells. A hidden cell shows
+"< 10", "< 3 hospitals" or "hidden" instead of count, share and bar, and its delta is left out. Cells of the viewer's
+own hospitals only are shown.
+
 Share for a dispatch-area origin is against the **catchment** population (assignments to hospitals of that Leitstelle), not against Related KPI totals that include outflow.
 
 ### Tests

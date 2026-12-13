@@ -240,6 +240,11 @@ Pages that apply it so far:
   plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles. See
   [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
 
+- The Case Flow segment profile (#2516): the segment total is a single cell (a hidden total shows the suppressed
+  state); urgency, gender and age groups are partitions of the segment side and of the reference side; resources and
+  clinical features are single cells (a case can have several). A hidden cell hides its share, its bar and the delta.
+  The hospitals come from `GeographicSegmentDistributionQuery::hospitalsByCell()`, read only for restricted viewers.
+
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.
 
