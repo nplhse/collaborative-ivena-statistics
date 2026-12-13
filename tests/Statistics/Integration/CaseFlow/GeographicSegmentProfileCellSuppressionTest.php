@@ -34,6 +34,9 @@ use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentDistr
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileService;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileView;
+use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowCasesPerHospitalQuery;
+use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
+use App\Statistics\CaseFlow\Infrastructure\Query\GeographicSegmentDistributionQuery;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -47,12 +50,13 @@ use Zenstruck\Foundry\Test\Factories;
  *
  * | Hospital | emergency, male | inpatient, female | outpatient, female |
  * |----------|-----------------|-------------------|--------------------|
- * | H1       | 10 (resus)      | –                 | 4                  |
+ * | H1       | 10 (resus, CPR) | –                 | 4                  |
  * | H2       | 10              | –                 | 4                  |
  * | H3       | 5               | 6                 | 4                  |
  *
  * Total 43: emergency 25 (3 hospitals), inpatient 6 (H3 only), outpatient 12 (3 hospitals); male 25, female 18
- * (both 3 hospitals); resus 10 (H1 only).
+ * (both 3 hospitals); resus and CPR 10 (H1 only). Inpatients are 12 years old (age group 0–17, H3 only), all
+ * others 40 (40–49, 3 hospitals).
  */
 #[ResetDatabase]
 final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
@@ -156,6 +160,45 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
         self::assertNull($segmentO->groups[0]->rows[1]->deltaPp);
     }
 
+    public function testAgeAndFeatureCellsCarryTheirHospitals(): void
+    {
+        $this->seed();
+        $query = self::getContainer()->get(GeographicSegmentDistributionQuery::class);
+        $all = [$this->id('H1'), $this->id('H2'), $this->id('H3')];
+        sort($all);
+
+        $age = $query->hospitalsByCell(null, null, new StatisticsScopeCriteria(null), null, null, null, CaseFlowDispatchAreaMatch::Related, GeographicSegmentProfileDimension::Age);
+        self::assertSame($all, $age['segment.total']);
+        self::assertSame([$this->id('H3')], $age['segment.age.0_17']);
+        self::assertSame($all, $age['reference.age.40_49']);
+        self::assertSame([], $age['segment.age.90_99']);
+
+        $features = $query->hospitalsByCell(null, null, new StatisticsScopeCriteria(null), null, null, null, CaseFlowDispatchAreaMatch::Related, GeographicSegmentProfileDimension::Features);
+        self::assertSame([$this->id('H1')], $features['segment.cpr']);
+        self::assertArrayNotHasKey('segment.age.0_17', $features);
+
+        // Age groups are a partition: 0–17 (6 cases, one hospital) is hidden, so the smallest other group is too.
+        $profile = $this->build(null, GeographicSegmentProfileDimension::Age, new CellSuppressionContext([]));
+        $rows = array_filter($this->rows($profile->groups[0]), static fn (array $row): bool => null !== $row[3] || 0 !== $row[1]);
+        self::assertSame([
+            ['stats.benchmark.age_group.0_17', null, null, '< 3 hospitals'],
+            ['stats.benchmark.age_group.40_49', null, null, 'hidden'],
+        ], array_values($rows));
+    }
+
+    public function testImpossibleScopeReadsNoHospitals(): void
+    {
+        self::bootKernel();
+        $noHospitals = new StatisticsScopeCriteria([]);
+
+        self::assertSame([], self::getContainer()->get(GeographicSegmentDistributionQuery::class)->hospitalsByCell(
+            null, null, $noHospitals, null, null, null, CaseFlowDispatchAreaMatch::Related, GeographicSegmentProfileDimension::Overview,
+        ));
+        self::assertSame([], self::getContainer()->get(CaseFlowCasesPerHospitalQuery::class)->fetch(
+            null, null, $noHospitals, null, null, CaseFlowDispatchAreaMatch::Related,
+        ));
+    }
+
     private function build(?GeographicSegment $segment, GeographicSegmentProfileDimension $dimension, CellSuppressionContext $cells): GeographicSegmentProfileView
     {
         return self::getContainer()->get(GeographicSegmentProfileService::class)->build(
@@ -222,8 +265,10 @@ final class GeographicSegmentProfileCellSuppressionTest extends KernelTestCase
             'dispatchArea' => $origin ?? $this->origin,
             'urgency' => $urgency,
             'gender' => $gender,
-            'age' => 40,
+            // Inpatients are 12 years old, everybody else 40.
+            'age' => AllocationUrgency::INPATIENT === $urgency ? 12 : 40,
             'requiresResus' => $resus,
+            'isCPR' => $resus,
             'requiresCathlab' => false,
             'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:15:00'),
