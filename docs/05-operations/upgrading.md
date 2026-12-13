@@ -193,6 +193,19 @@ the card "What's new for you" for 60 days with the items submission rhythm (owne
 and personal data overview; accounts created later do not. Nothing to run. Deploy only once this release is meant to
 reach the users, since the time of the migration starts the card ([whats-new.md](../04-features/onboarding/whats-new.md#items-of-v04)).
 
+### After the deploy: run closure imports again that lost every row to the hospital name check (#2491)
+
+Closure files with more than one spelling of the hospital's short name used to reject every row
+(`HOSPITAL_MISMATCH`) when none of the spellings was the catalog name. They are stored now. Find the affected
+failed closure imports on the import list (status *Failed*, type closures, reject reason `HOSPITAL_MISMATCH`) and
+start each of them again; the source file must still be on disk:
+
+```bash
+php bin/console app:import:start <IMPORT_ID>
+```
+
+A successful run schedules the closure analysis of the hospital; nothing else is needed.
+
 ### After the deploy: IP addresses and user agents leave old audit entries (#1573)
 
 The new daily job `audit_connection_data_retention` (04:35, on `async_priority_low`) removes `clientIp` and
