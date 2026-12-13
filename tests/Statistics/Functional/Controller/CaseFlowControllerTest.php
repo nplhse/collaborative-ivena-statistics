@@ -491,8 +491,8 @@ final class CaseFlowControllerTest extends WebTestCase
     }
 
     /**
-     * #2516: three destination hospitals with 10 cases each (30 in total); the viewer owns the first one. Only its pin
-     * carries count and share; the others keep name and location.
+     * #2516: three destination hospitals with 10 cases each and one other with 3 (33 in total); the viewer owns the
+     * first one. Only its pin carries count and share; the others keep name and location, the small one included.
      */
     public function testDestinationPinsShowFiguresOnlyForOwnHospitals(): void
     {
@@ -508,7 +508,13 @@ final class CaseFlowControllerTest extends WebTestCase
         IndicationRawFactory::createOne(['name' => 'CaseFlowPinsRaw', 'code' => 925_163]);
 
         $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
-        foreach (['CaseFlowPinsOwn' => $viewer, 'CaseFlowPinsOtherA' => $other, 'CaseFlowPinsOtherB' => $other] as $name => $owner) {
+        $hospitals = [
+            'CaseFlowPinsOwn' => [$viewer, 10],
+            'CaseFlowPinsOtherA' => [$other, 10],
+            'CaseFlowPinsOtherB' => [$other, 10],
+            'CaseFlowPinsOtherSmall' => [$other, 3],
+        ];
+        foreach ($hospitals as $name => [$owner, $cases]) {
             $hospital = HospitalFactory::createOne([
                 'name' => $name,
                 'state' => $state,
@@ -519,7 +525,7 @@ final class CaseFlowControllerTest extends WebTestCase
                 'longitude' => 9.0,
             ]);
             $import = ImportFactory::createOne(['name' => $name.'Import', 'hospital' => $hospital, 'createdBy' => $other]);
-            AllocationFactory::createMany(10, [
+            AllocationFactory::createMany($cases, [
                 'import' => $import,
                 'hospital' => $hospital,
                 'state' => $state,
@@ -540,11 +546,12 @@ final class CaseFlowControllerTest extends WebTestCase
             $pins[$pin['name']] = [$pin['caseCount'], $pin['sharePercent']];
         }
         ksort($pins);
-        // 10 / 30 = 33.3 %.
+        // 10 / 33 = 30.3 %.
         self::assertSame([
             'CaseFlowPinsOtherA' => [null, null],
             'CaseFlowPinsOtherB' => [null, null],
-            'CaseFlowPinsOwn' => [10, 33.3],
+            'CaseFlowPinsOtherSmall' => [null, null],
+            'CaseFlowPinsOwn' => [10, 30.3],
         ], $pins);
         $this->assertSelectorExists('[data-testid="stats-geo-map-pin-figures-own-only"]');
     }
