@@ -2,6 +2,11 @@ import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { lineMarkers } from './chart-markers.js';
 import { buildAnalysisHeatmapOptions } from './build-analysis-heatmap-options.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
+import {
+    escapeLegendText,
+    escapeTooltipSeriesName,
+    escapeTooltipTitle,
+} from './escaped-chart-labels.js';
 
 /**
  * Tabler default sans stack — used when ApexCharts cannot resolve `inherit` (e.g. PNG export).
@@ -208,7 +213,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                     },
                 },
             },
-            legend: { show: isMulti },
+            legend: { show: isMulti, formatter: escapeLegendText },
             dataLabels: { enabled: false },
             grid: {
                 strokeDashArray: 4,
@@ -483,9 +488,11 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         tooltip: {
             shared: true,
             intersect: false,
-            ...(hasSuppressedPoints
-                ? {
-                      y: {
+            x: { formatter: escapeTooltipTitle },
+            y: {
+                title: { formatter: escapeTooltipSeriesName },
+                ...(hasSuppressedPoints
+                    ? {
                           formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
                               suppressedLabelAt(seriesIndex, dataPointIndex) ??
                               (percentScale
@@ -493,18 +500,15 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                                   : value === null
                                     ? ''
                                     : value),
-                      },
-                  }
-                : percentScale
-                  ? {
-                        y: {
-                            formatter: formatPercentValue,
-                        },
-                    }
-                  : {}),
+                      }
+                    : percentScale
+                      ? { formatter: formatPercentValue }
+                      : {}),
+            },
         },
         legend: {
             show: multi,
+            formatter: escapeLegendText,
             position: 'bottom',
             fontSize: '12px',
             fontFamily: chartFontFamily,

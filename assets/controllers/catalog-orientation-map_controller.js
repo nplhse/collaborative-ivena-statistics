@@ -11,6 +11,7 @@ import {
 } from '../js/geo-map/createMap.js';
 import { addBoundaryAttributions, loadGeoJson } from '../js/geo-map/loadGeoJson.js';
 import { hospitalPinIcon } from '../js/geo-map/hospitalPin.js';
+import { escapeHtml } from '../js/geo-map/escapeHtml.js';
 
 const MUTED_STYLE = {
     color: '#868e96',
@@ -291,7 +292,7 @@ export default class extends Controller {
             }).addTo(this.map);
 
             if (typeof marker.label === 'string' && marker.label !== '') {
-                pin.bindTooltip(marker.label, { sticky: true });
+                pin.bindTooltip(escapeHtml(marker.label), { sticky: true });
             }
         }
     }
@@ -306,7 +307,7 @@ export default class extends Controller {
         }).addTo(this.map);
 
         if (this.markerLabelValue) {
-            pin.bindTooltip(this.markerLabelValue, { sticky: true });
+            pin.bindTooltip(escapeHtml(this.markerLabelValue), { sticky: true });
         }
     }
 
