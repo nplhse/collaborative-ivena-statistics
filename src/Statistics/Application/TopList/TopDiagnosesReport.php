@@ -79,7 +79,7 @@ final readonly class TopDiagnosesReport implements TopListDefinitionInterface
     #[\Override]
     public function fetchRanking(StatisticsContext $context, int $limit): TopListRanking
     {
-        $data = $this->topDiagnosesQuery->fetch($context, $limit);
+        $data = $this->topDiagnosesQuery->fetch($context, $limit + 1); // one more row, see fromAggregates()
 
         return TopListRanking::fromAggregates(
             $data['rows'],
