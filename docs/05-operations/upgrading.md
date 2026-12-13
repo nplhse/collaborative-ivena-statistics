@@ -189,7 +189,7 @@ mention the new records (proposal in the pull request).
 ### Deploy: What's new card for v0.4 (#2477)
 
 The migration inserts the row `v0.4` into `whats_new_release` with the time it runs. Accounts created before that see
-the card "What's new for you" for 60 days with the items submission rhythm (owners whose hospital has no rhythm yet)
+the card "What's new for you" until they hide it (#2488: no time limit, and the v0.3 card is not shown again) with the items submission rhythm (owners whose hospital has no rhythm yet)
 and personal data overview; accounts created later do not. Nothing to run. Deploy only once this release is meant to
 reach the users, since the time of the migration starts the card ([whats-new.md](../04-features/onboarding/whats-new.md#items-of-v04)).
 

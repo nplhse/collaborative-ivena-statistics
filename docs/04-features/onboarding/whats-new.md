@@ -8,18 +8,19 @@ application, so the card works on every installation, with or without a blog.
 
 ## Who sees it
 
-The card of a release is shown when all of these hold:
+Only the newest installed release can be shown (#2488). Its card is shown when all of these hold:
 
 | Condition | Source |
 |---|---|
-| The release is installed on this installation | a row in `whats_new_release`, inserted by the release's migration with the time it runs |
+| The release is the newest one installed on this installation | a row in `whats_new_release`, inserted by the release's migration with the time it runs; of the releases in `WhatsNewService::RELEASES` with a row, the first (newest) |
 | The account is older than that row | `user.created_at < whats_new_release.installed_at` |
 | The user has not hidden it | no row in `user_whats_new_dismissal` for the user and release |
-| The display window is not over | 60 days after `installed_at` (`WhatsNewService::DISPLAY_DAYS`) |
 | At least one item applies to the user | see below |
 
 A fresh installation runs the migration at install time, so all of its users are created later and none sees the card.
-Of several releases, the newest one that is visible is shown.
+Once a newer release is installed, older releases are never shown again, also when the user hides the newer one; if
+the newest release does not apply to the user, there is no card. There is no time limit: the card stays until the user
+hides it or a newer release is installed, so participants who sign in once a quarter or a year still see it.
 
 ## Items of v0.4
 
@@ -65,6 +66,8 @@ personal state: the personal data overview lists them (`whats_new_items`), the a
 was shown before that (`WhatsNewService::RELEASES_WITHOUT_CLICK_RECORDS`).
 
 ## Adding a release
+
+Keep the items few and important: the card stays until it is hidden, and every release replaces the previous card.
 
 1. Add the release key and its items to `WhatsNewService::RELEASES` (newest first); new item kinds go into
    `WhatsNewItemKey` and `WhatsNewService::buildItem()`, with EN and DE texts `whats_new.items.<key>.*` in the

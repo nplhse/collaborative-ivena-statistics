@@ -16,7 +16,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The "What's new for you" card on the dashboard (#1485). Now is 2026-11-22 10:00; the update was installed on
- * 2026-11-21, so the card is within its display window.
+ * 2026-11-21.
  */
 #[ResetDatabase]
 final class DismissWhatsNewControllerTest extends WebTestCase
