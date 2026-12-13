@@ -175,9 +175,11 @@ an administrator, each cell (one count of a list, table or distribution) is chec
 
 Shares, deltas and share bars of a hidden cell are hidden too; ranks stay. When the cells of a list add up to its
 total (the list shows every value, also when it fills the limit exactly: lists fetch one row more than the limit and
-show at most the limit) and exactly one cell is hidden, the smallest shown
-cell with foreign hospitals is hidden as well and shows "hidden" (secondary suppression), so the hidden cell cannot be
-recovered by subtraction. Totals stay exact. A table with hidden cells explains the texts below it; the CSV export
+show at most the limit), the hidden cells together are the total minus the shown cells. So they are checked together
+by the same rule, with their cases added up and their hospitals united (#2517); while they fail it, the smallest shown
+cell with foreign hospitals is hidden as well and shows "hidden" (secondary suppression). A single hidden cell always
+gets such a complement, because subtraction would recover it. Totals stay exact. A table with hidden cells explains
+the texts below it; the CSV export
 writes the same texts. Populations, numerators, denominators and totals do not change, only how small cells are shown.
 
 Queries deliver the hospitals behind each cell, so the query results stay independent of the viewer. They group by

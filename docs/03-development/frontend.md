@@ -51,6 +51,13 @@ Chart colours for the two colour schemes are set globally, not per chart (#1278)
 - The PNG export of analysis charts always uses the light colours.
 - ApexCharts' own `--apx-fore` and `--apx-grid` tokens are not used: ApexCharts copies them into SVG attributes, where `light-dark()` does not work.
 
+#### Labels in tooltips and legends
+
+ApexCharts writes the tooltip title, series names in the tooltip and legend texts as markup; axis labels are plain SVG text. Leaflet does the same with tooltip strings. Labels can be free text, such as hospital names, so escape them where they become markup (#2514):
+
+- Leaflet tooltips pass names through `escapeHtml()` from [`assets/js/geo-map/escapeHtml.js`](../../assets/js/geo-map/escapeHtml.js).
+- Analysis charts set `tooltip.x.formatter`, `tooltip.y.title.formatter` and `legend.formatter` from [`assets/lib/escaped-chart-labels.js`](../../assets/lib/escaped-chart-labels.js). Categories and series names in the options stay unescaped, so axis labels do not show `&amp;`.
+
 #### Single points in line charts
 
 Line and area charts draw no markers, only the line. With a single point (for example one month in the selected period) there is no line, so every line and area chart takes `markers` from [`assets/lib/chart-markers.js`](../../assets/lib/chart-markers.js): `lineMarkers(pointCount, markers)` returns a visible marker for exactly one point and the chart's own options otherwise (#1284). `seriesPointCount(series)` counts the points of charts without a shared category list.

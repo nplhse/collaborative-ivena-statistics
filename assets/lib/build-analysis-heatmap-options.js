@@ -1,6 +1,7 @@
 import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
 import { buildHeatmapSeries, heatmapColumnIndexFromSeriesIndex } from './build-heatmap-series.js';
+import { escapeTooltipSeriesName, escapeTooltipTitle } from './escaped-chart-labels.js';
 
 const ANALYSIS_CHART_FONT_FAMILY =
     "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -157,7 +158,9 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
             },
         },
         tooltip: {
+            x: { formatter: escapeTooltipTitle },
             y: {
+                title: { formatter: escapeTooltipSeriesName },
                 formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
                     const columnIndex = heatmapColumnIndexFromSeriesIndex(
                         seriesIndex,
