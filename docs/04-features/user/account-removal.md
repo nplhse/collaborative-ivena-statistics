@@ -27,6 +27,8 @@ audit entry of a self-removal has the account itself as actor and stores no IP a
 
 1. Every [account removal participant](../../02-architecture/extension-points.md#account-removal-participants) removes
    or clears its context's data, in one transaction.
+   The last participant (step `audit`) removes IP address and user agent from every audit entry the account caused,
+   so it also covers the entries another participant writes, for example when an open data request is withdrawn.
 2. The account row is pseudonymised (`User::pseudonymise()`): username `deleted-<id>`, e-mail address
    `deleted-<id>@deleted.invalid`, no display name, locale, roles, two-factor data or usable password; disabled;
    `deleted_at` set. Sessions, remember-me cookies and login links stop working with the changed username, password

@@ -35,7 +35,7 @@ final readonly class AccountRemover
      * Version of the removal routine, stored in the audit entry. Raise it whenever a participant or the personal data
      * inventory (docs/04-features/user/personal-data-inventory.md) changes what the removal does.
      */
-    public const int ROUTINE_VERSION = 1;
+    public const int ROUTINE_VERSION = 2;
 
     /** Step name of the account row itself in the audit entry. */
     public const string ACCOUNT_STEP = 'account';

@@ -117,7 +117,7 @@ These rows describe what the person did for a hospital, the project or the Board
 
 | Place | Content | Treatment |
 |-------|---------|-----------|
-| `audit_log.metadata.clientIp`, `.userAgent` of entries with `actor_id` = the account | request data (#1573) | **A** → keys removed (D6); after 90 days for everybody by the daily job `audit_connection_data_retention` (D10, #1573) |
+| `audit_log.metadata.clientIp`, `.userAgent` of entries with `actor_id` = the account | request data (#1573) | **A** → keys removed (D6) by the last participant, so entries written during the removal are covered too; after 90 days for everybody by the daily job `audit_connection_data_retention` (D10, #1573) |
 | `audit_log.changes` of entries about the account (`entity_class` = `User`, `entity_id` = id) | `username`, `email`, `displayName`, `locale` in clear text (password, TOTP secret and backup codes are already masked) | **A** → old and new values replaced by `null` |
 | `audit_log.metadata.impersonatorUsername`, `.targetUsername` (`SwitchUserSubscriber`) | the account's username in impersonation entries | **A** → `null` |
 | `audit_log.changes` of `MonthlyReminderDispatch` entries with the old address | `recipientEmail` | **A** → replaced by `null` |
@@ -128,7 +128,7 @@ These rows describe what the person did for a hospital, the project or the Board
 | `notification.parameters.subjectUserId` of other people's notifications (registration, feedback received, hospital assignment requests, ownership transferred, encounter key change) | the account the notification is about | **K**; the name is read when shown and is "Deleted user" after the removal (ADR 052, section 10) |
 | `notification.parameters.username` of encounter key changes stored before ADR 052 section 10 | the person's username | **A** → `''`; these rows disappear with the notification retention |
 | `feedback.user_agent`, `feedback.guest_email` of feedback the person submitted | request data | **A** → cleared; `page_url`, `route_name` and `context` describe the page and stay the `message` text stays, like comments |
-| `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**; decided: **K**, with comment |
+| `hospital_assignment_request` the person made (`requester_id`, `comment`, `requested_hospital_name`) | own requests | pending: **D**, and the `changes` of their audit entries are emptied (hospital name, explanation, comment); decided: **K**, with comment |
 | `analytics_request.analytics_user_key` | HMAC of the account id (only with analytics consent) | **D** for the rows with the account's key; the daily aggregates hold no key. Raw rows expire after 30 days anyway |
 | `login_failure_event.identifier_hash` | keyed hash of a tried username or e-mail | **D** for the hashes of the old username and e-mail; **E** otherwise (job `login_failure_aggregation`) |
 
