@@ -64,7 +64,7 @@ abstract readonly class AbstractTopNTableReport implements TopListDefinitionInte
     {
         $data = $this->topEntityQuery->fetch(
             $context,
-            $limit,
+            $limit + 1, // one more row, so that fromAggregates() can tell whether the list is complete
             $this->projectionJoinProperty(),
             $this->entityFqcn(),
             requireJoinedEntity: $this->requireJoinedEntity(),
