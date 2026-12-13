@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\User\Integration\AdministrativeUser;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Analytics\Application\RequestTracking\AnalyticsUserKeyGenerator;
 use App\Content\Infrastructure\Factory\PostCommentFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
+use App\Shared\Domain\Entity\CookieConsent;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\User\Support\AlwaysAvailableRegistrationIdentityChecker;
@@ -22,7 +24,9 @@ use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\AdministrativeUser\DoctrineAdministrativeUserService;
 use App\User\Infrastructure\Query\AccountHistoryQuery;
 use App\User\Infrastructure\Repository\UserRepository;
+use App\User\Infrastructure\Security\LoginFailure\LoginFailureRecorder;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -241,6 +245,48 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM data_table_preference'));
     }
 
+    /**
+     * ADR 052, section 7 (#2501): the hard delete erases the same personal values as the removal by pseudonymisation.
+     * The registration entry, the cookie consent with its audit entry, two failed sign-ins (username and e-mail) and
+     * one tracked request of the account exist before; afterwards no table keeps its username, e-mail or display name.
+     */
+    public function testDeleteLeavesNoPersonalValueOfTheAccount(): void
+    {
+        $spam = UserFactory::createOne(['username' => 'spammer', 'email' => 'victim@example.test', 'displayName' => 'Spam Sender']);
+        $spamId = (int) $spam->getId();
+        $container = self::getContainer();
+        $connection = $container->get(Connection::class);
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $entityManager->persist(new CookieConsent('consent-subject-1')->setUser($spam)->setConsents(true));
+        $entityManager->flush();
+        $recorder = $container->get(LoginFailureRecorder::class);
+        foreach (['spammer', 'victim@example.test'] as $identifier) {
+            $connection->insert('login_failure_event', ['occurred_at' => '2026-12-01 10:00:00', 'kind' => 'failure', 'identifier_hash' => $recorder->identifierHash($identifier), 'ip_hash' => 'ip-1']);
+        }
+        $connection->insert('analytics_request', [
+            'occurred_at' => '2026-12-01 10:00:00', 'feature_area' => 'dashboard', 'http_status' => 200, 'is_authenticated' => true,
+            'analytics_user_key' => $container->get(AnalyticsUserKeyGenerator::class)->generate($spamId), 'browser_family' => 'firefox', 'device_type' => 'desktop',
+        ], ['is_authenticated' => ParameterType::BOOLEAN]);
+        self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE entity_class = :class AND action = 'create' AND changes::text LIKE '%victim@example.test%'", ['class' => User::class]));
+        self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE entity_class = :class AND changes::text LIKE '%consent-subject-1%'", ['class' => CookieConsent::class]));
+
+        $this->service()->delete($spam);
+
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM "user" WHERE id = :id', ['id' => $spamId]));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM cookie_consent'));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM login_failure_event'));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM analytics_request'));
+        $audit = (string) $connection->fetchOne("SELECT string_agg(changes::text || ' ' || COALESCE(metadata::text, ''), ' ') FROM audit_log");
+        foreach (['spammer', 'victim@example.test', 'Spam Sender', 'consent-subject-1'] as $removed) {
+            self::assertStringNotContainsString($removed, $audit);
+        }
+
+        // The entries stay; the deletion entry names the account by its id only.
+        $deletion = json_decode((string) $connection->fetchOne("SELECT metadata FROM audit_log WHERE entity_class = :class AND action = 'delete'", ['class' => User::class]), true);
+        self::assertSame(['intent' => 'user.cli.deleted', 'intent_metadata' => ['source' => 'cli', 'user_id' => $spamId]], $deletion);
+        self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM audit_log WHERE entity_class = :class AND entity_id = :id AND action = 'create'", ['class' => User::class, 'id' => (string) $spamId]));
+    }
+
     private function promotionAuditEntries(): int
     {
         return (int) self::getContainer()->get(Connection::class)->fetchOne(
@@ -269,6 +315,7 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
             $container->get(AuditContext::class),
             $container->get(EventDispatcherInterface::class),
             $container->get(AccountHistoryQuery::class),
+            [],
         );
     }
 }

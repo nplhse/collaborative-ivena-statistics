@@ -13,6 +13,7 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\Repository\UserRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -85,7 +86,7 @@ final class UserCrudControllerTest extends WebTestCase
     public function testAdminCanDeleteUserWithoutBlockingReferences(): void
     {
         $client = $this->createAdminClient();
-        $targetId = UserFactory::createOne(['username' => 'unused-user'])->getId();
+        $targetId = UserFactory::createOne(['username' => 'unused-user', 'email' => 'unused-user@example.test'])->getId();
         $token = $this->deleteTokenFromIndex($client);
         $client->followRedirects();
 
@@ -94,6 +95,14 @@ final class UserCrudControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertNull(self::getContainer()->get(UserRepository::class)->find($targetId));
+        // The admin delete runs the same erasure as `app:user:delete` (ADR 052, section 7, #2501).
+        $connection = self::getContainer()->get(Connection::class);
+        $audit = (string) $connection->fetchOne("SELECT string_agg(changes::text || ' ' || COALESCE(metadata::text, ''), ' ') FROM audit_log");
+        self::assertStringNotContainsString('unused-user', $audit);
+        self::assertSame(
+            ['source' => 'easyadmin', 'user_id' => $targetId],
+            json_decode((string) $connection->fetchOne("SELECT metadata::jsonb -> 'intent_metadata' FROM audit_log WHERE intent = 'user.admin.deleted'"), true),
+        );
     }
 
     /** ADR 052, section 7: an account with history is removed, not deleted; the list offers no delete at all. */
