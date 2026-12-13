@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Statistics\HospitalPopulation\UI\Http\Controller;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationAllocationsResult;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationBedsResult;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationCoverageResult;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationParticipationResult;
 use App\Statistics\HospitalPopulation\Application\HospitalPopulationDashboardService;
 use App\Statistics\HospitalPopulation\Application\HospitalPopulationSection;
+use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class HospitalPopulationController extends AbstractController
 {
@@ -21,6 +24,7 @@ final class HospitalPopulationController extends AbstractController
         private readonly HospitalPopulationDashboardService $dashboardService,
         private readonly HospitalPopulationChartPayloadFactory $chartPayloadFactory,
         private readonly HospitalPopulationMapPayloadFactory $mapPayloadFactory,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -43,13 +47,13 @@ final class HospitalPopulationController extends AbstractController
         defaults: ['section' => 'participation'],
         methods: ['GET'],
     )]
-    public function __invoke(HospitalPopulationSection $section): Response
+    public function __invoke(HospitalPopulationSection $section, #[CurrentUser] ?User $user): Response
     {
         return match ($section) {
             HospitalPopulationSection::Participation => $this->renderParticipation($section),
             HospitalPopulationSection::Coverage => $this->renderCoverage($section),
             HospitalPopulationSection::Beds => $this->renderBeds($section),
-            HospitalPopulationSection::Allocations => $this->renderAllocations($section),
+            HospitalPopulationSection::Allocations => $this->renderAllocations($section, $user),
         };
     }
 
@@ -72,9 +76,9 @@ final class HospitalPopulationController extends AbstractController
         return $this->renderSection($section, $result, chartPayload: $this->chartPayloadFactory->createBeds($result));
     }
 
-    private function renderAllocations(HospitalPopulationSection $section): Response
+    private function renderAllocations(HospitalPopulationSection $section, ?User $user): Response
     {
-        $result = $this->dashboardService->buildAllocations();
+        $result = $this->dashboardService->buildAllocations($this->cellSuppressionViewer->ownHospitalIds($user));
 
         return $this->renderSection($section, $result, chartPayload: $this->chartPayloadFactory->createAllocations($result));
     }

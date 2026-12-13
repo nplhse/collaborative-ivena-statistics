@@ -123,11 +123,15 @@ final readonly class HospitalPopulationDashboardService
         );
     }
 
-    public function buildAllocations(): HospitalPopulationAllocationsResult
+    /**
+     * @param list<int>|null $ownHospitalIds the viewer's own hospitals, null when no cell is hidden (#2519)
+     */
+    public function buildAllocations(?array $ownHospitalIds): HospitalPopulationAllocationsResult
     {
         return new HospitalPopulationAllocationsResult(
             allocationBasis: $this->allocationBasisSummaryCalculator->calculate(
                 $this->loadSnapshots(withAllocationCounts: true),
+                $ownHospitalIds,
             ),
         );
     }

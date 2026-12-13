@@ -232,6 +232,14 @@ Pages that apply it so far:
   are single cells. Rates with a numerator < 10 are hidden on their own. The hospitals data source and per-hospital box
   plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles. See
   [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
+- Hospital Population, Allocations tab (#2519, `AllocationBasisSummaryCalculator`): the groups by size, tier and
+  location (bar charts) and the cells of the cross tables location × tier and size × tier count allocations of whole
+  hospitals over all time, so only the hospital rule applies, as for the hospitals data source of the Analysis
+  Explorer. The groups of a dimension with the total, and every row and every column of a cross table with the group
+  it adds up to, are partitions (`CellSuppression::partitions()`, repeated until stable). A hidden group or cell shows
+  the text instead of its total, share, hospital count, mean and median; there is no "other" bucket. Chart payloads
+  carry `null` and the text in `suppressedLabels`. The Participation, Coverage and Beds tabs count hospitals and their
+  master data, not allocations, and are not affected.
 
 The isochrone origin map needs no rule: it is shown in hospital scope only, which restricted viewers can only choose
 for their own hospitals.
