@@ -29,6 +29,12 @@ Elsewhere, `dispatch_area` still means origin `dispatch_area_id` only. On this p
 - **Related assignments** (KPIs, Sankey, destination pins, structure, transport): origin in the Leitstelle **or** hospital belonging to the Leitstelle. That includes inflow, local stays, and outflow.
 - **Catchment map**: origins of cases assigned **to hospitals in this Leitstelle**, so other dispatch areas are visible and outflow does not inflate the home polygon.
 
+For viewers who are not administrators, both populations must pass the comparison rule after period and drawer
+filter (#2516, `CaseFlowComparisonCheck`, see
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md#comparison-rule-after-all-filters-1857)). The scope
+choice counts every hospital that received cases from the Leitstelle, but the catchment only holds the hospitals
+located in it; when one population fails, the page shows the withheld notice instead of its figures.
+
 Flow: *inflow from outside* + *originated here* → *all related assignments* → *destination in district* / *outflow (destination outside)*. Orange map outline marks the selected Leitstelle; orange pins are outflow hospitals.
 
 ## Shared map architecture

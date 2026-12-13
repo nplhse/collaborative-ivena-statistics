@@ -448,6 +448,48 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
     }
 
+    /**
+     * #2516: area A sends 10 cases to each of five hospitals, so the scope is offered, but only A1 and A2 are located
+     * in A. The catchment (map, segment profile) would describe two hospitals: page and frame are withheld.
+     */
+    public function testDispatchAreaScopeIsWithheldWhenItsCatchmentHasTooFewHospitals(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        $client = self::createClient();
+        $areaId = $this->seedDispatchAreaWithTwoOwnHospitals();
+        $this->loginAsRoleUser($client);
+
+        $query = ['scope' => 'dispatch_area:'.$areaId, 'period' => 'last_12_months'];
+        $client->request(Request::METHOD_GET, '/statistics/case-flow', $query);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="stats-comparison-withheld"]');
+        $this->assertSelectorNotExists('[data-controller="case-flow-charts"]');
+        $this->assertSelectorNotExists('[data-geo-map-payload-value]');
+        $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-profile-frame"]');
+        self::assertStringNotContainsString('CaseFlowWithheldA1', (string) $client->getResponse()->getContent());
+
+        $client->request(Request::METHOD_GET, '/statistics/case-flow/segment-profile', $query);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="stats-case-flow-segment-profile-frame-withheld"]');
+        $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-overview"]');
+    }
+
+    public function testDispatchAreaScopeIsShownToAdministratorsDespiteASmallCatchment(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        $client = self::createClient();
+        $areaId = $this->seedDispatchAreaWithTwoOwnHospitals();
+        $client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $client->request(Request::METHOD_GET, '/statistics/case-flow', ['scope' => 'dispatch_area:'.$areaId, 'period' => 'last_12_months']);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
+        $this->assertSelectorExists('[data-geo-map-payload-value]');
+    }
+
     public function testHospitalScopeShowsCompactOriginAndIsochroneLayerToggles(): void
     {
         $client = self::createClient();
@@ -535,6 +577,46 @@ final class CaseFlowControllerTest extends WebTestCase
                 unlink($isochronePath);
             }
         }
+    }
+
+    /**
+     * Area A with hospitals A1 and A2, area B with B1, B2 and B3; each hospital receives 10 cases from area A.
+     */
+    private function seedDispatchAreaWithTwoOwnHospitals(): int
+    {
+        $creator = UserFactory::createOne(['username' => 'case-flow-withheld-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'CaseFlowWithheldState']);
+        $areaA = DispatchAreaFactory::createOne(['name' => 'CaseFlowWithheldA', 'state' => $state]);
+        $areaB = DispatchAreaFactory::createOne(['name' => 'CaseFlowWithheldB', 'state' => $state]);
+        SpecialityFactory::createOne(['name' => 'CaseFlowWithheldSpec']);
+        DepartmentFactory::createOne(['name' => 'CaseFlowWithheldDept']);
+        AssignmentFactory::createOne(['name' => 'CaseFlowWithheldAssign']);
+        IndicationRawFactory::createOne(['name' => 'CaseFlowWithheldRaw', 'code' => 925_161]);
+
+        $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
+        foreach (['A1' => $areaA, 'A2' => $areaA, 'B1' => $areaB, 'B2' => $areaB, 'B3' => $areaB] as $name => $location) {
+            $hospital = HospitalFactory::createOne([
+                'name' => 'CaseFlowWithheld'.$name,
+                'state' => $state,
+                'dispatchArea' => $location,
+                'owner' => $creator,
+                'latitude' => 51.0,
+                'longitude' => 9.0,
+            ]);
+            $import = ImportFactory::createOne(['name' => 'CaseFlowWithheldImport'.$name, 'hospital' => $hospital, 'createdBy' => $creator]);
+            AllocationFactory::createMany(10, [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $areaA,
+                'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:20:00'),
+            ]);
+            $rebuilder->rebuildForImport($import->getId());
+        }
+        $this->refreshStatisticsMaterializedViews();
+
+        return (int) $areaA->getId();
     }
 
     /**

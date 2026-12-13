@@ -79,7 +79,9 @@ is too small. `StatisticsFilter::$notice` still records the reason for tests and
 
 The minimum of 3 hospitals is `ScopePrivacyPolicy::MIN_HOSPITALS`. With two hospitals, a participant who knows the figures of their own hospital could subtract them from the scope total and get those of the other one (#934). The scope choices in the filter only offer states, dispatch areas and cohorts that reach the minimum, and Case Flow uses the same minimum for destination pools.
 
-Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`.
+Dispatch-area eligibility uses distinct hospitals that appear with that origin `dispatch_area_id` (count MV). Filtering then uses `dispatch_area_id = :id` on `allocation_stats_projection` via `StatisticsScopeCriteria.dispatchAreaId`. Case Flow reads a dispatch area
+differently (related assignments and catchment, see [case-flow.md](case-flow.md#dispatch-area-population-this-page-only)),
+so it checks its own populations again (#2516, below).
 
 ### Invalid filter values (#1796)
 
@@ -137,6 +139,11 @@ Pages that apply it:
 - Closed-department assignments and their frames: both the assignments to closed departments and all assignments in
   scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`), both after the drawer filter.
   Frames called directly return an empty frame.
+- Case Flow in dispatch-area scope (#2516, `CaseFlowComparisonCheck`, input from `CaseFlowCasesPerHospitalQuery`):
+  both populations of the page, the related assignments and the catchment (hospitals located in the dispatch area),
+  must pass after period and drawer filter. The choice list counts the hospitals that received cases from the
+  dispatch area, which can be more than the catchment holds. A withheld page shows the notice without figures, map or
+  lazy frames; the segment-profile frame called directly returns an empty frame. There is no **Widen selection** link.
 - The Analysis Explorer, its saved and public views and its CSV export (#1859): every result is checked on its own
   population after scope, period, analysis filters and the reference comparison (`ExplorerComparisonGate`, see
   [analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). The hospitals data source counts each hospital
