@@ -139,11 +139,14 @@ Pages that apply it:
 - Closed-department assignments and their frames: both the assignments to closed departments and all assignments in
   scope (shares, closed versus regular) must pass (`ClosedDepartmentComparisonCheck`), both after the drawer filter.
   Frames called directly return an empty frame.
-- Case Flow in dispatch-area scope (#2516, `CaseFlowComparisonCheck`, input from `CaseFlowCasesPerHospitalQuery`):
-  both populations of the page, the related assignments and the catchment (hospitals located in the dispatch area),
-  must pass after period and drawer filter. The choice list counts the hospitals that received cases from the
-  dispatch area, which can be more than the catchment holds. A withheld page shows the notice without figures, map or
-  lazy frames; the segment-profile frame called directly returns an empty frame. There is no **Widen selection** link.
+- Case Flow in every scope (#2516, #2529, `CaseFlowComparisonCheck`, input from `CaseFlowCasesPerHospitalQuery` with
+  the Case Flow conditions): the population the page shows must pass after period and drawer filter. In state scope
+  that is the cases originating in the state; in dispatch-area scope both populations of the page, the related
+  assignments and the catchment (hospitals located in the dispatch area), must pass. The dispatch-area choice list
+  counts the hospitals that received cases from the dispatch area, which can be more than the catchment holds. A
+  single own hospital and my hospitals contain only own hospitals and always pass, as on the other pages. A withheld
+  page shows the notice without figures, map or lazy frames; the segment-profile frame called directly returns an
+  empty frame. There is no **Widen selection** link.
 - The Analysis Explorer, its saved and public views and its CSV export (#1859): every result is checked on its own
   population after scope, period, analysis filters and the reference comparison (`ExplorerComparisonGate`, see
   [analysis-explorer.md](analysis-explorer.md#comparison-rule-1859)). The hospitals data source counts each hospital

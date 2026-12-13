@@ -43,12 +43,15 @@ final class CaseFlowControllerTest extends WebTestCase
     use RefreshesStatisticsFunctionalDataTrait;
     use RefreshesStatisticsMaterializedViewsTrait;
 
+    /**
+     * The only hospital with cases is the viewer's own, so the public scope passes the comparison rule (#2529).
+     */
     public function testCaseFlowPageShowsAggregatedKpisWithSeededData(): void
     {
         self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
 
-        $user = UserFactory::createOne(['username' => 'case-flow-ctrl-'.bin2hex(random_bytes(4))]);
+        $user = UserFactory::createOne(['username' => 'case-flow-ctrl-'.bin2hex(random_bytes(4)), 'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $state = StateFactory::createOne(['name' => 'CaseFlowCtrlState']);
         $dispatchArea = DispatchAreaFactory::createOne(['name' => 'CaseFlowCtrlDispatch', 'state' => $state]);
         $hospital = HospitalFactory::createOne([
@@ -57,6 +60,7 @@ final class CaseFlowControllerTest extends WebTestCase
             'dispatchArea' => $dispatchArea,
             'tier' => HospitalTier::FULL,
             'location' => HospitalLocation::URBAN,
+            'owner' => $user,
         ]);
 
         SpecialityFactory::createOne(['name' => 'CaseFlowCtrlSpec']);
@@ -79,7 +83,7 @@ final class CaseFlowControllerTest extends WebTestCase
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
 
         $this->giveDispatchAreasShapes();
-        $this->loginAsRoleUser($client);
+        $client->loginUser($user);
         $crawler = $client->request(Request::METHOD_GET, '/statistics/case-flow?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
@@ -105,7 +109,8 @@ final class CaseFlowControllerTest extends WebTestCase
     }
 
     /**
-     * #1772: the origin bar groups origins below 10 cases as "Other"; in German it reads "Sonstige".
+     * #1772: the origin bar groups origins below 10 cases as "Other"; in German it reads "Sonstige". The viewer owns
+     * the only hospital, so the public scope passes the comparison rule (#2529).
      */
     public function testOriginBarLabelsTheOtherBucketInTheUsersLanguage(): void
     {
@@ -115,12 +120,12 @@ final class CaseFlowControllerTest extends WebTestCase
         $state = StateFactory::createOne(['name' => 'CaseFlowOtherState']);
         $largeOrigin = DispatchAreaFactory::createOne(['name' => 'CaseFlowOtherLarge', 'state' => $state]);
         $smallOrigin = DispatchAreaFactory::createOne(['name' => 'CaseFlowOtherSmall', 'state' => $state]);
-        $hospital = HospitalFactory::createOne(['name' => 'CaseFlowOtherHospital', 'state' => $state, 'dispatchArea' => $largeOrigin]);
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'locale' => 'de']);
+        $hospital = HospitalFactory::createOne(['name' => 'CaseFlowOtherHospital', 'state' => $state, 'dispatchArea' => $largeOrigin, 'owner' => $user]);
         SpecialityFactory::createOne(['name' => 'CaseFlowOtherSpec']);
         DepartmentFactory::createOne(['name' => 'CaseFlowOtherDept']);
         AssignmentFactory::createOne(['name' => 'CaseFlowOtherAssign']);
         IndicationRawFactory::createOne(['name' => 'CaseFlowOtherRaw', 'code' => 912_503]);
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER'], 'locale' => 'de']);
         $import = ImportFactory::createOne(['name' => 'CaseFlowOtherImport', 'hospital' => $hospital, 'createdBy' => $user]);
 
         foreach ([[$largeOrigin, 12], [$smallOrigin, 3]] as [$origin, $count]) {
@@ -488,6 +493,68 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
         $this->assertSelectorExists('[data-geo-map-payload-value]');
+    }
+
+    /**
+     * #2529: three hospitals with 10 male cases each and a fourth with 10 female cases. The public scope passes, but
+     * the drawer filter "female" leaves the fourth hospital alone: page and segment-profile frame are withheld.
+     */
+    public function testPublicScopeIsWithheldWhenTheDrawerFilterLeavesOneHospital(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        $client = self::createClient();
+        $creator = UserFactory::createOne(['username' => 'case-flow-drawer-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'CaseFlowDrawerState']);
+        $area = DispatchAreaFactory::createOne(['name' => 'CaseFlowDrawerArea', 'state' => $state]);
+        SpecialityFactory::createOne(['name' => 'CaseFlowDrawerSpec']);
+        DepartmentFactory::createOne(['name' => 'CaseFlowDrawerDept']);
+        AssignmentFactory::createOne(['name' => 'CaseFlowDrawerAssign']);
+        IndicationRawFactory::createOne(['name' => 'CaseFlowDrawerRaw', 'code' => 925_164]);
+
+        $rebuilder = self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class);
+        $hospitals = [
+            'CaseFlowDrawerM1' => AllocationGender::MALE,
+            'CaseFlowDrawerM2' => AllocationGender::MALE,
+            'CaseFlowDrawerM3' => AllocationGender::MALE,
+            'CaseFlowDrawerF1' => AllocationGender::FEMALE,
+        ];
+        foreach ($hospitals as $name => $gender) {
+            $hospital = HospitalFactory::createOne(['name' => $name, 'state' => $state, 'dispatchArea' => $area, 'owner' => $creator]);
+            $import = ImportFactory::createOne(['name' => $name.'Import', 'hospital' => $hospital, 'createdBy' => $creator]);
+            AllocationFactory::createMany(10, [
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $area,
+                'gender' => $gender,
+                'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:20:00'),
+            ]);
+            $rebuilder->rebuildForImport($import->getId());
+        }
+        $this->refreshStatisticsMaterializedViews();
+        $this->loginAsRoleUser($client);
+
+        $client->request(Request::METHOD_GET, '/statistics/case-flow', ['scope' => 'public', 'period' => 'last_12_months']);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
+        $this->assertSelectorExists('[data-geo-map-payload-value]');
+
+        $query = ['scope' => 'public', 'period' => 'last_12_months', 'gender' => '2'];
+        $client->request(Request::METHOD_GET, '/statistics/case-flow', $query);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="stats-comparison-withheld"]');
+        $this->assertSelectorNotExists('[data-controller="case-flow-charts"]');
+        $this->assertSelectorNotExists('[data-geo-map-payload-value]');
+        $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-profile-frame"]');
+
+        $client->request(Request::METHOD_GET, '/statistics/case-flow/segment-profile', $query);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="stats-case-flow-segment-profile-frame-withheld"]');
+        $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-overview"]');
     }
 
     /**

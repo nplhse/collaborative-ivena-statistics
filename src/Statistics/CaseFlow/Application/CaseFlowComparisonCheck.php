@@ -12,12 +12,14 @@ use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
 use App\User\Domain\Entity\User;
 
 /**
- * Comparison rule for the dispatch-area scope of Case Flow (#2516). The scope choice counts the hospitals that
- * received cases from the dispatch area, but this page shows two other populations: the related assignments (KPIs,
- * flow, destinations) and the catchment (map, segment profile), i.e. the cases of the hospitals located in the
- * dispatch area. Both must pass {@see ComparisonPrivacyRule} after period and drawer filter, otherwise the page and
- * its segment profile are withheld. Administrators are exempt; own hospitals are those with the Statistics
- * permission, as for {@see \App\Statistics\Application\ComparisonPrivacyGate}.
+ * Comparison rule for Case Flow (#2516, #2529): the population the page shows in its scope must pass
+ * {@see ComparisonPrivacyRule} after period and drawer filter, otherwise the page and its segment profile are
+ * withheld. Case Flow reads its own populations ({@see CaseFlowCasesPerHospitalQuery}): `state` selects the origin
+ * state, and a dispatch area shows two populations, the related assignments (KPIs, flow, destinations) and the
+ * catchment (map, segment profile), i.e. the cases of the hospitals located in the dispatch area; both are checked.
+ * As with {@see \App\Statistics\Application\ComparisonPrivacyGate}, a population of own hospitals only (single own
+ * hospital, my hospitals) always passes, administrators are exempt, and own hospitals are those with the Statistics
+ * permission.
  */
 final readonly class CaseFlowComparisonCheck
 {
@@ -29,16 +31,16 @@ final readonly class CaseFlowComparisonCheck
 
     public function isWithheld(?User $viewer, CaseFlowCriteria $criteria): bool
     {
-        if (!$criteria->isDispatchAreaScope()) {
-            return false;
-        }
-
         if ($viewer instanceof User && $this->hospitalAccess->isAdminHospitalScopeUser($viewer)) {
             return false;
         }
 
         $ownHospitalIds = $viewer instanceof User ? $this->hospitalAccess->accessibleHospitalIds($viewer) : [];
-        foreach ([CaseFlowDispatchAreaMatch::Related, CaseFlowDispatchAreaMatch::Catchment] as $match) {
+        // Without a dispatch area the match does not change the population, so one read is enough.
+        $matches = $criteria->isDispatchAreaScope()
+            ? [CaseFlowDispatchAreaMatch::Related, CaseFlowDispatchAreaMatch::Catchment]
+            : [CaseFlowDispatchAreaMatch::Related];
+        foreach ($matches as $match) {
             $casesByHospital = $this->casesPerHospitalQuery->fetch(
                 $criteria->period->from,
                 $criteria->period->toExclusive,
